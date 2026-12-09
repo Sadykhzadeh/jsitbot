@@ -435,6 +435,8 @@
       if (message === "cannot convert symbol to number") return "Cannot convert a Symbol value to a number";
       if (message === "empty array") return "Reduce of empty array with no initial value";
       if (message === "bigint argument with unary +") return "Cannot convert a BigInt value to a number";
+      if (message === "invalid value used as WeakMap key") return "Invalid value used as weak map key";
+      if (message === "invalid value used as WeakSet key") return "Invalid value used in weak set";
       if (message === "bigint operands are forbidden for >>>") return "BigInts have no unsigned right shift, use >> instead";
       const read = startsWith(message, "cannot read property '");
       if (read || startsWith(message, "cannot set property '")) {

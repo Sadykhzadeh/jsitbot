@@ -51,3 +51,13 @@ try { class Base {} class Child extends Base {} Child() } catch (e) { console.lo
 try { const Anon = class {}; Anon() } catch (e) { console.log([e]) }
 ---8<---
 try { [1].map(class Z {}) } catch (e) { console.log([e]) }
+---8<---
+try { new WeakMap().set(1, 1) } catch (e) { console.log([e]) }
+---8<---
+try { new WeakMap().set('key', {}) } catch (e) { console.log([e]) }
+---8<---
+try { new WeakMap([[1, 2]]) } catch (e) { console.log([e]) }
+---8<---
+try { new WeakSet().add(1) } catch (e) { console.log([e]) }
+---8<---
+try { new WeakSet([null]) } catch (e) { console.log([e]) }
