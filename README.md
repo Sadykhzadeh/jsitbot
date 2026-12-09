@@ -63,7 +63,7 @@ Not supported, and refused with one line:
 
 ## How Output Compares With Node
 
-Measured with `bun run compat` against Node 26.13.0: 845 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 838 match exactly (99.2%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
+Measured with `bun run compat` against Node 26.13.0: 892 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 885 match exactly (99.2%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
 
 | Group (corpus file) | Snippets | Exact |
 | --- | ---: | ---: |
@@ -81,7 +81,8 @@ Measured with `bun run compat` against Node 26.13.0: 845 snippets in `scripts/no
 | Values in nested positions, binary data, functions, classes, globals (`values.txt`) | 123 | 123 |
 | Messages of the errors JSON.parse throws (`errors-json.txt`) | 4 | 4 |
 | Other errors the engine words differently: BigInt, constructors, weak collections (`errors-engine.txt`) | 38 | 38 |
-| Total | 845 | 838 |
+| Programs of the kind beginners send: string, array, object, number, loop and function methods, JSON, dates, regular expressions, circular values (`beginner-methods.txt`) | 47 | 47 |
+| Total | 892 | 885 |
 
 Deliberate differences, with the reason:
 

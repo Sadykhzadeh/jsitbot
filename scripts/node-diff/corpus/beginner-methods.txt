@@ -1,0 +1,202 @@
+const s = "Hello, World";
+console.log(s.length, s.toUpperCase(), s.toLowerCase(), s.indexOf("o"), s.lastIndexOf("o"), s.charAt(4), s.at(-1));
+console.log(s.slice(-5), s.substring(7), s.substr(1, 3), s.split(", "), s.split(""), s.replace("o", "0"), s.replaceAll("o", "0"));
+---8<---
+const s = "  padded  ";
+console.log([s.trim(), s.trimStart(), s.trimEnd()], "5".padStart(3, "0"), "5".padEnd(3, "-"), "ab".repeat(3));
+console.log("a-b_c d".split(/[-_ ]/), "one  two".split(" "), "a,b,,c".split(","), "abc".split("", 2));
+---8<---
+const word = "racecar";
+console.log(word === [...word].reverse().join(""), word.includes("car"), word.startsWith("race"), word.endsWith("x"), word.search(/c/));
+console.log("The Quick Brown".match(/[A-Z]/g), "abc".match(/x/), "abc".match(/b/), "a1b22".matchAll(/\d+/g).next());
+---8<---
+const text = "the rain in spain";
+const counts = {};
+for (const ch of text.replace(/ /g, "")) counts[ch] = (counts[ch] || 0) + 1;
+console.log(counts);
+console.log(Object.entries(counts).sort((a, b) => b[1] - a[1])[0]);
+---8<---
+console.log("abc".localeCompare("abd"), "a" < "b", "a".codePointAt(0), String.fromCharCode(72, 105), "😀".length, [..."😀"].length, "ñ".normalize("NFD").length);
+console.log("title case words".replace(/\b\w/g, (c) => c.toUpperCase()), "camelCaseString".replace(/([A-Z])/g, " $1").toLowerCase());
+---8<---
+const nums = [5, 3, 8, 1, 9, 2];
+console.log(nums.sort(), nums.sort((a, b) => a - b), nums.reverse(), nums.slice(1, 3), nums.indexOf(8), nums.includes(7));
+console.log(Math.max(...nums), Math.min(...nums), nums.reduce((a, b) => a + b, 0), nums.reduce((a, b) => a + b) / nums.length);
+---8<---
+const a = [1, 2, 3, 4, 5];
+console.log(a.map((x) => x * 2), a.filter((x) => x % 2), a.find((x) => x > 3), a.findIndex((x) => x > 3), a.findLast((x) => x < 3), a.some((x) => x > 4), a.every((x) => x > 0));
+console.log(a.splice(1, 2), a, a.concat([9], 10), a.join("-"), a.flatMap((x) => [x, x]));
+---8<---
+const a = [3, 1, 2];
+console.log(a.toSorted(), a, a.toReversed(), a.with(0, 9), a.toSpliced(1, 1), a.at(-1), Array.from({ length: 3 }, (_, i) => i * i), Array.of(7, 8));
+console.log([1, [2, [3, [4]]]].flat(), [1, [2, [3, [4]]]].flat(Infinity), new Array(3).fill(0), Array(3), [, 1], [1, , 2]);
+---8<---
+const people = [{ name: "Ann", age: 30 }, { name: "Bob", age: 25 }, { name: "Cy", age: 35 }];
+console.log(people.sort((a, b) => a.age - b.age).map((p) => p.name));
+console.log(people.filter((p) => p.age > 26), people.map(({ name }) => name.toUpperCase()));
+console.log(Object.groupBy(people, (p) => (p.age > 28 ? "old" : "young")));
+---8<---
+const grouped = [1, 2, 3, 4, 5, 6].reduce((acc, n) => {
+  (acc[n % 2 === 0 ? "even" : "odd"] ||= []).push(n);
+  return acc;
+}, {});
+console.log(grouped, Object.keys(grouped), Object.values(grouped), Object.entries(grouped));
+---8<---
+const user = { name: "Ann", address: { city: "Baku", geo: { lat: 40.4, lng: 49.8 } }, tags: ["a", "b"] };
+const copy = { ...user, name: "Bob" };
+const deep = structuredClone(user);
+deep.address.city = "Paris";
+console.log(copy, deep, user.address.city, copy.address === user.address);
+---8<---
+const o = { a: 1, b: { c: 2 } };
+const { a, b: { c }, d = 4, ...rest } = { ...o, e: 5, f: 6 };
+console.log(a, c, d, rest, "a" in o, o.hasOwnProperty("b"), Object.hasOwn(o, "z"), delete o.a, o);
+---8<---
+const o = Object.freeze({ x: 1, nested: { y: 2 } });
+o.x = 5; o.nested.y = 9; o.z = 1;
+console.log(o, Object.isFrozen(o), Object.isFrozen(o.nested), Object.isSealed(o), Object.isExtensible(o));
+---8<---
+const o = {};
+Object.defineProperty(o, "hidden", { value: 1, enumerable: false });
+Object.defineProperty(o, "ro", { value: 2, enumerable: true, writable: false });
+o.ro = 3;
+console.log(o, Object.keys(o), Object.getOwnPropertyNames(o), JSON.stringify(o), Object.getOwnPropertyDescriptor(o, "ro"));
+---8<---
+const inventory = { apples: 3, pears: 0 };
+console.log(Object.fromEntries(Object.entries(inventory).map(([k, v]) => [k.toUpperCase(), v * 2])));
+console.log(Object.entries(inventory).length, JSON.stringify(inventory), JSON.stringify(inventory, null, 2), JSON.stringify([undefined, () => 1, Symbol("s"), NaN, new Date(0)]));
+---8<---
+console.log(JSON.stringify({ a: [1, { b: 2 }], c: "x", d: undefined, e: null }, null, "--"));
+console.log(JSON.parse('{"a":[1,2,{"b":null}],"c":"\\u0041"}'), JSON.parse("[1, 2.5e3, true]"), JSON.stringify("he said \"hi\"\n"));
+---8<---
+console.log(JSON.stringify({ n: 1, m: 2, k: 3 }, ["n", "k"]), JSON.stringify({ n: 1, m: "a" }, (k, v) => (typeof v === "number" ? v * 10 : v)), JSON.parse('{"a":1,"b":2}', (k, v) => (k === "a" ? undefined : v)));
+---8<---
+console.log(0.1 + 0.2, (0.1 + 0.2).toFixed(2), 0.1 + 0.2 === 0.3, Math.abs(0.3 - (0.1 + 0.2)) < Number.EPSILON, 5 / 2, Math.floor(5 / 2), 5 % 3, -5 % 3, 2 ** 10, 7 / 0, -7 / 0, 0 / 0);
+---8<---
+console.log(parseInt("42px"), parseFloat("3.14abc"), Number("42px"), Number(""), Number(" 12 "), +true, +[], +{}, Number(null), Number(undefined), parseInt("0x1f"), parseInt("101", 2), (255).toString(16), (255).toString(2));
+---8<---
+console.log(Math.round(2.5), Math.round(-2.5), Math.round(1.005 * 100) / 100, Math.trunc(-4.7), Math.ceil(4.1), Math.sign(-3), Math.cbrt(27), Math.hypot(3, 4), Math.PI.toFixed(4), Math.E, Number.MAX_SAFE_INTEGER, Number.MIN_VALUE);
+---8<---
+console.log(typeof null, typeof undefined, typeof [], typeof {}, typeof (() => 1), typeof Symbol(), typeof 1n, typeof NaN, typeof class {}, typeof new Date(), typeof /x/);
+console.log([] + [], [] + {}, 1 + "2", "3" - 1, "3" * "4", true + 1, null + 1, undefined + 1, [2] * [3], "b" + "a" + +"a" + "a");
+---8<---
+console.log(1 == "1", 1 === "1", null == undefined, null === undefined, NaN == NaN, Object.is(NaN, NaN), [] == false, "" == 0, "0" == false, [1] == 1, ({}) == "[object Object]");
+---8<---
+console.log(Boolean(""), Boolean("0"), Boolean([]), Boolean({}), !!NaN, !!-0, !!0n, !!"false", null ?? "d", 0 ?? "d", 0 || "d", "" && "x", undefined?.a, null?.[0], ({ a: { b: 1 } }).a?.b);
+---8<---
+let x = 5;
+x += 2; x -= 1; x *= 3; x /= 2; x **= 2; x %= 7;
+let y = null; y ??= 10; let z = 0; z ||= 5; let w = 1; w &&= 9;
+console.log(x, y, z, w, x++ + ++x, x--, --x, ~5, 5 & 3, 5 | 3, 5 ^ 3, 1 << 4, -16 >> 2, -16 >>> 28);
+---8<---
+const fruits = ["apple", "banana", "cherry"];
+for (const i in fruits) console.log(i, typeof i);
+for (const f of fruits) console.log(f);
+for (const [i, f] of fruits.entries()) console.log(i, f);
+fruits.forEach((f, i, arr) => console.log(f, i, arr.length));
+---8<---
+const matrix = [[1, 2, 3], [4, 5, 6], [7, 8, 9]];
+console.log(matrix, matrix.map((r) => r.reduce((a, b) => a + b)), matrix[0].map((_, i) => matrix.map((r) => r[i])), matrix.flat().filter((n) => n % 2));
+---8<---
+const big = Array.from({ length: 30 }, (_, i) => i * 3);
+console.log(big);
+console.log(big.map(String));
+console.log(Array.from({ length: 120 }, (_, i) => i));
+---8<---
+const longObj = {};
+for (let i = 0; i < 30; i++) longObj["key" + i] = i;
+console.log(longObj);
+console.log({ s: "a".repeat(100), t: ["x".repeat(30), "y".repeat(30), "z".repeat(30)] });
+---8<---
+function fizzbuzz(n) {
+  const out = [];
+  for (let i = 1; i <= n; i++) out.push(i % 15 === 0 ? "FizzBuzz" : i % 5 === 0 ? "Buzz" : i % 3 === 0 ? "Fizz" : i);
+  return out;
+}
+console.log(fizzbuzz(15));
+fizzbuzz(5).forEach((v) => console.log(v));
+---8<---
+const fib = (n) => (n < 2 ? n : fib(n - 1) + fib(n - 2));
+const memo = new Map();
+const fastFib = (n) => (n < 2 ? BigInt(n) : memo.get(n) ?? (memo.set(n, fastFib(n - 1) + fastFib(n - 2)), memo.get(n)));
+console.log(fib(15), fastFib(90), [...Array(10).keys()].map(fib));
+---8<---
+function isPrime(n) { if (n < 2) return false; for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; }
+console.log(Array.from({ length: 50 }, (_, i) => i).filter(isPrime));
+console.log([...Array(5)].map((_, i) => i ** 2), [..."hello"].map((c) => c.charCodeAt(0)));
+---8<---
+function greet(name = "world", ...rest) { return `Hello, ${name}!` + (rest.length ? ` (+${rest.length})` : ""); }
+console.log(greet(), greet("Ann"), greet("Ann", 1, 2), greet.length, greet.name, greet);
+console.log((function () { return arguments.length; })(1, 2, 3), ((a, b = 2, c) => 0).length);
+---8<---
+const counter = (() => { let n = 0; return { inc: () => ++n, dec: () => --n, get value() { return n; } }; })();
+counter.inc(); counter.inc(); counter.dec();
+console.log(counter, counter.value);
+---8<---
+var fns = [];
+for (var i = 0; i < 3; i++) fns.push(() => i);
+let fns2 = [];
+for (let j = 0; j < 3; j++) fns2.push(() => j);
+console.log(fns.map((f) => f()), fns2.map((f) => f()), typeof hoisted, hoisted2());
+var hoisted = 1;
+function hoisted2() { return "ok"; }
+---8<---
+const compose = (...fs) => (x) => fs.reduceRight((acc, f) => f(acc), x);
+const add = (a) => (b) => a + b;
+console.log(compose(add(1), (x) => x * 2)(5), add(1)(2), [1, 2, 3].map(add(10)), ((f, ...a) => f(...a))(Math.max, 1, 9, 3));
+---8<---
+const obj = { name: "o", regular() { return this?.name; }, arrow: () => typeof this, nested() { return [1].map(() => this.name); } };
+const { regular } = obj;
+console.log(obj.regular(), regular(), obj.arrow(), obj.nested(), regular.call({ name: "other" }), regular.bind({ name: "bound" })());
+---8<---
+console.log([1, 2, 3].toString(), String([1, [2, 3]]), String({}), String(null), String(Symbol("d")), `${[1, 2]}`, `${{}}`, String(() => 1), String(function f(a, b) { return a + b; }), String(class A { x = 1 }));
+---8<---
+label: for (let i = 0; i < 3; i++) {
+  for (let j = 0; j < 3; j++) {
+    if (j === 1) continue label;
+    if (i === 2) break label;
+    console.log(i, j);
+  }
+}
+---8<---
+let i = 0;
+do { i++; } while (i < 5);
+let log = [];
+while (true) { if (++i > 8) break; log.push(i); }
+switch (i) { case 9: log.push("nine"); case 10: log.push("ten"); break; default: log.push("other"); }
+console.log(i, log);
+---8<---
+const d = new Date(Date.UTC(2024, 1, 29, 12, 30, 45, 123));
+console.log(d.toISOString(), d.toJSON(), d.getTime(), d.getUTCDay(), d.getUTCFullYear(), d.getUTCMonth(), d.valueOf() === +d, JSON.stringify({ d }));
+console.log(d, [d], { d }, new Date(NaN), String(new Date(NaN)), new Date("2024-03-10T00:00:00Z"), new Date(0).toISOString());
+---8<---
+const d1 = new Date("2024-01-31T00:00:00Z");
+const d2 = new Date(d1);
+d2.setUTCMonth(d2.getUTCMonth() + 1);
+console.log(d2.toISOString(), (d2 - d1) / 864e5, new Date(2024, 0, 1) < new Date(2024, 0, 2), Date.UTC(1970, 0, 1), new Date("2024-02-30").getTime(), new Date("12/25/2024 10:00 UTC").toISOString());
+---8<---
+const re = /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/u;
+const m = "Date: 2024-03-15!".match(re);
+console.log(m);
+console.log(m.groups, m.index, m.groups.year, "2024-03-15".replace(re, "$<day>/$<month>/$<year>"), re.source, re.flags, re.test("x"), String(re));
+---8<---
+const re = /a(b)?/g;
+console.log("ab a ab".replace(re, (m, g, off) => `[${m}|${g}|${off}]`), [..."ab a".matchAll(re)].map((m) => [m[0], m[1], m.index]), re.lastIndex, /x/y.sticky, /a.c/s.test("a\nc"), /\u{1F600}/u.test("😀"), /^\p{Lu}/u.test("Éa"));
+---8<---
+const re = /\d+/g;
+console.log(re.exec("a12b345"), re.lastIndex, re.exec("a12b345"), re.exec("a12b345"), re.lastIndex, "a1b2".split(/\d/), "a1b2".split(/(\d)/), /(a)|(b)/.exec("b"), "abc".replace(/(?<=a)b/, "X"), RegExp("a+", "gi"), new RegExp("/"), /[\]/]/);
+---8<---
+console.log(Symbol("desc").description, Symbol("desc").toString(), Symbol.for("k") === Symbol.for("k"), Symbol.keyFor(Symbol.for("k")), Symbol(), Symbol.iterator, { [Symbol("k")]: 1, [Symbol.toStringTag]: "T" }, Object.getOwnPropertySymbols({ [Symbol("z")]: 1 }));
+---8<---
+const circ = { name: "root", list: [1, 2] };
+circ.self = circ;
+circ.list.push(circ);
+circ.child = { parent: circ, arr: [circ.list] };
+console.log(circ);
+const a = []; a.push(a); console.log(a, [a, a]);
+const m = new Map(); m.set("me", m); console.log(m);
+---8<---
+const o = { get full() { return "x y"; }, set full(v) { this._v = v; }, get ro() { return 1; }, set wo(v) {}, plain: 1 };
+console.log(o, Object.getOwnPropertyDescriptor(o, "full"), JSON.stringify(o));
+class P { #secret = 1; static count = 0; get v() { return this.#secret; } }
+console.log(new P(), new P().v, P, Object.keys(new P()));
