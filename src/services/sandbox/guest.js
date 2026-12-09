@@ -547,6 +547,12 @@
       const method = firstFrameName(error);
       if (method === "replaceAll" || method === "matchAll") return "String.prototype." + method + " called with a non-global RegExp argument";
     }
+    // A view reading or writing past its end, and a buffer given a length it cannot have: the built-in in the first frame says which.
+    if (name === "RangeError" && stringIndexOf(firstFrame(error), "(native)") !== -1) {
+      const method = firstFrameName(error);
+      if ((message === "out of bound" || message === "invalid array index") && (startsWith(method, "get") || startsWith(method, "set"))) return "Offset is outside the bounds of the DataView";
+      if (message === "invalid array index" && method === "ArrayBuffer") return "Invalid array buffer length";
+    }
     // A BigInt in arithmetic is mixed with another type; one given to a built-in that wants a number is converted.
     if (name === "TypeError" && message === "cannot convert bigint to number") {
       return stringIndexOf(firstFrame(error), "(native)") === -1 ? "Cannot mix BigInt and other types, use explicit conversions" : "Cannot convert a BigInt value to a number";

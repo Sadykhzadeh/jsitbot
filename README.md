@@ -89,11 +89,11 @@ Measured with `bun run compat` against Node 26.13.0: 1092 snippets in `scripts/n
 | Number formatting and conversion, BigInt in strings, sorting with and without a comparator, string methods (`numbers-sorting.txt`) | 24 | 24 |
 | Dates: parsing, arithmetic, UTC accessors, locale formatting in en-US; regular expressions; labels, tagged templates, optional chaining, generators, async iteration, AggregateError, toPrimitive, circular and deep values (`dates-regex.txt`) | 27 | 27 |
 | Whole programs of the kind people send: recursion, primes, sorting algorithms, matrices, closures and this, destructuring, JSON, classes, queues and trees, async workers, coercion tables, bit operations (`programs.txt`) | 27 | 27 |
-| Error handling programs: custom errors and causes, finally and return order, thrown non-errors, error properties and conversion, promise rejections, retry, JSON.parse messages, console.error and format specifiers (`errors-programs.txt`) | 13 | 13 |
+| Error handling programs: custom errors and causes, finally and return order, thrown non-errors, error properties and conversion, promise rejections, retry, JSON.parse messages, console.error and format specifiers (`errors-programs.txt`) | 14 | 14 |
 | Text and Unicode: case mapping, normalization, grapheme segmentation, escapes and quoting in output, string methods, Intl number, plural, list and relative-time formats, CSV parsing, slugs, Unicode property escapes (`text-unicode.txt`) | 14 | 14 |
 | Event loop order: microtasks and timers, async functions and awaited thenables, promise combinators, intervals, clearing, ties in delays, async generators, races between awaits, finally (`event-loop.txt`) | 13 | 13 |
 | Language features: getters and setters, Symbol.toPrimitive, tagged templates, labels, optional chaining and logical assignment, generators, async iteration, rejection reasons from combinators, circular and deep values, classes and mixins, weak collections, proxies, newer array and object methods, scoping and hoisting (`language-features.txt`) | 14 | 14 |
-| Total | 1092 | 1085 |
+| Total | 1093 | 1086 |
 
 Deliberate differences, with the reason:
 
