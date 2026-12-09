@@ -63,7 +63,7 @@ Not supported, and refused with one line:
 
 ## How Output Compares With Node
 
-Measured with `bun run compat` against Node 26.13.0: 984 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 977 match exactly (99.3%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
+Measured with `bun run compat` against Node 26.13.0: 1011 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 1004 match exactly (99.3%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
 
 | Group (corpus file) | Snippets | Exact |
 | --- | ---: | ---: |
@@ -87,7 +87,8 @@ Measured with `bun run compat` against Node 26.13.0: 984 snippets in `scripts/no
 | Web globals: atob and btoa, TextEncoder, URL and URLSearchParams, URI functions, crypto, structuredClone, performance, Buffer, typed arrays, Blob, events (`beginner-web.txt`) | 14 | 14 |
 | Console programs: table, group, count, assert, format specifiers, quoting and escapes, depth, maps and sets, getters, long values, dates and symbols (`beginner-console.txt`) | 15 | 15 |
 | Number formatting and conversion, BigInt in strings, sorting with and without a comparator, string methods (`numbers-sorting.txt`) | 24 | 24 |
-| Total | 984 | 977 |
+| Dates: parsing, arithmetic, UTC accessors, locale formatting in en-US; regular expressions; labels, tagged templates, optional chaining, generators, async iteration, AggregateError, toPrimitive, circular and deep values (`dates-regex.txt`) | 27 | 27 |
+| Total | 1011 | 1004 |
 
 Deliberate differences, with the reason:
 

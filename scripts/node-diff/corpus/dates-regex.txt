@@ -1,0 +1,115 @@
+console.log(new Date("2024-03-15"), new Date("2024-03-15T10:30:00"), new Date("2024-03-15T10:30:00Z"), new Date("2024-03-15T10:30:00+05:00"), new Date("2024-03-15 10:30"), new Date("March 15, 2024"), new Date("Mar 15 2024 10:30:00 GMT+0200"), new Date("15 March 2024"), new Date("2024/03/15"), new Date("03/15/2024"), new Date("Fri, 15 Mar 2024 10:30:00 GMT"));
+---8<---
+console.log(new Date("2024-13-01"), new Date("2024-02-30"), new Date("2024-02-30T00:00:00Z"), new Date(""), new Date("garbage"), new Date("2024"), new Date("2024-06"), new Date(2024, 0, 31), new Date(2024, 1, 29), new Date(2023, 1, 29), new Date(99, 0), new Date(2024, 12, 1), new Date(2024, -1, 1), new Date(Date.UTC(2024, 0, 1)));
+---8<---
+const d = new Date(Date.UTC(2024, 0, 31, 12));
+d.setUTCMonth(1);
+console.log(d.toISOString());
+const e = new Date(Date.UTC(2024, 0, 31)); e.setUTCDate(e.getUTCDate() + 30); console.log(e.toISOString());
+const f = new Date(Date.UTC(2024, 1, 29)); f.setUTCFullYear(2025); console.log(f.toISOString(), f.getUTCDay(), f.getTime());
+console.log(new Date(Date.UTC(2024, 2, 10)) - new Date(Date.UTC(2024, 0, 1)), (new Date("2024-12-25") - new Date("2024-01-01")) / 864e5, Math.round((new Date("2025-01-01") - new Date("2024-01-01")) / 864e5));
+---8<---
+const base = new Date("2024-01-15T00:00:00Z");
+const addDays = (dt, n) => new Date(dt.getTime() + n * 864e5);
+console.log(addDays(base, 1).toISOString(), addDays(base, 365).toISOString(), addDays(base, -15).toISOString(), new Date(base.setUTCHours(25)).toISOString(), new Date(base).toJSON(), JSON.stringify({ base }), base.valueOf(), +base, base > new Date(0), base == new Date(base), base.getTime() === new Date(base).getTime());
+---8<---
+const dt = new Date("2024-07-04T15:45:30.123Z");
+console.log(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate(), dt.getUTCDay(), dt.getUTCHours(), dt.getUTCMinutes(), dt.getUTCSeconds(), dt.getUTCMilliseconds(), dt.toISOString(), dt.toUTCString(), dt.getTime(), dt.toJSON(), Date.UTC(2024, 6, 4), Date.parse("2024-07-04T15:45:30.123Z"), String(dt.getTimezoneOffset()).length > 0);
+---8<---
+const dt = new Date("2024-07-04T15:45:30.123Z");
+console.log(dt.toLocaleDateString("en-US", { timeZone: "UTC" }), dt.toLocaleTimeString("en-US", { timeZone: "UTC" }), dt.toLocaleString("en-US", { timeZone: "UTC" }), dt.toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long", year: "numeric", month: "long", day: "numeric" }), dt.toLocaleTimeString("en-US", { timeZone: "UTC", hour: "2-digit", minute: "2-digit" }), dt.toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" }), dt.toLocaleString("en-US", { timeZone: "America/New_York" }), dt.toLocaleString("en-US", { timeZone: "Asia/Baku", hour12: false }), dt.toLocaleDateString(undefined, { timeZone: "UTC" }));
+---8<---
+const dt = new Date("2024-07-04T15:45:30.123Z");
+console.log(new Intl.DateTimeFormat("en-US", { timeZone: "UTC", dateStyle: "medium", timeStyle: "short" }).format(dt), new Intl.DateTimeFormat("en-US", { timeZone: "UTC", dateStyle: "full" }).format(dt), new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "2-digit", day: "2-digit", year: "numeric" }).format(dt), new Intl.DateTimeFormat("en-US", { timeZone: "UTC", hour: "numeric", hour12: true }).format(dt), new Intl.DateTimeFormat("en-US", { timeZone: "UTC", timeZoneName: "short" }).format(dt), new Intl.RelativeTimeFormat("en", { numeric: "auto" }).format(-1, "day"), new Intl.RelativeTimeFormat("en").format(3, "month"));
+---8<---
+const pad = (n) => String(n).padStart(2, "0");
+const fmt = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+console.log(fmt(new Date(0)), fmt(new Date(Date.UTC(2024, 11, 31, 23, 59))), fmt(new Date(2 ** 31 * 1000)), new Date(8.64e15).toISOString(), new Date(-8.64e15).toISOString(), new Date(-1).toISOString(), new Date(Date.UTC(-1, 0)).toISOString(), new Date(Date.UTC(10000, 0)).toISOString(), new Date("0001-01-01").getUTCFullYear());
+---8<---
+const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const days = [];
+for (let i = 0; i < 7; i++) days.push(weekdays[new Date(Date.UTC(2024, 0, 1 + i)).getUTCDay()]);
+const leap = (y) => new Date(Date.UTC(y, 1, 29)).getUTCMonth() === 1;
+console.log(days.join(), [1900, 2000, 2023, 2024, 2100].map(leap), new Date(Date.UTC(2024, 2, 0)).getUTCDate(), new Date(Date.UTC(2023, 2, 0)).getUTCDate(), typeof Date.now(), Date.now() > 1.7e12, new Date().getFullYear() >= 2024, Object.prototype.toString.call(new Date()), new Date(NaN).getTime(), isNaN(new Date("x")), new Date(2024, 0, 1, 12).getHours());
+---8<---
+console.log(String(new Date(NaN)), new Date(NaN) + "", `${new Date(NaN)}`, JSON.stringify(new Date(NaN)), JSON.stringify({ d: new Date(NaN) }), new Date(NaN).toString(), new Date(NaN).toDateString(), new Date(NaN).toLocaleDateString(), [new Date(NaN)], typeof new Date().toString(), new Date(0).toISOString().length, new Date(1e12).toISOString());
+---8<---
+const re = /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/u;
+const m = "Date: 2024-03-15 and 2025-12-01".match(re);
+console.log(m.groups, m.groups.year, m.index, m.input, m, "2024-03-15".replace(re, "$<day>/$<month>/$<year>"), "2024-03-15".replace(re, (...args) => JSON.stringify(args.at(-1))), [..."a1b22c333".matchAll(/\d+/g)].map((x) => [x[0], x.index]), "a1b22".replace(/\d/g, (d, i) => `[${d}@${i}]`));
+---8<---
+console.log("price: $5.50".match(/(?<=\$)\d+\.\d+/)[0], "price: $5.50".match(/(?<!\$)\b\d+/)?.[0], "foobar".match(/foo(?=bar)/)[0], "foobaz".match(/foo(?!bar)/)[0], "aBc".match(/b/i).index, "a\nb".match(/^b/m).index, "a\nb".match(/a.b/s)?.[0], /\p{L}+/u.exec("héllo wörld")[0], /\p{Script=Greek}/u.test("α"), /[\p{Emoji}--\p{ASCII}]/v.test("😀"), /^[\w--\d]+$/v.test("abc"), "x".match(/y/), "x".match(/y/g));
+---8<---
+const re = /a/y;
+re.lastIndex = 1;
+console.log(re.test("ba"), re.lastIndex, re.test("ba"), re.lastIndex, /a/g.flags, /a/gimsuyd.flags, new RegExp("a", "gi").source, /a\/b/.source, new RegExp("a/b").source, String(new RegExp("")), String(/[/]/), /./dg.exec("xy").indices[0], /(?<n>.)/d.exec("q").indices.groups.n, re.sticky, re.global, re.hasIndices, RegExp.prototype.toString.call(/x/g));
+---8<---
+const g = /\d/g;
+console.log(g.test("a1"), g.lastIndex, g.test("a1"), g.lastIndex, "a1b2".replace(g, "#"), g.lastIndex, "a1b2".split(/\d/), "a1b2".split(/(\d)/), "abc".split(/(?:)/u), "a, b;c".split(/[,;]\s*/), "2024-03-15".split("-").map(Number), "A-B_C d".split(/[-_ ]/), "abc".search(/c/), "abc".search(/z/), RegExp.escape ? RegExp.escape("a.b") : "no-escape");
+---8<---
+console.log("John Smith".replace(/(\w+)\s(\w+)/, "$2, $1"), "aaa".replace(/a/g, "$$"), "abc".replace(/(?<x>b)/, "[$<x>]"), "abc".replace(/b/, "$0"), "abc".replace(/b/, "$&$&"), "abc".replace("b", "$`"), "abc".replace(/(b)/, "$01$10$2"), "x".replace(/x/, () => "$&"), "camelCaseString".replace(/([A-Z])/g, " $1").toLowerCase(), "snake_case_here".replace(/_(\w)/g, (_, c) => c.toUpperCase()), "  trim  me  ".replace(/\s+/g, " ").trim(), "tel: 555-1234".replace(/\D/g, ""));
+---8<---
+const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+console.log(["a@b.co", "a@b", "@b.co", "a b@c.de", "x@y.z.w"].map((s) => email.test(s)), /^\d{3}-\d{4}$/.test("555-1234"), /^(?:\+?1[-. ]?)?\(?\d{3}\)?[-. ]?\d{3}[-. ]?\d{4}$/.test("(555) 123-4567"), /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec("#FFaa00").slice(1), /(\d+)\s*(px|em|%)/.exec("width: 12 px").slice(1, 3), /\bcat\b/.test("concatenate"), /colou?r/.test("color"), "The Quick".match(/[A-Z]/g), "no caps".match(/[A-Z]/g));
+---8<---
+try { new RegExp("(") } catch (e) { console.log(e.name) }
+console.log(/a|b/.exec("xbx"), /(a)|(b)/.exec("b"), /(?:a)(b)?/.exec("a"), /(\d)(?<n>x)/.exec("1x"), /x*/.exec("y"), /(a+)+b/.test("aaaaaaaaaaaaaaaaaaaac"), "aaa".lastIndexOf("a"), /[^]/.test("\n"), /\u{1F600}/u.test("😀"), /^.$/.test("😀"), /^.$/u.test("😀"), /\d+(?=%)/.exec("50%")[0]);
+---8<---
+const text = "one two  three\tfour\nfive";
+console.log(text.split(/\s+/), text.match(/\S+/g).length, text.replace(/(\w+)/g, (w) => w[0].toUpperCase() + w.slice(1)), [...text.matchAll(/(?<w>\w)\w*/g)].map((m) => m.groups.w).join(""), text.replaceAll(/o/g, "0"), (() => { try { return text.replaceAll(/o/, "0") } catch (e) { return [e] } })(), (() => { try { return [...text.matchAll(/o/)] } catch (e) { return [e] } })());
+---8<---
+label1: for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) { if (j === 1) continue label1; if (i === 2) break label1; console.log(i, j); } }
+outer: { console.log("in block"); if (true) break outer; console.log("never"); }
+let n = 0; loop: while (true) { switch (n++) { case 0: continue loop; case 1: break; case 3: break loop; default: } console.log("n", n); }
+do { n--; if (n === 2) continue; if (n < 0) break; } while (n > 0); console.log(n);
+for (const [i, c] of [..."ab"].entries()) console.log(i, c); for (const k in "ab") console.log(k, typeof k); for (var v = 0; v < 2; v++); console.log(v);
+---8<---
+const tag = (s, ...v) => s.raw.map((x, i) => x + (v[i] ?? "")).join("|") + s.length + Object.isFrozen(s) + Array.isArray(s.raw);
+console.log(tag`a${1}b${2}c`, tag``, tag`\n${0}`, ((s) => s)`x`.raw, ((s) => s === ((t) => t)`x`)`x`, (function (s) { return s; })`a${1}b` === (function (s) { return s; })`a${1}b`, String.raw`C:\dir\${1}`, ((s, ...a) => a)`${1}${2}${3}`, ((s) => s[0])`\u{41}`, ((s) => s[0])`\unicode`, ((s) => s.raw[0])`\unicode`);
+---8<---
+const o = { a: { b: () => 5, c: null, d: [1, 2], e: undefined }, f: null };
+console.log(o?.a?.b(), o.a.c?.x, o.a.c?.x.y.z, o.a.d?.[1], o.a.d?.[5]?.q, o.x?.(), o.a.b?.(), o.a.z?.(), o.f?.g, o.a?.["b"](), (o.a.e ?? "dflt"), o.a.c ?? "n", o.a.c?.x ?? "chain-null", delete o?.a?.d, o.a.d, typeof o?.a?.zz, o.a.b?.call(null), (null)?.[0], (void 0)?.x, o?.a.c?.d.e);
+---8<---
+function* gen() { try { const a = yield 1; console.log("a", a); const b = yield 2; console.log("b", b); return "end"; } catch (e) { console.log("caught", e.message ?? e); yield "recovered"; } finally { console.log("finally"); } }
+let g = gen(); console.log(g.next("ignored"), g.next("A"), g.throw("boom"), g.next(), g.next());
+g = gen(); console.log(g.next(), g.return("early"), g.next());
+g = gen(); console.log(g.return("before start"), g.next());
+g = gen(); g.next(); try { g.throw(new Error("thrown out")); } catch (e) { console.log("outer", e.message) }
+const lazy = (function* () { console.log("start"); yield* [1, 2]; return 3; })(); console.log("created"); console.log([...lazy], [...lazy]);
+---8<---
+async function* src() { yield 1; yield 2; throw new Error("src failed"); }
+const out = [];
+try { for await (const v of src()) out.push(v); } catch (e) { out.push(e.message); }
+const it = src(); out.push(await it.next(), await it.return("r"), await it.next());
+console.log(out, Symbol.asyncIterator in src(), typeof src()[Symbol.asyncIterator], Object.prototype.toString.call(src()));
+const results = await Promise.allSettled([Promise.reject(new Error("a")), Promise.resolve(2)]);
+console.log(results);
+---8<---
+const rej = await Promise.any([Promise.reject(new Error("x")), Promise.reject(new TypeError("y"))]).catch((e) => e);
+console.log(rej.name, rej.message, rej.errors.length, rej.errors.map((e) => e.message), rej instanceof AggregateError, rej instanceof Error, Object.keys(rej), String(rej));
+const ag = new AggregateError([new Error("one"), "two", 3], "many");
+console.log(ag.message, ag.errors, ag.name, ag instanceof AggregateError, AggregateError.length, new AggregateError([]).message === "");
+await Promise.all([Promise.resolve(1), Promise.reject(new RangeError("first")), Promise.reject(new Error("second"))]).catch((e) => console.log(e.name, e.message));
+await Promise.race([new Promise((r) => setTimeout(r, 30, "slow")), new Promise((_, rj) => setTimeout(rj, 5, new Error("fast fail")))]).catch((e) => console.log(e.message));
+---8<---
+const o = { get v() { console.log("get v"); return 1; }, set v(x) { console.log("set v", x); }, [Symbol.toPrimitive](hint) { return hint === "number" ? 42 : hint === "string" ? "str" : "default"; }, toString() { return "ts"; }, valueOf() { return 7; } };
+console.log(+o, `${o}`, o + "", o * 2, o == "default", String(o), [o] + "", o > 41, JSON.stringify({ k: o }), Object(o) === o);
+o.v = 3; o.v; console.log(Object.keys(o), o.v);
+const d = { toString() { return "10"; }, valueOf() { return 5; } };
+console.log(d + 1, `${d}`, d * 2, String(d), d + "", [d] + "", d > 4, d == 5, d == "10", Number(d), parseInt(d), Math.max(d, 1), new Date(d).getTime());
+const t = { valueOf() { return {}; }, toString() { return "from toString"; } };
+console.log(t + 1, `${t}`, t * 1);
+---8<---
+const a = { name: "a" }, b = { name: "b", a }, c = { name: "c", b };
+a.c = c; a.self = a; b.list = [a, b, c];
+console.log(a);
+console.log([a], { deep: { deeper: { deepest: { deepestest: a } } } });
+const arr = [1]; arr.push(arr, [arr]); console.log(arr, { arr });
+const m = new Map(); m.set("self", m); m.set(m, [m]); const s = new Set(); s.add(s); console.log(m, s, [m, s]);
+class N { constructor() { this.me = this; this.kids = [{ parent: this }]; } } console.log(new N(), [new N()]);
+---8<---
+const levels = { l1: { l2: { l3: { l4: { l5: { l6: "deep" } } } } }, arr: [[[[[[1]]]]]], mixed: [{ a: [{ b: [{ c: 1 }] }] }], map: new Map([["k", new Map([["k2", new Map([["k3", new Map()]])]])]]), set: new Set([new Set([new Set([new Set([1])])])]) };
+console.log(levels);
+console.log(JSON.stringify(levels).length, util_depth(levels));
+function util_depth(o, d = 0) { return o && typeof o === "object" ? Math.max(d, ...Object.values(o).map((v) => util_depth(v, d + 1))) : d; }
+console.dir(levels, { depth: 1 }); console.dir(levels, { depth: 6 }); console.dir(levels, { depth: Infinity });
