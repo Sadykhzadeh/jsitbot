@@ -1,0 +1,87 @@
+console.table([{ name: "Ann", age: 30 }, { name: "Bob", age: 25, city: "Baku" }]);
+console.table([[1, 2], [3, 4]]);
+console.table({ a: { x: 1 }, b: { x: 2, y: 3 } });
+console.table([{ name: "Ann", age: 30 }, { name: "Bob", age: 25 }], ["name"]);
+console.table(new Map([["k", 1], ["j", 2]]));
+console.table(new Set([1, "a"]));
+console.table([1, "two", { three: 3 }]);
+console.table("not tabular"); console.table(null); console.table([]);
+---8<---
+console.group("Level 1");
+console.log("inside 1");
+console.group("Level 2");
+console.log("inside 2\nsecond line");
+console.warn("warn inside");
+console.groupEnd();
+console.info({ a: 1, b: [1, 2] });
+console.groupEnd();
+console.groupEnd();
+console.log("outside");
+console.group(); console.log("unnamed group"); console.groupEnd();
+console.groupCollapsed("collapsed"); console.log("x"); console.groupEnd();
+---8<---
+console.count(); console.count(); console.count("a"); console.count("a"); console.count("b");
+console.countReset("a"); console.count("a");
+console.countReset("zzz");
+console.assert(1 === 1, "not printed");
+console.assert(false, "assert %s %d", "msg", 5);
+console.assert(false);
+console.assert(0, { obj: 1 });
+---8<---
+console.log("%s is %d years and %i, %f, %j, %o, %O, %%, %c styled", "Ann", 30.5, 30.9, "1.5", { a: 1 }, [1], { b: { c: {} } }, "color: red", "extra", 1);
+console.log("%s", null, undefined, 5n, Symbol("s"), () => 1, { toString() { return "custom"; } }, [1, [2]], "%d");
+console.log("100%", "%d%", 5, "%", "%5d", 3);
+console.log("%d %d %d", "42abc", 0x10, {}, "left");
+console.log(5, "%s", "a");
+---8<---
+console.log("a\tb\\n", "multi\nline", ["multi\nline", 'it\'s', "say \"hi\"", `both ' and "`, "back`tick", "\u0000\u001f\u007f", "é😀", "​"]);
+console.log({ "key with space": 1, valid_id: 2, 3: 3, "4x": 4, [Symbol("s")]: 5, "ключ": 6, "a-b": 7, "": 8 });
+console.log([-0, 0, +0, 1e21, 1e-7, 123456789012345680000, 0.1 + 0.2, NaN, -Infinity, 2 ** 53, 0xff, 1_000, 5e-324, 1.7976931348623157e308]);
+---8<---
+const nested = { l1: { l2: { l3: { l4: { l5: 1 } } }, arr: [[1, [2, [3, [4]]]]] }, fn() {}, [Symbol.iterator]: function* () {} };
+console.log(nested);
+console.dir(nested, { depth: 0 });
+console.dir(nested, { depth: null });
+console.log(JSON.stringify(nested), Object.keys(nested), String(nested.fn));
+console.log([[[[[]]]]], [[[[[1]]]]], { a: { b: { c: {} } } }, { a: { b: { c: { d: 1 } } } });
+---8<---
+const m = new Map([["a", 1], [{ k: 1 }, [1, 2]], [[1], new Map([[1, 2]])], [NaN, undefined]]);
+const s = new Set(["x", { y: 1 }, [1], new Set([1])]);
+console.log(m, s, m.size, [...m.keys()], [...s], new Map(), new Set(), [m], { s });
+console.log([1, 2][Symbol.iterator](), "ab"[Symbol.iterator](), [].values());
+---8<---
+const o = { get a() { return 1; }, set a(v) {}, get b() { return { deep: true }; }, set c(v) {}, d: 1 };
+Object.defineProperty(o, "hidden", { value: 2, enumerable: false });
+console.log(o, Object.keys(o), Object.entries(o), { ...o }, JSON.stringify(o));
+class G { get x() { return 1; } static get y() { return 2; } }
+console.log(new G(), G, Object.getOwnPropertyDescriptor(G.prototype, "x"));
+---8<---
+console.log([1, 2, 3].map(String), ["a", "b"].entries().toArray?.(), Array.from("abc"), [..."ab"].keys, Object.entries({ a: 1 }), [["k", "v"]], [undefined, null, , 3], [, ,], Array(5), [1, , , 4, , ,], Object.assign([1, 2], { extra: true, 5: 9 }));
+---8<---
+console.log("x".repeat(200));
+console.log(["x".repeat(80)], { k: "y".repeat(70), j: 1 });
+console.log("a\n".repeat(3), ["a\nb"], { s: "line1\nline2" });
+console.log(Array.from({ length: 8 }, (_, i) => "item number " + i), Array.from({ length: 7 }, (_, i) => ({ id: i, label: "n" + i })));
+console.log(Array.from({ length: 27 }, (_, i) => String.fromCharCode(97 + (i % 26)).repeat(i % 5 + 1)));
+---8<---
+console.error("to stderr", { e: 1 });
+console.warn("warning");
+console.info("info"); console.debug("debug"); console.trace === undefined;
+console.log(typeof console.time, typeof console.timeEnd, typeof console.timeLog, typeof console.dir, typeof console.dirxml, typeof console.clear, Object.keys(console).length > 10);
+console.log(console.log === console.log, console.log.name, console.log.length);
+console.dirxml({ a: 1 }, [2]);
+---8<---
+const items = [{ id: 1, tags: ["a", "b"], meta: { created: new Date(0), nested: { ok: true } } }, { id: 2, tags: [], meta: null }];
+console.log(items);
+const short = items.map(({ id, tags }) => ({ id, tags }));
+console.log(JSON.stringify(items, null, 2));
+console.log(JSON.stringify(items));
+console.table(short);
+---8<---
+const date = new Date(Date.UTC(2020, 11, 31, 23, 59, 59));
+console.log(date, [date], { date }, date.toISOString(), `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`, new Date("invalid"), [new Date(NaN)], new Date(8.64e15), new Date(8.64e15 + 1));
+console.log(Object.assign(new Date(0), { extra: 1 }), Object.assign(() => 1, { prop: 1 }), Object.assign(function named() {}, { a: 1, b: { c: 2 } }), Object.assign(/r/g, { x: 1 }), Object.assign(new Error("e"), { code: "E1" }).code);
+---8<---
+console.log(Symbol("a"), [Symbol("b")], { [Symbol("c")]: Symbol("d") }, Symbol.for("e"), Symbol(), Symbol(""), Symbol("with space"), typeof Symbol.asyncIterator, Symbol.asyncIterator.toString(), Object(Symbol("boxed")), [Object(1), Object("s"), Object(true), Object(1n)], new Number(-0), new String("abc"));
+---8<---
+console.log(null, undefined, true, false, 0, -0, 1n, -1n, "", " ", [null, undefined], { u: undefined }, [[]], [{}], {}, [], [[], []], { a: [] }, { a: {} }, [function () {}], [class {}], [async () => {}], [function* () {}], [Math.max]);
