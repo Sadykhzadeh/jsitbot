@@ -24,6 +24,7 @@
   const CALLEE_TEXT = /^[A-Za-z_$][\w$]*(?:\(\.\.\.\))?(?:\.[A-Za-z_$][\w$]*(?:\(\.\.\.\))?)*$/;
   const KEYWORD = /^(?:await|yield|return|typeof|void|delete|new|throw|in|of|instanceof)$/;
   const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
+  const NEW_ARGUMENTS = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*\(\.\.\.\)/;
   const CALLEE_CHARACTER = /[\w$.]/;
   const NAME_CHARACTER = /[\w$]/;
   const TOKEN = /[A-Za-z_$][\w$]*/g;
@@ -101,7 +102,7 @@
   }
 
   // The text of the expression that ends at index end, as Node writes a callee: each
-  // call in it shows its arguments as (...). Undefined when the text is not one.
+  // call in it shows its arguments as (...), and where it starts. Undefined when the text is not one.
   function calleeText(chars, end) {
     let text = "";
     let at = end;
@@ -128,7 +129,7 @@
         break;
       }
     }
-    return matches(CALLEE_TEXT, text) && !keywordHead(text) ? text : undefined;
+    return matches(CALLEE_TEXT, text) && !keywordHead(text) ? { text, start: at } : undefined;
   }
 
   // What a call tried to call, as Node names it: "obj.run is not a function", "f(...)
@@ -142,8 +143,14 @@
     const at = from.column - 1;
     if (chars[at] !== "(") return undefined;
 
-    const callee = calleeText(chars, at);
-    if (callee === undefined) return undefined;
+    const found = calleeText(chars, at);
+    if (found === undefined) return undefined;
+    let callee = found.text;
+    // What a new expression made is no name: new Sq(1).run() is (intermediate value).run.
+    let head = found.start;
+    while (head > 0 && chars[head - 1] === " ") head--;
+    const afterNew = head >= 3 && chars[head - 3] + chars[head - 2] + chars[head - 1] === "new" && (head === 3 || !matches(CALLEE_CHARACTER, chars[head - 4]));
+    if (afterNew && matches(NEW_ARGUMENTS, callee)) callee = "(intermediate value)" + slice(callee, indexOf(callee, "(...)") + 5);
 
     let start = at;
     while (start > 0 && (matches(CALLEE_CHARACTER, chars[start - 1]) || chars[start - 1] === ")")) start--;

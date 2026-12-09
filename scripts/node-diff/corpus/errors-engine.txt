@@ -61,3 +61,20 @@ try { new WeakMap([[1, 2]]) } catch (e) { console.log([e]) }
 try { new WeakSet().add(1) } catch (e) { console.log([e]) }
 ---8<---
 try { new WeakSet([null]) } catch (e) { console.log([e]) }
+---8<---
+class Sq {}
+try { new Sq(1).nope() } catch (e) { console.log([e]) }
+---8<---
+class Sq { a = {} }
+try { new Sq().a.b(2) } catch (e) { console.log([e]) }
+---8<---
+try { new Date().foo() } catch (e) { console.log([e]) }
+---8<---
+const ns = { Sq: class {} }
+try { console.log(new ns.Sq(1).nope()) } catch (e) { console.log([e]) }
+---8<---
+class Sq {}
+try { new Sq(1)() } catch (e) { console.log([e]) }
+---8<---
+function f() { return {} }
+try { f().go() } catch (e) { console.log([e]) }
