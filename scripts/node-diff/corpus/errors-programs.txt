@@ -1,0 +1,93 @@
+class ValidationError extends Error { constructor(msg, field) { super(msg); this.name = "ValidationError"; this.field = field; } }
+class DbError extends Error { constructor(msg, opts) { super(msg, opts); this.name = this.constructor.name; this.code = "E_DB"; } }
+try { throw new ValidationError("bad email", "email"); } catch (e) { console.log(e.name, e.message, e.field, e instanceof ValidationError, e instanceof Error, String(e), e.toString(), Object.keys(e), JSON.stringify(e), Object.prototype.toString.call(e), e.constructor.name); }
+const wrapped = new DbError("query failed", { cause: new TypeError("socket closed") });
+console.log(wrapped.name, wrapped.message, wrapped.cause.message, wrapped.cause instanceof TypeError, "cause" in wrapped, Object.keys(wrapped), wrapped.code, Object.getOwnPropertyNames(wrapped).filter((k) => k !== "stack"));
+---8<---
+function risky(n) { try { if (n === 0) throw new RangeError("zero"); if (n === 1) throw "a string"; if (n === 2) throw { code: 42 }; if (n === 3) throw null; if (n === 4) return "returned"; return "ok"; } catch (e) { return `caught ${typeof e}:${e?.message ?? e?.code ?? e}`; } finally { console.log("finally", n); } }
+console.log([0, 1, 2, 3, 4, 5].map(risky));
+const order = []; function f() { try { order.push("try"); return order.push("return") && "r"; } finally { order.push("finally"); } } console.log(f(), order);
+const g = () => { for (const i of [1, 2, 3]) { try { if (i === 2) continue; if (i === 3) break; order.push("body" + i); } finally { order.push("fin" + i); } } return order; }; console.log(g());
+---8<---
+try { try { throw new Error("inner"); } catch (e) { throw new Error("outer", { cause: e }); } finally { console.log("cleanup"); } } catch (e) { console.log(e.message, "<-", e.cause.message, e.cause.cause, Object.hasOwn(e, "cause")); }
+try { null.x; } catch (e) { console.log([e]); }
+try { undefinedFunction(); } catch (e) { console.log([e], e instanceof ReferenceError, e.constructor === ReferenceError); }
+try { (void 0).prop; } catch (e) { console.log([e]); }
+try { const x = 1; x = 2; } catch (e) { console.log([e]); }
+try { [].reduce((a, b) => a); } catch (e) { console.log([e]); }
+try { new Array(-5); } catch (e) { console.log([e]); }
+try { "abc".repeat(-1); } catch (e) { console.log(e.name, e.message); }
+try { JSON.parse("{bad"); } catch (e) { console.log(e.name, e.message); }
+try { decodeURIComponent("%"); } catch (e) { console.log([e]); }
+try { BigInt("1.5"); } catch (e) { console.log(e.name, e.message); }
+try { (123.456).toFixed(101); } catch (e) { console.log(e.name, e.message); }
+try { new (class A { constructor() { null.f(); } })(); } catch (e) { console.log([e]); }
+try { Symbol() + 1; } catch (e) { console.log([e]); }
+---8<---
+const errs = [new Error("e1"), new TypeError("t1"), new RangeError("r1"), new SyntaxError("s1"), new ReferenceError("f1"), new EvalError("v1"), new URIError("u1")];
+console.log(errs.map((e) => `${e.name}: ${e.message}`), errs.map((e) => e instanceof Error), errs.map((e) => Object.getPrototypeOf(Object.getPrototypeOf(e)) === Error.prototype), errs.map((e) => e.constructor.name), new Error().message === "", new Error(undefined).message, new Error(null).message, new Error(42).message, new Error({}).message, new Error("m").name, Error("no new") instanceof Error, TypeError("x").name, Error.prototype.name, Error.prototype.message === "", Error.length, TypeError.length, AggregateError.length);
+console.log(Object.prototype.hasOwnProperty.call(new Error("x"), "message"), Object.prototype.hasOwnProperty.call(new Error(), "message"), Object.keys(new Error("x")), new Error("x") + "", Error.prototype.toString.call({ name: "N", message: "M" }), Error.prototype.toString.call({}), Error.prototype.toString.call({ name: "", message: "only" }), Error.prototype.toString.call({ name: "only", message: "" }));
+---8<---
+const e1 = new Error("with props"); e1.status = 404; e1.details = { a: [1, 2] }; e1.name = "HttpError";
+console.log(String(e1), e1.status, JSON.stringify(e1), JSON.stringify({ message: e1.message, name: e1.name, ...e1 }), Object.entries(e1), { ...e1 }, Object.assign({}, e1), structuredClone({ m: e1.message }), e1.toString === Error.prototype.toString);
+const e2 = new Error("x"); e2.message = "changed"; console.log(String(e2), e2.message); e2.name = "Custom"; console.log(String(e2)); e2.name = undefined; console.log(String(e2)); e2.message = ""; console.log(String(e2)); delete e2.name; console.log(String(e2));
+---8<---
+const p = Promise.reject(new Error("async fail"));
+p.catch((e) => console.log("caught", e.message));
+const results = await Promise.allSettled([p, Promise.resolve(1), (async () => { throw new TypeError("in async"); })()]);
+console.log(results.map((r) => r.status), results[0].reason.message, results[2].reason.name, results[2].reason instanceof TypeError);
+await (async () => { try { await Promise.reject(new Error("awaited")); } catch (e) { console.log("try/catch", e.message); } })();
+await Promise.reject(new Error("chain")).then(() => console.log("never")).catch((e) => { console.log("c1", e.message); throw new Error("rethrown"); }).catch((e) => console.log("c2", e.message)).finally(() => console.log("fin"));
+await new Promise((_, rej) => rej("plain string")).catch((r) => console.log(typeof r, r));
+await new Promise((res) => { throw new Error("thrown in executor"); }).catch((e) => console.log(e.message));
+await Promise.resolve().then(() => { throw { custom: true }; }).catch((e) => console.log(e));
+---8<---
+process.on?.("unhandledRejection", () => {});
+function assert(cond, msg) { if (!cond) throw new Error(msg || "Assertion failed"); }
+for (const t of [() => assert(1 === 1), () => assert(false), () => assert(0, "zero is falsy"), () => assert([].length, "empty"), () => assert("x")]) { try { console.log("ok", t()); } catch (e) { console.log("fail:", e.message); } }
+console.assert(true, "no output"); console.assert(false, "printed %s", "assert"); console.assert(1 > 2); console.assert(false, { a: 1 }, [1]);
+const timeoutErr = new Error("Request timed out after 30000ms"); timeoutErr.code = "ETIMEDOUT"; console.log(timeoutErr.code, timeoutErr.message.match(/\d+/)[0], timeoutErr.message.split(" ").length);
+---8<---
+function parseAge(input) { const n = Number(input); if (input === "" || Number.isNaN(n)) throw new TypeError(`"${input}" is not a number`); if (n < 0 || n > 150) throw new RangeError(`age ${n} out of range`); return n; }
+for (const v of ["42", "abc", "", "-5", "200", "3.5", " 7 ", "1e2", null, undefined, true, [], [5], {}]) { try { console.log(JSON.stringify(v), "->", parseAge(v)); } catch (e) { console.log(JSON.stringify(v), "!!", e.name, e.message); } }
+---8<---
+const safeDiv = (a, b) => { if (typeof a !== "number" || typeof b !== "number") throw new TypeError("numbers only"); if (b === 0) throw new RangeError("Division by zero"); return a / b; };
+const attempt = (fn, ...args) => { try { return { ok: true, value: fn(...args) }; } catch (error) { return { ok: false, error }; } };
+console.log(attempt(safeDiv, 6, 3), attempt(safeDiv, 1, 0).ok, attempt(safeDiv, "1", 2).error.message, attempt(safeDiv, 1, 0).error.name, [attempt(safeDiv, 4, 2), attempt(safeDiv, 4, 0)].map((r) => (r.ok ? r.value : r.error.message)));
+const retry = async (fn, n) => { for (let i = 1; i <= n; i++) { try { return await fn(i); } catch (e) { console.log(`try ${i}: ${e.message}`); if (i === n) throw new Error(`gave up after ${n}`, { cause: e }); } } };
+await retry(async (i) => { if (i < 3) throw new Error("flaky " + i); return "done"; }, 5).then(console.log);
+await retry(async () => { throw new Error("always"); }, 2).catch((e) => console.log(e.message, "/", e.cause.message));
+---8<---
+console.log([new Error("in array")].length, { err: new Error("in object") }.err.message, [new TypeError("x")].map(String), Object.entries({ e: new Error("m") }).map(([k, v]) => `${k}=${v}`), [new Error("a"), new Error("b")].map((e) => e.message).join(), `${new Error("template")}`, new Error("concat") + "!", "x" + new RangeError("r"), [new Error("j")].join(), String([new Error("s")]), new Error("n").message.length, typeof new Error().stack, new Error("st").stack.split("\n")[0].length > 0, "stack" in new Error(), Object.keys(new Error("k")).length, new Error("a") == new Error("a"), new Error("a").message == new Error("a").message);
+---8<---
+let caught;
+try { JSON.parse(undefined); } catch (e) { caught = e; }
+console.log(caught.name, caught.message, caught instanceof SyntaxError);
+try { JSON.parse("{\"a\": 1,}"); } catch (e) { console.log(e.message); }
+try { JSON.parse("[1, 2"); } catch (e) { console.log(e.message); }
+try { JSON.parse("{'a': 1}"); } catch (e) { console.log(e.message); }
+try { JSON.parse(""); } catch (e) { console.log(e.message); }
+try { JSON.parse("undefined"); } catch (e) { console.log(e.message); }
+try { JSON.parse("{\"a\": undefined}"); } catch (e) { console.log(e.message); }
+try { JSON.parse("<html>"); } catch (e) { console.log(e.message); }
+try { JSON.parse("{\"name\": \"x\" \"age\": 5}"); } catch (e) { console.log(e.message); }
+try { JSON.parse("tru"); } catch (e) { console.log(e.message); }
+try { JSON.parse("NaN"); } catch (e) { console.log(e.message); }
+try { JSON.parse("01"); } catch (e) { console.log(e.message); }
+try { JSON.parse("{\"a\":\"line1\nline2\"}"); } catch (e) { console.log(e.message); }
+---8<---
+const e = new Error("original"); const copy = Object.create(Object.getPrototypeOf(e), Object.getOwnPropertyDescriptors(e));
+console.log(copy.message, copy instanceof Error, structuredClone(e).message, structuredClone(new RangeError("r", { cause: 1 })).cause, structuredClone(e).name, Object.getOwnPropertyDescriptor(e, "message"), Object.getOwnPropertyDescriptor(Error.prototype, "name"), Object.getOwnPropertyDescriptor(e, "name"));
+class Http extends Error { static from(status) { return new Http(`HTTP ${status}`, status); } constructor(m, status) { super(m); this.status = status; } get isClient() { return this.status >= 400 && this.status < 500; } }
+const h = Http.from(404); console.log(h.name, h.message, h.status, h.isClient, h instanceof Http, Object.keys(h), String(h), h.constructor.name, Object.getPrototypeOf(Http) === Error);
+---8<---
+console.error("an error line", { a: 1 });
+console.warn("warn", [1, 2, 3], new Error("w").message);
+console.info("info %s %d", "x", 5);
+console.debug("debug", null, undefined);
+console.log("%s:%s", "a");
+console.log("%d%%", 50, "extra");
+console.error(new Error("err obj").message);
+console.group("G"); console.error("in group"); console.warn("warn in group"); console.groupEnd();
+console.log(typeof console.trace, typeof console.table, typeof console.time);
+console.log("%o", { f() {} }); console.log("%O", { f() {} }); console.log("%j", { a: 1 }); console.log("%i %f", "12.7abc", "1.5x"); console.log("%c styled", "color: red"); console.log("%s", { toString() { return "custom ts"; } }, Symbol("s"), 12n, -0, [1, [2]], null);
