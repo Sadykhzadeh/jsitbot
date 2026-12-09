@@ -1,0 +1,42 @@
+console.log("héllo wörld".toUpperCase(), "ÀÉÎ".toLowerCase(), "ß".toUpperCase(), "ǆ".toUpperCase(), "İ".toLowerCase(), "ΑΣ".toLowerCase(), "ﬁ".toUpperCase(), "i".toLocaleUpperCase("tr"), "I".toLocaleLowerCase("tr"), "straße".normalize("NFD").length, "é".normalize("NFD").length, "é".normalize("NFC").length, "é" === "é", "é".normalize() === "é", "Å".normalize("NFKD").length);
+---8<---
+const s = "a😀b👨‍👩‍👧c🇦🇿d";
+console.log(s.length, [...s].length, Array.from(s).length, s.split("").length, s.codePointAt(1), s.charCodeAt(1), s[1], s.at(1), s.slice(1, 3), [...new Intl.Segmenter("en", { granularity: "grapheme" }).segment(s)].map((x) => x.segment), [...s].map((c) => c.codePointAt(0).toString(16)), s.isWellFormed(), "\ud800".isWellFormed(), "\ud800x".toWellFormed());
+---8<---
+console.log("abc".localeCompare("ABC"), "a".localeCompare("B"), "ä".localeCompare("z", "de"), "résumé".localeCompare("resume"), "résumé".localeCompare("resume", "en", { sensitivity: "base" }), ["z", "ä", "a", "Z", "A"].sort((a, b) => a.localeCompare(b)), ["10", "9", "2", "1"].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })), ["b", "a", "B", "A"].sort(new Intl.Collator("en", { caseFirst: "upper" }).compare));
+---8<---
+console.log("a\tb".length, "a\\tb".length, 'it\'s', "say \"hi\"", `back\`tick`, "\x41B\u{43}\103", "\0".length, "line1\nline2".split("\n"), "\r\n".length, "a\
+b", "é" === "é", "\v\f\b".length, encodeURIComponent("a b&c/d?é"), encodeURI("http://x.y/a b?q=é"), escape("é ü"), unescape("%E9"), btoa("hello"), atob("aGVsbG8="), JSON.stringify("é \n\t\"\\"), JSON.stringify("\ud83d"), "\u{1F600}".length);
+---8<---
+console.log(["café", "naïve", "😀", "日本語", "Ünï", "à", "​", "tab\there", "nl\nhere", "quote'single", 'quote"double', "both'\"", "back\\slash", "\u007f", "\u0080", "\ud800", "\x1b[31m"]);
+console.log({ "日本": 1, "é": 2, "a-b": 3, "😀": 4, "": 5, "1a": 6, a1: 7, $: 8, _: 9, "class": 10, "with space": 11, "ünï": 12 });
+console.log(new Map([["日本", "語"], ["😀", "x"]]), new Set(["é", "\n"]), ["a".repeat(100)], "x".repeat(3), String(["é", "\n"]));
+---8<---
+console.log("The Quick Brown Fox".split(" ").map((w) => w[0]).join(""), "hello world".replace(/\b\w/g, (c) => c.toUpperCase()), "HelloWorldFooBar".split(/(?=[A-Z])/), "hello_world-foo bar".split(/[_\- ]/).map((w, i) => (i ? w[0].toUpperCase() + w.slice(1) : w)).join(""), " a  b ".split(" "), "a,b;c d".split(/[,; ]/), "abc".split("", 2), "2024-01-02".split("-").reverse().join("/"), "ab".padStart(5, "xyz"), "abc".padEnd(8, "12"), "a-b-c".lastIndexOf("-"), "abcabc".indexOf("c", 3), "abc".includes(""), "abc".startsWith("bc", 1), "abc".endsWith("ab", 2));
+---8<---
+console.log("Hello".at(0), "Hello".at(-1), "Hello"[10], "Hello".charAt(10) === "", "Hello".substring(-3, 2), "Hello".substring(3, 1), "Hello".slice(3, 1), "Hello".slice(-3), "Hello".substr(1, 3), "Hello".slice(1, -1), "Hello".concat(" ", "World", 1, null), "a-b".replace("-", "$&$&"), "x".localeCompare("x"), "abc" < "abd", "a" < "B", "Z" < "a", "10" < "2", "abc".trim() === "abc", "  x ".trimStart() + "|", "  x ".trimEnd() + "|", " x ".trim().length, "﻿x".trim().length);
+---8<---
+const text = `Line one
+  Line two (indented)
+Line three`;
+console.log(text.split("\n").map((l) => l.trim()), text.length, text.match(/^\s+/gm), text.replace(/^/gm, "> "), JSON.stringify(text), text.split("\n").map((l, i) => `${String(i + 1).padStart(2, "0")}: ${l}`).join("\n"), text.toUpperCase().split(" ").length, text.search(/two/), [...text.matchAll(/Line (\w+)/g)].map((m) => m[1]));
+---8<---
+console.log(new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(-1234.567), new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 }).format(0.12345), new Intl.NumberFormat("en-US", { notation: "compact", compactDisplay: "long" }).format(1234567), new Intl.NumberFormat("en-US", { minimumFractionDigits: 2 }).format(5), new Intl.NumberFormat("en-US", { style: "unit", unit: "mile-per-hour" }).format(60), new Intl.NumberFormat("en-US", { useGrouping: false }).format(1234567), new Intl.NumberFormat("en-US").format(1234.5678), new Intl.NumberFormat("en-US").format(-0), new Intl.NumberFormat("en-US").format(NaN), new Intl.NumberFormat("en-US").format(1e21), new Intl.NumberFormat("en-US").format(12345678901234567890n), new Intl.NumberFormat("en-US", { style: "currency", currency: "EUR", currencyDisplay: "name" }).format(2), new Intl.NumberFormat("en-US", { notation: "scientific" }).format(123456), new Intl.NumberFormat("en-US", { notation: "engineering" }).format(123456));
+---8<---
+console.log(new Intl.PluralRules("en").select(1), new Intl.PluralRules("en").select(2), new Intl.PluralRules("en", { type: "ordinal" }).select(2), [1, 2, 3, 4, 11, 21, 22, 101].map((n) => ({ one: "st", two: "nd", few: "rd", other: "th" })[new Intl.PluralRules("en", { type: "ordinal" }).select(n)]), new Intl.ListFormat("en", { style: "long", type: "conjunction" }).format(["a", "b", "c"]), new Intl.ListFormat("en", { type: "disjunction" }).format(["a", "b"]), new Intl.ListFormat("en").format(["x"]), new Intl.RelativeTimeFormat("en", { numeric: "auto" }).format(1, "day"), new Intl.RelativeTimeFormat("en").format(-5, "minute"), new Intl.DisplayNames("en", { type: "region" }).of("AZ"), new Intl.DisplayNames("en", { type: "language" }).of("fr"), new Intl.DisplayNames("en", { type: "currency" }).of("EUR"));
+---8<---
+console.log(typeof Intl, Object.prototype.toString.call(Intl), Object.keys(Intl), typeof Intl.DateTimeFormat().resolvedOptions().timeZone, Intl.NumberFormat().resolvedOptions().locale, Intl.Collator().resolvedOptions().sensitivity, new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).resolvedOptions().maximumFractionDigits, typeof Intl.getCanonicalLocales, Intl.getCanonicalLocales("EN-us"), Intl.supportedValuesOf?.("calendar").length > 0);
+---8<---
+const csv = `name,age,city
+Ann,30,"Baku, AZ"
+Bob,25,Tbilisi
+"Cy ""the man""",41,`;
+const rows = csv.split("\n").map((l) => l.match(/("([^"]|"")*"|[^,]*)(,|$)/g).map((c) => c.replace(/,$/, "").replace(/^"|"$/g, "").replace(/""/g, '"')));
+console.log(rows, rows.slice(1).map((r) => Object.fromEntries(rows[0].map((h, i) => [h, r[i]]))), rows.length, Math.max(...rows.slice(1).map((r) => +r[1])));
+console.table(rows.slice(1).map((r) => Object.fromEntries(rows[0].map((h, i) => [h, r[i]]))));
+---8<---
+const slug = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+console.log(slug("Héllo, Wörld! Ça va?"), slug("  --Already-slugged--  "), slug("日本語"), slug("A  B"), "Ünïcödé".normalize("NFD").replace(/\p{M}/gu, ""), [..."résumé"].filter((c) => /\p{L}/u.test(c)).length, /\p{Lu}/u.test("É"), "Ǆ".match(/\p{Lt}/u)?.[0], /^\p{Emoji_Presentation}$/u.test("😀"), "a1٣".match(/\d/gu), "a1٣".match(/\p{Nd}/gu), /\w/u.test("é"), /\w/.test("é"), /[a-z]/i.test("K"), /[a-z]/iu.test("K"));
+---8<---
+const wordCount = (t) => t.toLowerCase().match(/\b[\p{L}']+\b/gu)?.length ?? 0;
+console.log(wordCount("Don't stop believin', hold on to that feelin'"), wordCount(""), wordCount("   "), wordCount("héllo wörld ünï"), wordCount("one-two three_four"), "it's".match(/\w+/g), "x".repeat(3).split("x"), "abc".replace(/(?:)/g, "-"), "abc".split(/(?:)/), "aaa".replace(/a*?/g, "X"), "aaa".replace(/a*/g, "X"), "abc".match(/(?:)/g));
