@@ -120,6 +120,10 @@ Known gaps, not fixed yet:
 - A value that is not iterable and not a name on its line keeps the engine's wording, `value is not iterable`: `for (const x of 5)`, and a spread in the arguments of a call such as `Math.max(...n)`, where Node names the value or says the spread needs an iterator.
 - `error.stack` has no `Name: message` line above its frames. The engine writes the stack when the error is made, and wrapping the error constructors to add the line would cost every program that makes an error. Printing an error, `String(error)` and `error.message` are not affected.
 - `Array.prototype.sort` with a comparator that gives no consistent order, such as `(a, b) => a > b`, gives V8's result for arrays of fewer than 64 elements. A longer array is sorted by the engine's merge sort, where V8 uses a merging insertion sort, so the two can differ for such a comparator.
+- A closure made in a default parameter, such as `function f(a, c = () => a) { a = 10; return c(); }`, sees the value the argument had when the function was called (1 here), where Node returns 10. The engine keeps a separate copy of the parameter for the body.
+- Spreading a string into an object, `{ ..."hi" }`, gives `{}`, where Node gives `{ '0': 'h', '1': 'i' }`. `Object.assign({}, "hi")` is right.
+- `console.dir` reads `depth` and `showHidden` only: `sorted`, `maxArrayLength`, `maxStringLength`, `compact` and `getters` are ignored.
+- Extra properties of a WeakMap or a Promise are not shown (`Promise { 1, extra: true }` in Node).
 - `%o` on an error does not show its hidden properties, such as `[stack]` and `[message]`: Node prints them after the stack frames, and the sandbox shows no frames.
 - Properties added to a typed array longer than 100,000 items are not shown: listing its keys would make one for each item. Shorter ones show them after the items, as Node does.
 - A `%s` with an object whose `toString` throws is shown as the object, where Node stops the whole call. A test pins this, so it stays until it is decided.
