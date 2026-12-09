@@ -63,7 +63,7 @@ Not supported, and refused with one line:
 
 ## How Output Compares With Node
 
-Measured with `bun run compat` against Node 26.13.0: 1152 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 1145 match exactly (99.4%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
+Measured with `bun run compat` against Node 26.13.0: 1162 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 1155 match exactly (99.4%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
 
 | Group (corpus file) | Snippets | Exact |
 | --- | ---: | ---: |
@@ -94,7 +94,8 @@ Measured with `bun run compat` against Node 26.13.0: 1152 snippets in `scripts/n
 | Event loop order: microtasks and timers, async functions and awaited thenables, promise combinators, intervals, clearing, ties in delays, async generators, races between awaits, finally (`event-loop.txt`) | 13 | 13 |
 | Language features: getters and setters, Symbol.toPrimitive, tagged templates, labels, optional chaining and logical assignment, generators, async iteration, rejection reasons from combinators, circular and deep values, classes and mixins, weak collections, proxies, newer array and object methods, scoping and hoisting (`language-features.txt`) | 14 | 14 |
 | Format specifiers `%s %d %i %f %j %o %O %c %%` on 59 kinds of value: numbers, signed zero, strings that are numbers, Infinity, BigInt, Symbol, arrays, objects with valueOf and toString, dates, functions, classes, collections, boxed primitives, typed arrays, holes, getters, and the arguments left over (`format-specifiers.txt`) | 59 | 59 |
-| Total | 1152 | 1145 |
+| Console methods in programs: `table` with every kind of row and cell, `group` indentation with multi-line values, `count` and `countReset`, `assert` formatting, `dir` with depth and showHidden, calls with no or odd arguments, detached and bound methods (`console-calls.txt`) | 10 | 10 |
+| Total | 1162 | 1155 |
 
 Deliberate differences, with the reason:
 

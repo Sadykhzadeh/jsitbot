@@ -1,0 +1,44 @@
+console.table([{ a: 1, b: "x" }, { a: 2, c: true }]);
+console.table([[1, 2], [3, 4, 5]]);
+console.table({ r1: { c: 1 }, r2: { c: 2, d: 3 } });
+console.table([1, "two", { three: 3 }, [4]]);
+console.table(new Map([["k1", { v: 1 }], ["k2", 2]]));
+console.table(new Set(["a", "b"]));
+console.table([{ a: 1, b: 2 }, { a: 3, b: 4 }], ["b"]);
+console.table([{ a: 1, b: 2 }], []);
+console.table("not tabular"); console.table(5); console.table(null); console.table(undefined); console.table([]); console.table({});
+---8<---
+console.table([{ name: "Ann", n: 1.5, big: 10n, nul: null, und: undefined, sym: Symbol("s") }]);
+console.table([{ fn() {}, d: new Date(0), nested: { a: { b: 1 } }, arr: [1, [2]], neg: -0, str: "it's" }]);
+console.table([{ "key with space": 1, "ünï": "é", emoji: "😀", cjk: "日本語", empty: "" }]);
+console.table([{ a: "x".repeat(15) }, { a: "multi\nline" }, { a: "tab\there" }]);
+---8<---
+console.table([{ i: 1 }, { i: 2 }, { i: 3 }].map((o, k) => ({ ...o, sq: o.i ** 2 })));
+console.table(Array.from({ length: 4 }, (_, i) => Array.from({ length: 4 }, (_, j) => i * j)));
+console.table(Object.fromEntries([["x", [1, 2]], ["y", [3]]]));
+console.table([new Map([[1, 2]]), new Set([1])]);
+console.table([[]], ["0"]);
+console.table(Object.assign([1, 2], { extra: "e" }));
+---8<---
+console.group("L1"); console.log("a\nb"); console.group("L2"); console.log({ x: 1, y: [1, 2] }); console.log("multi\nline\nvalue"); console.groupEnd(); console.log([1, 2, 3]); console.groupEnd(); console.log("out");
+console.group(); console.log("no label"); console.groupEnd(); console.groupEnd(); console.groupEnd(); console.log("extra ends ok");
+console.group("with", "many", { args: 1 }); console.info("info"); console.warn("warn"); console.error("err"); console.debug("dbg"); console.groupEnd();
+console.groupCollapsed("collapsed"); console.log("inside"); console.groupEnd();
+---8<---
+console.group("T"); console.table([{ a: 1 }]); console.dir({ a: { b: { c: {} } } }); console.log(new Map([[1, { a: 1, b: "x".repeat(70) }]])); console.log(Array.from({ length: 30 }, (_, i) => i * 1000)); console.groupEnd();
+console.group("G1"); console.group("G2"); console.group("G3"); console.log({ a: "x".repeat(60), b: "y".repeat(10) }); console.log(["a".repeat(30), "b".repeat(30), "c".repeat(30)]); console.groupEnd(); console.groupEnd(); console.groupEnd();
+---8<---
+console.count(); console.count(); console.count("x"); console.count("x"); console.count("x"); console.countReset("x"); console.count("x"); console.count(undefined); console.count(null); console.count(5); console.count({}); console.count(""); console.countReset(); console.count();
+console.countReset("never");
+console.group("g"); console.count("in group"); console.groupEnd();
+---8<---
+console.assert(true); console.assert(false); console.assert(false, "msg"); console.assert(false, "fmt %s %d", "a", 5); console.assert(false, { a: 1 }); console.assert(false, "a", "b", { c: 1 }); console.assert(0, "falsy zero"); console.assert("", "falsy empty"); console.assert(null, null); console.assert(undefined); console.assert(false, new Error("as arg").message); console.assert(false, [1, 2], "x"); console.assert(false, 42); console.assert(false, "%o", { a: 1 });
+console.group("ga"); console.assert(false, "in group"); console.groupEnd();
+---8<---
+console.dir({ a: { b: { c: { d: { e: 1 } } } } }); console.dir({ a: { b: { c: { d: { e: 1 } } } } }, { depth: 0 }); console.dir({ a: { b: { c: { d: { e: 1 } } } } }, { depth: null }); console.dir({ a: { b: { c: { d: { e: 1 } } } } }, { depth: 1 }); console.dir({ a: { b: { c: { d: { e: 1 } } } } }, { depth: Infinity });
+console.dir([1, [2, [3, [4, [5]]]]], { depth: 2 }); console.dir("str"); console.dir(5, { depth: 0 }); console.dir(null); console.dir(undefined); console.dir(Symbol("s")); console.dir(10n); console.dir(function f() {}); console.dir(class K {});
+---8<---
+console.dir([1, 2], { showHidden: true }); console.dir({ a: 1 }, { showHidden: true }); console.dir(new Map([[1, 2]]), { showHidden: true }); console.dir(function f() {}, { showHidden: true }); console.dir("s", { showHidden: true }); console.dir(new Set([1]), { showHidden: true });
+console.dir({ a: 1, b: { c: 2 } }, { colors: false }); console.dir({ a: 1, b: 2 }, { colors: false });
+---8<---
+console.log(); console.log(""); console.log(" "); console.log("a", ""); console.log("", "a"); console.log("a", undefined, null); console.log(undefined); console.log(null); console.log("%s"); console.log("%"); console.log("100%"); console.log("%5d", 5); console.log("%-5s|", "a"); console.log("%.2f", 1.234); console.log("%x", 255); console.log("%%s", "a"); console.log("%s%s", "a"); console.log("%s", "a", "b", "c"); console.log("a\n", "b"); console.log("tab\t|", 1); console.log(1, 2, 3); console.log("1", 2, "3");
