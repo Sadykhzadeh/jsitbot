@@ -44,3 +44,5 @@ console.dir({ a: 1, b: { c: 2 } }, { colors: false }); console.dir({ a: 1, b: 2 
 console.log(); console.log(""); console.log(" "); console.log("a", ""); console.log("", "a"); console.log("a", undefined, null); console.log(undefined); console.log(null); console.log("%s"); console.log("%"); console.log("100%"); console.log("%5d", 5); console.log("%-5s|", "a"); console.log("%.2f", 1.234); console.log("%x", 255); console.log("%%s", "a"); console.log("%s%s", "a"); console.log("%s", "a", "b", "c"); console.log("a\n", "b"); console.log("tab\t|", 1); console.log(1, 2, 3); console.log("1", 2, "3");
 ---8<---
 console.log(Object.keys(console).slice(0, 19).join());
+---8<---
+console.log(String(console), Object.prototype.toString.call(console), `${console}`, console[Symbol.toStringTag]);

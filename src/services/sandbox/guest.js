@@ -1912,7 +1912,7 @@
   }
 
   // In the order Node defines them, which is the order Object.keys and console.log show.
-  const console = freeze({
+  const console = freeze(Object.defineProperty({
     log: printer("log"),
     info: printer("info"),
     debug: printer("debug"),
@@ -1935,7 +1935,7 @@
     profile,
     profileEnd,
     timeStamp,
-  });
+  }, Symbol.toStringTag, { value: "console", configurable: true }));
   Object.defineProperty(globalThis, "console", { value: console, writable: false, configurable: false, enumerable: false });
   for (const name of getOwnPropertyNames(console)) markBuiltIn(console[name], true);
 
