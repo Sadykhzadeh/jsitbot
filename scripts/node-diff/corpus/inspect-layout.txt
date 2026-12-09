@@ -1,0 +1,54 @@
+class P { #x = 1; constructor() { this.a = 1; } get x() { return this.#x; } set x(v) { this.#x = v; } get [Symbol.toStringTag]() { return "Pee"; } static s = 1; }
+console.log(new P(), [new P()], { p: new P() }, P, Object.create(P.prototype), String(new P()));
+class Q { get g() { return 1; } } const q = new Q(); Object.defineProperty(q, "own", { get() { return 2; }, enumerable: true }); Object.defineProperty(q, "both", { get() { return 1; }, set(v) {}, enumerable: true }); Object.defineProperty(q, "setonly", { set(v) {}, enumerable: true }); console.log(q, { get a() { return 1; }, set b(v) {}, get c() { return 1; }, set c(v) {} });
+---8<---
+const deep = new Map([[1, new Map([[2, new Map([[3, new Map([[4, new Set([5])]])]])]])]]); console.log(deep, [deep], { deep });
+const s = new Set([new Set([new Set([new Set([new Set([1])])])])]); console.log(s);
+console.log(new Map([[{ a: 1 }, [1, 2]], [[1], { b: new Set([1]) }]]), new Map([["k", new Map()]]), new Set([[], {}, new Map(), new Set()]));
+console.log({ a: new Map([[1, { b: { c: {} } }]]) }, [new Set([[1, [2, [3]]]])]);
+---8<---
+console.log(new Uint8Array(150), new Float32Array(101), new Uint8Array(100), new Int16Array(3), new BigInt64Array(2), new Uint8ClampedArray([300, -5]), new Float64Array([1.5, -0, NaN]), new ArrayBuffer(3), new Uint8Array(new ArrayBuffer(4), 1, 2), new DataView(new ArrayBuffer(4), 1));
+console.log(Array.from({ length: 101 }, (_, i) => i), Array.from({ length: 100 }, (_, i) => i).length, Array(200), new Array(5).fill(0), Array.from({ length: 7 }, () => "abcdefghijklmnopqrstuvwxyz"), Array.from({ length: 27 }, (_, i) => i * 11), Array.from({ length: 120 }, (_, i) => "s" + i));
+---8<---
+console.log([, , 1, , , , 2, ,], [1, , 3], [, ,], Array(5), [undefined, , null], Object.assign([1, , 3], { k: 1 }), [, "a"].concat([, "b"]), Array.from([, 1]), [, ,].length, [1, 2, 3].fill(, 1), Object.keys([, 1]), 0 in [, 1], [...[, 1]], [, 1].map((x) => x), [, 1].forEach(console.log));
+---8<---
+const many = {}; for (let i = 0; i < 30; i++) many["key" + i] = i; console.log(many);
+const wide = {}; for (let i = 0; i < 8; i++) wide["k" + i] = "value-" + i; console.log(wide, [wide]);
+const o = { a: 1, b: "two", c: [3], d: { e: 4 }, f: null, g: undefined, h: true, i: 1n, j: Symbol("j"), k: () => {}, l: new Date(0) }; console.log(o);
+console.log({ a: "x".repeat(72) }, { a: "x".repeat(73) }, { a: "x".repeat(80), b: 1 }, ["x".repeat(76)], ["x".repeat(77)], { a: 1, b: { c: "y".repeat(70) } });
+---8<---
+console.log([1.5, "a'b", 'a"b', `a'b"c`, `a'b"c\`d`, "a\nb", "\\", "\u0001", "\x7f", "é", "😀", "\u{10ffff}"], { "a'b": 1, 'c"d': 2, "e\nf": 3, "g-h": 4, 5: 5, "6x": 6, ok_1: 7, "": 8, [Symbol("a b")]: 9 });
+console.log("top'level", 'top"level', `top\`level`, ["it's"], ['say "hi"'], ["both ' and \""], ["all ' \" `"], "a\tb", ["a\tb"], ["a\\b"], ["a​b"], ["\ud800"], ["😀"]);
+---8<---
+const a = { name: "a" }; const b = { name: "b", a }; a.b = b; console.log(a, [a, b], { a, b }, [[a]]);
+const c = []; c.push(c, [c]); console.log(c, { c }); const m = new Map(); m.set(m, m); console.log(m); const f = function () {}; f.self = f; console.log(f);
+const r = { l1: { l2: { l3: {} } } }; r.l1.l2.l3.back = r.l1; r.l1.l2.l3.top = r; console.log(r);
+const x = {}; x.x = x; const y = { x, y: null }; y.y = y; console.log(y, [x, x], { p: x, q: x });
+---8<---
+const e = new Error("boom"); e.code = "E_X"; e.extra = { a: [1, 2] }; console.log([e], { e }, [Object.assign(new TypeError("t"), { status: 404 })]);
+const ec = new Error("outer", { cause: new Error("inner", { cause: "root" }) }); console.log([ec]); console.log({ ec });
+console.log([new AggregateError([new Error("a"), new TypeError("b")], "multi")], [new AggregateError([], "none")]);
+class MyErr extends Error { constructor(m) { super(m); this.name = "MyErr"; this.data = [1]; } } console.log([new MyErr("custom")], [Object.assign(new RangeError("r"), { name: "Renamed" })]);
+const noMsg = new Error(); console.log([noMsg], [new Error("")], [Object.assign(new Error("m"), { message: "changed" })], [Object.assign(new Error("m"), { name: "N" })]);
+---8<---
+console.log(new Number(5), new String("abc"), new Boolean(true), Object(1n), Object(Symbol("s")), [new Number(-0), new String(""), new Boolean(false)], Object.assign(new Number(1), { p: 1 }), Object.assign(new String("ab"), { q: 2 }), new String("a\nb"), { n: new Number(1) }, typeof new Number(1), new Number(1) + 1);
+---8<---
+function f() {} f.p = 1; f.q = { r: 2 }; const g = () => {}; g.x = [1]; class K { static a = 1; static b() {} } console.log(f, g, K, [f, g], { f, g }, Object.assign(function named() {}, { n: 1 }), Object.assign(async () => {}, { a: 1 }), Object.assign(function* gen() {}, { g: 1 }), Math.max, [Math.max], Object.assign(Math.min.bind(null), { b: 1 }));
+class Sub extends K {} class Anon extends (class {}) {} console.log(Sub, Anon, class {}, class extends K {}, [class A {}], { c: class B {} }, (class { static x = 1; }));
+---8<---
+const wm = new WeakMap([[{}, 1]]), ws = new WeakSet([{}]); console.log(wm, ws, [wm], { ws }, new WeakRef({}), Object.prototype.toString.call(wm));
+---8<---
+function* gen() { yield 1; } async function* agen() {} const it = gen(); console.log(gen, agen, it, agen(), [1][Symbol.iterator](), "ab"[Symbol.iterator](), "a".matchAll(/a/g), [it], { it }, gen.prototype, Object.getPrototypeOf(gen), it[Symbol.toStringTag]);
+---8<---
+const pending = new Promise(() => {}); const ok = Promise.resolve({ a: [1, 2] }); const bad = Promise.reject(new Error("rejected")); bad.catch(() => {}); const bad2 = Promise.reject("str"); bad2.catch(() => {}); console.log(pending, ok, [bad, bad2], { pending, ok }, Promise.resolve(Promise.resolve(1)), Promise.resolve(undefined), Promise.resolve([pending]));
+const later = new Promise((r) => setTimeout(r, 5, "later")); console.log(later); await later; console.log(later, await Promise.allSettled([later]));
+---8<---
+console.log([[[[[]]]]], [[[[[1]]]]], { a: { b: { c: { d: 1 } } } }, { a: { b: { c: {} } } }, { a: { b: { c: [] } } }, { a: { b: { c: [1] } } }, [{ a: { b: { c: 1 } } }], [[{ a: { b: 1 } }]], new Map([[1, { a: { b: { c: 1 } } }]]), { m: new Map([[1, { a: { b: 1 } }]]) }, { s: new Set([{ a: { b: { c: 1 } } }]) });
+---8<---
+console.log({ date: new Date(86400000), re: /a\/b/gi, re2: new RegExp("a", "dgimsuy"), nd: new Date(NaN), sy: Symbol.for("f"), big: 2n ** 80n, neg0: -0, nan: NaN, inf: -Infinity, u: undefined, n: null }, [new Date(0), /x/]);
+console.log(Object.assign(new Date(0), { p: 1 }), Object.assign(/x/g, { p: 1 }), Object.assign(new Date(NaN), { p: 1 }), Object.assign([1, 2], { "-1": 3, 1.5: 4, "01": 5 }), Object.assign(() => {}, { name2: 1 }));
+---8<---
+const obj = Object.create({ inherited: 1 }, { own: { value: 2, enumerable: true }, hidden: { value: 3 } }); console.log(obj, Object.create(null, { a: { value: 1, enumerable: true } }), Object.create(Array.prototype), Object.create(Map.prototype) instanceof Map, Object.create(Date.prototype), Object.setPrototypeOf({ a: 1 }, null), Object.setPrototypeOf([1], null), Object.setPrototypeOf(new Map([[1, 2]]), null));
+class Foo { constructor() { this.x = 1; } } const foo = new Foo(); Foo.prototype.constructor = undefined; console.log(foo); delete Foo.prototype.constructor; console.log(foo, Object.create(foo)); const bar = new Foo(); Object.defineProperty(bar, "constructor", { value: "str" }); console.log(bar); function Old() { this.v = 1; } Old.prototype.m = function () {}; console.log(new Old(), Old.prototype, Object.create(Old.prototype));
+---8<---
+console.log({ [Symbol.toStringTag]: "Tagged", a: 1 }, new (class T { get [Symbol.toStringTag]() { return "Custom"; } })(), { [Symbol.toStringTag]: 5 }, Object.assign(new Map(), { [Symbol.toStringTag]: "MM" }), Object.assign([], { [Symbol.toStringTag]: "AA" }), { [Symbol.iterator]: 1, [Symbol("a")]: 2, [Symbol()]: 3, [Symbol.for("x")]: 4 }, Object.defineProperty({}, Symbol("hidden"), { value: 1 }));
