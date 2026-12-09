@@ -109,8 +109,8 @@ describe("code that stops before its end", () => {
     }
   });
 
-  test("keeps the wording of a token the user did write", async () => {
-    expect(await failure("let b = ;")).toBe("SyntaxError: unexpected token in expression: ';'");
+  test("words a token the user did write as Node does", async () => {
+    expect(await failure("let b = ;")).toBe("SyntaxError: Unexpected token ';'");
     expect(await failure("'abc")).toBe("SyntaxError: Invalid or unexpected token");
   });
 });

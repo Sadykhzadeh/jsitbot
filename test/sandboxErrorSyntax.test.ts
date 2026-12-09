@@ -1,0 +1,60 @@
+import { describe, expect, test } from "bun:test";
+
+import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
+
+const sandbox = new QuickJsSandboxService();
+
+// Each row is a program that does not parse and the first line Node 26.13.0 printed for it.
+// Only the messages that do not depend on where the error is are here.
+const CASES: Array<[string, string]> = [
+  ["let x = ;", "SyntaxError: Unexpected token ';'"],
+  ["foo(,)", "SyntaxError: Unexpected token ','"],
+  ["foo(1,,2)", "SyntaxError: Unexpected token ','"],
+  ["x => { return }; => 1", "SyntaxError: Unexpected token '=>'"],
+  ["function* g() { yield = 1 }", "SyntaxError: Unexpected token '='"],
+  ["x = `${}`", "SyntaxError: Unexpected token '}'"],
+  ["const x;", "SyntaxError: Missing initializer in const declaration"],
+  ["1 = 2", "SyntaxError: Invalid left-hand side in assignment"],
+  ["a++ = 1", "SyntaxError: Invalid left-hand side in assignment"],
+  ["function f(a, a) { \"use strict\" }", "SyntaxError: Duplicate parameter name not allowed in this context"],
+  ["class A { constructor() {} constructor() {} }", "SyntaxError: A class may only have one constructor"],
+  ["switch (1) { default: default: }", "SyntaxError: More than one default clause in switch statement"],
+  ["new.target", "SyntaxError: new.target expression is not allowed here"],
+  ["super()", "SyntaxError: 'super' keyword unexpected here"],
+  ["super.x", "SyntaxError: 'super' keyword unexpected here"],
+  ["let let = 1", "SyntaxError: let is disallowed as a lexically bound name"],
+  ["var 1a = 1", "SyntaxError: Invalid or unexpected token"],
+  ["0b12", "SyntaxError: Invalid or unexpected token"],
+  ["/unterminated", "SyntaxError: Invalid regular expression: missing /"],
+  ["export default 1", "SyntaxError: Unexpected token 'export'"],
+];
+
+describe("syntax errors that do not depend on where they are", () => {
+  test("are worded as Node words them", async () => {
+    for (const [code, expected] of CASES) {
+      const result = await sandbox.execute(code);
+      expect(result.ok ? "OK" : result.error.split("\n")[0], code).toBe(expected);
+    }
+  });
+
+  test("keep the place of the error", async () => {
+    const result = await sandbox.execute("const a = 1;\nlet x = ;");
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.line).toBe(2);
+      expect(result.column).toBe(9);
+    }
+  });
+
+  test("are worded for code that the program evaluates itself", async () => {
+    const rows: Array<[string, string]> = [
+      ["let x = ;", "SyntaxError: Unexpected token ';'"],
+      ["const y;", "SyntaxError: Missing initializer in const declaration"],
+      ["1 = 2", "SyntaxError: Invalid left-hand side in assignment"],
+    ];
+    for (const [code, expected] of rows) {
+      const result = await sandbox.execute(`eval(${JSON.stringify(code)})`);
+      expect(result.ok ? "OK" : result.error, code).toBe(expected);
+    }
+  });
+});

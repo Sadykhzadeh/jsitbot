@@ -22,8 +22,9 @@ const LOOKALIKE_HINT = "Hint: the code has look-alike characters (dashes, \u00D7
 
 // Code copied from a tutorial often starts with an import. A script has none of
 // them, and the engine reports the first as "expecting '('" and the second as an
-// unsupported keyword, neither of which says what is wrong.
-const MODULE_ERROR = /^SyntaxError: (?:expecting '\('|unsupported keyword: (?:export|import))/;
+// unsupported keyword (worded as Node words it, an unexpected token), neither of
+// which says what is wrong.
+const MODULE_ERROR = /^SyntaxError: (?:expecting '\('|unsupported keyword: (?:export|import)|Unexpected token 'export')/;
 const MODULE_STATEMENT = /^\s*(?:import\s*[\w${*"']|export\b)/m;
 const MODULE_HINT = "Hint: this runs as a script, not a module, so import and export do not work.";
 

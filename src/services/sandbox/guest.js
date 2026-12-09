@@ -454,6 +454,27 @@
       if (message === "Date value is NaN") return "Invalid time value";
       if (message === "BigInt division by zero") return "Division by zero";
       if (message === "BigInt negative exponent") return "Exponent must be positive";
+    } else if (name === "SyntaxError") {
+      const inExpression = "unexpected token in expression: '";
+      if (startsWith(message, inExpression) && endsWith(message, "'")) {
+        const token = stringSlice(message, inExpression.length, message.length - 1);
+        return token === "" ? "Unexpected end of input" : "Unexpected token '" + token + "'";
+      }
+      switch (message) {
+        case "missing initializer for const variable": return "Missing initializer in const declaration";
+        case "invalid assignment left-hand side": return "Invalid left-hand side in assignment";
+        case "duplicate argument names not allowed in this context": return "Duplicate parameter name not allowed in this context";
+        case "property constructor appears more than once": return "A class may only have one constructor";
+        case "duplicate default": return "More than one default clause in switch statement";
+        case "new.target only allowed within functions": return "new.target expression is not allowed here";
+        case "super() is only valid in a derived class constructor":
+        case "'super' is only valid in a method": return "'super' keyword unexpected here";
+        case "'let' is not a valid lexical identifier": return "let is disallowed as a lexically bound name";
+        case "invalid number literal": return "Invalid or unexpected token";
+        case "unexpected line terminator in regexp": return "Invalid regular expression: missing /";
+        case "unsupported keyword: export": return "Unexpected token 'export'";
+      }
+      if (startsWith(message, "Duplicate flag ")) return "Invalid regular expression flags";
     } else if (name === "URIError") {
       if (message === "expecting hex digit" || message === "expecting %" || message === "malformed UTF-8" || message === "expecting surrogate pair") return "URI malformed";
     } else if (name === "ReferenceError") {
