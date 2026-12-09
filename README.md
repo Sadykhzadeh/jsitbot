@@ -63,7 +63,7 @@ Not supported, and refused with one line:
 
 ## How Output Compares With Node
 
-Measured with `bun run compat` against Node 26.13.0: 1246 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 1239 match exactly (99.4%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
+Measured with `bun run compat` against Node 26.13.0: 1255 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 1248 match exactly (99.4%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
 
 | Group (corpus file) | Snippets | Exact |
 | --- | ---: | ---: |
@@ -101,7 +101,8 @@ Measured with `bun run compat` against Node 26.13.0: 1246 snippets in `scripts/n
 | More interview programs: BigInt, regular expressions, Reflect and descriptors, number methods, async workers and timers, debounce and throttle, array methods, dates and Intl, symbols, special numbers, constructor functions and prototypes, small algorithms, hoisting and return values, object spread, string puzzles, grids, structuredClone, lazy getters and proxies (`interview-programs.txt`) | 21 | 21 |
 | Binary data programs: DataView reads and writes, typed array methods and conversions, views sharing a buffer, resizable and transferred buffers, long typed arrays, TextEncoder and TextDecoder, base64 and hex, bit sets, grids, float rounding (`binary-data.txt`) | 11 | 11 |
 | RegExp.escape on punctuation, white space, surrogates, non-ASCII letters and non-strings (`regexp-escape.txt`) | 1 | 1 |
-| Total | 1246 | 1239 |
+| Newer built-ins: iterator helpers and Iterator.from, generators with return and throw, Set methods, Object.groupBy and Map.groupBy, Array.fromAsync, Promise.withResolvers and Promise.try, the v flag and regular expression modifiers (`iterators-sets-grouping.txt`) | 9 | 9 |
+| Total | 1255 | 1248 |
 
 Deliberate differences, with the reason:
 
