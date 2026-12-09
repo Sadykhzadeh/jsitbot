@@ -63,7 +63,7 @@ Not supported, and refused with one line:
 
 ## How Output Compares With Node
 
-Measured with `bun run compat` against Node 26.13.0: 1011 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 1004 match exactly (99.3%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
+Measured with `bun run compat` against Node 26.13.0: 1038 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 1031 match exactly (99.3%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
 
 | Group (corpus file) | Snippets | Exact |
 | --- | ---: | ---: |
@@ -88,7 +88,8 @@ Measured with `bun run compat` against Node 26.13.0: 1011 snippets in `scripts/n
 | Console programs: table, group, count, assert, format specifiers, quoting and escapes, depth, maps and sets, getters, long values, dates and symbols (`beginner-console.txt`) | 15 | 15 |
 | Number formatting and conversion, BigInt in strings, sorting with and without a comparator, string methods (`numbers-sorting.txt`) | 24 | 24 |
 | Dates: parsing, arithmetic, UTC accessors, locale formatting in en-US; regular expressions; labels, tagged templates, optional chaining, generators, async iteration, AggregateError, toPrimitive, circular and deep values (`dates-regex.txt`) | 27 | 27 |
-| Total | 1011 | 1004 |
+| Whole programs of the kind people send: recursion, primes, sorting algorithms, matrices, closures and this, destructuring, JSON, classes, queues and trees, async workers, coercion tables, bit operations (`programs.txt`) | 27 | 27 |
+| Total | 1038 | 1031 |
 
 Deliberate differences, with the reason:
 

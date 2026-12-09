@@ -1,0 +1,144 @@
+const fib = (n, memo = {}) => (n <= 1 ? n : memo[n] ?? (memo[n] = fib(n - 1, memo) + fib(n - 2, memo)));
+console.log(fib(10), fib(50), fib(90), Array.from({ length: 15 }, (_, i) => fib(i)));
+const fibBig = (n) => { let [a, b] = [0n, 1n]; for (let i = 0; i < n; i++) [a, b] = [b, a + b]; return a; };
+console.log(fibBig(100), fibBig(300).toString().length, String(fibBig(200)));
+---8<---
+const isPrime = (n) => { if (n < 2) return false; for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; };
+const primes = Array.from({ length: 60 }, (_, i) => i).filter(isPrime);
+console.log(primes, primes.length, primes.reduce((a, b) => a + b), Math.max(...primes));
+const sieve = (n) => { const s = new Uint8Array(n + 1).fill(1); s[0] = s[1] = 0; for (let i = 2; i * i <= n; i++) if (s[i]) for (let j = i * i; j <= n; j += i) s[j] = 0; return s.reduce((c, v) => c + v, 0); };
+console.log(sieve(100000), sieve(1000));
+---8<---
+const factorial = (n) => (n <= 1n ? 1n : n * factorial(n - 1n));
+console.log(factorial(20n), factorial(25n), String(factorial(30n)).length, factorial(5n) + 1n, Number(factorial(20n)), 25 ** 25, 2 ** 100, Number.MAX_SAFE_INTEGER + 2, 170 ** 100, [1, 2, 3, 4, 5].reduce((a, b) => a * b));
+const f = (n) => (n <= 1 ? 1 : n * f(n - 1)); console.log(f(10), f(20), f(21), f(25), f(170), f(171));
+---8<---
+const isPalindrome = (s) => { const t = s.toLowerCase().replace(/[^a-z0-9]/g, ""); return t === [...t].reverse().join(""); };
+console.log(["A man, a plan, a canal: Panama", "hello", "Was it a car or a cat I saw?", ""].map(isPalindrome), [..."hello"].reverse().join(""), "hello".split("").reverse().join(""), [..."héllo 😀"].reverse().join(""));
+const counts = {}; for (const ch of "mississippi") counts[ch] = (counts[ch] || 0) + 1; console.log(counts, Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])), new Map([..."mississippi"].map((c) => [c, 1])).size);
+---8<---
+function bubbleSort(arr) { const a = [...arr]; for (let i = 0; i < a.length; i++) for (let j = 0; j < a.length - i - 1; j++) if (a[j] > a[j + 1]) [a[j], a[j + 1]] = [a[j + 1], a[j]]; return a; }
+function quickSort(a) { if (a.length < 2) return a; const [p, ...r] = a; return [...quickSort(r.filter((x) => x < p)), p, ...quickSort(r.filter((x) => x >= p))]; }
+function mergeSort(a) { if (a.length < 2) return a; const m = a.length >> 1, l = mergeSort(a.slice(0, m)), r = mergeSort(a.slice(m)), o = []; while (l.length && r.length) o.push(l[0] <= r[0] ? l.shift() : r.shift()); return [...o, ...l, ...r]; }
+const data = [64, 34, 25, 12, 22, 11, 90, 5, 5, -3, 0];
+console.log(bubbleSort(data), quickSort(data), mergeSort(data), data, bubbleSort(["pear", "apple", "fig"]));
+---8<---
+function binarySearch(arr, t) { let lo = 0, hi = arr.length - 1; while (lo <= hi) { const mid = Math.floor((lo + hi) / 2); if (arr[mid] === t) return mid; arr[mid] < t ? (lo = mid + 1) : (hi = mid - 1); } return -1; }
+const sorted = Array.from({ length: 20 }, (_, i) => i * 3);
+console.log(binarySearch(sorted, 27), binarySearch(sorted, 28), sorted.indexOf(27), sorted.includes(57), sorted.findIndex((x) => x > 40), sorted.at(-1), sorted.slice(-3), sorted.some((x) => x === 0), sorted.every((x) => x % 3 === 0));
+---8<---
+const matrix = [[1, 2, 3], [4, 5, 6], [7, 8, 9]];
+const transpose = (m) => m[0].map((_, i) => m.map((r) => r[i]));
+const mul = (a, b) => a.map((r) => b[0].map((_, j) => r.reduce((s, v, k) => s + v * b[k][j], 0)));
+console.log(transpose(matrix), mul(matrix, matrix), matrix.flat(), matrix.map((r) => r.join(" ")).join("\n"), matrix.map((r) => r.reduce((a, b) => a + b)), JSON.stringify(matrix), Array.from({ length: 3 }, () => Array(3).fill(0)), Array(3).fill([]).map((x, i, a) => x === a[0]));
+console.table(matrix);
+---8<---
+const students = [{ name: "Ann", grades: [90, 85, 77] }, { name: "Bob", grades: [60, 70, 65] }, { name: "Cy", grades: [] }];
+const avg = (a) => (a.length ? a.reduce((x, y) => x + y) / a.length : NaN);
+console.log(students.map((s) => ({ ...s, avg: avg(s.grades) })), students.map((s) => `${s.name.padEnd(5)}|${avg(s.grades).toFixed(1).padStart(6)}`).join("\n"));
+console.table(students.map(({ name, grades }) => ({ name, avg: +avg(grades).toFixed(2), n: grades.length })));
+console.log(Object.groupBy(students, (s) => (avg(s.grades) > 75 ? "high" : "low")), Object.fromEntries(students.map((s) => [s.name, s.grades.length])));
+---8<---
+const inventory = new Map([["apple", { qty: 5, price: 1.2 }], ["pear", { qty: 0, price: 2.5 }], ["fig", { qty: 12, price: 0.75 }]]);
+let total = 0; for (const [k, { qty, price }] of inventory) { total += qty * price; console.log(`${k}: ${qty} x $${price.toFixed(2)} = $${(qty * price).toFixed(2)}`); }
+console.log(total, total.toFixed(2), `Total: $${total.toFixed(2)}`, [...inventory.keys()], [...inventory].filter(([, v]) => v.qty).length, inventory, [...new Map([...inventory].sort((a, b) => a[1].price - b[1].price)).keys()]);
+---8<---
+function Counter() { let c = 0; return { inc: () => ++c, dec: () => --c, get value() { return c; } }; }
+const c1 = Counter(), c2 = Counter(); c1.inc(); c1.inc(); c2.dec();
+console.log(c1.value, c2.value, c1, Object.keys(c1), typeof c1.inc, c1.inc.name, Counter.name, Counter.length, (() => {}).name, (function () {}).name, (class {}).name);
+var fns = []; for (var i = 0; i < 3; i++) fns.push(() => i); console.log(fns.map((f) => f()));
+let fns2 = []; for (let j = 0; j < 3; j++) fns2.push(() => j); console.log(fns2.map((f) => f()));
+---8<---
+console.log(typeof hoisted, typeof notHoisted, hoisted2()); var hoisted = 1; function hoisted2() { return "fn hoisted"; } var notHoisted = function () {};
+console.log(this === undefined, typeof this, (function () { return typeof this; })(), (() => typeof this)(), (function () { "use strict"; return typeof this; })(), typeof globalThis, typeof window, typeof global, typeof self);
+const obj = { name: "o", reg() { return this.name; }, arrow: () => typeof this, nested() { return [1].map(() => this.name); } };
+const { reg } = obj; console.log(obj.reg(), obj.arrow(), obj.nested(), (0, obj.reg)?.call({ name: "other" }), reg.bind({ name: "bound" })());
+---8<---
+const user = { id: 1, profile: { name: "Zed", langs: ["js", "rust"], address: null }, tags: new Set(["a"]) };
+const { id, profile: { name, langs: [first, ...others], address = "none" }, missing = 5, ...rest } = user;
+console.log(id, name, first, others, address, missing, rest);
+const copy = { ...user, profile: { ...user.profile, name: "Y" } }; console.log(copy.profile.name, user.profile.name, copy.tags === user.tags, structuredClone(user.profile), JSON.parse(JSON.stringify(user)));
+const [a = 1, b = a * 2, , d = 4, ...tail] = [undefined, undefined, 3, null, 5, 6]; console.log(a, b, d, tail);
+const swap = ([x, y]) => [y, x]; console.log(swap([1, 2]), (({ a, b } = {}) => [a, b])(), (([x] = [9]) => x)());
+---8<---
+console.log(JSON.stringify({ a: 1, b: [1, { c: 2 }], d: undefined, e: () => 1, f: Symbol("s"), g: NaN, h: Infinity, i: new Date(0), j: null, k: 10n === 10n, l: new Map([[1, 2]]), m: new Set([1]), n: /x/, o: new Error("e"), p: [undefined, () => 1, Symbol("s")] }));
+console.log(JSON.stringify({ a: [1, 2], b: { c: {} }, d: [] }, null, 2), JSON.stringify([1, [2]], null, "--"), JSON.stringify({ a: 1, b: 2, c: 3 }, ["a", "c"]), JSON.stringify({ a: 1, b: "x" }, (k, v) => (typeof v === "number" ? v * 2 : v)), JSON.stringify("he said \"hi\"\n"), JSON.stringify({ "key with space": 1, 2: 2 }), JSON.stringify(undefined), JSON.stringify(null), JSON.stringify(" \ud800"));
+console.log(JSON.parse('{"a":[1,2,{"b":null}],"c":"d","e":1.5e2,"f":true}'), JSON.parse("[1,2]", (k, v) => (Array.isArray(v) ? v : v * 10)), JSON.parse('"x"'), JSON.parse("1"), JSON.parse(" null "), JSON.parse('{"__proto__": 1}'), JSON.parse('{"a":1,"a":2}'));
+---8<---
+const words = "the quick brown fox jumps over the lazy dog the end".split(" ");
+const freq = words.reduce((m, w) => m.set(w, (m.get(w) ?? 0) + 1), new Map());
+console.log(freq, [...freq].sort((a, b) => b[1] - a[1])[0], new Set(words).size, words.filter((w, i) => words.indexOf(w) === i).length, words.map((w) => w[0].toUpperCase() + w.slice(1)).join(" "), words.sort().slice(0, 3), words.join("-").length, [...new Set(words)].sort((a, b) => b.length - a.length || a.localeCompare(b)));
+console.log("Hello, World".split("").map((c) => (/[a-z]/i.test(c) ? String.fromCharCode(((c.toLowerCase().charCodeAt(0) - 97 + 3) % 26) + 97) : c)).join(""), "hello".charCodeAt(0), String.fromCharCode(72, 105), "abc".codePointAt(1).toString(2).padStart(8, "0"), parseInt("11111111", 2), (255).toString(16).toUpperCase());
+---8<---
+class Stack { #items = []; push(x) { this.#items.push(x); return this; } pop() { return this.#items.pop(); } peek() { return this.#items.at(-1); } get size() { return this.#items.length; } toString() { return `Stack(${this.#items})`; } static from(a) { const s = new Stack(); a.forEach((x) => s.push(x)); return s; } }
+const s = Stack.from([1, 2, 3]); console.log(s, s.size, s.pop(), s.peek(), `${s}`, String(s), s + "", Object.keys(s), JSON.stringify(s), s instanceof Stack, Stack.name, typeof Stack, Object.getOwnPropertyNames(Stack.prototype));
+class Queue { constructor() { this.items = []; } enqueue(x) { this.items.push(x); } dequeue() { return this.items.shift(); } } const q = new Queue(); q.enqueue(1); q.enqueue(2); console.log(q, q.dequeue(), q);
+---8<---
+class LinkedList { constructor() { this.head = null; this.length = 0; } add(v) { const n = { v, next: null }; if (!this.head) this.head = n; else { let c = this.head; while (c.next) c = c.next; c.next = n; } this.length++; return this; } *[Symbol.iterator]() { for (let c = this.head; c; c = c.next) yield c.v; } }
+const ll = new LinkedList().add(1).add(2).add(3).add(4);
+console.log(ll, [...ll], Array.from(ll, (x) => x * 2), Math.max(...ll), ll.length);
+const tree = { v: 1, kids: [{ v: 2, kids: [{ v: 4, kids: [] }] }, { v: 3, kids: [] }] }; const sum = (t) => t.v + t.kids.reduce((s, k) => s + sum(k), 0); console.log(tree, sum(tree), JSON.stringify(tree).length);
+---8<---
+const range = (a, b, s = 1) => Array.from({ length: Math.max(0, Math.ceil((b - a) / s)) }, (_, i) => a + i * s);
+console.log(range(0, 5), range(5, 0), range(0, 1, 0.25), range(1, 10, 3), Array.from("abc", (c, i) => c + i), Array.from(new Set([1, 1, 2])), Array.from({ length: 3 }), Array.of(7), [...Array(3).keys()], Array(3), Array(3).fill(), [, 1], [1, , 2].length, Array.from({ length: 2, 0: "a", 1: "b" }));
+console.log([1, 2, 3, 4, 5].slice(1, -1), [1, 2, 3, 4, 5].splice(1, 2), (() => { const a = [1, 2, 3, 4, 5]; a.splice(1, 2, "x"); return a; })(), [3, 1, 2].reverse(), [1, 2, 3].indexOf(4), [1, 2, 3].fill(0, 1), [1, 2, 3, 4].copyWithin(0, 2), [[1, 2], [3]].flatMap((x) => x), [1, 2, 3].entries().next(), [..."ab"].entries().toArray?.());
+---8<---
+const todo = [];
+const add = (t) => todo.push({ id: todo.length + 1, t, done: false });
+add("buy milk"); add("write code"); add("sleep");
+todo[1].done = true;
+console.log(todo);
+console.log(todo.filter((t) => !t.done).map((t) => t.t), todo.find((t) => t.id === 2), todo.findLast((t) => !t.done), todo.length, todo.map(({ id, done }) => `${id}:${done ? "x" : " "}`).join(" "));
+todo.forEach((t, i) => console.log(`${i + 1}. [${t.done ? "x" : " "}] ${t.t}`));
+console.log(todo.map((t) => t.t.toUpperCase()), todo.reduce((acc, t) => ({ ...acc, [t.id]: t.t }), {}), Object.entries(todo[0]), delete todo[0].done, todo[0]);
+---8<---
+const temps = [22.5, 19, 24.75, 18.2, 30];
+console.log(Math.max(...temps), Math.min(...temps), temps.reduce((a, b) => a + b) / temps.length, (temps.reduce((a, b) => a + b) / temps.length).toFixed(2), Math.round(temps.reduce((a, b) => a + b) / temps.length * 10) / 10, temps.map((c) => Math.round((c * 9) / 5 + 32)), temps.map((c) => (c * 9) / 5 + 32), Math.hypot(3, 4), Math.cbrt(27), Math.PI.toFixed(4), Math.E, Math.sqrt(2), Math.log10(1000), Math.log2(8), Math.sin(Math.PI), Math.cos(Math.PI), Math.atan2(1, 1), Math.exp(1), Math.pow(2, 10), Math.sign(-3), Math.abs(-0), Math.fround(5.5), Math.clz32(1), Math.expm1(0), Math.trunc(-0.9), Math.random() < 1);
+---8<---
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function worker(id, ms) { console.log("start", id); await sleep(ms); console.log("end", id); return id * 10; }
+const t0 = Date.now();
+const all = await Promise.all([worker(1, 30), worker(2, 10), worker(3, 20)]);
+console.log(all, Date.now() - t0 >= 0);
+for (const id of [4, 5]) console.log("seq", await worker(id, 1));
+const results = await Promise.allSettled([worker(6, 5), Promise.reject(new Error("bad")), sleep(1).then(() => { throw new TypeError("later"); })]);
+console.log(results.map((r) => r.status + ":" + (r.value ?? r.reason.message)));
+---8<---
+const fetchUser = async (id) => { await new Promise((r) => setTimeout(r, 5)); if (id < 0) throw new Error(`bad id ${id}`); return { id, name: "u" + id }; };
+const users = await Promise.all([1, 2, 3].map(fetchUser));
+console.log(users, users.map((u) => u.name));
+try { await fetchUser(-1); } catch (err) { console.log("caught:", err.message, err instanceof Error, err.name); } finally { console.log("done"); }
+const r = await fetchUser(-2).catch((e) => ({ error: e.message })); console.log(r);
+const timeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
+console.log(await timeout(fetchUser(1), 100), await timeout(new Promise((r) => setTimeout(r, 50, "slow")), 10).catch((e) => e.message));
+---8<---
+const emitter = { handlers: {}, on(e, f) { (this.handlers[e] ??= []).push(f); return this; }, emit(e, ...a) { (this.handlers[e] || []).forEach((f) => f(...a)); return this; } };
+emitter.on("x", (a, b) => console.log("x1", a, b)).on("x", (a) => console.log("x2", a)).emit("x", 1, 2).emit("y");
+console.log(emitter, Object.keys(emitter.handlers), emitter.handlers.x.length, emitter.handlers.x.map((f) => f.length));
+const debounceLike = (fn) => { let calls = 0; return (...a) => { calls++; return fn(calls, ...a); }; }; const dl = debounceLike((n, x) => `${n}:${x}`); console.log(dl("a"), dl("b"), dl.length, dl.name);
+const compose = (...f) => (x) => f.reduceRight((v, g) => g(v), x); const pipe = (...f) => (x) => f.reduce((v, g) => g(v), x);
+console.log(compose((x) => x + 1, (x) => x * 2)(5), pipe((x) => x + 1, (x) => x * 2)(5), [1, 2, 3].map(parseInt), ["1", "2", "3"].map(Number), ["a", "b"].map((x, i, arr) => arr.length), [1, 2, 3].map(String), [0, 1, "", "a", null, NaN].filter(Boolean));
+---8<---
+const date = new Date(Date.UTC(2024, 0, 31, 10, 5, 3));
+const parts = { y: date.getUTCFullYear(), m: String(date.getUTCMonth() + 1).padStart(2, "0"), d: String(date.getUTCDate()).padStart(2, "0") };
+console.log(`${parts.y}-${parts.m}-${parts.d}`, date.toISOString().split("T")[0], date.toISOString().slice(11, 19), date.toISOString().replace("T", " ").slice(0, 16), new Date(date.getTime() + 864e5).toISOString().slice(0, 10), ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][date.getUTCDay()], Math.floor((Date.UTC(2024, 11, 25) - date) / 864e5), date.toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" }));
+---8<---
+console.log([1, 2, 3] + [4, 5], [] + {}, {} + [], [] + [], [1] == 1, [1, 2] == "1,2", null == undefined, null === undefined, null == 0, null >= 0, undefined == 0, NaN == NaN, "5" * "2", "5" + 2, "5" - 2, true + true, [] == false, ![] , !!"0", !!"", +[], +{}, +"", +" 12 ", typeof NaN, typeof null, typeof [], typeof undefined, typeof function () {}, typeof class {}, typeof Symbol(), typeof 1n, 0.1 + 0.2 == 0.3, "b" > "a", "B" > "a", "10" < "9", 10 < 9, "10" < 9, null + 1, undefined + 1, "a" - 1);
+---8<---
+console.log(String(Symbol("x")), Symbol("y").toString(), Symbol("z").description, Symbol.for("k") === Symbol.for("k"), Symbol("a") === Symbol("a"), Symbol.keyFor(Symbol.for("kk")), typeof Symbol.iterator, [Symbol.iterator, Symbol.asyncIterator, Symbol.hasInstance, Symbol.toPrimitive, Symbol.toStringTag].map(String), { [Symbol("meta")]: 1, regular: 2 }, Object.getOwnPropertySymbols({ [Symbol("q")]: 1 }), JSON.stringify({ [Symbol("n")]: 1, a: Symbol("v") }));
+const tagged = { [Symbol.toStringTag]: "Custom" }; console.log(String(tagged), Object.prototype.toString.call(tagged), tagged, `${tagged}`);
+class Temp { static [Symbol.hasInstance](x) { return typeof x === "number"; } } console.log(5 instanceof Temp, "5" instanceof Temp);
+---8<---
+let out = "";
+for (let i = 1; i <= 15; i++) out += (i % 15 === 0 ? "FizzBuzz" : i % 3 === 0 ? "Fizz" : i % 5 === 0 ? "Buzz" : i) + (i < 15 ? "," : "");
+console.log(out);
+for (let i = 1; i <= 4; i++) console.log(" ".repeat(4 - i) + "*".repeat(2 * i - 1));
+for (let i = 1; i <= 3; i++) console.log(Array.from({ length: 3 }, (_, j) => String((i * (j + 1))).padStart(3)).join(""));
+console.log("=".repeat(20)); console.log("| " + ["Name", "Qty"].map((h) => h.padEnd(8)).join(" | ") + " |"); console.log("-".repeat(2) + "+" + "-".repeat(3));
+let n = 27, steps = 0; while (n !== 1) { n = n % 2 ? 3 * n + 1 : n / 2; steps++; } console.log(steps, 1e3, 1_000_000, 0b1010, 0o17, 0xff, .5, 5., 1e-3, 2e3);
+---8<---
+const grid = Array.from({ length: 4 }, (_, y) => Array.from({ length: 6 }, (_, x) => ((x + y) % 3 === 0 ? "#" : ".")));
+console.log(grid.map((r) => r.join("")).join("\n"));
+console.log(grid);
+const board = Array(3).fill(null).map(() => Array(3).fill(" ")); board[1][1] = "X"; board[0][2] = "O"; console.log(board.map((r) => r.join("|")).join("\n-+-+-\n"), board);
+const bits = (n) => n.toString(2).padStart(8, "0"); console.log(bits(5), bits(255), bits(5 & 3), bits(5 | 3), bits(5 ^ 3), bits(~5 & 255), 5 << 2, -5 >> 1, -5 >>> 28, 2 ** 31 | 0, 1 << 31, ~~3.7, 7.9 | 0, -7.9 | 0);
