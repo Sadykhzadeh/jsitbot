@@ -542,6 +542,11 @@
       if (message === "must be called with new" && native) return constructor === "Promise" ? "Promise constructor cannot be invoked without 'new'" : "Constructor " + constructor + " requires 'new'";
       if (message !== "must be called with new" && !native) return "Class constructor " + constructor + " cannot be invoked without 'new'";
     }
+    // The method that wants a global expression is the function in the first frame.
+    if (name === "TypeError" && message === "regexp must have the 'g' flag") {
+      const method = firstFrameName(error);
+      if (method === "replaceAll" || method === "matchAll") return "String.prototype." + method + " called with a non-global RegExp argument";
+    }
     // A BigInt in arithmetic is mixed with another type; one given to a built-in that wants a number is converted.
     if (name === "TypeError" && message === "cannot convert bigint to number") {
       return stringIndexOf(firstFrame(error), "(native)") === -1 ? "Cannot mix BigInt and other types, use explicit conversions" : "Cannot convert a BigInt value to a number";
