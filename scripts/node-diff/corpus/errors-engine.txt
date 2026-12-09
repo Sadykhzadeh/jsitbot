@@ -1,0 +1,25 @@
+try { 1n + 1 } catch (e) { console.log([e]) }
+---8<---
+try { 1 + 1n } catch (e) { console.log([e]) }
+---8<---
+try { 2n * 1.5 } catch (e) { console.log([e]) }
+---8<---
+try { const a = 10n; const b = 3; a / b } catch (e) { console.log([e]) }
+---8<---
+try { [1, 2].map((x) => x + 1n) } catch (e) { console.log([e]) }
+---8<---
+try { Math.max(1n) } catch (e) { console.log([e]) }
+---8<---
+try { Math.sqrt(4n) } catch (e) { console.log([e]) }
+---8<---
+try { isFinite(1n) } catch (e) { console.log([e]) }
+---8<---
+try { +1n } catch (e) { console.log([e]) }
+---8<---
+try { 1n / 0n } catch (e) { console.log([e]) }
+---8<---
+try { 5n % 0n } catch (e) { console.log([e]) }
+---8<---
+try { 10n ** -1n } catch (e) { console.log([e]) }
+---8<---
+try { 1n >>> 1n } catch (e) { console.log([e]) }

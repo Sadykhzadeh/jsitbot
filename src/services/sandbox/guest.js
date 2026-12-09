@@ -435,6 +435,7 @@
       if (message === "cannot convert symbol to number") return "Cannot convert a Symbol value to a number";
       if (message === "empty array") return "Reduce of empty array with no initial value";
       if (message === "bigint argument with unary +") return "Cannot convert a BigInt value to a number";
+      if (message === "bigint operands are forbidden for >>>") return "BigInts have no unsigned right shift, use >> instead";
       const read = startsWith(message, "cannot read property '");
       if (read || startsWith(message, "cannot set property '")) {
         const head = read ? "cannot read property '" : "cannot set property '";
@@ -451,6 +452,8 @@
       if (message === "invalid array length") return "Invalid array length";
       if (message === "invalid string length") return "Invalid string length";
       if (message === "Date value is NaN") return "Invalid time value";
+      if (message === "BigInt division by zero") return "Division by zero";
+      if (message === "BigInt negative exponent") return "Exponent must be positive";
     } else if (name === "URIError") {
       if (message === "expecting hex digit" || message === "expecting %" || message === "malformed UTF-8" || message === "expecting surrogate pair") return "URI malformed";
     } else if (name === "ReferenceError") {
@@ -490,7 +493,19 @@
   let codeWording;
   const regExpExec = uncurry(RegExp.prototype.exec);
   const toCharacters = Array.from;
+  // The first frame of an error's stack: "    at max (native)" for an error a built-in threw.
+  function firstFrame(error) {
+    const stack = error.stack;
+    if (typeof stack !== "string") return "";
+    const end = stringIndexOf(stack, "\n");
+    return end === -1 ? stack : stringSlice(stack, 0, end);
+  }
+
   function wordingOf(error, name, message) {
+    // A BigInt in arithmetic is mixed with another type; one given to a built-in that wants a number is converted.
+    if (name === "TypeError" && message === "cannot convert bigint to number") {
+      return stringIndexOf(firstFrame(error), "(native)") === -1 ? "Cannot mix BigInt and other types, use explicit conversions" : "Cannot convert a BigInt value to a number";
+    }
     if (name === "TypeError" && (message === "not a function" || message === " is not a constructor" || message === "value is not iterable" || startsWith(message, "cannot read property 'Symbol.iterator' of ") || message === "cannot convert to object" || endsWith(message, "' is read-only"))) {
       if (codeWording === undefined) codeWording = indirectEval(loadExtra("wording"))(registerInspector, [seed0, seed1, seed2, seed3], { where: whereOf, source: () => sourceText, indexOf: stringIndexOf, slice: stringSlice, exec: regExpExec, characters: toCharacters });
       const named = codeWording(error, message);
