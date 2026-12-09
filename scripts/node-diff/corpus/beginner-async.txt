@@ -1,0 +1,105 @@
+console.log("1 sync");
+setTimeout(() => console.log("7 timeout 5"), 5);
+setImmediate(() => console.log("6 immediate"));
+Promise.resolve().then(() => console.log("4 promise"));
+queueMicrotask(() => console.log("5 microtask"));
+(async () => { console.log("2 async start"); await null; console.log("5b after await"); })();
+console.log("3 sync end");
+await new Promise((r) => setTimeout(r, 20));
+---8<---
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function task(name, ms) { await sleep(ms); console.log(name, "done"); return name; }
+const results = await Promise.all([task("a", 30), task("b", 10), task("c", 20)]);
+console.log(results);
+console.log(await Promise.race([task("x", 20), task("y", 5)]));
+await sleep(40);
+console.log(await Promise.allSettled([Promise.resolve(1), Promise.reject(new Error("no")), 3]));
+console.log(await Promise.any([Promise.reject(1), sleep(5).then(() => "any")]));
+---8<---
+async function f() {
+  try { await Promise.reject(new Error("boom")); } catch (e) { console.log("caught", e.message); return "recovered"; } finally { console.log("finally"); }
+}
+console.log(await f());
+const p = Promise.reject(new TypeError("t"));
+p.catch((e) => console.log(e.name)).finally(() => console.log("fin")).then((v) => console.log("then", v));
+await null;
+await new Promise((r) => setTimeout(r, 5));
+---8<---
+Promise.resolve(1).then((x) => { console.log(x); return x + 1; }).then((x) => { console.log(x); throw new Error("e" + x); }).catch((e) => { console.log(e.message); return "c"; }).then(console.log);
+Promise.resolve().then(() => console.log("a1")).then(() => console.log("a2")).then(() => console.log("a3"));
+Promise.resolve().then(() => console.log("b1")).then(() => console.log("b2"));
+await new Promise((r) => setTimeout(r, 10));
+---8<---
+console.log(Promise.resolve(1), Promise.reject(new Error("x")).catch(() => {}) && "ok", new Promise(() => {}), (async () => 5)(), (async () => { throw 1; })().catch(() => {}) instanceof Promise);
+const settled = Promise.resolve({ a: 1 });
+await settled;
+console.log(settled, [settled]);
+---8<---
+function* gen() { const x = yield 1; console.log("got", x); try { yield 2; } finally { console.log("cleanup"); } return 3; }
+const g = gen();
+console.log(g.next(), g.next("hello"), g.return(9), g.next(), g[Symbol.iterator]() === g, g);
+console.log([...gen()], Array.from(gen()).length);
+---8<---
+function* naturals() { let n = 0; while (true) yield n++; }
+function* take(it, n) { let i = 0; for (const v of it) { if (i++ >= n) return; yield v; } }
+function* map(it, f) { for (const v of it) yield f(v); }
+console.log([...take(map(naturals(), (x) => x * x), 6)]);
+const [a, b, ...rest] = take(naturals(), 5);
+console.log(a, b, rest, Object.prototype.toString.call(naturals()), naturals, naturals.constructor.name);
+---8<---
+const it = { from: 1, to: 4, [Symbol.iterator]() { let c = this.from, t = this.to; return { next: () => (c <= t ? { value: c++, done: false } : { value: undefined, done: true }), return() { console.log("closed"); return { done: true }; } }; } };
+console.log([...it], Math.max(...it));
+for (const v of it) { if (v > 1) break; }
+const [first] = it;
+console.log(first, Array.from(it, (x) => x * 2), new Set(it), new Map([...it].map((x) => [x, x])));
+---8<---
+async function* agen() { for (let i = 0; i < 3; i++) { await new Promise((r) => setTimeout(r, 5)); yield i; } }
+for await (const v of agen()) console.log("tick", v);
+const collected = [];
+for await (const v of [Promise.resolve("p1"), "p2"]) collected.push(v);
+console.log(collected, agen, agen(), await Array.fromAsync(agen()));
+---8<---
+let n = 0;
+const id = setInterval(() => { console.log("tick", ++n); if (n === 3) clearInterval(id); }, 10);
+const t = setTimeout(() => console.log("never"), 5);
+clearTimeout(t);
+setTimeout((a, b) => console.log("args", a, b), 15, "x", "y");
+setTimeout(() => console.log("t30"), 30);
+setTimeout(() => console.log("t20"), 20);
+setTimeout(() => console.log("t20b"), 20);
+await new Promise((r) => setTimeout(r, 50));
+console.log(typeof id, typeof t.ref, t.hasRef());
+---8<---
+async function a() { console.log("a1"); await b(); console.log("a2"); }
+async function b() { console.log("b1"); await null; console.log("b2"); }
+a().then(() => console.log("a done"));
+Promise.resolve().then(() => console.log("p1")).then(() => console.log("p2")).then(() => console.log("p3")).then(() => console.log("p4"));
+console.log("end");
+---8<---
+const thenable = { then(res) { console.log("then called"); res("thenable value"); } };
+console.log(await thenable, await Promise.resolve(thenable), await 5, await (async () => thenable)());
+const order = [];
+await Promise.all([1, 2, 3].map(async (n) => { await null; order.push(n); }));
+console.log(order);
+---8<---
+const wait = (ms, v) => new Promise((r) => setTimeout(() => r(v), ms));
+const t0 = Date.now();
+const [x, y] = await Promise.all([wait(100, "x"), wait(100, "y")]);
+console.log(x, y, Date.now() - t0 < 1000);
+const start = performance.now();
+await wait(250);
+const el = performance.now() - start;
+console.log(el >= 249 && el < 5000);
+---8<---
+const ac = new AbortController();
+ac.signal.addEventListener("abort", () => console.log("aborted", ac.signal.reason.name));
+console.log(ac.signal.aborted);
+ac.abort();
+console.log(ac.signal.aborted, ac.signal.reason instanceof DOMException, AbortSignal.abort("why").reason);
+const et = new EventTarget();
+et.addEventListener("ping", (e) => console.log("ping", e.type, e instanceof Event), { once: true });
+et.dispatchEvent(new Event("ping")); et.dispatchEvent(new Event("ping"));
+---8<---
+async function retry(fn, n) { for (let i = 1; i <= n; i++) { try { return await fn(i); } catch (e) { console.log(`attempt ${i} failed: ${e.message}`); } } throw new Error("all failed"); }
+console.log(await retry(async (i) => { if (i < 3) throw new Error("e" + i); return "ok" + i; }, 5));
+try { await retry(async () => { throw new Error("x"); }, 2); } catch (e) { console.log(e.message); }

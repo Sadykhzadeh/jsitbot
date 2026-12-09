@@ -21,6 +21,16 @@ const snippets = readFileSync(corpusPath, "utf8")
   .split(/\r?\n---8<---\r?\n/)
   .map((snippet) => snippet.replace(/\r?\n$/, ""));
 
+// The globals Node adds to a program that a bare vm context does not have, and that the
+// sandbox provides too. Only these are handed over: a program that names anything else
+// meets a ReferenceError in both.
+const HOST_GLOBALS = [
+  "queueMicrotask", "setImmediate", "clearImmediate", "performance", "AbortController", "AbortSignal",
+  "EventTarget", "Event", "CustomEvent", "DOMException", "URL", "URLSearchParams", "TextEncoder", "TextDecoder",
+  "atob", "btoa", "crypto", "Buffer", "Blob", "File",
+];
+const hostGlobals = Object.fromEntries(HOST_GLOBALS.filter((name) => name in globalThis).map((name) => [name, globalThis[name]]));
+
 const results = [];
 for (const code of snippets) {
   const chunks = [];
@@ -31,7 +41,7 @@ for (const code of snippets) {
     },
   });
   const console = new Console({ stdout: sink, stderr: sink, inspectOptions: { depth: 3 } });
-  const context = vm.createContext({ console, structuredClone, setTimeout, clearTimeout, setInterval, clearInterval });
+  const context = vm.createContext({ console, structuredClone, setTimeout, clearTimeout, setInterval, clearInterval, ...hostGlobals });
   vm.runInContext("globalThis.global = globalThis; Error.stackTraceLimit = 0;", context);
 
   let error = null;
