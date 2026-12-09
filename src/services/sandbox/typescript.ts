@@ -318,6 +318,39 @@ function errorMessage(error: unknown): string {
   return typeof message === "string" ? message : String(error);
 }
 
+const RESERVED = new Set(["break", "case", "catch", "class", "const", "continue", "debugger", "default", "delete", "do", "else", "export", "extends", "finally", "for", "function", "if", "import", "in", "instanceof", "new", "return", "super", "switch", "this", "throw", "try", "typeof", "var", "void", "while", "with"]);
+
+/** What Node calls the token the parser stopped at, from the way the transpiler names it. */
+function unexpected(found: string): string {
+  if (found === "end of file") {
+    return "Unexpected end of input";
+  }
+  if (/^[0-9]/.test(found)) {
+    return "Unexpected number";
+  }
+  if (/^[A-Za-z_$]/.test(found)) {
+    return RESERVED.has(found) ? `Unexpected token '${found}'` : `Unexpected identifier '${found}'`;
+  }
+  return `Unexpected token '${found}'`;
+}
+
+/** The transpiler's words for a syntax error, put the way Node puts the same error. */
+function nodeWorded(message: string): string {
+  const bare = /^Unexpected ([^\sA-Za-z0-9_$'"]+)$/.exec(message);
+  if (bare) {
+    return unexpected(bare[1]);
+  }
+  const expected = /^Expected (?:"[^"]*"|\S+) but found "?(.*?)"?$/.exec(message);
+  if (expected) {
+    return unexpected(expected[1]);
+  }
+  const declared = /^"(.+)" has already been declared$/.exec(message);
+  if (declared) {
+    return `Identifier '${declared[1]}' has already been declared`;
+  }
+  return message;
+}
+
 /** The line and the column, in code points from 1, of an index in the code. */
 function position(code: string, index: number): { line: number; column: number } {
   const lineStart = code.lastIndexOf("\n", index - 1) + 1;
@@ -356,7 +389,7 @@ function failure(error: unknown, source: string, head = ""): Stripped | undefine
     }
   }
 
-  return { error: { message: errorMessage(error), line: at.line, column } };
+  return { error: { message: nodeWorded(errorMessage(error)), line: at.line, column } };
 }
 
 let columnsInUnits: boolean | undefined;

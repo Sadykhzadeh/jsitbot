@@ -109,7 +109,7 @@ describe("stripTypes", () => {
 
   test("says where it gave up on code it cannot parse", () => {
     expect(stripTypes("const a: number = 1;\nlet b = ;")).toEqual({
-      error: { message: "Unexpected ;", line: 2, column: 9 },
+      error: { message: "Unexpected token ';'", line: 2, column: 9 },
     });
   });
 

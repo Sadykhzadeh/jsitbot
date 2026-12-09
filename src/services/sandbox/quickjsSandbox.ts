@@ -192,7 +192,7 @@ function unfinished(code: string, line: number, column: number, message: string)
   const end = { line: trimmedLines.length, column: Array.from(trimmedLines.at(-1) ?? "").length + 1 };
   const endOfInput = { ok: false, text: "SyntaxError: Unexpected end of input", line: end.line, column: end.column, truncated: false } as const;
 
-  if (offsetOf(code, line, column) >= Array.from(trimmed).length || /end of file|found end of/.test(message)) {
+  if (offsetOf(code, line, column) >= Array.from(trimmed).length || /end of (?:file|input)|found end of/.test(message)) {
     return endOfInput;
   }
 
