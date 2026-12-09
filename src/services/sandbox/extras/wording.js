@@ -220,6 +220,11 @@
   // undefined when there is no such rule for it or the line does not say which name.
   return function codeWording(error, message) {
     try {
+      // The engine names the last property of what new was given, or nothing for a value that is no function: Node names the whole expression.
+      if (message === "not a constructor" || (message.length > NOT_A_CONSTRUCTOR.length && slice(message, message.length - NOT_A_CONSTRUCTOR.length) === NOT_A_CONSTRUCTOR)) {
+        const constructed = calleeWording(error);
+        return constructed !== undefined && slice(constructed, constructed.length - NOT_A_CONSTRUCTOR.length) === NOT_A_CONSTRUCTOR ? constructed : undefined;
+      }
       if (message === NOT_A_FUNCTION || message === NOT_A_CONSTRUCTOR) {
         const named = calleeWording(error);
         if (named !== undefined) return named;

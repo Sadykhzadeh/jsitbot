@@ -93,3 +93,5 @@ console.log(typeof console.trace, typeof console.table, typeof console.time);
 console.log("%o", { f() {} }); console.log("%O", { f() {} }); console.log("%j", { a: 1 }); console.log("%i %f", "12.7abc", "1.5x"); console.log("%c styled", "color: red"); console.log("%s", { toString() { return "custom ts"; } }, Symbol("s"), 12n, -0, [1, [2]], null);
 ---8<---
 for (const f of [() => new ArrayBuffer(-1), () => new ArrayBuffer(2 ** 53), () => new DataView(new ArrayBuffer(2)).getInt32(0), () => new DataView(new ArrayBuffer(2)).getUint8(2), () => new DataView(new ArrayBuffer(2)).setFloat64(0, 1), () => new DataView(new ArrayBuffer(2)).getInt8(-1)]) { try { f(); } catch (e) { console.log([e]); } }
+---8<---
+for (const f of [() => new Math.max(), () => { const o = { a: { b() {} } }; new o.a.b(); }, () => { const x = {}; new x(); }, () => { const f = () => 1; new f(); }, () => new Symbol(), () => (class {})(), () => { const A = class {}; A(); }, () => new Math.PI()]) { try { f(); } catch (e) { console.log([e]); } }

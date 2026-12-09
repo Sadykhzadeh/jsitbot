@@ -540,7 +540,7 @@
       const native = stringIndexOf(firstFrame(error), "(native)") !== -1;
       const constructor = firstFrameName(error);
       if (message === "must be called with new" && native) return constructor === "Promise" ? "Promise constructor cannot be invoked without 'new'" : "Constructor " + constructor + " requires 'new'";
-      if (message !== "must be called with new" && !native) return "Class constructor " + constructor + " cannot be invoked without 'new'";
+      if (message !== "must be called with new" && !native) return constructor === "" ? "Class constructors cannot be invoked without 'new'" : "Class constructor " + constructor + " cannot be invoked without 'new'";
     }
     // The method that wants a global expression is the function in the first frame.
     if (name === "TypeError" && message === "regexp must have the 'g' flag") {
@@ -557,7 +557,7 @@
     if (name === "TypeError" && message === "cannot convert bigint to number") {
       return stringIndexOf(firstFrame(error), "(native)") === -1 ? "Cannot mix BigInt and other types, use explicit conversions" : "Cannot convert a BigInt value to a number";
     }
-    if (name === "TypeError" && (message === "not a function" || message === " is not a constructor" || message === "value is not iterable" || startsWith(message, "cannot read property 'Symbol.iterator' of ") || message === "cannot convert to object" || endsWith(message, "' is read-only"))) {
+    if (name === "TypeError" && (message === "not a function" || message === " is not a constructor" || message === "not a constructor" || endsWith(message, " is not a constructor") || message === "value is not iterable" || startsWith(message, "cannot read property 'Symbol.iterator' of ") || message === "cannot convert to object" || endsWith(message, "' is read-only"))) {
       if (codeWording === undefined) codeWording = indirectEval(loadExtra("wording"))(registerInspector, [seed0, seed1, seed2, seed3], { where: whereOf, source: () => sourceText, indexOf: stringIndexOf, slice: stringSlice, exec: regExpExec, characters: toCharacters });
       const named = codeWording(error, message);
       if (named !== undefined) return named;

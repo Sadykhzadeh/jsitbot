@@ -89,14 +89,14 @@ Measured with `bun run compat` against Node 26.13.0: 1179 snippets in `scripts/n
 | Number formatting and conversion, BigInt in strings, sorting with and without a comparator, string methods (`numbers-sorting.txt`) | 24 | 24 |
 | Dates: parsing, arithmetic, UTC accessors, locale formatting in en-US; regular expressions; labels, tagged templates, optional chaining, generators, async iteration, AggregateError, toPrimitive, circular and deep values (`dates-regex.txt`) | 27 | 27 |
 | Whole programs of the kind people send: recursion, primes, sorting algorithms, matrices, closures and this, destructuring, JSON, classes, queues and trees, async workers, coercion tables, bit operations (`programs.txt`) | 27 | 27 |
-| Error handling programs: custom errors and causes, finally and return order, thrown non-errors, error properties and conversion, promise rejections, retry, JSON.parse messages, console.error and format specifiers (`errors-programs.txt`) | 14 | 14 |
+| Error handling programs: custom errors and causes, finally and return order, thrown non-errors, error properties and conversion, promise rejections, retry, JSON.parse messages, console.error and format specifiers (`errors-programs.txt`) | 15 | 15 |
 | Text and Unicode: case mapping, normalization, grapheme segmentation, escapes and quoting in output, string methods, Intl number, plural, list and relative-time formats, CSV parsing, slugs, Unicode property escapes (`text-unicode.txt`) | 14 | 14 |
 | Event loop order: microtasks and timers, async functions and awaited thenables, promise combinators, intervals, clearing, ties in delays, async generators, races between awaits, finally (`event-loop.txt`) | 13 | 13 |
 | Language features: getters and setters, Symbol.toPrimitive, tagged templates, labels, optional chaining and logical assignment, generators, async iteration, rejection reasons from combinators, circular and deep values, classes and mixins, weak collections, proxies, newer array and object methods, scoping and hoisting (`language-features.txt`) | 14 | 14 |
 | Format specifiers `%s %d %i %f %j %o %O %c %%` on 59 kinds of value: numbers, signed zero, strings that are numbers, Infinity, BigInt, Symbol, arrays, objects with valueOf and toString, dates, functions, classes, collections, boxed primitives, typed arrays, holes, getters, and the arguments left over (`format-specifiers.txt`) | 59 | 59 |
 | Console methods in programs: `table` with every kind of row and cell, `group` indentation with multi-line values, `count` and `countReset`, `assert` formatting, `dir` with depth and showHidden, calls with no or odd arguments, detached and bound methods (`console-calls.txt`) | 10 | 10 |
 | How values are laid out: accessors and toStringTag, nested collections, long typed arrays and arrays, holes, objects with many keys and the line width, quotes in strings and keys, circular references, errors with properties and causes, boxed primitives, functions with properties, classes, weak collections, generators, promises in each state, depth limits, prototypes (`inspect-layout.txt`) | 17 | 17 |
-| Total | 1179 | 1172 |
+| Total | 1180 | 1173 |
 
 Deliberate differences, with the reason:
 
