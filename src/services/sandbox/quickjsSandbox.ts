@@ -22,6 +22,7 @@ import {
   type SandboxService,
 } from "./types";
 import { truncateText } from "../../utils/markdownV2";
+import { unexpectedToken } from "./syntaxToken";
 import { zoneInfo } from "./timeZone";
 import { blankEmptyExports, sourceLine, stripTypes } from "./typescript";
 import { createCappedModule, isHeapExhausted, isHeapGrown, isHeapNearlyFull } from "./wasmHeap";
@@ -181,7 +182,8 @@ function offsetOf(code: string, line: number, column: number): number {
  * too, JavaScript or TypeScript. Whatever comes after the last character of the
  * code is whitespace, so an error there means the code ended. An unclosed
  * template ends the input; an unclosed string or comment is an invalid token,
- * at the place where the literal or comment opens. Returns undefined for any
+ * at the place where the literal or comment opens. A token the engine did not
+ * expect is named as Node names it (see syntaxToken.ts). Returns undefined for any
  * other error, which keeps the engine's wording.
  */
 function unfinished(code: string, line: number, column: number, message: string): Packed | undefined {
@@ -204,7 +206,8 @@ function unfinished(code: string, line: number, column: number, message: string)
     return invalidToken(code, ...commentStart(code, line, column));
   }
 
-  return undefined;
+  const worded = unexpectedToken(code, offsetOf(code, line, column), message);
+  return worded === undefined ? undefined : { ok: false, text: `SyntaxError: ${worded}`, line, column, truncated: false };
 }
 
 /** The wordings the engine does not give, which Node gives for input that stops early. */

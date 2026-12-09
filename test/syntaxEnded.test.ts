@@ -55,7 +55,7 @@ describe("input that ends too early", () => {
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.error).toBe("SyntaxError: expecting ';'");
+      expect(result.error).toBe("SyntaxError: Unexpected identifier 'y'");
       expect(result.line).toBe(2);
     }
   });
