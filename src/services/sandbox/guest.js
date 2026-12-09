@@ -2598,6 +2598,110 @@
   defineProperty(stringify, "length", { value: 3, configurable: true });
   markBuiltIn(stringify, false);
   defineProperty(JSON, "stringify", { value: stringify, writable: true, configurable: true, enumerable: false });
+
+  // Array.prototype.sort and toSorted with a comparator, for arrays of fewer than 64
+  // elements, done the way V8 does them. The engine's sort is a merge sort, V8's an
+  // insertion sort that starts from the run the array already has, and the two give
+  // the same result only for a comparator that is consistent. A comparator such as
+  // (a, b) => a > b is not, and what people see from it in Node is what V8's order of
+  // comparisons makes of it. Longer arrays, array-likes and calls without a comparator
+  // go to the engine.
+  const SHORT_SORT = 64;
+
+  // The comparator's answer as a number, with NaN taken as 0, as V8 takes it.
+  function sortOrder(compare, a, b) {
+    const answer = +compare(a, b);
+    return answer !== answer ? 0 : answer;
+  }
+
+  function insertionSort(items, compare) {
+    const length = items.length;
+    // The run the array starts with, which is reversed in place when it goes down.
+    let run = 1;
+    if (length > 1) {
+      run = 2;
+      let previous = items[1];
+      const descending = sortOrder(compare, previous, items[0]) < 0;
+      for (let i = 2; i < length; i++) {
+        const current = items[i];
+        const answer = sortOrder(compare, current, previous);
+        if (descending ? answer >= 0 : answer < 0) break;
+        previous = current;
+        run++;
+      }
+      if (descending) {
+        for (let from = 0, to = run - 1; from < to; from++, to--) {
+          const swap = items[from];
+          items[from] = items[to];
+          items[to] = swap;
+        }
+      }
+    }
+    // The rest is put in by binary insertion.
+    for (let start = run; start < length; start++) {
+      const pivot = items[start];
+      let left = 0;
+      let right = start;
+      while (left < right) {
+        const middle = left + ((right - left) >> 1);
+        if (sortOrder(compare, pivot, items[middle]) < 0) right = middle;
+        else left = middle + 1;
+      }
+      for (let at = start; at > left; at--) items[at] = items[at - 1];
+      items[left] = pivot;
+    }
+  }
+
+  const engineSort = Array.prototype.sort;
+  const engineToSorted = Array.prototype.toSorted;
+
+  const sortedInPlace = {
+    sort(compare) {
+      if (typeof compare !== "function" || !isArray(this) || this.length < 2 || this.length >= SHORT_SORT) {
+        return reflectApply(engineSort, this, arguments);
+      }
+      const length = this.length;
+      const items = [];
+      let undefineds = 0;
+      for (let i = 0; i < length; i++) {
+        if (!(i in this)) continue;
+        const value = this[i];
+        if (value === undefined) undefineds++;
+        else items[items.length] = value;
+      }
+      insertionSort(items, compare);
+      let at = 0;
+      for (; at < items.length; at++) this[at] = items[at];
+      for (let end = at + undefineds; at < end; at++) this[at] = undefined;
+      for (; at < length; at++) delete this[at];
+      return this;
+    },
+  }.sort;
+
+  const sortedCopy = {
+    toSorted(compare) {
+      if (typeof compare !== "function" || !isArray(this) || this.length < 2 || this.length >= SHORT_SORT) {
+        return reflectApply(engineToSorted, this, arguments);
+      }
+      const length = this.length;
+      const items = [];
+      let undefineds = 0;
+      for (let i = 0; i < length; i++) {
+        const value = this[i];
+        if (value === undefined) undefineds++;
+        else items[items.length] = value;
+      }
+      insertionSort(items, compare);
+      for (let i = 0; i < undefineds; i++) items[items.length] = undefined;
+      return items;
+    },
+  }.toSorted;
+
+  for (const [name, replacement, original] of [["sort", sortedInPlace, engineSort], ["toSorted", sortedCopy, engineToSorted]]) {
+    defineProperty(replacement, "length", { value: original.length, configurable: true });
+    markBuiltIn(replacement, false);
+    defineProperty(Array.prototype, name, { value: replacement, writable: true, configurable: true, enumerable: false });
+  }
   lazyMethod("arrays", Array.prototype, "join");
   lazyMethod("arrays", Array.prototype, "toLocaleString");
   lazyMethod("arrays", Object.getPrototypeOf(Uint8Array.prototype), "toLocaleString");
