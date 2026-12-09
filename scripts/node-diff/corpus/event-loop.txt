@@ -1,0 +1,113 @@
+const log = [];
+const p = Promise.resolve();
+p.then(() => log.push("a1")).then(() => log.push("a2")).then(() => log.push("a3")).then(() => log.push("a4"));
+new Promise((res) => res(Promise.resolve())).then(() => log.push("b-resolved-with-promise"));
+(async () => { log.push("async start"); await undefined; log.push("after await 1"); await new Promise((r) => r()); log.push("after await 2"); })();
+Promise.resolve().then(() => log.push("c1")).then(() => log.push("c2"));
+queueMicrotask(() => log.push("microtask"));
+log.push("sync end");
+await new Promise((r) => setTimeout(r, 10));
+console.log(log);
+---8<---
+const log = [];
+setTimeout(() => { log.push("t1"); Promise.resolve().then(() => log.push("t1 micro")); setTimeout(() => log.push("t1 nested"), 0); }, 0);
+setTimeout(() => { log.push("t2"); Promise.resolve().then(() => log.push("t2 micro")); }, 0);
+setTimeout(() => log.push("t3 (5ms)"), 5);
+setTimeout(() => log.push("t4 (1ms)"), 1);
+Promise.resolve().then(() => log.push("p1"));
+log.push("sync");
+await new Promise((r) => setTimeout(r, 30));
+console.log(log);
+---8<---
+const log = [];
+const thenable = { then(resolve) { log.push("then called"); resolve("tv"); } };
+Promise.resolve(thenable).then((v) => log.push("resolved " + v));
+(async () => { const v = await thenable; log.push("awaited " + v); })();
+Promise.resolve().then(() => log.push("p1")).then(() => log.push("p2")).then(() => log.push("p3"));
+log.push("sync");
+await new Promise((r) => setTimeout(r, 5));
+console.log(log);
+---8<---
+const log = [];
+async function a() { log.push("a start"); await b(); log.push("a end"); }
+async function b() { log.push("b start"); await c(); log.push("b end"); }
+async function c() { log.push("c"); }
+a().then(() => log.push("a done"));
+Promise.resolve().then(() => log.push("p1")).then(() => log.push("p2")).then(() => log.push("p3")).then(() => log.push("p4"));
+log.push("sync end");
+await new Promise((r) => setTimeout(r, 5));
+console.log(log);
+---8<---
+const log = [];
+const r1 = Promise.reject(new Error("r1"));
+r1.catch(() => log.push("caught r1"));
+Promise.all([Promise.resolve(1), Promise.resolve(2)]).then((v) => log.push("all " + v));
+Promise.race([new Promise((r) => setTimeout(r, 5, "slow")), Promise.resolve("fast")]).then((v) => log.push("race " + v));
+Promise.allSettled([Promise.reject(1)]).then(() => log.push("allSettled"));
+Promise.any([Promise.reject(1), Promise.resolve(2)]).then((v) => log.push("any " + v));
+Promise.resolve().then(() => log.push("plain"));
+await new Promise((r) => setTimeout(r, 20));
+console.log(log);
+---8<---
+const log = [];
+const iv = setInterval(() => { log.push("iv" + log.length); if (log.length >= 4) clearInterval(iv); }, 5);
+setTimeout(() => log.push("t12"), 12);
+setTimeout(() => log.push("t0"), 0);
+await new Promise((r) => setTimeout(r, 60));
+console.log(log);
+---8<---
+const log = [];
+const t = setTimeout(() => log.push("never"), 5);
+clearTimeout(t); clearTimeout(undefined); clearTimeout(12345); clearTimeout(null);
+const t2 = setTimeout(() => log.push("ran"), 5);
+const h = setInterval(() => {}, 1000); clearInterval(h);
+log.push(typeof t, typeof t.ref, typeof t.unref, t2.hasRef(), typeof t2[Symbol.toPrimitive]);
+await new Promise((r) => setTimeout(r, 20));
+console.log(log, setTimeout.name, setTimeout.length, clearTimeout.name);
+---8<---
+const order = [];
+const delays = [30, 10, 20, 10, 0, 5, 5, 1];
+for (const [i, d] of delays.entries()) setTimeout(() => order.push(`${i}:${d}`), d);
+await new Promise((r) => setTimeout(r, 50));
+console.log(order.join(" "));
+let n = 0; const tick = () => { if (++n < 5) setTimeout(tick, 0); }; tick(); await new Promise((r) => setTimeout(r, 20)); console.log(n);
+---8<---
+const results = [];
+const gen = async function* () { for (let i = 0; i < 3; i++) { await null; yield i; } };
+(async () => { for await (const v of gen()) results.push("g" + v); results.push("gen done"); })();
+Promise.resolve().then(() => results.push("p1")).then(() => results.push("p2")).then(() => results.push("p3")).then(() => results.push("p4")).then(() => results.push("p5")).then(() => results.push("p6")).then(() => results.push("p7"));
+await new Promise((r) => setTimeout(r, 10));
+console.log(results);
+---8<---
+const log = [];
+const sleep = (ms, v) => new Promise((r) => setTimeout(() => r(v), ms));
+async function seq() { const a = await sleep(20, "a"); const b = await sleep(10, "b"); log.push(a + b); }
+async function par() { const [a, b] = await Promise.all([sleep(20, "a"), sleep(10, "b")]); log.push(a + b); }
+const s = Date.now(); await Promise.all([seq(), par()]); log.push(Date.now() - s);
+console.log(log.slice(0, 2), typeof log[2], log[0] === log[1]);
+---8<---
+const log = [];
+try { await Promise.all([sleep2(10, "ok"), Promise.reject(new Error("x"))]); } catch (e) { log.push("caught " + e.message); }
+function sleep2(ms, v) { return new Promise((r) => setTimeout(() => { log.push("late " + v); r(v); }, ms)); }
+await new Promise((r) => setTimeout(r, 30));
+console.log(log);
+const res = await Promise.race([]).constructor === Promise;
+console.log(res, await Promise.all([]), await Promise.allSettled([]), await Promise.any([1]).catch((e) => e.name), await Promise.any([]).catch((e) => [e.name, e.errors, e.message]));
+---8<---
+let value = 0;
+const inc = async () => { const v = value; await null; value = v + 1; };
+await Promise.all([inc(), inc(), inc()]);
+console.log(value);
+let v2 = 0; const inc2 = async () => { await null; v2 = v2 + 1; }; await Promise.all([inc2(), inc2(), inc2()]); console.log(v2);
+const lock = []; let counter = 0; const critical = async (id) => { while (lock.length) await lock[0]; let release; lock.push(new Promise((r) => (release = r))); counter++; await null; lock.shift(); release(); return id; };
+console.log(await Promise.all([1, 2, 3].map(critical)), counter);
+---8<---
+const log = [];
+Promise.resolve(1).finally(() => log.push("fin1")).then((v) => log.push("v" + v));
+Promise.reject(2).finally(() => log.push("fin2")).catch((v) => log.push("r" + v));
+Promise.resolve(3).finally(() => { throw new Error("from finally"); }).catch((e) => log.push(e.message));
+Promise.resolve(4).then(undefined, undefined).then((v) => log.push("pass" + v));
+Promise.resolve(5).then(null).then((v) => log.push("null-then" + v));
+Promise.reject(6).then(() => log.push("no")).then(null, (e) => log.push("onRejected" + e));
+await new Promise((r) => setTimeout(r, 5));
+console.log(log);
