@@ -112,6 +112,8 @@ Known gaps, not fixed yet:
 
 - A call that a built-in makes with a value that is not a function, such as `[1].map(3)`, is `TypeError: not a function`, where Node names the value. A class called without `new`, and an object destructuring of null or undefined, keep the engine's wording.
 - A value that is not iterable and not a name on its line keeps the engine's wording, `value is not iterable`: `for (const x of 5)`, and a spread in the arguments of a call such as `Math.max(...n)`, where Node names the value or says the spread needs an iterator.
+- `error.stack` has no `Name: message` line above its frames. The engine writes the stack when the error is made, and wrapping the error constructors to add the line would cost every program that makes an error. Printing an error, `String(error)` and `error.message` are not affected.
+- `Array.prototype.sort` with a comparator that gives no consistent order, such as `(a, b) => a > b`, gives V8's result for arrays of fewer than 64 elements. A longer array is sorted by the engine's merge sort, where V8 uses a merging insertion sort, so the two can differ for such a comparator.
 - `%o` on an error does not show its hidden properties, such as `[stack]` and `[message]`: Node prints them after the stack frames, and the sandbox shows no frames.
 - Properties added to a typed array longer than 100,000 items are not shown: listing its keys would make one for each item. Shorter ones show them after the items, as Node does.
 - A `%s` with an object whose `toString` throws is shown as the object, where Node stops the whole call. A test pins this, so it stays until it is decided.
