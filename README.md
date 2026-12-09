@@ -63,7 +63,7 @@ Not supported, and refused with one line:
 
 ## How Output Compares With Node
 
-Measured with `bun run compat` against Node 26.13.0: 924 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 917 match exactly (99.2%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
+Measured with `bun run compat` against Node 26.13.0: 938 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 931 match exactly (99.3%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
 
 | Group (corpus file) | Snippets | Exact |
 | --- | ---: | ---: |
@@ -84,7 +84,8 @@ Measured with `bun run compat` against Node 26.13.0: 924 snippets in `scripts/no
 | Programs of the kind beginners send: string, array, object, number, loop and function methods, JSON, dates, regular expressions, circular values (`beginner-methods.txt`) | 47 | 47 |
 | Classes and prototypes: inheritance, private and static members, mixins, errors, proxies, weak collections (`beginner-classes.txt`) | 17 | 17 |
 | Async programs: event loop order, timers, promise combinators, generators and iterators, async iteration, abort and events (`beginner-async.txt`) | 15 | 15 |
-| Total | 924 | 917 |
+| Web globals: atob and btoa, TextEncoder, URL and URLSearchParams, URI functions, crypto, structuredClone, performance, Buffer, typed arrays, Blob, events (`beginner-web.txt`) | 14 | 14 |
+| Total | 938 | 931 |
 
 Deliberate differences, with the reason:
 

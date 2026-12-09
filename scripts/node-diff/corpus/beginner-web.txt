@@ -1,0 +1,79 @@
+console.log(btoa("Hello, World!"), atob("SGVsbG8sIFdvcmxkIQ=="), btoa(""), atob(""), atob("YQ"), atob(" Y Q = = "), btoa(String.fromCharCode(255, 0, 128)), [...atob("/+8=")].map((c) => c.charCodeAt(0)));
+for (const bad of ["*", "a", "ab=c", "YQ=", "\u0100"]) { try { console.log(atob(bad)); } catch (e) { console.log(e.name, e.message, e.code, e instanceof DOMException); } }
+try { btoa("\u0100"); } catch (e) { console.log(e.name, e.message, e.code); }
+---8<---
+const enc = new TextEncoder();
+const bytes = enc.encode("héllo 😀");
+console.log(bytes, bytes.length, enc.encoding, new TextDecoder().decode(bytes), new TextDecoder("utf-8").encoding, enc.encodeInto("abc", new Uint8Array(2)), new TextDecoder().decode(new Uint8Array([0xff, 0x41])));
+console.log(new TextDecoder("utf-16le").decode(new Uint8Array([104, 0, 105, 0])), new TextDecoder("utf-8", { fatal: false }).fatal, enc, new TextDecoder());
+try { new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array([0xff])); } catch (e) { console.log(e.name, e.code, e.message); }
+---8<---
+const u = new URL("https://user:pa55@Example.com:8080/a/b/../c?x=1&y=two words#frag");
+console.log(u.href, u.origin, u.protocol, u.username, u.password, u.host, u.hostname, u.port, u.pathname, u.search, u.hash, String(u), JSON.stringify(u));
+console.log(u.searchParams.get("y"), [...u.searchParams], u.searchParams.has("x"), u);
+u.searchParams.append("z", "a&b"); u.pathname = "/new path"; u.hash = ""; u.port = "443";
+console.log(u.href, new URL("../up", "http://h/a/b/c").href, new URL("//other/p", "https://x").href, URL.canParse("nope"), URL.canParse("a:b"), new URL("file:///C:/x").pathname);
+try { new URL("nope"); } catch (e) { console.log(e.name, e.code, e.message, e.input); }
+---8<---
+const p = new URLSearchParams("a=1&b=2&a=3&c=%20x+y");
+console.log(p.getAll("a"), p.get("c"), p.toString(), [...p.keys()], [...p.values()], p.size, p);
+p.set("a", "9"); p.delete("b"); p.append("d", "é&=");
+p.sort();
+console.log(p.toString(), Object.fromEntries(p), new URLSearchParams({ q: "x y", n: 1 }).toString(), new URLSearchParams([["k", "v"], ["k", "w"]]).toString(), new URLSearchParams("?x=1").get("x"));
+p.forEach((v, k) => console.log(k, v));
+---8<---
+console.log(encodeURIComponent("a b&c=d/é?😀"), encodeURI("http://x/a b?q=é#h"), decodeURIComponent("%E2%9C%93%20ok"), escape("a b+é"), unescape("%u0107%20"), decodeURI("%41%2F"));
+---8<---
+const id = crypto.randomUUID();
+const arr = crypto.getRandomValues(new Uint8Array(16));
+console.log(typeof id, id.length, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id), arr.length, arr instanceof Uint8Array, new Set([crypto.randomUUID(), crypto.randomUUID()]).size);
+try { crypto.getRandomValues(new Float32Array(2)); } catch (e) { console.log(e.name, e.message); }
+try { crypto.getRandomValues(new Uint8Array(70000)); } catch (e) { console.log(e.name, e.message); }
+console.log(typeof crypto.subtle, typeof crypto.subtle.digest, Object.prototype.toString.call(crypto));
+const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("abc"));
+console.log(digest, Buffer.from(digest).toString("hex"));
+---8<---
+const a = { n: 1, d: new Date(86400000), r: /x/gi, m: new Map([["k", { deep: [1, 2] }]]), s: new Set([1, "a"]), big: 12n, u: undefined, nul: null, nan: NaN, neg0: -0, ab: new Uint8Array([1, 2, 3]).buffer, ta: new Float32Array([1.5]), e: new RangeError("re", { cause: "c" }) };
+a.self = a;
+const c = structuredClone(a);
+console.log(c, c.self === c, c.d.getTime(), Object.is(c.neg0, -0), c.m.get("k") !== a.m.get("k"), c.e.name, c.e.cause);
+---8<---
+for (const bad of [() => 1, Symbol("s"), { f() {} }, { get x() { throw new Error("getter"); } }]) {
+  try { structuredClone(bad); console.log("cloned"); } catch (e) { console.log(e.name, e.message, e.code, e instanceof DOMException); }
+}
+class K { constructor() { this.a = 1; } m() {} }
+console.log(structuredClone(new K()), structuredClone(Object.create({ inherited: 1 }, { own: { value: 1, enumerable: true } })), structuredClone([1, , 3]), structuredClone("str"), structuredClone(null), structuredClone(Object(1n)), structuredClone(new Boolean(false)));
+---8<---
+const t = performance.now();
+console.log(typeof t, t >= 0, typeof performance.timeOrigin, typeof performance.mark, performance.now() >= t);
+let x = 0; for (let i = 0; i < 1e5; i++) x += i;
+console.log(performance.now() - t >= 0);
+---8<---
+const b = Buffer.from("héllo wörld");
+console.log(b, b.length, b.toString(), b.toString("hex"), b.toString("base64"), Buffer.from("aGk=", "base64").toString(), Buffer.alloc(3), Buffer.from([1, 2, 3]).readUInt16BE(0), Buffer.concat([Buffer.from("a"), Buffer.from("b")]), Buffer.byteLength("é"), Buffer.isBuffer(b), JSON.stringify(Buffer.from("hi")));
+console.log(b.slice(0, 3), b.subarray(1, 2), b.equals(Buffer.from("héllo wörld")), Buffer.compare(Buffer.from("a"), Buffer.from("b")), [...Buffer.from("ab")], b.indexOf("w"));
+---8<---
+const u8 = new Uint8Array([1, 2, 300, -1]);
+const f32 = new Float32Array([1.1, 2.5]);
+const i16 = Int16Array.from([1, 2, 3], (x) => x * 1000);
+const buf = new ArrayBuffer(8);
+const dv = new DataView(buf);
+dv.setInt16(0, -2); dv.setFloat32(4, 1.5, true);
+console.log(u8, f32, i16, buf, dv, new Uint8Array(buf), u8.map((x) => x * 2), u8.subarray(1, 3), Array.from(u8), u8.join("|"), new Uint8ClampedArray([300, -5, 1.5]), new BigInt64Array(2), u8.buffer.byteLength, Uint8Array.BYTES_PER_ELEMENT);
+console.log(new Uint8Array(3).fill(7), new Float64Array([0.1, 0.2]).reduce((a, b) => a + b), u8.at(-1), u8.toSorted(), [...u8.entries()], new Uint16Array(u8.buffer, 2, 1), Object.prototype.toString.call(u8), u8.slice(-2), u8.findLast((x) => x > 1));
+---8<---
+const big = new Uint8Array(150).map((_, i) => i);
+console.log(big);
+console.log(new Float64Array(8).map((_, i) => i / 3), new Int32Array([1, -1, 2 ** 31 - 1, 2 ** 31]));
+console.log(new Uint8Array(0), new Uint8Array([1]).buffer, new Uint8Array(new ArrayBuffer(4, { maxByteLength: 8 })), new SharedArrayBuffer(2));
+---8<---
+const blob = new Blob(["héllo ", "world"], { type: "Text/Plain" });
+console.log(blob, blob.size, blob.type, await blob.text(), await blob.slice(1, 4).text(), await blob.arrayBuffer(), new File(["x"], "a.txt", { type: "text/plain" }).name);
+---8<---
+const ev = new Event("custom", { cancelable: true });
+const ce = new CustomEvent("detail", { detail: { n: 1 } });
+const target = new EventTarget();
+target.addEventListener("custom", (e) => { e.preventDefault(); console.log(e.type, e.cancelable, e.defaultPrevented, e.target === target, e.eventPhase); });
+console.log(target.dispatchEvent(ev), ce.detail, ce.type, ev instanceof Event, typeof ev.timeStamp, ev.bubbles);
+const err = new DOMException("msg", "NotFoundError");
+console.log(err.name, err.message, err.code, String(err), DOMException.NOT_FOUND_ERR, Object.prototype.toString.call(err));
