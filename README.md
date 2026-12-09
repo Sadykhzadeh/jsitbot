@@ -63,7 +63,7 @@ Not supported, and refused with one line:
 
 ## How Output Compares With Node
 
-Measured with `bun run compat` against Node 26.13.0: 1206 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 1199 match exactly (99.4%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
+Measured with `bun run compat` against Node 26.13.0: 1227 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 1220 match exactly (99.4%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
 
 | Group (corpus file) | Snippets | Exact |
 | --- | ---: | ---: |
@@ -97,7 +97,8 @@ Measured with `bun run compat` against Node 26.13.0: 1206 snippets in `scripts/n
 | Console methods in programs: `table` with every kind of row and cell, `group` indentation with multi-line values, `count` and `countReset`, `assert` formatting, `dir` with depth and showHidden, calls with no or odd arguments, detached and bound methods (`console-calls.txt`) | 10 | 10 |
 | How values are laid out: accessors and toStringTag, nested collections, long typed arrays and arrays, holes, objects with many keys and the line width, quotes in strings and keys, circular references, errors with properties and causes, boxed primitives, functions with properties, classes, weak collections, generators, promises in each state, depth limits, prototypes (`inspect-layout.txt`) | 17 | 17 |
 | Interview puzzles: closures in loops, this binding, hoisting, coercion and == tables, floating point, array holes, typeof and instanceof, getters on prototypes, labels, map with parseInt, sort defaults, event-loop ordering, promise chains, strings, dates, classes, generators, operators (`interview-puzzles.txt`) | 26 | 26 |
-| Total | 1206 | 1199 |
+| More interview programs: BigInt, regular expressions, Reflect and descriptors, number methods, async workers and timers, debounce and throttle, array methods, dates and Intl, symbols, special numbers, constructor functions and prototypes, small algorithms, hoisting and return values, object spread, string puzzles, grids, structuredClone, lazy getters and proxies (`interview-programs.txt`) | 21 | 21 |
+| Total | 1227 | 1220 |
 
 Deliberate differences, with the reason:
 
