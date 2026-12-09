@@ -30,6 +30,12 @@
   const LINE_WIDTH = 80;
   // Objects with more levels than this in them are not put on one line.
   const COMPACT = 3;
+  // The same three, and the length a string is cut at, as console.dir can change them for one call:
+  // maxArrayLength, breakLength, compact and maxStringLength.
+  let maxEntries = MAX_ENTRIES;
+  let lineWidth = LINE_WIDTH;
+  let compactLevel = COMPACT;
+  let maxStringLength = -1;
   const ARRAY = 1;
   const BASE = 2;
   const MAX_TIMER_DELAY = 2147483647;
@@ -283,7 +289,12 @@
   function quote(text, state) {
     let source = text;
     let clipped = false;
-    if (source.length > 1000) {
+    let trailer = "";
+    if (maxStringLength >= 0 && source.length > maxStringLength) {
+      const rest = source.length - maxStringLength;
+      trailer = "... " + rest + " more character" + (rest > 1 ? "s" : "");
+      source = stringSlice(source, 0, maxStringLength);
+    } else if (maxStringLength < 0 && source.length > 1000) {
       source = head(source, 1000);
       clipped = true;
       state.cut = true;
@@ -295,7 +306,7 @@
       else if (stringIndexOf(source, "`") === -1) mark = "`";
     }
 
-    return mark + escapeBody(source, mark) + mark + (clipped ? "..." : "");
+    return mark + escapeBody(source, mark) + mark + (clipped ? "..." : trailer);
   }
 
   // The characters of a quoted text, with the quote mark, a backslash and
@@ -609,7 +620,7 @@
   function columnize(parts, indentation, numeric) {
     let count = parts.length;
     // The "... n more items" entry is not part of the table.
-    if (count > MAX_ENTRIES) count--;
+    if (count > maxEntries) count--;
 
     const lengths = [];
     let total = 0;
@@ -622,14 +633,14 @@
     }
 
     const cell = longest + 2;
-    if (cell * 3 + indentation >= LINE_WIDTH || (total / cell <= 5 && longest > 6)) return parts;
+    if (cell * 3 + indentation >= lineWidth || (total / cell <= 5 && longest > 6)) return parts;
 
     const bias = mathSqrt(cell - total / parts.length);
     const biased = mathMax(cell - 3 - bias, 1);
     const perRow = mathMin(
       mathRound(mathSqrt(2.5 * biased * count) / biased),
-      mathFloor((LINE_WIDTH - indentation) / cell),
-      COMPACT * 4,
+      mathFloor((lineWidth - indentation) / cell),
+      compactLevel * 4,
       15,
     );
     if (perRow <= 1) return parts;
@@ -675,19 +686,19 @@
 
     const indentation = depth * 2;
     let rows = parts;
-    if (kind === ARRAY && parts.length > 6) rows = columnize(parts, indentation, numeric);
+    if (kind === ARRAY && parts.length > 6 && compactLevel >= 1) rows = columnize(parts, indentation, numeric);
 
     // Only an object that does not hold more than three levels of its own fits on one line.
-    if (rows === parts && currentDepth - depth < COMPACT) {
+    if (rows === parts && currentDepth - depth < compactLevel) {
       const count = parts.length;
       let used = count + indentation + prefix.length + open.length - (kind === BASE || stringIndexOf(prefix, "<ref *") === 0 ? 1 : 0) + 10;
-      let fits = used + count <= LINE_WIDTH;
+      let fits = used + count <= lineWidth;
       let multiline = false;
       for (let i = 0; fits && i < count; i++) {
         used += parts[i].length + 1;
         if (stringIndexOf(parts[i], "\n") !== -1) multiline = true;
       }
-      if (fits && !multiline && used <= LINE_WIDTH) {
+      if (fits && !multiline && used <= lineWidth) {
         let line = prefix + open + " ";
         for (let i = 0; i < count; i++) line += (i > 0 ? ", " : "") + parts[i];
         return line + " " + close;
@@ -737,7 +748,7 @@
     let scanned = 0;
 
     // An array that runs out of room keeps a tenth of the budget for its "more items" line and its bracket.
-    while (index < length && parts.length < MAX_ENTRIES && state.left > state.room) {
+    while (index < length && parts.length < maxEntries && state.left > state.room) {
       if (hasOwn(array, index)) {
         const part = elementText(array, index, depth + 1, state);
         parts[parts.length] = part;
@@ -776,7 +787,7 @@
     const length = typedArrayLength(array);
     const parts = [];
     const before = enter(depth);
-    for (let i = 0; i < length && i < MAX_ENTRIES && state.left > 0; i++) {
+    for (let i = 0; i < length && i < maxEntries && state.left > 0; i++) {
       const part = format(array[i], depth + 1, state);
       parts[parts.length] = part;
       state.left -= part.length;
@@ -828,7 +839,7 @@
   function formatArrayBuffer(buffer, depth, state) {
     const shared = isSharedBuffer(buffer);
     const length = shared ? sharedArrayBufferLength(buffer) : arrayBufferLength(buffer);
-    const shown = length < MAX_ENTRIES ? length : MAX_ENTRIES;
+    const shown = length < maxEntries ? length : maxEntries;
     const bytes = new NativeUint8Array(buffer, 0, shown);
     let hex = "";
     for (let i = 0; i < shown; i++) hex += (i > 0 ? " " : "") + hexByte(bytes[i]);
@@ -861,7 +872,7 @@
     const parts = [];
     const before = enter(depth);
     mapForEach(map, function (value, key) {
-      if (parts.length >= MAX_ENTRIES || state.left <= 0) return;
+      if (parts.length >= maxEntries || state.left <= 0) return;
       const part = nested(key, depth + 1, state) + " => " + nested(value, depth + 1, state);
       parts[parts.length] = part;
       state.left -= part.length;
@@ -880,7 +891,7 @@
     const parts = [];
     const before = enter(depth);
     setForEach(set, function (value) {
-      if (parts.length >= MAX_ENTRIES || state.left <= 0) return;
+      if (parts.length >= maxEntries || state.left <= 0) return;
       const part = nested(value, depth + 1, state);
       parts[parts.length] = part;
       state.left -= part.length;
@@ -941,7 +952,7 @@
     const parts = [];
     const before = enter(depth);
 
-    for (let i = 0; i < entries.length && i < MAX_ENTRIES && state.left > 0; i++) {
+    for (let i = 0; i < entries.length && i < maxEntries && state.left > 0; i++) {
       const shown = nested(entries[i][1], depth + 1, state);
       const part = described.map
         ? nested(entries[i][0], depth + 1, state) + " => " + shown
@@ -1850,9 +1861,21 @@
   // Node reads the depth as a number: null is no limit, and so is anything that
   // is not a number, since a comparison with it is never true; a negative depth
   // cuts the top level. showHidden shows the non-enumerable properties, for this call.
+  // A count that an option of console.dir gives, as Node reads it: null and Infinity are no limit, a negative number is 0.
+  function limitOf(asked, fallback) {
+    if (asked === undefined) return fallback;
+    if (asked === null) return Infinity;
+    const number = toNumber(asked);
+    return number !== number ? fallback : number < 0 ? 0 : number;
+  }
+
   function dir(value, options) {
     let depth = MAX_DEPTH;
     let hidden = false;
+    let entries = MAX_ENTRIES;
+    let width = LINE_WIDTH;
+    let compact = COMPACT;
+    let stringLength = -1;
     try {
       if (typeof options === "object" && options !== null) {
         if (options.depth !== undefined) {
@@ -1860,10 +1883,21 @@
           depth = asked === asked ? asked : Infinity;
         }
         hidden = !!options.showHidden;
+        entries = limitOf(options.maxArrayLength, MAX_ENTRIES);
+        width = limitOf(options.breakLength, LINE_WIDTH);
+        if (options.compact === false) compact = 0;
+        else if (typeof options.compact === "number") compact = options.compact;
+        if (options.maxStringLength === null) stringLength = -1;
+        else if (options.maxStringLength !== undefined) stringLength = limitOf(options.maxStringLength, -1);
       }
     } catch (ignored) {}
 
     const hiddenBefore = showHidden;
+    const before = [maxEntries, lineWidth, compactLevel, maxStringLength];
+    maxEntries = entries;
+    lineWidth = width;
+    compactLevel = compact;
+    maxStringLength = stringLength;
     depthLimit = depth < MAX_NESTING ? depth : MAX_NESTING;
     showHidden = hidden;
     quoteStrings = true;
@@ -1873,6 +1907,7 @@
       depthLimit = MAX_DEPTH;
       showHidden = hiddenBefore;
       quoteStrings = false;
+      [maxEntries, lineWidth, compactLevel, maxStringLength] = before;
     }
   }
 

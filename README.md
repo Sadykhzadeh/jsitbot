@@ -70,6 +70,7 @@ Measured with `bun run compat` against Node 26.13.0: 1227 snippets in `scripts/n
 | Basic: inspect and console inputs, containers, errors, formats (`basic.txt`) | 56 | 56 |
 | Built-ins, console forms, prototypes, text and numbers (`builtins.txt`) | 125 | 122 |
 | Options of console.dir: depth and showHidden (`console-options.txt`) | 26 | 26 |
+| Options of console.dir that set a limit: maxArrayLength, maxStringLength, compact, breakLength, and combinations (`console-dir-options.txt`) | 5 | 5 |
 | Edge cases: prototypes, tagged objects, console table, dir, count (`edge.txt`) | 101 | 99 |
 | Targeted at single formatting rules (`targeted.txt`) | 89 | 87 |
 | Accessors and descriptors, frozen and sealed objects, key order and quoting (`accessors.txt`) | 65 | 65 |
@@ -98,7 +99,7 @@ Measured with `bun run compat` against Node 26.13.0: 1227 snippets in `scripts/n
 | How values are laid out: accessors and toStringTag, nested collections, long typed arrays and arrays, holes, objects with many keys and the line width, quotes in strings and keys, circular references, errors with properties and causes, boxed primitives, functions with properties, classes, weak collections, generators, promises in each state, depth limits, prototypes (`inspect-layout.txt`) | 17 | 17 |
 | Interview puzzles: closures in loops, this binding, hoisting, coercion and == tables, floating point, array holes, typeof and instanceof, getters on prototypes, labels, map with parseInt, sort defaults, event-loop ordering, promise chains, strings, dates, classes, generators, operators (`interview-puzzles.txt`) | 26 | 26 |
 | More interview programs: BigInt, regular expressions, Reflect and descriptors, number methods, async workers and timers, debounce and throttle, array methods, dates and Intl, symbols, special numbers, constructor functions and prototypes, small algorithms, hoisting and return values, object spread, string puzzles, grids, structuredClone, lazy getters and proxies (`interview-programs.txt`) | 21 | 21 |
-| Total | 1229 | 1222 |
+| Total | 1234 | 1227 |
 
 Deliberate differences, with the reason:
 
@@ -122,7 +123,7 @@ Known gaps, not fixed yet:
 - `Array.prototype.sort` with a comparator that gives no consistent order, such as `(a, b) => a > b`, gives V8's result for arrays of fewer than 64 elements. A longer array is sorted by the engine's merge sort, where V8 uses a merging insertion sort, so the two can differ for such a comparator.
 - A closure made in a default parameter, such as `function f(a, c = () => a) { a = 10; return c(); }`, sees the value the argument had when the function was called (1 here), where Node returns 10. The engine keeps a separate copy of the parameter for the body.
 - Spreading a string into an object, `{ ..."hi" }`, gives `{}`, where Node gives `{ '0': 'h', '1': 'i' }`. `Object.assign({}, "hi")` is right.
-- `console.dir` reads `depth` and `showHidden` only: `sorted`, `maxArrayLength`, `maxStringLength`, `compact` and `getters` are ignored.
+- `console.dir` reads `depth`, `showHidden`, `maxArrayLength`, `maxStringLength`, `breakLength` and `compact` as a number or `false`; `sorted`, `getters` and `compact: true` are ignored.
 - Extra properties of a WeakMap or a Promise are not shown (`Promise { 1, extra: true }` in Node).
 - `%o` on an error does not show its hidden properties, such as `[stack]` and `[message]`: Node prints them after the stack frames, and the sandbox shows no frames.
 - Properties added to a typed array longer than 100,000 items are not shown: listing its keys would make one for each item. Shorter ones show them after the items, as Node does.
