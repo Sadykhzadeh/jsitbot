@@ -501,7 +501,24 @@
     return end === -1 ? stack : stringSlice(stack, 0, end);
   }
 
+  // The name of the function the first frame is in, which is the constructor for the errors
+  // that complain about a call without new.
+  function firstFrameName(error) {
+    const frame = firstFrame(error);
+    const from = stringIndexOf(frame, "at ") + 3;
+    const to = stringIndexOf(frame, " (", from);
+    const named = from >= 3 && to !== -1 ? stringSlice(frame, from, to) : "";
+    return named === "<anonymous>" ? "" : named;
+  }
+
   function wordingOf(error, name, message) {
+    // A program that throws these words itself has its own function in the first frame.
+    if (name === "TypeError" && (message === "must be called with new" || message === "class constructors must be invoked with 'new'")) {
+      const native = stringIndexOf(firstFrame(error), "(native)") !== -1;
+      const constructor = firstFrameName(error);
+      if (message === "must be called with new" && native) return constructor === "Promise" ? "Promise constructor cannot be invoked without 'new'" : "Constructor " + constructor + " requires 'new'";
+      if (message !== "must be called with new" && !native) return "Class constructor " + constructor + " cannot be invoked without 'new'";
+    }
     // A BigInt in arithmetic is mixed with another type; one given to a built-in that wants a number is converted.
     if (name === "TypeError" && message === "cannot convert bigint to number") {
       return stringIndexOf(firstFrame(error), "(native)") === -1 ? "Cannot mix BigInt and other types, use explicit conversions" : "Cannot convert a BigInt value to a number";

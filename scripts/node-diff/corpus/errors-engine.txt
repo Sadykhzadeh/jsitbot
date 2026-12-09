@@ -23,3 +23,31 @@ try { 5n % 0n } catch (e) { console.log([e]) }
 try { 10n ** -1n } catch (e) { console.log([e]) }
 ---8<---
 try { 1n >>> 1n } catch (e) { console.log([e]) }
+---8<---
+try { Map() } catch (e) { console.log([e]) }
+---8<---
+try { Set([1]) } catch (e) { console.log([e]) }
+---8<---
+try { WeakMap() } catch (e) { console.log([e]) }
+---8<---
+try { WeakSet() } catch (e) { console.log([e]) }
+---8<---
+try { ArrayBuffer(8) } catch (e) { console.log([e]) }
+---8<---
+try { Uint8Array(2) } catch (e) { console.log([e]) }
+---8<---
+try { DataView(new ArrayBuffer(1)) } catch (e) { console.log([e]) }
+---8<---
+try { Proxy({}, {}) } catch (e) { console.log([e]) }
+---8<---
+try { Promise(() => {}) } catch (e) { console.log([e]) }
+---8<---
+try { class A {} A() } catch (e) { console.log([e]) }
+---8<---
+try { class Point { constructor(x) { this.x = x } } const make = Point; make(1) } catch (e) { console.log([e]) }
+---8<---
+try { class Base {} class Child extends Base {} Child() } catch (e) { console.log([e]) }
+---8<---
+try { const Anon = class {}; Anon() } catch (e) { console.log([e]) }
+---8<---
+try { [1].map(class Z {}) } catch (e) { console.log([e]) }

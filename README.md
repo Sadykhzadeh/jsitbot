@@ -63,7 +63,7 @@ Not supported, and refused with one line:
 
 ## How Output Compares With Node
 
-Measured with `bun run compat` against Node 26.13.0: 820 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 813 match exactly (99.1%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
+Measured with `bun run compat` against Node 26.13.0: 834 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 827 match exactly (99.2%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
 
 | Group (corpus file) | Snippets | Exact |
 | --- | ---: | ---: |
@@ -80,8 +80,8 @@ Measured with `bun run compat` against Node 26.13.0: 820 snippets in `scripts/no
 | Custom inspect methods under `Symbol.for('nodejs.util.inspect.custom')` (`custom-inspect.txt`) | 17 | 17 |
 | Values in nested positions, binary data, functions, classes, globals (`values.txt`) | 123 | 123 |
 | Messages of the errors JSON.parse throws (`errors-json.txt`) | 4 | 4 |
-| Other errors the engine words differently: BigInt, constructors, weak collections (`errors-engine.txt`) | 13 | 13 |
-| Total | 820 | 813 |
+| Other errors the engine words differently: BigInt, constructors called without new (`errors-engine.txt`) | 27 | 27 |
+| Total | 834 | 827 |
 
 Deliberate differences, with the reason:
 
