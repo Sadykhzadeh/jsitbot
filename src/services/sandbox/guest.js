@@ -1911,29 +1911,30 @@
     weakMapSet(builtInText, fn, anonymous ? "function () { [native code] }" : "function " + fn.name + "() { [native code] }");
   }
 
+  // In the order Node defines them, which is the order Object.keys and console.log show.
   const console = freeze({
     log: printer("log"),
     info: printer("info"),
+    debug: printer("debug"),
     warn: printer("warn"),
     error: printer("error"),
-    debug: printer("debug"),
     dir,
-    dirxml,
-    clear,
-    timeStamp,
-    profile,
-    profileEnd,
+    time,
+    timeEnd,
+    timeLog,
+    trace,
     assert,
+    clear,
     count,
     countReset,
     group,
-    groupCollapsed,
     groupEnd,
     table,
-    trace,
-    time,
-    timeLog,
-    timeEnd,
+    dirxml,
+    groupCollapsed,
+    profile,
+    profileEnd,
+    timeStamp,
   });
   Object.defineProperty(globalThis, "console", { value: console, writable: false, configurable: false, enumerable: false });
   for (const name of getOwnPropertyNames(console)) markBuiltIn(console[name], true);
