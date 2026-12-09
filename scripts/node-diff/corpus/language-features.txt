@@ -1,0 +1,80 @@
+const o = { _v: 1, get v() { return this._v; }, set v(x) { this._v = x * 2; }, get ro() { return "ro"; }, set wo(x) { this._w = x; } };
+o.v = 5; o.ro = 9; o.wo = 3;
+console.log(o, o.v, o.ro, o.wo, Object.getOwnPropertyDescriptor(o, "v"), Object.getOwnPropertyDescriptor(o, "ro").set, Object.keys(o), JSON.stringify(o), { ...o }, Object.entries(o));
+class T { #t = 0; get t() { return this.#t; } set t(v) { this.#t = Math.max(0, v); } static get s() { return "static"; } }
+const t = new T(); t.t = -5; console.log(t, t.t, T.s, Object.getOwnPropertyNames(T.prototype), Object.getOwnPropertyDescriptor(T.prototype, "t").get.name);
+---8<---
+const money = { amount: 42, currency: "USD", [Symbol.toPrimitive](hint) { return hint === "number" ? this.amount : hint === "string" ? `${this.amount} ${this.currency}` : `default:${this.amount}`; } };
+console.log(+money, `${money}`, money + "", money + 1, money * 2, money > 40, String(money), Number(money), [money] + "", money == "default:42", JSON.stringify({ money }), Math.max(money, 1), isNaN(money), parseInt(money), "x".repeat(money - 40));
+const v = { valueOf() { return 7; }, toString() { return "str"; } }; console.log(v + 1, `${v}`, v * 1, String(v), v + "", [v] + "", v > 6, v == 7, v == "str", Object(1) + Object(2), new Number(3) + 1);
+---8<---
+const tag = (s, ...v) => ({ s: [...s], raw: s.raw, v });
+console.log(tag`a${1}b${2}c`, tag``, tag`\n${0}\t`, tag`x\u{41}${"y"}`, ((s) => s.length)`a${1}b${2}`, String.raw`a\nb${1}\t`, ((s) => Object.isFrozen(s) && Array.isArray(s.raw))`q`);
+const html = (s, ...v) => s.reduce((a, c, i) => a + c + (i < v.length ? String(v[i]).replace(/[<>&]/g, (m) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[m]) : ""), "");
+console.log(html`<p>${"<b>&"}</p>${1 + 1}`, `${1}${2}`, `a${`b${`c`}`}`, `${[1, 2]}`, `${{}}`, `${null} ${undefined}`, `line1
+line2`);
+---8<---
+outer: for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) { if (j === 1) continue outer; if (i === 2) break outer; console.log(i, j); } }
+blk: { console.log("in"); if (true) break blk; console.log("never"); }
+let n = 0; lp: while (true) { do { n++; if (n > 5) break lp; } while (n % 2); } console.log(n);
+sw: switch (1) { case 1: for (;;) { break sw; } default: console.log("no"); } console.log("after");
+const r = []; a: for (const x of [1, 2, 3]) b: for (const y of [1, 2, 3]) { if (y > x) continue a; r.push(x * 10 + y); } console.log(r);
+---8<---
+const d = { a: { b: [{ c: 1 }], f() { return "f"; } }, n: null };
+console.log(d?.a?.b?.[0]?.c, d?.x?.y.z, d.n?.m, d.a.f?.(), d.a.g?.(), d.a?.["b"], d.n?.[0], d.q?.[(() => { throw 1; })()], delete d?.a?.zz, (d?.a).b.length, d.a.b?.at(-1)?.c ?? "none", d.n ?? "nullish", 0 ?? 1, "" ?? 1, 0 || 1, null?.x ?? "dflt");
+let cfg = { a: null, b: 0, c: "" }; cfg.a ??= "A"; cfg.b ||= "B"; cfg.c &&= "C"; cfg.d ??= []; console.log(cfg, cfg.b ||= 9, cfg.c &&= 1);
+try { d.n.m; } catch (e) { console.log(e.constructor.name); } try { d.a.g(); } catch (e) { console.log(e.constructor.name); }
+---8<---
+function* g() { const x = yield 1; console.log("got", x); try { yield 2; } finally { console.log("cleanup"); } return 3; }
+const it = g(); console.log(it.next("ignored"), it.next("hello"), it.return(9), it.next());
+const it2 = g(); it2.next(); try { it2.throw(new Error("boom")); } catch (e) { console.log(e.message); } console.log(it2.next());
+function* inner() { yield "a"; return "r"; } function* outerG() { const r = yield* inner(); yield r; yield* [1, 2]; yield* "xy"; } console.log([...outerG()]);
+const fibs = function* () { let [a, b] = [0, 1]; for (;;) { yield a; [a, b] = [b, a + b]; } }; const take = function* (n, it) { for (const x of it) { if (n-- <= 0) return; yield x; } };
+console.log([...take(10, fibs())], Array.from(take(3, "abcdef")), g.constructor.name, Object.prototype.toString.call(g()), typeof g().next, g()[Symbol.iterator]() !== undefined);
+---8<---
+const results = [];
+async function* ag() { yield 1; await null; yield 2; try { yield 3; } finally { results.push("agfin"); } }
+for await (const v of ag()) { results.push(v); if (v === 3) break; }
+for await (const v of [Promise.resolve("p1"), "plain", new Promise((r) => setTimeout(r, 5, "late"))]) results.push(v);
+const ai = ag(); results.push(await ai.next(), await ai.return("done"), await ai.next());
+const asyncIterable = { async *[Symbol.asyncIterator]() { yield "ai1"; yield "ai2"; } }; for await (const v of asyncIterable) results.push(v);
+const manual = { [Symbol.asyncIterator]() { let i = 0; return { next: async () => (i < 2 ? { value: i++, done: false } : { done: true }) }; } }; for await (const v of manual) results.push("m" + v);
+console.log(results, Object.prototype.toString.call(ag()), ag.constructor.name);
+---8<---
+const settled = await Promise.allSettled([Promise.reject(new Error("e1")), Promise.reject("str"), Promise.reject(undefined), Promise.reject(null), Promise.reject(42), Promise.reject({ code: 1 }), Promise.reject([1])]);
+console.log(settled.map((r) => r.status), settled.map((r) => r.reason instanceof Error ? r.reason.message : r.reason));
+console.log(settled[0], settled[1], await Promise.allSettled([1, Promise.resolve({ a: 1 })]));
+try { await Promise.any([Promise.reject(new Error("a")), Promise.reject(new Error("b"))]); } catch (e) { console.log(e.name, e.message, e.errors.map((x) => x.message), e instanceof AggregateError, e.constructor === AggregateError, Object.keys(e)); }
+try { await Promise.all([Promise.reject(new TypeError("first")), Promise.reject(new Error("second"))]); } catch (e) { console.log(e.name, e.message); }
+try { await Promise.race([new Promise((_, r) => setTimeout(r, 5, new Error("slow"))), Promise.reject(new RangeError("fast"))]); } catch (e) { console.log(e.name, e.message); }
+---8<---
+const a = []; a.push(a); const o = { name: "x" }; o.self = o; o.list = [o, { o }];
+console.log(a, o, [a], { a }, String(a), JSON.stringify([1]), a.length, a[0] === a, Object.keys(o));
+const m = new Map(); m.set("m", m); const s = new Set(); s.add(s); console.log(m, s, [m, s], m.get("m") === m);
+const deep = {}; let c = deep; for (let i = 0; i < 6; i++) { c.n = { i }; c = c.n; } console.log(deep, JSON.stringify(deep), [[[[[[1]]]]]], { a: { b: { c: { d: { e: 1 } } } } }, [[[[]]]], [[[[{}]]]], { a: [{ b: [{ c: 1 }] }] });
+const p = { x: { y: {} } }; p.x.y.z = p.x; p.x.y.w = p; console.log(p, Object.entries(p).length);
+---8<---
+class Animal { static count = 0; static #secret = 1; name; constructor(n) { this.name = n; Animal.count++; } speak() { return `${this.name} makes a sound`; } get [Symbol.toStringTag]() { return "Ani"; } static create(n) { return new this(n); } }
+class Dog extends Animal { speak() { return super.speak() + " (woof)"; } static create(n) { return super.create(n + "!"); } toString() { return "Dog:" + this.name; } }
+const d = Dog.create("rex"); console.log(d, d.speak(), `${d}`, Animal.count, Dog.count, d instanceof Animal, Object.getPrototypeOf(Dog) === Animal, Dog.name, d.constructor.name, Object.prototype.toString.call(d), Object.getOwnPropertyNames(d), Dog.hasOwnProperty("count"), typeof Dog, Animal.prototype.isPrototypeOf(d));
+const mixin = (B) => class extends B { fly() { return "fly " + this.name; } }; class Bird extends mixin(Animal) {} console.log(new Bird("tweety").fly(), Bird.name, Object.getPrototypeOf(Bird.prototype).constructor.name, new Bird("t"));
+---8<---
+const wm = new WeakMap(), ws = new WeakSet(), key = {}; wm.set(key, 1); ws.add(key);
+console.log(wm.get(key), wm.has({}), ws.has(key), wm.delete(key), wm.has(key), wm, ws, new WeakRef(key).deref() === key, typeof FinalizationRegistry);
+try { wm.set(1, 1); } catch (e) { console.log(e.name); } try { ws.add("s"); } catch (e) { console.log(e.name); } try { new WeakRef(1); } catch (e) { console.log(e.name); }
+console.log(wm.set(Symbol("ok"), 1) instanceof WeakMap);
+---8<---
+const proxy = new Proxy({ a: 1 }, { get: (t, k, r) => (k in t ? Reflect.get(t, k, r) : `no_${String(k)}`), has: (t, k) => k.startsWith("a"), set(t, k, v) { if (typeof v !== "number") throw new TypeError("num only"); t[k] = v; return true; }, deleteProperty(t, k) { console.log("del", k); return delete t[k]; }, ownKeys: (t) => [...Reflect.ownKeys(t), "virtual"], getOwnPropertyDescriptor: (t, k) => (k === "virtual" ? { value: "v", enumerable: true, configurable: true } : Reflect.getOwnPropertyDescriptor(t, k)) });
+console.log(proxy.a, proxy.zz, "abc" in proxy, "b" in proxy, Object.keys(proxy), delete proxy.a, JSON.stringify(proxy));
+try { proxy.s = "x"; } catch (e) { console.log(e.message); } proxy.n = 5; console.log(proxy.n, Reflect.ownKeys(proxy));
+const fnp = new Proxy(function (a, b) { return a + b; }, { apply: (t, th, args) => t(...args) * 10, construct: (t, args) => ({ made: args }) }); console.log(fnp(1, 2), new fnp(1), typeof fnp, fnp.length);
+---8<---
+console.log([1, 2, 3].at(-1), Object.hasOwn({ a: 1 }, "a"), [3, 1, 2].toSorted(), [1, 2, 3].toReversed(), [1, 2, 3].with(1, 9), [1, 2, 3, 4].toSpliced(1, 2, "x"), [1, 2, 3].findLast((x) => x < 3), [1, 2, 3].findLastIndex((x) => x > 5), "abc".at(-1), Object.groupBy([1, 2, 3, 4], (x) => (x % 2 ? "odd" : "even")), Map.groupBy([1, 2, 3], (x) => x % 2), structuredClone(new Map([[1, { a: new Date(0) }]])), Array.fromAsync ? "fromAsync" : "none", [1, [2, [3, [4]]]].flat(Infinity), Object.fromEntries(new Map([["a", 1]])), "a-b-c".replaceAll("-", "+"), [..."ab"].entries().toArray?.(), new Set([1, 2]).union?.(new Set([2, 3])), Promise.withResolvers ? Object.keys(Promise.withResolvers()) : 0, Array.prototype[Symbol.unscopables].flat);
+---8<---
+var x = "global"; function f() { console.log(x); var x = "local"; console.log(x); } f();
+console.log(typeof tdz === "undefined"); try { console.log(tdz); let tdz = 1; } catch (e) { console.log([e]); }
+try { new C(); class C {} } catch (e) { console.log([e]); }
+const fns = {}; for (const k of ["a", "b"]) fns[k] = () => k; console.log(fns.a(), fns.b());
+console.log((function () { return typeof arguments; })(), (() => { try { return typeof arguments; } catch (e) { return e.name; } })(), (function (a, b = 2, ...c) { return [arguments.length, this === undefined]; }).length);
+{ function blockFn() { return "block"; } } console.log(typeof blockFn, blockFn());
+console.log(eval("1+1"), eval("var ev = 5; ev * 2"), typeof ev, new Function("return typeof this")(), new Function("a", "b", "return a*b")(3, 4), Function.prototype.toString.call(Math.max), (function foo(a, b) { /* c */ return a; }).toString(), (() => 1).toString(), class Q { m() {} }.toString());
