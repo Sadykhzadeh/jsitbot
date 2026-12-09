@@ -1,0 +1,159 @@
+class Animal {
+  constructor(name) { this.name = name; }
+  speak() { return `${this.name} makes a sound`; }
+  toString() { return `Animal(${this.name})`; }
+}
+class Dog extends Animal {
+  speak() { return super.speak() + " (woof)"; }
+}
+const d = new Dog("Rex");
+console.log(d, d.speak(), `${d}`, d instanceof Animal, Object.getPrototypeOf(d) === Dog.prototype, Dog.name, Dog, Animal);
+console.log(Object.getOwnPropertyNames(Dog.prototype), d.constructor.name, typeof Dog, Dog.prototype.constructor === Dog);
+---8<---
+class Temp {
+  static #count = 0;
+  #c = 0;
+  static scale = "C";
+  constructor(c) { this.#c = c; Temp.#count++; }
+  get f() { return this.#c * 1.8 + 32; }
+  set f(v) { this.#c = (v - 32) / 1.8; }
+  get c() { return this.#c; }
+  static get count() { return Temp.#count; }
+  static from(f) { const t = new Temp(0); t.f = f; return t; }
+  #hidden() { return "h"; }
+  reveal() { return this.#hidden(); }
+}
+const t = new Temp(100);
+console.log(t, t.f, t.c, Temp.count, Temp.from(212).c, Temp.scale, t.reveal(), Object.keys(t), JSON.stringify(t), Temp);
+t.f = 32;
+console.log(t.c, Object.getOwnPropertyNames(Temp), Object.getOwnPropertyNames(Temp.prototype));
+---8<---
+class Shape {
+  constructor() { if (new.target === Shape) throw new TypeError("abstract"); }
+  area() { throw new Error("not implemented"); }
+  describe() { return `${this.constructor.name} with area ${this.area().toFixed(2)}`; }
+}
+class Circle extends Shape { constructor(r) { super(); this.r = r; } area() { return Math.PI * this.r ** 2; } }
+class Sq extends Shape { constructor(s) { super(); this.s = s; } area() { return this.s ** 2; } }
+console.log([new Circle(1), new Sq(2)].map((s) => s.describe()), new Circle(2), [new Sq(1)]);
+try { new Shape(); } catch (e) { console.log(e.name, e.message, e instanceof TypeError); }
+try { new Sq(1).nope(); } catch (e) { console.log([e]); }
+---8<---
+class Stack {
+  #items = [];
+  push(x) { this.#items.push(x); return this; }
+  pop() { return this.#items.pop(); }
+  get size() { return this.#items.length; }
+  *[Symbol.iterator]() { yield* [...this.#items].reverse(); }
+  static of(...xs) { return xs.reduce((s, x) => s.push(x), new Stack()); }
+  get [Symbol.toStringTag]() { return "Stack"; }
+}
+const s = Stack.of(1, 2, 3);
+console.log(s, [...s], s.size, s.pop(), Array.from(s), String(s), Object.prototype.toString.call(s));
+---8<---
+function Person(name) { this.name = name; }
+Person.prototype.hi = function () { return "hi " + this.name; };
+Person.static = 1;
+const p = new Person("A");
+console.log(p, p.hi(), Person, Person.prototype, p.constructor === Person, Object.getPrototypeOf(p) === Person.prototype, p.__proto__ === Person.prototype);
+function Emp(name, job) { Person.call(this, name); this.job = job; }
+Emp.prototype = Object.create(Person.prototype);
+Emp.prototype.constructor = Emp;
+console.log(new Emp("B", "dev"), new Emp("B", "dev").hi(), new Emp("B") instanceof Person);
+---8<---
+const proto = { greet() { return "hi " + this.n; } };
+const o = Object.create(proto, { n: { value: "z", enumerable: true } });
+const o2 = Object.setPrototypeOf({ n: "w" }, proto);
+console.log(o, o.greet(), o2, o2.greet(), proto.isPrototypeOf(o), Object.getPrototypeOf(o) === proto, Object.create(null), Object.create({ inherited: 1 }));
+for (const k in o2) console.log(k);
+---8<---
+class Money {
+  constructor(a, c) { this.amount = a; this.currency = c; }
+  [Symbol.toPrimitive](hint) { return hint === "number" ? this.amount : `${this.amount} ${this.currency}`; }
+  valueOf() { return this.amount; }
+  toJSON() { return { amt: this.amount }; }
+  [Symbol.for("nodejs.util.inspect.custom")]() { return `Money<${this.amount}>`; }
+}
+const m = new Money(5, "USD");
+console.log(m, `${m}`, +m, m + 1, JSON.stringify([m]), [m], { m });
+---8<---
+class MyErr extends Error {
+  constructor(msg, code) { super(msg); this.name = "MyErr"; this.code = code; }
+}
+class ValidationError extends Error {}
+const e = new MyErr("bad", 42);
+console.log(e.name, e.message, e.code, e instanceof MyErr, e instanceof Error, String(e), Object.prototype.toString.call(e));
+console.log(Object.keys(e), JSON.stringify(e), new ValidationError("v").name, String(new ValidationError("v")), new ValidationError("v") instanceof ValidationError);
+const wrapped = new Error("outer", { cause: new TypeError("inner") });
+console.log(wrapped.cause.message, wrapped.cause instanceof TypeError, "cause" in wrapped);
+---8<---
+class A { static s = "static"; static m() { return this.s; } i = "instance"; ["comp" + 1] = 1; static { A.init = true; } }
+class B extends A { static s = "B static"; }
+console.log(A.m(), B.m(), new B(), A.init, B.init, Object.hasOwn(B, "init"), new A().i, Object.keys(new A()));
+console.log(class {}, class Named {}, (class {}).name, new (class X { constructor() { this.a = 1; } })(), new (class {})());
+---8<---
+const mixin = (Base) => class extends Base { fly() { return `${this.name} flies`; } };
+class Bird { constructor(n) { this.name = n; } }
+class Eagle extends mixin(Bird) {}
+console.log(new Eagle("E").fly(), new Eagle("E"), Eagle, Object.getPrototypeOf(Eagle.prototype).constructor.name, mixin(Bird));
+---8<---
+class Temperature {
+  static #instances = new Set();
+  constructor() { Temperature.#instances.add(this); }
+  static get size() { return Temperature.#instances.size; }
+  static isTemp(o) { return #instances in o; }
+  #x;
+  static has(o) { return #x in o; }
+}
+new Temperature(); new Temperature();
+console.log(Temperature.size, Temperature.has(new Temperature()), Temperature.has({}), Temperature.isTemp(Temperature));
+---8<---
+const o = {
+  a: 1,
+  get b() { return this.a + 1; },
+  ["c" + 1]: 3,
+  method() { return 1; },
+  async am() {},
+  *gen() {},
+  async *ag() {},
+  arrow: () => 1,
+  fn: function () {},
+  named: function inner() {},
+  klass: class {},
+  sym: Symbol("s"),
+  big: 10n,
+  nul: null,
+  und: undefined,
+  re: /x/gi,
+  date: new Date(0),
+  err: new RangeError("r"),
+};
+console.log(o);
+---8<---
+const target = { a: 1 };
+const p = new Proxy(target, {
+  get(t, k, r) { return k in t ? Reflect.get(t, k, r) : `no ${String(k)}`; },
+  set(t, k, v) { if (typeof v !== "number") throw new TypeError("num only"); t[k] = v; return true; },
+  has(t, k) { return k.startsWith("a"); },
+  deleteProperty(t, k) { console.log("del", k); return delete t[k]; },
+  ownKeys(t) { return [...Reflect.ownKeys(t), "virtual"]; },
+  getOwnPropertyDescriptor(t, k) { return k === "virtual" ? { value: 1, enumerable: true, configurable: true } : Reflect.getOwnPropertyDescriptor(t, k); },
+});
+p.b = 2;
+try { p.c = "x"; } catch (e) { console.log(e.message); }
+console.log(p.a, p.zzz, "abc" in p, "b" in p, delete p.a, Object.keys(p), JSON.stringify(p), p);
+---8<---
+const wm = new WeakMap(), ws = new WeakSet(), wr = new WeakRef({ a: 1 });
+const k = {};
+wm.set(k, "v"); ws.add(k);
+console.log(wm.get(k), wm.has({}), ws.has(k), wm, ws, wr.deref(), wr, typeof FinalizationRegistry);
+---8<---
+console.log(Object.entries({ a: 1, b: 2 }).map(([k, v]) => `${k}=${v}`).join("&"), Object.assign({}, { a: 1 }, null, { b: 2 }, "xy"), Object.is(-0, 0), Object.getOwnPropertyNames("ab"), Object.keys([4, 5]), Object.values("hi"));
+---8<---
+const base = { x: 1, nested: { y: 1 } };
+const shallow = Object.assign({}, base);
+shallow.nested.y = 2;
+const json = JSON.parse(JSON.stringify({ ...base, d: new Date(0), u: undefined, f() {}, n: NaN, i: Infinity }));
+console.log(base, json, structuredClone(new Map([[1, { a: new Set([1]) }]])), structuredClone([new Date(0), /x/g, new Error("e")]));
+---8<---
+console.log([10, 1, 5, 100].sort(), ["b", "a", "C", "B"].sort(), ["b", "a", "C", "B"].sort((x, y) => x.localeCompare(y)), [3, 1, 2].sort(() => 0), [undefined, 3, null, 1].sort(), [, 2, 1].sort(), ["é", "e", "z", "a"].sort(), ["é", "e", "z", "a"].sort((a, b) => a.localeCompare(b)));
