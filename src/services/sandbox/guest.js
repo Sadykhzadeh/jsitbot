@@ -2573,6 +2573,31 @@
   lazyMethod("ranges", Number.prototype, "toExponential");
   lazyMethod("ranges", Number.prototype, "toString");
   lazyMethod("jsonparse", JSON, "parse");
+  // JSON.stringify says "circular reference" and no more. When it does, the value is
+  // walked again by an extra that finds the circle and words it as Node does. The
+  // call itself goes straight to the engine's method.
+  const engineStringify = JSON.stringify;
+  let circular;
+  const stringify = {
+    stringify(value) {
+      try {
+        return reflectApply(engineStringify, this, arguments);
+      } catch (error) {
+        if (error instanceof TypeError && error.message === "circular reference") {
+          if (circular === undefined) circular = indirectEval(loadExtra("circular"))();
+          let text = null;
+          try {
+            text = circular.describe(value);
+          } catch (ignored) {}
+          if (text !== null) throw new TypeError(text);
+        }
+        throw error;
+      }
+    },
+  }.stringify;
+  defineProperty(stringify, "length", { value: 3, configurable: true });
+  markBuiltIn(stringify, false);
+  defineProperty(JSON, "stringify", { value: stringify, writable: true, configurable: true, enumerable: false });
   lazyMethod("arrays", Array.prototype, "join");
   lazyMethod("arrays", Array.prototype, "toLocaleString");
   lazyMethod("arrays", Object.getPrototypeOf(Uint8Array.prototype), "toLocaleString");

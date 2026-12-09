@@ -5,3 +5,17 @@ const t = (s) => { try { JSON.parse(s) } catch (e) { console.log(e.name + ": " +
 const t = (v) => { try { JSON.parse(v) } catch (e) { console.log(e.name + ": " + e.message) } }; [undefined, null, {}, [], 1n === 1n, 12, true].forEach(t)
 ---8<---
 try { JSON.parse("[1,2", (k, v) => v) } catch (e) { console.log(e.message) } try { JSON.parse("[1]", () => { throw new SyntaxError("from reviver") }) } catch (e) { console.log(e.message) }
+---8<---
+const a = {}; a.a = a; try { JSON.stringify(a) } catch (e) { console.log(e.name + ": " + e.message) }
+---8<---
+const user = { name: "Ann" }; const group = { members: [user] }; user.group = group; try { JSON.stringify(user, null, 2) } catch (e) { console.log(e.message) }
+---8<---
+const list = [1, 2]; list.push(list); try { JSON.stringify({ list }) } catch (e) { console.log(e.message) }
+---8<---
+class Parent { constructor() { this.children = [] } add(c) { c.parent = this; this.children.push(c) } } class Child {} const p = new Parent(); p.add(new Child()); try { JSON.stringify(p) } catch (e) { console.log(e.message) }
+---8<---
+const a = { b: { c: { d: { e: { f: {} } } } } }; a.b.c.d.e.f.back = a; try { JSON.stringify(a) } catch (e) { console.log(e.message) }
+---8<---
+const a = { b: {} }; a.b.self = a.b; try { JSON.stringify([a, a]) } catch (e) { console.log(e.message) }
+---8<---
+const s = { v: 1 }; console.log(JSON.stringify({ a: s, b: s, c: [s, s] }), JSON.stringify({ toJSON() { return 1 } }))

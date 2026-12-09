@@ -38,7 +38,7 @@ Telegram bot for running JavaScript in an isolated sandbox.
 - Runs code in group chats when it is asked to: `/run 1 + 1`, `@your_bot_name 1 + 1`, `/run` or `@your_bot_name` as the caption of a `.js`, `.mjs`, `.cjs`, `.ts`, `.mts` or `.cts` file, or `/run` as a reply to a message that has the code or to such a file. It ignores everything else that is said there
 - Prints results and `console` output the way Node does: `Map(2) { 'a' => 1 }`, class instances, errors (a subclass of `Error` by its class: `ValidationError: bad input`), cycles, and a proxy as `Proxy(` its target `)` without running its traps. The items of a Map or Set iterator are not shown (`[Map Iterator] { <items unknown> }`), because reading them would use them up
 - Besides `console.log` and friends it has `console.table`, `assert`, `count`, `group` and `time`
-- Reports the line an error came from, and for a syntax error shows that line with a caret under the column (a line longer than 80 characters is cut around the column). When an error is printed, reading or writing a property of `undefined` or `null`, a name that is not defined, an assignment to a const, a call of a name or a chain of names that is not a function (`obj.run is not a function`, or `f(...).go` for a call of a result), a variable used before its `let`, a name that is not iterable in a for-of loop, an array spread or an array pattern, a symbol turned into a string or number, `reduce` of an empty array and an invalid array length, an invalid date, a malformed URI and `Object.keys` and the like given null or undefined are worded as Node words them (`Cannot read properties of undefined (reading 'x')`); `error.message` itself keeps the engine's wording for these, except for the errors of `JSON.parse`, `String.prototype.repeat`, the digits and radix of the number methods, `BigInt` and the URI functions, which have Node's message in `error.message` as well, as do the errors of code that stops too early
+- Reports the line an error came from, and for a syntax error shows that line with a caret under the column (a line longer than 80 characters is cut around the column). When an error is printed, reading or writing a property of `undefined` or `null`, a name that is not defined, an assignment to a const, a call of a name or a chain of names that is not a function (`obj.run is not a function`, or `f(...).go` for a call of a result), a variable used before its `let`, a name that is not iterable in a for-of loop, an array spread or an array pattern, a symbol turned into a string or number, `reduce` of an empty array and an invalid array length, an invalid date, a malformed URI and `Object.keys` and the like given null or undefined are worded as Node words them (`Cannot read properties of undefined (reading 'x')`); `error.message` itself keeps the engine's wording for these, except for the errors of `JSON.parse` and `JSON.stringify` (a value that holds itself), `String.prototype.repeat`, the digits and radix of the number methods, `BigInt` and the URI functions, which have Node's message in `error.message` as well, as do the errors of code that stops too early
 
 ## TypeScript
 
@@ -63,7 +63,7 @@ Not supported, and refused with one line:
 
 ## How Output Compares With Node
 
-Measured with `bun run compat` against Node 26.13.0: 953 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 946 match exactly (99.3%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
+Measured with `bun run compat` against Node 26.13.0: 960 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 953 match exactly (99.3%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
 
 | Group (corpus file) | Snippets | Exact |
 | --- | ---: | ---: |
@@ -79,14 +79,14 @@ Measured with `bun run compat` against Node 26.13.0: 953 snippets in `scripts/no
 | Console methods: format specifiers, groups, tables, counts, asserts (`console-methods.txt`) | 65 | 65 |
 | Custom inspect methods under `Symbol.for('nodejs.util.inspect.custom')` (`custom-inspect.txt`) | 17 | 17 |
 | Values in nested positions, binary data, functions, classes, globals (`values.txt`) | 123 | 123 |
-| Messages of the errors JSON.parse throws (`errors-json.txt`) | 4 | 4 |
+| Messages of the errors JSON.parse and JSON.stringify throw (`errors-json.txt`) | 11 | 11 |
 | Other errors the engine words differently: BigInt, constructors, weak collections (`errors-engine.txt`) | 38 | 38 |
 | Programs of the kind beginners send: string, array, object, number, loop and function methods, JSON, dates, regular expressions, circular values (`beginner-methods.txt`) | 47 | 47 |
 | Classes and prototypes: inheritance, private and static members, mixins, errors, proxies, weak collections (`beginner-classes.txt`) | 17 | 17 |
 | Async programs: event loop order, timers, promise combinators, generators and iterators, async iteration, abort and events (`beginner-async.txt`) | 15 | 15 |
 | Web globals: atob and btoa, TextEncoder, URL and URLSearchParams, URI functions, crypto, structuredClone, performance, Buffer, typed arrays, Blob, events (`beginner-web.txt`) | 14 | 14 |
 | Console programs: table, group, count, assert, format specifiers, quoting and escapes, depth, maps and sets, getters, long values, dates and symbols (`beginner-console.txt`) | 15 | 15 |
-| Total | 953 | 946 |
+| Total | 960 | 953 |
 
 Deliberate differences, with the reason:
 
