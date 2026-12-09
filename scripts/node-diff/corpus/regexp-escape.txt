@@ -1,0 +1,5 @@
+const cases = ["a.b*c", "1 + 1 = 2?", "[x]", "hello", "", "a-b", "\n\t\r\v\f", "_ok$", "é😀", "日本語", "a b", " x ", "﻿z", "\ud800", "x\udc00y", "😀", "0abc", "Zed", "/path/to", "a,b;c:d", "<tag>#id&amp;!%~@'`\"", "(){}|^\\", " lead", "-", "ab　cd", "​", "᠎"];
+for (const c of cases) console.log(JSON.stringify(c), RegExp.escape(c), RegExp.escape(c).length);
+console.log(RegExp.escape.name, RegExp.escape.length, Object.getOwnPropertyDescriptor(RegExp, "escape").enumerable, String(RegExp.escape).includes("native code"));
+for (const bad of [5, null, undefined, {}, ["a"], Symbol("s"), 1n, new String("s")]) { try { RegExp.escape(bad); console.log("no error"); } catch (e) { console.log(e.name, e.message); } }
+console.log(new RegExp(RegExp.escape("a.b|c")).test("a.b|c"), ["1+1", "(x)", "$5"].map((p) => new RegExp("^" + RegExp.escape(p) + "$").test(p)), "a.b.c".replace(new RegExp(RegExp.escape("."), "g"), "!"));

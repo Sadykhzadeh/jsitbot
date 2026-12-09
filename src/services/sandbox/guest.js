@@ -2749,6 +2749,43 @@
     markBuiltIn(replacement, false);
     defineProperty(Array.prototype, name, { value: replacement, writable: true, configurable: true, enumerable: false });
   }
+  // RegExp.escape as the specification has it. The engine's escapes every character above
+  // U+007F, where only white space, line terminators and half of a surrogate pair are escaped.
+  const hexDigits = "0123456789abcdef";
+  const hexOf = (code, width) => {
+    let out = "";
+    for (let shift = (width - 1) * 4; shift >= 0; shift -= 4) out += hexDigits[(code >> shift) & 15];
+    return out;
+  };
+  if (typeof RegExp.escape === "function") {
+    const escapeRegExp = {
+      escape(text) {
+        if (typeof text !== "string") throw new TypeError("input argument must be a string");
+        let out = "";
+        for (let i = 0; i < text.length; i++) {
+          const c = text[i];
+          const code = stringCharCodeAt(c, 0);
+          if (i === 0 && ((c >= "a" && c <= "z") || (c >= "A" && c <= "Z") || (c >= "0" && c <= "9"))) out += "\\x" + hexOf(code, 2);
+          else if (stringIndexOf("^$\\.*+?()[]{}|/", c) !== -1) out += "\\" + c;
+          else if (c === "\t") out += "\\t";
+          else if (c === "\n") out += "\\n";
+          else if (c === "\v") out += "\\v";
+          else if (c === "\f") out += "\\f";
+          else if (c === "\r") out += "\\r";
+          else if (stringIndexOf(",-=<>#&!%:;@~'`\"", c) !== -1 || regExpTest(/\s/, c)) out += code <= 255 ? "\\x" + hexOf(code, 2) : "\\u" + hexOf(code, 4);
+          else if (code >= 0xd800 && code <= 0xdfff) {
+            const next = i + 1 < text.length ? stringCharCodeAt(text, i + 1) : 0;
+            if (code <= 0xdbff && next >= 0xdc00 && next <= 0xdfff) out += c + text[++i];
+            else out += "\\u" + hexOf(code, 4);
+          } else out += c;
+        }
+        return out;
+      },
+    }.escape;
+    defineProperty(escapeRegExp, "length", { value: 1, configurable: true });
+    markBuiltIn(escapeRegExp, false);
+    defineProperty(RegExp, "escape", { value: escapeRegExp, writable: true, configurable: true, enumerable: false });
+  }
   lazyMethod("arrays", Array.prototype, "join");
   lazyMethod("arrays", Array.prototype, "toLocaleString");
   lazyMethod("arrays", Object.getPrototypeOf(Uint8Array.prototype), "toLocaleString");
