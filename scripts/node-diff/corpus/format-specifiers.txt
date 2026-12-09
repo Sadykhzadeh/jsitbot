@@ -1,0 +1,669 @@
+try { console.log("%d|", 0); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", 0); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", 0); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", 0); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", 0); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", 0); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", 0); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", 0); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", 0, 0, 0, 0, 0, 0, 0, 0, "rest", 0); } catch (e) { console.log("ERR", e.name); }
+try { console.log(0, "%s", 0); console.log("%%|%s%%|%", 0); console.log("a%sb%sc", 0); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", -0); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", -0); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", -0); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", -0); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", -0); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", -0); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", -0); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", -0); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", -0, -0, -0, -0, -0, -0, -0, -0, "rest", -0); } catch (e) { console.log("ERR", e.name); }
+try { console.log(-0, "%s", -0); console.log("%%|%s%%|%", -0); console.log("a%sb%sc", -0); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", 1); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", 1); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", 1); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", 1); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", 1); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", 1); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", 1); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", 1); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", 1, 1, 1, 1, 1, 1, 1, 1, "rest", 1); } catch (e) { console.log("ERR", e.name); }
+try { console.log(1, "%s", 1); console.log("%%|%s%%|%", 1); console.log("a%sb%sc", 1); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", -1); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", -1); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", -1); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", -1); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", -1); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", -1); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", -1); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", -1); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", -1, -1, -1, -1, -1, -1, -1, -1, "rest", -1); } catch (e) { console.log("ERR", e.name); }
+try { console.log(-1, "%s", -1); console.log("%%|%s%%|%", -1); console.log("a%sb%sc", -1); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", 1.5); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", 1.5); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", 1.5); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", 1.5); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", 1.5); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", 1.5); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", 1.5); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", 1.5); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, "rest", 1.5); } catch (e) { console.log("ERR", e.name); }
+try { console.log(1.5, "%s", 1.5); console.log("%%|%s%%|%", 1.5); console.log("a%sb%sc", 1.5); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", '12.7abc'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", '12.7abc'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", '12.7abc'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", '12.7abc'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", '12.7abc'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", '12.7abc'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", '12.7abc'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", '12.7abc'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", '12.7abc', '12.7abc', '12.7abc', '12.7abc', '12.7abc', '12.7abc', '12.7abc', '12.7abc', "rest", '12.7abc'); } catch (e) { console.log("ERR", e.name); }
+try { console.log('12.7abc', "%s", '12.7abc'); console.log("%%|%s%%|%", '12.7abc'); console.log("a%sb%sc", '12.7abc'); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", 'abc'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", 'abc'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", 'abc'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", 'abc'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", 'abc'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", 'abc'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", 'abc'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", 'abc'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", 'abc', 'abc', 'abc', 'abc', 'abc', 'abc', 'abc', 'abc', "rest", 'abc'); } catch (e) { console.log("ERR", e.name); }
+try { console.log('abc', "%s", 'abc'); console.log("%%|%s%%|%", 'abc'); console.log("a%sb%sc", 'abc'); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", ''); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", ''); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", ''); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", ''); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", ''); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", ''); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", ''); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", ''); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", '', '', '', '', '', '', '', '', "rest", ''); } catch (e) { console.log("ERR", e.name); }
+try { console.log('', "%s", ''); console.log("%%|%s%%|%", ''); console.log("a%sb%sc", ''); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", '0x1f'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", '0x1f'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", '0x1f'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", '0x1f'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", '0x1f'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", '0x1f'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", '0x1f'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", '0x1f'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", '0x1f', '0x1f', '0x1f', '0x1f', '0x1f', '0x1f', '0x1f', '0x1f', "rest", '0x1f'); } catch (e) { console.log("ERR", e.name); }
+try { console.log('0x1f', "%s", '0x1f'); console.log("%%|%s%%|%", '0x1f'); console.log("a%sb%sc", '0x1f'); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", ' 42 '); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", ' 42 '); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", ' 42 '); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", ' 42 '); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", ' 42 '); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", ' 42 '); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", ' 42 '); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", ' 42 '); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", ' 42 ', ' 42 ', ' 42 ', ' 42 ', ' 42 ', ' 42 ', ' 42 ', ' 42 ', "rest", ' 42 '); } catch (e) { console.log("ERR", e.name); }
+try { console.log(' 42 ', "%s", ' 42 '); console.log("%%|%s%%|%", ' 42 '); console.log("a%sb%sc", ' 42 '); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", '1e3'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", '1e3'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", '1e3'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", '1e3'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", '1e3'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", '1e3'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", '1e3'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", '1e3'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", '1e3', '1e3', '1e3', '1e3', '1e3', '1e3', '1e3', '1e3', "rest", '1e3'); } catch (e) { console.log("ERR", e.name); }
+try { console.log('1e3', "%s", '1e3'); console.log("%%|%s%%|%", '1e3'); console.log("a%sb%sc", '1e3'); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", Infinity); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", Infinity); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", Infinity); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", Infinity); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", Infinity); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", Infinity); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", Infinity); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", Infinity); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", Infinity, Infinity, Infinity, Infinity, Infinity, Infinity, Infinity, Infinity, "rest", Infinity); } catch (e) { console.log("ERR", e.name); }
+try { console.log(Infinity, "%s", Infinity); console.log("%%|%s%%|%", Infinity); console.log("a%sb%sc", Infinity); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", -Infinity); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", -Infinity); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", -Infinity); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", -Infinity); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", -Infinity); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", -Infinity); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", -Infinity); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", -Infinity); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", -Infinity, -Infinity, -Infinity, -Infinity, -Infinity, -Infinity, -Infinity, -Infinity, "rest", -Infinity); } catch (e) { console.log("ERR", e.name); }
+try { console.log(-Infinity, "%s", -Infinity); console.log("%%|%s%%|%", -Infinity); console.log("a%sb%sc", -Infinity); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", NaN); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", NaN); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", NaN); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", NaN); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", NaN); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", NaN); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", NaN); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", NaN); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", NaN, NaN, NaN, NaN, NaN, NaN, NaN, NaN, "rest", NaN); } catch (e) { console.log("ERR", e.name); }
+try { console.log(NaN, "%s", NaN); console.log("%%|%s%%|%", NaN); console.log("a%sb%sc", NaN); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", 1e21); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", 1e21); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", 1e21); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", 1e21); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", 1e21); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", 1e21); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", 1e21); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", 1e21); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", 1e21, 1e21, 1e21, 1e21, 1e21, 1e21, 1e21, 1e21, "rest", 1e21); } catch (e) { console.log("ERR", e.name); }
+try { console.log(1e21, "%s", 1e21); console.log("%%|%s%%|%", 1e21); console.log("a%sb%sc", 1e21); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", 1e-7); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", 1e-7); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", 1e-7); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", 1e-7); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", 1e-7); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", 1e-7); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", 1e-7); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", 1e-7); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", 1e-7, 1e-7, 1e-7, 1e-7, 1e-7, 1e-7, 1e-7, 1e-7, "rest", 1e-7); } catch (e) { console.log("ERR", e.name); }
+try { console.log(1e-7, "%s", 1e-7); console.log("%%|%s%%|%", 1e-7); console.log("a%sb%sc", 1e-7); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", 123456789012345678901234567890); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", 123456789012345678901234567890); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", 123456789012345678901234567890); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", 123456789012345678901234567890); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", 123456789012345678901234567890); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", 123456789012345678901234567890); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", 123456789012345678901234567890); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", 123456789012345678901234567890); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", 123456789012345678901234567890, 123456789012345678901234567890, 123456789012345678901234567890, 123456789012345678901234567890, 123456789012345678901234567890, 123456789012345678901234567890, 123456789012345678901234567890, 123456789012345678901234567890, "rest", 123456789012345678901234567890); } catch (e) { console.log("ERR", e.name); }
+try { console.log(123456789012345678901234567890, "%s", 123456789012345678901234567890); console.log("%%|%s%%|%", 123456789012345678901234567890); console.log("a%sb%sc", 123456789012345678901234567890); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", 2**53); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", 2**53); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", 2**53); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", 2**53); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", 2**53); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", 2**53); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", 2**53); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", 2**53); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", 2**53, 2**53, 2**53, 2**53, 2**53, 2**53, 2**53, 2**53, "rest", 2**53); } catch (e) { console.log("ERR", e.name); }
+try { console.log(2**53, "%s", 2**53); console.log("%%|%s%%|%", 2**53); console.log("a%sb%sc", 2**53); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", true); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", true); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", true); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", true); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", true); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", true); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", true); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", true); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", true, true, true, true, true, true, true, true, "rest", true); } catch (e) { console.log("ERR", e.name); }
+try { console.log(true, "%s", true); console.log("%%|%s%%|%", true); console.log("a%sb%sc", true); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", false); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", false); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", false); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", false); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", false); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", false); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", false); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", false); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", false, false, false, false, false, false, false, false, "rest", false); } catch (e) { console.log("ERR", e.name); }
+try { console.log(false, "%s", false); console.log("%%|%s%%|%", false); console.log("a%sb%sc", false); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", null); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", null); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", null); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", null); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", null); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", null); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", null); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", null); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", null, null, null, null, null, null, null, null, "rest", null); } catch (e) { console.log("ERR", e.name); }
+try { console.log(null, "%s", null); console.log("%%|%s%%|%", null); console.log("a%sb%sc", null); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", undefined); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", undefined); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", undefined); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", undefined); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", undefined); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", undefined); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", undefined); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", undefined); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, "rest", undefined); } catch (e) { console.log("ERR", e.name); }
+try { console.log(undefined, "%s", undefined); console.log("%%|%s%%|%", undefined); console.log("a%sb%sc", undefined); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", 10n); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", 10n); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", 10n); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", 10n); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", 10n); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", 10n); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", 10n); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", 10n); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", 10n, 10n, 10n, 10n, 10n, 10n, 10n, 10n, "rest", 10n); } catch (e) { console.log("ERR", e.name); }
+try { console.log(10n, "%s", 10n); console.log("%%|%s%%|%", 10n); console.log("a%sb%sc", 10n); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", -5n); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", -5n); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", -5n); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", -5n); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", -5n); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", -5n); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", -5n); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", -5n); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", -5n, -5n, -5n, -5n, -5n, -5n, -5n, -5n, "rest", -5n); } catch (e) { console.log("ERR", e.name); }
+try { console.log(-5n, "%s", -5n); console.log("%%|%s%%|%", -5n); console.log("a%sb%sc", -5n); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", 12345678901234567890n); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", 12345678901234567890n); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", 12345678901234567890n); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", 12345678901234567890n); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", 12345678901234567890n); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", 12345678901234567890n); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", 12345678901234567890n); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", 12345678901234567890n); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", 12345678901234567890n, 12345678901234567890n, 12345678901234567890n, 12345678901234567890n, 12345678901234567890n, 12345678901234567890n, 12345678901234567890n, 12345678901234567890n, "rest", 12345678901234567890n); } catch (e) { console.log("ERR", e.name); }
+try { console.log(12345678901234567890n, "%s", 12345678901234567890n); console.log("%%|%s%%|%", 12345678901234567890n); console.log("a%sb%sc", 12345678901234567890n); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", Symbol('s')); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", Symbol('s')); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", Symbol('s')); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", Symbol('s')); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", Symbol('s')); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", Symbol('s')); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", Symbol('s')); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", Symbol('s')); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", Symbol('s'), Symbol('s'), Symbol('s'), Symbol('s'), Symbol('s'), Symbol('s'), Symbol('s'), Symbol('s'), "rest", Symbol('s')); } catch (e) { console.log("ERR", e.name); }
+try { console.log(Symbol('s'), "%s", Symbol('s')); console.log("%%|%s%%|%", Symbol('s')); console.log("a%sb%sc", Symbol('s')); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", []); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", []); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", []); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", []); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", []); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", []); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", []); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", []); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", [], [], [], [], [], [], [], [], "rest", []); } catch (e) { console.log("ERR", e.name); }
+try { console.log([], "%s", []); console.log("%%|%s%%|%", []); console.log("a%sb%sc", []); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", [1,2]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", [1,2]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", [1,2]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", [1,2]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", [1,2]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", [1,2]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", [1,2]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", [1,2]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", [1,2], [1,2], [1,2], [1,2], [1,2], [1,2], [1,2], [1,2], "rest", [1,2]); } catch (e) { console.log("ERR", e.name); }
+try { console.log([1,2], "%s", [1,2]); console.log("%%|%s%%|%", [1,2]); console.log("a%sb%sc", [1,2]); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", [1]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", [1]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", [1]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", [1]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", [1]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", [1]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", [1]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", [1]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", [1], [1], [1], [1], [1], [1], [1], [1], "rest", [1]); } catch (e) { console.log("ERR", e.name); }
+try { console.log([1], "%s", [1]); console.log("%%|%s%%|%", [1]); console.log("a%sb%sc", [1]); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", ['5']); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", ['5']); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", ['5']); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", ['5']); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", ['5']); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", ['5']); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", ['5']); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", ['5']); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", ['5'], ['5'], ['5'], ['5'], ['5'], ['5'], ['5'], ['5'], "rest", ['5']); } catch (e) { console.log("ERR", e.name); }
+try { console.log(['5'], "%s", ['5']); console.log("%%|%s%%|%", ['5']); console.log("a%sb%sc", ['5']); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", [[1,2],[3]]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", [[1,2],[3]]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", [[1,2],[3]]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", [[1,2],[3]]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", [[1,2],[3]]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", [[1,2],[3]]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", [[1,2],[3]]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", [[1,2],[3]]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", [[1,2],[3]], [[1,2],[3]], [[1,2],[3]], [[1,2],[3]], [[1,2],[3]], [[1,2],[3]], [[1,2],[3]], [[1,2],[3]], "rest", [[1,2],[3]]); } catch (e) { console.log("ERR", e.name); }
+try { console.log([[1,2],[3]], "%s", [[1,2],[3]]); console.log("%%|%s%%|%", [[1,2],[3]]); console.log("a%sb%sc", [[1,2],[3]]); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", {}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", {}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", {}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", {}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", {}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", {}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", {}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", {}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", {}, {}, {}, {}, {}, {}, {}, {}, "rest", {}); } catch (e) { console.log("ERR", e.name); }
+try { console.log({}, "%s", {}); console.log("%%|%s%%|%", {}); console.log("a%sb%sc", {}); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", {a:1}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", {a:1}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", {a:1}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", {a:1}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", {a:1}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", {a:1}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", {a:1}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", {a:1}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", {a:1}, {a:1}, {a:1}, {a:1}, {a:1}, {a:1}, {a:1}, {a:1}, "rest", {a:1}); } catch (e) { console.log("ERR", e.name); }
+try { console.log({a:1}, "%s", {a:1}); console.log("%%|%s%%|%", {a:1}); console.log("a%sb%sc", {a:1}); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", {valueOf(){return 7}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", {valueOf(){return 7}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", {valueOf(){return 7}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", {valueOf(){return 7}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", {valueOf(){return 7}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", {valueOf(){return 7}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", {valueOf(){return 7}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", {valueOf(){return 7}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", {valueOf(){return 7}}, {valueOf(){return 7}}, {valueOf(){return 7}}, {valueOf(){return 7}}, {valueOf(){return 7}}, {valueOf(){return 7}}, {valueOf(){return 7}}, {valueOf(){return 7}}, "rest", {valueOf(){return 7}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log({valueOf(){return 7}}, "%s", {valueOf(){return 7}}); console.log("%%|%s%%|%", {valueOf(){return 7}}); console.log("a%sb%sc", {valueOf(){return 7}}); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", {toString(){return '9'}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", {toString(){return '9'}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", {toString(){return '9'}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", {toString(){return '9'}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", {toString(){return '9'}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", {toString(){return '9'}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", {toString(){return '9'}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", {toString(){return '9'}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", {toString(){return '9'}}, {toString(){return '9'}}, {toString(){return '9'}}, {toString(){return '9'}}, {toString(){return '9'}}, {toString(){return '9'}}, {toString(){return '9'}}, {toString(){return '9'}}, "rest", {toString(){return '9'}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log({toString(){return '9'}}, "%s", {toString(){return '9'}}); console.log("%%|%s%%|%", {toString(){return '9'}}); console.log("a%sb%sc", {toString(){return '9'}}); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", {a:{b:{c:{d:1}}}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", {a:{b:{c:{d:1}}}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", {a:{b:{c:{d:1}}}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", {a:{b:{c:{d:1}}}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", {a:{b:{c:{d:1}}}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", {a:{b:{c:{d:1}}}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", {a:{b:{c:{d:1}}}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", {a:{b:{c:{d:1}}}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", {a:{b:{c:{d:1}}}}, {a:{b:{c:{d:1}}}}, {a:{b:{c:{d:1}}}}, {a:{b:{c:{d:1}}}}, {a:{b:{c:{d:1}}}}, {a:{b:{c:{d:1}}}}, {a:{b:{c:{d:1}}}}, {a:{b:{c:{d:1}}}}, "rest", {a:{b:{c:{d:1}}}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log({a:{b:{c:{d:1}}}}, "%s", {a:{b:{c:{d:1}}}}); console.log("%%|%s%%|%", {a:{b:{c:{d:1}}}}); console.log("a%sb%sc", {a:{b:{c:{d:1}}}}); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", new Date(0)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", new Date(0)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", new Date(0)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", new Date(0)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", new Date(0)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", new Date(0)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", new Date(0)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", new Date(0)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", new Date(0), new Date(0), new Date(0), new Date(0), new Date(0), new Date(0), new Date(0), new Date(0), "rest", new Date(0)); } catch (e) { console.log("ERR", e.name); }
+try { console.log(new Date(0), "%s", new Date(0)); console.log("%%|%s%%|%", new Date(0)); console.log("a%sb%sc", new Date(0)); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", new Date(NaN)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", new Date(NaN)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", new Date(NaN)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", new Date(NaN)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", new Date(NaN)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", new Date(NaN)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", new Date(NaN)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", new Date(NaN)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", new Date(NaN), new Date(NaN), new Date(NaN), new Date(NaN), new Date(NaN), new Date(NaN), new Date(NaN), new Date(NaN), "rest", new Date(NaN)); } catch (e) { console.log("ERR", e.name); }
+try { console.log(new Date(NaN), "%s", new Date(NaN)); console.log("%%|%s%%|%", new Date(NaN)); console.log("a%sb%sc", new Date(NaN)); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", /re/g); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", /re/g); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", /re/g); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", /re/g); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", /re/g); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", /re/g); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", /re/g); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", /re/g); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", /re/g, /re/g, /re/g, /re/g, /re/g, /re/g, /re/g, /re/g, "rest", /re/g); } catch (e) { console.log("ERR", e.name); }
+try { console.log(/re/g, "%s", /re/g); console.log("%%|%s%%|%", /re/g); console.log("a%sb%sc", /re/g); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", function f(){}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", function f(){}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", function f(){}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", function f(){}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", function f(){}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", function f(){}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", function f(){}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", function f(){}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", function f(){}, function f(){}, function f(){}, function f(){}, function f(){}, function f(){}, function f(){}, function f(){}, "rest", function f(){}); } catch (e) { console.log("ERR", e.name); }
+try { console.log(function f(){}, "%s", function f(){}); console.log("%%|%s%%|%", function f(){}); console.log("a%sb%sc", function f(){}); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", class K{}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", class K{}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", class K{}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", class K{}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", class K{}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", class K{}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", class K{}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", class K{}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", class K{}, class K{}, class K{}, class K{}, class K{}, class K{}, class K{}, class K{}, "rest", class K{}); } catch (e) { console.log("ERR", e.name); }
+try { console.log(class K{}, "%s", class K{}); console.log("%%|%s%%|%", class K{}); console.log("a%sb%sc", class K{}); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", ()=>1); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", ()=>1); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", ()=>1); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", ()=>1); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", ()=>1); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", ()=>1); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", ()=>1); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", ()=>1); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", ()=>1, ()=>1, ()=>1, ()=>1, ()=>1, ()=>1, ()=>1, ()=>1, "rest", ()=>1); } catch (e) { console.log("ERR", e.name); }
+try { console.log(()=>1, "%s", ()=>1); console.log("%%|%s%%|%", ()=>1); console.log("a%sb%sc", ()=>1); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", new Map([[1,2]])); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", new Map([[1,2]])); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", new Map([[1,2]])); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", new Map([[1,2]])); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", new Map([[1,2]])); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", new Map([[1,2]])); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", new Map([[1,2]])); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", new Map([[1,2]])); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", new Map([[1,2]]), new Map([[1,2]]), new Map([[1,2]]), new Map([[1,2]]), new Map([[1,2]]), new Map([[1,2]]), new Map([[1,2]]), new Map([[1,2]]), "rest", new Map([[1,2]])); } catch (e) { console.log("ERR", e.name); }
+try { console.log(new Map([[1,2]]), "%s", new Map([[1,2]])); console.log("%%|%s%%|%", new Map([[1,2]])); console.log("a%sb%sc", new Map([[1,2]])); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", new Set([1])); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", new Set([1])); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", new Set([1])); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", new Set([1])); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", new Set([1])); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", new Set([1])); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", new Set([1])); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", new Set([1])); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", new Set([1]), new Set([1]), new Set([1]), new Set([1]), new Set([1]), new Set([1]), new Set([1]), new Set([1]), "rest", new Set([1])); } catch (e) { console.log("ERR", e.name); }
+try { console.log(new Set([1]), "%s", new Set([1])); console.log("%%|%s%%|%", new Set([1])); console.log("a%sb%sc", new Set([1])); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", new Number(5)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", new Number(5)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", new Number(5)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", new Number(5)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", new Number(5)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", new Number(5)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", new Number(5)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", new Number(5)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", new Number(5), new Number(5), new Number(5), new Number(5), new Number(5), new Number(5), new Number(5), new Number(5), "rest", new Number(5)); } catch (e) { console.log("ERR", e.name); }
+try { console.log(new Number(5), "%s", new Number(5)); console.log("%%|%s%%|%", new Number(5)); console.log("a%sb%sc", new Number(5)); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", new String('str')); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", new String('str')); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", new String('str')); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", new String('str')); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", new String('str')); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", new String('str')); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", new String('str')); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", new String('str')); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", new String('str'), new String('str'), new String('str'), new String('str'), new String('str'), new String('str'), new String('str'), new String('str'), "rest", new String('str')); } catch (e) { console.log("ERR", e.name); }
+try { console.log(new String('str'), "%s", new String('str')); console.log("%%|%s%%|%", new String('str')); console.log("a%sb%sc", new String('str')); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", new Boolean(false)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", new Boolean(false)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", new Boolean(false)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", new Boolean(false)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", new Boolean(false)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", new Boolean(false)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", new Boolean(false)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", new Boolean(false)); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", new Boolean(false), new Boolean(false), new Boolean(false), new Boolean(false), new Boolean(false), new Boolean(false), new Boolean(false), new Boolean(false), "rest", new Boolean(false)); } catch (e) { console.log("ERR", e.name); }
+try { console.log(new Boolean(false), "%s", new Boolean(false)); console.log("%%|%s%%|%", new Boolean(false)); console.log("a%sb%sc", new Boolean(false)); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", new Uint8Array([1,2])); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", new Uint8Array([1,2])); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", new Uint8Array([1,2])); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", new Uint8Array([1,2])); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", new Uint8Array([1,2])); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", new Uint8Array([1,2])); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", new Uint8Array([1,2])); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", new Uint8Array([1,2])); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", new Uint8Array([1,2]), new Uint8Array([1,2]), new Uint8Array([1,2]), new Uint8Array([1,2]), new Uint8Array([1,2]), new Uint8Array([1,2]), new Uint8Array([1,2]), new Uint8Array([1,2]), "rest", new Uint8Array([1,2])); } catch (e) { console.log("ERR", e.name); }
+try { console.log(new Uint8Array([1,2]), "%s", new Uint8Array([1,2])); console.log("%%|%s%%|%", new Uint8Array([1,2])); console.log("a%sb%sc", new Uint8Array([1,2])); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", [1,,3]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", [1,,3]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", [1,,3]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", [1,,3]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", [1,,3]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", [1,,3]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", [1,,3]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", [1,,3]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", [1,,3], [1,,3], [1,,3], [1,,3], [1,,3], [1,,3], [1,,3], [1,,3], "rest", [1,,3]); } catch (e) { console.log("ERR", e.name); }
+try { console.log([1,,3], "%s", [1,,3]); console.log("%%|%s%%|%", [1,,3]); console.log("a%sb%sc", [1,,3]); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", 'multi
+line'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", 'multi
+line'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", 'multi
+line'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", 'multi
+line'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", 'multi
+line'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", 'multi
+line'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", 'multi
+line'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", 'multi
+line'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", 'multi
+line', 'multi
+line', 'multi
+line', 'multi
+line', 'multi
+line', 'multi
+line', 'multi
+line', 'multi
+line', "rest", 'multi
+line'); } catch (e) { console.log("ERR", e.name); }
+try { console.log('multi
+line', "%s", 'multi
+line'); console.log("%%|%s%%|%", 'multi
+line'); console.log("a%sb%sc", 'multi
+line'); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", 'q'uote'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", 'q'uote'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", 'q'uote'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", 'q'uote'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", 'q'uote'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", 'q'uote'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", 'q'uote'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", 'q'uote'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", 'q'uote', 'q'uote', 'q'uote', 'q'uote', 'q'uote', 'q'uote', 'q'uote', 'q'uote', "rest", 'q'uote'); } catch (e) { console.log("ERR", e.name); }
+try { console.log('q'uote', "%s", 'q'uote'); console.log("%%|%s%%|%", 'q'uote'); console.log("a%sb%sc", 'q'uote'); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", 'dq"uote'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", 'dq"uote'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", 'dq"uote'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", 'dq"uote'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", 'dq"uote'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", 'dq"uote'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", 'dq"uote'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", 'dq"uote'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", 'dq"uote', 'dq"uote', 'dq"uote', 'dq"uote', 'dq"uote', 'dq"uote', 'dq"uote', 'dq"uote', "rest", 'dq"uote'); } catch (e) { console.log("ERR", e.name); }
+try { console.log('dq"uote', "%s", 'dq"uote'); console.log("%%|%s%%|%", 'dq"uote'); console.log("a%sb%sc", 'dq"uote'); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", {get g(){return 1}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", {get g(){return 1}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", {get g(){return 1}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", {get g(){return 1}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", {get g(){return 1}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", {get g(){return 1}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", {get g(){return 1}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", {get g(){return 1}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", {get g(){return 1}}, {get g(){return 1}}, {get g(){return 1}}, {get g(){return 1}}, {get g(){return 1}}, {get g(){return 1}}, {get g(){return 1}}, {get g(){return 1}}, "rest", {get g(){return 1}}); } catch (e) { console.log("ERR", e.name); }
+try { console.log({get g(){return 1}}, "%s", {get g(){return 1}}); console.log("%%|%s%%|%", {get g(){return 1}}); console.log("a%sb%sc", {get g(){return 1}}); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", [undefined,null]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", [undefined,null]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", [undefined,null]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", [undefined,null]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", [undefined,null]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", [undefined,null]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", [undefined,null]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", [undefined,null]); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", [undefined,null], [undefined,null], [undefined,null], [undefined,null], [undefined,null], [undefined,null], [undefined,null], [undefined,null], "rest", [undefined,null]); } catch (e) { console.log("ERR", e.name); }
+try { console.log([undefined,null], "%s", [undefined,null]); console.log("%%|%s%%|%", [undefined,null]); console.log("a%sb%sc", [undefined,null]); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", {a:1n}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", {a:1n}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", {a:1n}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", {a:1n}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", {a:1n}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", {a:1n}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", {a:1n}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", {a:1n}); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", {a:1n}, {a:1n}, {a:1n}, {a:1n}, {a:1n}, {a:1n}, {a:1n}, {a:1n}, "rest", {a:1n}); } catch (e) { console.log("ERR", e.name); }
+try { console.log({a:1n}, "%s", {a:1n}); console.log("%%|%s%%|%", {a:1n}); console.log("a%sb%sc", {a:1n}); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", -1e-7); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", -1e-7); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", -1e-7); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", -1e-7); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", -1e-7); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", -1e-7); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", -1e-7); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", -1e-7); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", -1e-7, -1e-7, -1e-7, -1e-7, -1e-7, -1e-7, -1e-7, -1e-7, "rest", -1e-7); } catch (e) { console.log("ERR", e.name); }
+try { console.log(-1e-7, "%s", -1e-7); console.log("%%|%s%%|%", -1e-7); console.log("a%sb%sc", -1e-7); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", 0.1+0.2); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", 0.1+0.2); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", 0.1+0.2); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", 0.1+0.2); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", 0.1+0.2); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", 0.1+0.2); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", 0.1+0.2); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", 0.1+0.2); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", 0.1+0.2, 0.1+0.2, 0.1+0.2, 0.1+0.2, 0.1+0.2, 0.1+0.2, 0.1+0.2, 0.1+0.2, "rest", 0.1+0.2); } catch (e) { console.log("ERR", e.name); }
+try { console.log(0.1+0.2, "%s", 0.1+0.2); console.log("%%|%s%%|%", 0.1+0.2); console.log("a%sb%sc", 0.1+0.2); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", '  '); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", '  '); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", '  '); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", '  '); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", '  '); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", '  '); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", '  '); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", '  '); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", '  ', '  ', '  ', '  ', '  ', '  ', '  ', '  ', "rest", '  '); } catch (e) { console.log("ERR", e.name); }
+try { console.log('  ', "%s", '  '); console.log("%%|%s%%|%", '  '); console.log("a%sb%sc", '  '); } catch (e) { console.log("ERR", e.name); }
+---8<---
+try { console.log("%d|", '１２'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%i|", '１２'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%f|", '１２'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%s|", '１２'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%j|", '１２'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%o|", '１２'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%O|", '１２'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%c|", '１２'); } catch (e) { console.log("ERR", e.name); }
+try { console.log("%d %i %f %s %j %o %O %c", '１２', '１２', '１２', '１２', '１２', '１２', '１２', '１２', "rest", '１２'); } catch (e) { console.log("ERR", e.name); }
+try { console.log('１２', "%s", '１２'); console.log("%%|%s%%|%", '１２'); console.log("a%sb%sc", '１２'); } catch (e) { console.log("ERR", e.name); }
