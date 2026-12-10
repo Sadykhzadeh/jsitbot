@@ -373,7 +373,9 @@
     #digits;
 
     constructor(locales, options) {
-      this.#locale = checkLocale(locales, /^en(-[A-Za-z0-9]+)*$/i);
+      checkLocale(locales, /^en(-[A-Za-z0-9]+)*$/i);
+      // Node has plural rules for English only as "en", whichever English was asked for.
+      this.#locale = "en";
       if (options === null) throw new TypeError("Cannot convert undefined or null to object");
       const given = options === undefined ? { __proto__: null } : Object(options);
       this.#type = choose(given, "type", ["cardinal", "ordinal"], "cardinal", "PluralRules");

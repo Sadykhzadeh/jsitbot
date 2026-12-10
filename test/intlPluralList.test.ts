@@ -84,7 +84,7 @@ describe("Intl.PluralRules", () => {
         const r = new Intl.PluralRules("en-US", { type: "ordinal" }).resolvedOptions();
         return [r.locale, r.type, r.pluralCategories.join("/")].join();
       `),
-    ).toBe("en-US,ordinal,one/two/few/other");
+    ).toBe("en,ordinal,one/two/few/other");
     expect(await value(`return new Intl.PluralRules("en").resolvedOptions().pluralCategories.join("/")`)).toBe("one/other");
   });
 
