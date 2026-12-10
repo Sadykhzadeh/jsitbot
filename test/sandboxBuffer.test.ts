@@ -934,4 +934,10 @@ describe("Buffer text in base64 or hex with characters above one byte, checked a
 
     expect(result.ok ? result.result : result.error).toBe("414243|414243414243|001083|00|abcd|41|4142");
   });
+
+  test("has the pool size and allocUnsafeSlow", async () => {
+    const result = await sandbox.execute(`const slow = Buffer.allocUnsafeSlow(3); console.log(Buffer.poolSize, slow.length, slow instanceof Buffer, Buffer.allocUnsafeSlow(0).length)`);
+
+    expect(result.logs).toEqual(["65536 3 true 0"]);
+  });
 });

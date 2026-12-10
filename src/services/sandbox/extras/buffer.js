@@ -653,6 +653,13 @@
       return asBuffer(new Uint8Array(size));
     }
 
+    static allocUnsafeSlow(size) {
+      checkSize(size);
+      return asBuffer(new Uint8Array(size));
+    }
+
+    static poolSize = 65536;
+
     static concat(list, totalLength) {
       return concat(list, totalLength);
     }
