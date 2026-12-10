@@ -940,4 +940,10 @@ describe("Buffer text in base64 or hex with characters above one byte, checked a
 
     expect(result.logs).toEqual(["65536 3 true 0"]);
   });
+
+  test("copyBytesFrom copies the bytes of the elements asked for", async () => {
+    const result = await sandbox.execute(`const u16 = new Uint16Array([1, 2, 3, 4]); const b = Buffer.copyBytesFrom(u16, 1, 2); b[0] = 99; console.log(b.toString("hex"), u16[1], Buffer.copyBytesFrom(u16, 9).length); try { Buffer.copyBytesFrom([1]); } catch (e) { console.log(e.code); }`);
+
+    expect(result.logs).toEqual(["63000300 2 0", "ERR_INVALID_ARG_TYPE"]);
+  });
 });

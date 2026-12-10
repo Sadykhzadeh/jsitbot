@@ -660,6 +660,17 @@
 
     static poolSize = 65536;
 
+    // A copy of the bytes of elements of a typed array: offset and length count elements.
+    static copyBytesFrom(view, offset, length) {
+      if (!ArrayBuffer.isView(view) || view instanceof DataView) throw argumentError("view", "must be an instance of TypedArray", view);
+      const count = view.length;
+      const from = offset === undefined ? 0 : checkPosition(offset, "offset", 0, MAX_SAFE);
+      if (from >= count) return asBuffer(new Uint8Array(0));
+      const to = length === undefined ? count : builtins.min(from + checkPosition(length, "length", 0, MAX_SAFE), count);
+      const width = view.BYTES_PER_ELEMENT;
+      return asBuffer(new Uint8Array(view.buffer.slice(view.byteOffset + from * width, view.byteOffset + to * width)));
+    }
+
     static concat(list, totalLength) {
       return concat(list, totalLength);
     }
