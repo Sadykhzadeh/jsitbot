@@ -99,12 +99,12 @@ Measured with `bun run compat` against Node 26.13.0: 1274 snippets in `scripts/n
 | How values are laid out: accessors and toStringTag, nested collections, long typed arrays and arrays, holes, objects with many keys and the line width, quotes in strings and keys, circular references, errors with properties and causes, boxed primitives, functions with properties, classes, weak collections, generators, promises in each state, depth limits, prototypes (`inspect-layout.txt`) | 17 | 17 |
 | Interview puzzles: closures in loops, this binding, hoisting, coercion and == tables, floating point, array holes, typeof and instanceof, getters on prototypes, labels, map with parseInt, sort defaults, event-loop ordering, promise chains, strings, dates, classes, generators, operators (`interview-puzzles.txt`) | 26 | 26 |
 | More interview programs: BigInt, regular expressions, Reflect and descriptors, number methods, async workers and timers, debounce and throttle, array methods, dates and Intl, symbols, special numbers, constructor functions and prototypes, small algorithms, hoisting and return values, object spread, string puzzles, grids, structuredClone, lazy getters and proxies (`interview-programs.txt`) | 21 | 21 |
-| Binary data programs: DataView reads and writes, typed array methods and conversions, views sharing a buffer, resizable and transferred buffers, long typed arrays, TextEncoder and TextDecoder, base64 and hex, bit sets, grids, float rounding (`binary-data.txt`) | 13 | 13 |
+| Binary data programs: DataView reads and writes, typed array methods and conversions, views sharing a buffer, resizable and transferred buffers, long typed arrays, TextEncoder and TextDecoder, base64 and hex, bit sets, grids, float rounding (`binary-data.txt`) | 14 | 14 |
 | RegExp.escape on punctuation, white space, surrogates, non-ASCII letters and non-strings (`regexp-escape.txt`) | 1 | 1 |
 | Newer built-ins: iterator helpers and Iterator.from, generators with return and throw, Set methods, Object.groupBy and Map.groupBy, Array.fromAsync, Promise.withResolvers and Promise.try, the v flag and regular expression modifiers (`iterators-sets-grouping.txt`) | 9 | 9 |
 | Intl in en-US: NumberFormat currency, percent, compact, scientific and unit, DateTimeFormat with a fixed time zone, PluralRules, ListFormat, RelativeTimeFormat, Segmenter, Collator and DisplayNames (`intl-en-us.txt`) | 9 | 9 |
 | Classic programs people paste: fizzbuzz, memoized fibonacci, binary search, sorts, sieve, anagram grouping, matrix rotation, deep clone, debounce with timers, LRU cache, linked list, BFS and DFS, permutations (`classic-algorithms.txt`) | 9 | 9 |
-| Total | 1275 | 1268 |
+| Total | 1276 | 1269 |
 
 Deliberate differences, with the reason:
 
