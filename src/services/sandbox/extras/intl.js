@@ -1287,6 +1287,13 @@
     return [...found];
   }
 
+  // Only English is built in, so the tags of the list that are English are what is supported.
+  const supportedLocalesOf = {
+    supportedLocalesOf(locales) {
+      return builtins.filter(getCanonicalLocales(locales), (tag) => new Locale(tag).language === "en");
+    },
+  }.supportedLocalesOf;
+
   const Intl = {};
   define(Intl, "NumberFormat", callable(NumberFormat));
   define(Intl, "Collator", callable(Collator));
@@ -1297,6 +1304,9 @@
   define(Intl, "Segmenter", Segmenter);
   define(Intl, "DisplayNames", requiresNew(DisplayNames, "DisplayNames"));
   define(Intl, "Locale", requiresNew(Locale, "Locale"));
+  // An index loop, as a program can replace the iterator of an array before this module loads.
+  const localized = ["NumberFormat", "Collator", "DateTimeFormat", "PluralRules", "ListFormat", "RelativeTimeFormat", "Segmenter", "DisplayNames"];
+  for (let i = 0; i < localized.length; i++) define(Intl[localized[i]], "supportedLocalesOf", supportedLocalesOf);
   define(Intl, "supportedValuesOf", supportedValuesOf);
   define(Intl, "getCanonicalLocales", getCanonicalLocales);
   builtins.defineProperty(Intl, Symbol.toStringTag, { value: "Intl", configurable: true });
