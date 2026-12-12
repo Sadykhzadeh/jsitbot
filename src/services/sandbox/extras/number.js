@@ -502,9 +502,11 @@
 
     const step = incrementOf(options, defaultMin, defaultMax, notation);
     let text;
-    if (magnitude !== magnitude) text = "NaN";
-    else if (magnitude === Infinity) text = "∞";
-    else text = digits(magnitude, negative, style, options, defaultMin, defaultMax, notation === "compact", notation, step);
+    if (magnitude !== magnitude || magnitude === Infinity) {
+      // The options of a number that has no digits are still looked at, and refused when they are out of range.
+      digits(0, negative, style, options, defaultMin, defaultMax, notation === "compact", notation, step);
+      text = magnitude === Infinity ? "∞" : "NaN";
+    } else text = digits(magnitude, negative, style, options, defaultMin, defaultMax, notation === "compact", notation, step);
     const sign = signOf(negative, text, options);
     if (style === "percent") text += "%";
     if (style === "unit") text += unitSuffix(options, text);
