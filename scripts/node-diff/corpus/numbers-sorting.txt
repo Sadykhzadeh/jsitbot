@@ -49,3 +49,9 @@ console.log("abc".padStart(6, "12"), "abc".padEnd(2), "5".padStart(3, "0"), "x".
 console.log([1.0, 2.50, 3.14159].map((n) => n.toFixed(1)), [0.1, 0.25, 0.35, 0.45, 0.55].map((n) => n.toFixed(1)), [1.255, 1.355, 1.455].map((n) => n.toFixed(2)), [1e-10, 1e-6, 1e-5].map((n) => n.toFixed(10)), (25).toFixed(2).padStart(8), (1e20).toFixed(2), (123456789.123456789).toFixed(5), Number((0.1).toFixed(20)));
 ---8<---
 console.log(0.1 + 0.2, 0.3 - 0.1, 1.1 * 1.1, 3 * 1.1, 0.07 * 100, 1.15 * 100, 33.33 * 3, 1 - 0.9, 4.1 * 100, 19.99 * 100, 100 * 1.1, 0.57 * 100, 1.005 * 1000, 9.95 * 10, 1.4 - 1, 2.675 * 100, 123.456e5, 0.000123e-3, 12e20, 12e21, 1e300 * 1e10, 2 ** 1023 * 2, 2 ** -1074, 2 ** -1075);
+---8<---
+const out = []; for (const bits of [1, 8, 33, 64, 100]) for (const v of [0n, 1n, -1n, 255n, -255n, 256n, 2n**63n, -(2n**63n), 2n**64n, 2n**64n - 1n, -(2n**64n), 2n**64n + 5n, 123456789012345678901234567890n, -123456789012345678901234567890n, 2n**200n + 1n]) out.push(BigInt.asUintN(bits, v), BigInt.asIntN(bits, v)); console.log(out.join(' '))
+---8<---
+let h = 14695981039346656037n;
+for (const c of "negative") { h = BigInt.asUintN(64, (h - BigInt(c.charCodeAt(0))) * 1099511628211n); }
+console.log(h, h >= 0n, BigInt.asUintN(64, -1n), BigInt.asUintN(64, -5n), BigInt.asUintN(33, -1n), BigInt.asUintN(2**53 - 1, 5n))

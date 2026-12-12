@@ -2848,7 +2848,7 @@
   lazyGlobals("intl", ["Intl"]);
   lazyGlobals("events", ["DOMException", "Event", "CustomEvent", "EventTarget", "AbortController", "AbortSignal"]);
   lazyGlobals("weakref", ["WeakRef"]);
-  lazyGlobals("bigint", ["BigInt"]);
+  lazyGlobals("bigint", ["BigInt"], true);
   lazyGlobals("buffer", ["Buffer"], true);
   lazyGlobals("disposable", ["DisposableStack", "AsyncDisposableStack", "SuppressedError"]);
   lazyGlobals("blob", ["Blob", "File"]);

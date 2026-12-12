@@ -29,7 +29,17 @@
   BigInt.prototype = native.prototype;
   Object.defineProperty(native.prototype, "constructor", { value: BigInt, writable: true, configurable: true, enumerable: false });
   Object.defineProperty(BigInt, "asIntN", { value: native.asIntN, writable: true, configurable: true, enumerable: false });
-  Object.defineProperty(BigInt, "asUintN", { value: native.asUintN, writable: true, configurable: true, enumerable: false });
+  // The engine's asUintN gives the right value only up to 32 bits, and a number that is
+  // below zero but not above the width for the ones after it: it is the value Node gives,
+  // less 2 to the power of the width. The engine checks the arguments, and a result that is
+  // not negative is right.
+  const asUintN = {
+    asUintN(bits, bigint) {
+      const result = native.asUintN(bits, bigint);
+      return result >= 0n ? result : result + (1n << native(Math.trunc(Number(bits))));
+    },
+  }.asUintN;
+  Object.defineProperty(BigInt, "asUintN", { value: asUintN, writable: true, configurable: true, enumerable: false });
 
   return { BigInt };
 })
