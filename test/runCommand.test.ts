@@ -191,6 +191,28 @@ describe("addressedCode", () => {
     expect(addressedCode(message("/run", { reply_to_message: quoted as ReplyMessage }), "jsitbot")).toEqual({ code: "let a = 1;\na + 1" });
   });
 
+  test("runs the part of the replied message that the user selected as a quote", () => {
+    const quoted = message("look at this: 6 * 7 and tell me", { from: { id: 7, is_bot: false, first_name: "A" } });
+    const quote = { text: "6 * 7", position: 14, is_manual: true as const };
+
+    expect(addressedCode(message("/run", { reply_to_message: quoted as ReplyMessage, quote }), "jsitbot")).toEqual({ code: "6 * 7" });
+    expect(addressedCode(message("@jsitbot", { reply_to_message: quoted as ReplyMessage, quote }), "jsitbot")).toEqual({ code: "6 * 7" });
+  });
+
+  test("takes the fence off a selected quote, and leaves a quote the server added alone", () => {
+    const quoted = message("1 + 1", { from: { id: 7, is_bot: false, first_name: "A" } });
+
+    expect(
+      addressedCode(
+        message("/run", { reply_to_message: quoted as ReplyMessage, quote: { text: "```js\n2 + 2\n```", position: 0, is_manual: true } }),
+        "jsitbot",
+      ),
+    ).toEqual({ code: "2 + 2" });
+    expect(addressedCode(message("/run", { reply_to_message: quoted as ReplyMessage, quote: { text: "1", position: 0 } }), "jsitbot")).toEqual({
+      code: "1 + 1",
+    });
+  });
+
   test("code of its own wins over the replied message", () => {
     const quoted = message("2 + 2");
 

@@ -42,8 +42,9 @@ function codeIn(message: Message): string {
  * with many people in it is not a place to run every message that looks like
  * code, so the bot only reacts when it is addressed: `/run code`, `@bot code`,
  * either of them as the caption of a file, or either of them as a reply to a
- * message that holds the code or a code file. Returns undefined for any other
- * message, and an empty code for a request that names nothing to run.
+ * message that holds the code or a code file, or to the part of one that was
+ * selected. Returns undefined for any other message, and an empty code for a
+ * request that names nothing to run.
  */
 export function addressedCode(message: Message, botUsername: string): AddressedCode | undefined {
   const text = message.text ?? (message.document && isCodeFile(message.document) ? message.caption : undefined);
@@ -86,6 +87,10 @@ export function addressedCode(message: Message, botUsername: string): AddressedC
   // The file is the code, and whatever was written with it is not.
   if (quoted.document && isCodeFile(quoted.document)) {
     return { code: "", file: quoted.document };
+  }
+  // A part of the message that the user selected before replying is what they mean, not the whole of it.
+  if (message.quote?.is_manual && message.quote.text.trim() !== "") {
+    return { code: stripCodeFence(message.quote.text) };
   }
   return { code: codeIn(quoted) };
 }
