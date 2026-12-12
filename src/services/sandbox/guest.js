@@ -2489,6 +2489,31 @@
     enumerable: false,
   });
 
+  // A program that turns an error into text, with String(error), a template or +,
+  // reaches the engine's words through this method. It gives the ones Node gives, as
+  // printing the error does.
+  const engineErrorToString = Error.prototype.toString;
+  const errorToString = {
+    toString() {
+      const text = reflectApply(engineErrorToString, this, []);
+      try {
+        const own = getOwnPropertyDescriptor(this, "message");
+        if (own === undefined || typeof own.value !== "string" || own.value === "" || !endsWith(text, own.value)) return text;
+        const message = own.value;
+        const prefix = stringSlice(text, 0, text.length - message.length);
+        const name = prefix === "" ? "" : stringSlice(prefix, 0, prefix.length - 2);
+        const words = name === "RangeError" && message === STACK_OVERFLOW && getPrototypeOf(this) === InternalError.prototype
+          ? "Maximum call stack size exceeded"
+          : wordingOf(this, name, message);
+        return words === message ? text : prefix + words;
+      } catch (ignored) {
+        return text;
+      }
+    },
+  }.toString;
+  defineProperty(Error.prototype, "toString", { value: errorToString, writable: true, configurable: true, enumerable: false });
+  markBuiltIn(errorToString, false);
+
   // Custom error classes call this in their constructors. The engine has no
   // call stack to hand over, so what the object gets is the line a stack opens
   // with.

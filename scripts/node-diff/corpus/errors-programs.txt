@@ -95,3 +95,8 @@ console.log("%o", { f() {} }); console.log("%O", { f() {} }); console.log("%j", 
 for (const f of [() => new ArrayBuffer(-1), () => new ArrayBuffer(2 ** 53), () => new DataView(new ArrayBuffer(2)).getInt32(0), () => new DataView(new ArrayBuffer(2)).getUint8(2), () => new DataView(new ArrayBuffer(2)).setFloat64(0, 1), () => new DataView(new ArrayBuffer(2)).getInt8(-1)]) { try { f(); } catch (e) { console.log([e]); } }
 ---8<---
 for (const f of [() => new Math.max(), () => { const o = { a: { b() {} } }; new o.a.b(); }, () => { const x = {}; new x(); }, () => { const f = () => 1; new f(); }, () => new Symbol(), () => (class {})(), () => { const A = class {}; A(); }, () => new Math.PI()]) { try { f(); } catch (e) { console.log([e]); } }
+---8<---
+try { null.x } catch (e) { console.log(String(e)); console.log(`Failed: ${e}`) }
+try { missing + 1 } catch (e) { console.log("Error: " + e) }
+try { [].reduce((a, b) => a) } catch (e) { console.log(e.toString()) }
+try { (function f() { f() })() } catch (e) { console.log(String(e)) }
