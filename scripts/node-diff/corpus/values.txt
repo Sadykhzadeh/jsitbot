@@ -249,3 +249,9 @@ console.log({ a: { b: { c: { d: Buffer.from("ab"), e: new Uint8Array(2) } } } })
 console.log([[[[Buffer.from("ab"), [1], {}]]]], new Map([[1, new Map([[2, new Map([[3, new Map([[4, Buffer.alloc(2)]])]])]])]]))
 ---8<---
 console.log([[[[Buffer.from("x".repeat(60))]]]], { a: { b: { c: { d: Buffer.alloc(0) } } } })
+---8<---
+class S extends Array {}; class M extends Map {}; class T extends Set {}; class U extends Uint8Array {}; console.log({ a: { b: { c: { s: new S(1), m: new M([[1, 2]]), t: new T([1]), u: new U(2) } } } })
+---8<---
+class P extends Promise {}; class AB extends ArrayBuffer {}; class DV extends DataView {}; class W extends WeakMap {}; console.log({ a: { b: { c: { p: new P(() => {}), ab: new AB(2), dv: new DV(new ArrayBuffer(1)), w: new W(), v: new WeakSet(), x: new WeakMap() } } } })
+---8<---
+class O { x = 1; get [Symbol.toStringTag]() { return "Tag" } } class Tagged { x = 1 } Tagged.prototype[Symbol.toStringTag] = "Own"; console.log({ a: { b: { c: { d: new O(), e: new Tagged(), f: { x: 1, [Symbol.toStringTag]: "Mine" } } } } })

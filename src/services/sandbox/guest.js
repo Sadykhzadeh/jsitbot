@@ -1067,7 +1067,7 @@
   // A promise shows what it was settled with, or that it has not been. The
   // host reads that off it: the guest has no way to.
   function formatPromise(promise, depth, state) {
-    if (depth > depthLimit) return "[Promise]";
+    if (depth > depthLimit) return cutName(promise, "Promise");
 
     const name = constructorName(promise);
     const prefix = name === "Promise" || name === null ? "Promise " : name + " [Promise] ";
@@ -1095,6 +1095,13 @@
     }
     if (tag !== "" && name !== tag) return (namesClass(name, tag) ? tag + size : name + size + " [" + tag + "]") + " ";
     return name + size + " ";
+  }
+
+  // What an object past the depth limit shows in place of its items: its class, and
+  // its tag when that is another name, as in [Stack], [Cache [Map]] or [Foo [Tag]].
+  function cutName(value, fallback) {
+    const prefix = prefixFor(constructorName(value), tagOf(value), fallback, "");
+    return "[" + stringSlice(prefix, 0, prefix.length - 1) + "]";
   }
 
   // The tag an object shows after its name: its Symbol.toStringTag, unless the
@@ -1195,18 +1202,18 @@
     if (tag === "[object BigInt]") return withProperties("[BigInt: " + bigintToString(bigintValueOf(value)) + "n]", value, depth, state);
     if (tag === "[object Symbol]") return withProperties("[Symbol: " + symbolToString(symbolValueOf(value)) + "]", value, depth, state);
     if (tag === "[object Promise]") return formatPromise(value, depth, state);
-    if (tag === "[object WeakMap]") return "WeakMap { <items unknown> }";
-    if (tag === "[object WeakSet]") return "WeakSet { <items unknown> }";
-    if (tag === "[object ArrayBuffer]") return depth > depthLimit ? "[ArrayBuffer]" : formatArrayBuffer(value, depth, state);
-    if (tag === "[object SharedArrayBuffer]" && isSharedBuffer(value)) return depth > depthLimit ? "[SharedArrayBuffer]" : formatArrayBuffer(value, depth, state);
-    if (tag === "[object DataView]") return depth > depthLimit ? "[DataView]" : formatDataView(value, depth, state);
+    if (tag === "[object WeakMap]") return depth > depthLimit ? cutName(value, "WeakMap") : "WeakMap { <items unknown> }";
+    if (tag === "[object WeakSet]") return depth > depthLimit ? cutName(value, "WeakSet") : "WeakSet { <items unknown> }";
+    if (tag === "[object ArrayBuffer]") return depth > depthLimit ? cutName(value, "ArrayBuffer") : formatArrayBuffer(value, depth, state);
+    if (tag === "[object SharedArrayBuffer]" && isSharedBuffer(value)) return depth > depthLimit ? cutName(value, "SharedArrayBuffer") : formatArrayBuffer(value, depth, state);
+    if (tag === "[object DataView]") return depth > depthLimit ? cutName(value, "DataView") : formatDataView(value, depth, state);
 
     const name = constructorName(value);
     const label = name === null ? "[" + (tag === "[object Object]" ? nullPrototypeName(value) : stringSlice(tag, 8, tag.length - 1)) + ": null prototype]" : name;
 
     if (depth > depthLimit && !isEmptyContainer(value, tag) && !isTextClass(value)) {
       if (name === null) return isArray(value) ? "[Array: null prototype]" : label;
-      return "[" + (isArray(value) ? "Array" : label) + "]";
+      return cutName(value, "Object");
     }
 
     const inspect = findInspector(value);
