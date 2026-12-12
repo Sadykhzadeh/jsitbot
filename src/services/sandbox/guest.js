@@ -2108,13 +2108,22 @@
 
   // Only timers that were not unreferenced keep the run going: once the rest are
   // unreferenced, the run ends without them, as Node's event loop does.
-  function tick() {
+  // The host moves the clock the program reads to the time of the timer (advance) before
+  // the timer fires (fire), since Date reads the host's clock and not one of the guest's.
+  let due = null;
+  function advance() {
     let referenced = false;
     for (let i = 0; i < timers.length && !referenced; i++) referenced = timers[i].ref;
-    if (!referenced) return false;
+    if (!referenced) return -1;
 
-    const timer = arraySplice(timers, 0, 1)[0];
-    timerClock = timer.at;
+    due = arraySplice(timers, 0, 1)[0];
+    timerClock = due.at;
+    return timerClock;
+  }
+
+  function fire() {
+    const timer = due;
+    due = null;
     firing = timer;
     try {
       timer.callback(...timer.args);
@@ -2125,7 +2134,6 @@
       timer.at = timerClock + timer.every;
       schedule(timer);
     }
-    return true;
   }
 
   const resolved = Promise.resolve();
@@ -2152,12 +2160,14 @@
   }
 
   // Time on the virtual clock moves when a timer fires, so a sleep shows up in
-  // a measurement even though it took none of the real time.
+  // a measurement even though it took none of the real time. The host adds the
+  // time of the clock to what Date.now reads while the timers run, so this and
+  // Date both move with it.
   const dateNow = Date.now;
   const clockStart = dateNow();
   const performance = {
     now() {
-      return dateNow() - clockStart + timerClock;
+      return dateNow() - clockStart;
     },
     timeOrigin: clockStart,
     mark(name, options) {
@@ -2890,5 +2900,5 @@
 
   collectBuiltInNames();
 
-  return { finish, fail, tick, uncaught, source: setSource };
+  return { finish, fail, advance, fire, uncaught, source: setSource };
 })

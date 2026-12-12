@@ -121,7 +121,8 @@ type Attempt =
 
 interface Guest {
   finish: QuickJSHandle;
-  tick: QuickJSHandle;
+  advance: QuickJSHandle;
+  fire: QuickJSHandle;
   fail: QuickJSHandle;
   uncaught: QuickJSHandle;
   source: QuickJSHandle;
@@ -689,7 +690,8 @@ export class QuickJsSandboxService implements SandboxService {
 
     return {
       finish: context.getProp(api, "finish"),
-      tick: context.getProp(api, "tick"),
+      advance: context.getProp(api, "advance"),
+      fire: context.getProp(api, "fire"),
       fail: context.getProp(api, "fail"),
       uncaught: context.getProp(api, "uncaught"),
       source: context.getProp(api, "source"),
@@ -726,22 +728,39 @@ export class QuickJsSandboxService implements SandboxService {
     guest: Guest,
     expired: () => boolean,
   ): Packed | undefined {
-    for (;;) {
-      drainPendingJobs(context, runtime, guest, expired);
-      if (expired()) {
-        throw new Error("InternalError: interrupted");
-      }
+    // The engine reads the time from Date.now of this process, so the time the timers
+    // have skipped is added to it for as long as they run. Nothing else runs in between,
+    // and the real function is back before this returns.
+    const realNow = Date.now;
+    try {
+      for (;;) {
+        drainPendingJobs(context, runtime, guest, expired);
+        if (expired()) {
+          throw new Error("InternalError: interrupted");
+        }
 
-      const ticked = context.callFunction(guest.tick, context.undefined);
-      if (ticked.error) {
-        return this.packFailure(context, guest.fail, ticked.error) ?? { ok: false, text: UNREADABLE_MESSAGE, truncated: false };
-      }
+        const advanced = context.callFunction(guest.advance, context.undefined);
+        if (advanced.error) {
+          return this.packFailure(context, guest.fail, advanced.error) ?? { ok: false, text: UNREADABLE_MESSAGE, truncated: false };
+        }
 
-      const fired = context.dump(ticked.value) === true;
-      ticked.value.dispose();
-      if (!fired) {
-        return undefined;
+        const skipped = context.dump(advanced.value) as number;
+        advanced.value.dispose();
+        if (skipped < 0) {
+          return undefined;
+        }
+
+        if (skipped > 0) {
+          Date.now = () => realNow() + skipped;
+        }
+        const fired = context.callFunction(guest.fire, context.undefined);
+        if (fired.error) {
+          return this.packFailure(context, guest.fail, fired.error) ?? { ok: false, text: UNREADABLE_MESSAGE, truncated: false };
+        }
+        fired.value.dispose();
       }
+    } finally {
+      Date.now = realNow;
     }
   }
 

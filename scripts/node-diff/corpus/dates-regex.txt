@@ -113,3 +113,18 @@ console.log(levels);
 console.log(JSON.stringify(levels).length, util_depth(levels));
 function util_depth(o, d = 0) { return o && typeof o === "object" ? Math.max(d, ...Object.values(o).map((v) => util_depth(v, d + 1))) : d; }
 console.dir(levels, { depth: 1 }); console.dir(levels, { depth: 6 }); console.dir(levels, { depth: Infinity });
+---8<---
+console.log(String(Date), String(Date.now), Date, Date.prototype.constructor === Date, Object.getOwnPropertyDescriptor(Date, "prototype").writable)
+---8<---
+console.log(String(new Date(undefined)), new Date(null).getTime(), new Date(2020, 0, 2, 3, 4, 5, 6).getMilliseconds(), new Date("2020-01-02T00:00:00Z").getTime(), Date.UTC(2020, 0), new Date(0, 0).getFullYear(), new Date(2020, 0, 1) instanceof Date, new Date(new Date(5)).getTime())
+---8<---
+class Stamp extends Date { label() { return "L" + (this.getTime() > 1e12); } }
+const now = new Stamp(); const fixed = new Stamp(86400000);
+console.log(now.label(), fixed.toISOString(), now instanceof Date, now instanceof Stamp, Object.getPrototypeOf(fixed) === Stamp.prototype, fixed);
+console.log(Reflect.construct(Date, [0], Object) instanceof Date, Reflect.construct(Date, [0], Object).constructor === Object);
+---8<---
+console.log(typeof Date(), typeof Date(0), Date(1).length > 20)
+---8<---
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)); await (async () => { const start = Date.now(); await sleep(100); const took = Date.now() - start; console.log(took >= 99 && took < 1000, Number.isInteger(took)); const a = new Date(); await sleep(50); console.log(new Date() - a >= 49, new Date() > a); })()
+---8<---
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)); await (async () => { let last = 0, passed = 0; const throttled = () => { const now = Date.now(); if (now - last >= 100) { last = now; passed++; } }; for (let i = 0; i < 5; i++) { throttled(); throttled(); await sleep(60); } console.log(passed); })()
