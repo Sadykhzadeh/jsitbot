@@ -59,3 +59,5 @@ console.log(h, h >= 0n, BigInt.asUintN(64, -1n), BigInt.asUintN(64, -5n), BigInt
 console.log((-0.3).toString(36), new Number(0.3).toString(36), (0.3).toString("36"), (0.1).toString(2), (0.5).toString(16), (255).toString(16), (-255.5).toString(2), (0.75).toString(8), (1e21).toString(2), NaN.toString(3), (-Infinity).toString(36), (0).toString(3))
 ---8<---
 console.log((0.3).toString(36), (0.2).toString(3), (0.1 + 0.2).toString(7), Math.E.toString(7), (255.5).toString(3), (0.5).toString(3), (0.25).toString(3), (0.2).toString(36))
+---8<---
+for (const x of [Infinity, NaN, 1]) { try { console.log(x.toFixed(101)) } catch (e) { console.log(e.name, e.message) } try { console.log(x.toPrecision(0)) } catch (e) { console.log(e.name, e.message) } try { console.log(x.toExponential(101)) } catch (e) { console.log(e.name, e.message) } try { console.log(x.toString(1)) } catch (e) { console.log(e.name, e.message) } }

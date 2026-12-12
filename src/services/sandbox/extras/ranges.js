@@ -24,11 +24,14 @@
     return builtins.apply(original, this, [n]);
   }
 
-  function ranged(name, min, max, message, optional) {
+  // A number that is NaN or an infinity is written as it is by toPrecision and
+  // toExponential before the digits are looked at, so its digits are never out of range.
+  function ranged(name, min, max, message, optional, finiteFirst) {
     return function (digits) {
       if (!isNumber(this)) throw new TypeError("Number.prototype." + name + " requires that 'this' be a Number");
       if (optional && digits === undefined) return builtins.apply(original, this, [digits]);
       const d = integer(digits);
+      if (finiteFirst && !builtins.numberIsFinite(builtins.numberValueOf(this))) return builtins.apply(original, this, [1]);
       if (d < min || d > max) throw new RangeError(message);
       return builtins.apply(original, this, [d]);
     };
@@ -110,8 +113,8 @@
   const methods = {
     repeat,
     toFixed: ranged("toFixed", 0, 100, "toFixed() digits argument must be between 0 and 100", false),
-    toPrecision: ranged("toPrecision", 1, 100, "toPrecision() argument must be between 1 and 100", true),
-    toExponential: ranged("toExponential", 0, 100, "toExponential() argument must be between 0 and 100", true),
+    toPrecision: ranged("toPrecision", 1, 100, "toPrecision() argument must be between 1 and 100", true, true),
+    toExponential: ranged("toExponential", 0, 100, "toExponential() argument must be between 0 and 100", true, true),
     toString: toRadix,
   };
 
