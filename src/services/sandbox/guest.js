@@ -1204,7 +1204,7 @@
     const name = constructorName(value);
     const label = name === null ? "[" + (tag === "[object Object]" ? nullPrototypeName(value) : stringSlice(tag, 8, tag.length - 1)) + ": null prototype]" : name;
 
-    if (depth > depthLimit && !isEmptyContainer(value, tag)) {
+    if (depth > depthLimit && !isEmptyContainer(value, tag) && !isTextClass(value)) {
       if (name === null) return isArray(value) ? "[Array: null prototype]" : label;
       return "[" + (isArray(value) ? "Array" : label) + "]";
     }
