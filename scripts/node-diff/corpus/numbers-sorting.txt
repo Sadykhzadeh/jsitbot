@@ -55,3 +55,7 @@ const out = []; for (const bits of [1, 8, 33, 64, 100]) for (const v of [0n, 1n,
 let h = 14695981039346656037n;
 for (const c of "negative") { h = BigInt.asUintN(64, (h - BigInt(c.charCodeAt(0))) * 1099511628211n); }
 console.log(h, h >= 0n, BigInt.asUintN(64, -1n), BigInt.asUintN(64, -5n), BigInt.asUintN(33, -1n), BigInt.asUintN(2**53 - 1, 5n))
+---8<---
+console.log((-0.3).toString(36), new Number(0.3).toString(36), (0.3).toString("36"), (0.1).toString(2), (0.5).toString(16), (255).toString(16), (-255.5).toString(2), (0.75).toString(8), (1e21).toString(2), NaN.toString(3), (-Infinity).toString(36), (0).toString(3))
+---8<---
+console.log((0.3).toString(36), (0.2).toString(3), (0.1 + 0.2).toString(7), Math.E.toString(7), (255.5).toString(3), (0.5).toString(3), (0.25).toString(3), (0.2).toString(36))

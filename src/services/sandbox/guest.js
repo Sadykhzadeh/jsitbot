@@ -2318,6 +2318,7 @@
     test: regExpTest,
     exec: regExpExec,
     floor: mathFloor,
+    log2: Math.log2,
     ceil: Math.ceil,
     round: mathRound,
     trunc: Math.trunc,

@@ -34,12 +34,85 @@
     };
   }
 
+  const DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz";
+  const TWO_TO_53 = 9007199254740992;
+  const SMALLEST = 5e-324;
+
+  // The digits of a number that is not a whole number below 2 to the power of 53, in a
+  // radix that is not 10, the way V8 writes them: the fraction stops when the digits
+  // that are left are less than half the gap to the next number, and the digits of a
+  // whole number that has no more precision are written as zeros. The engine ends the
+  // digits one place off for many of them, such as (0.3).toString(36).
+  function radixDigits(value, radix) {
+    const negative = value < 0;
+    if (negative) value = -value;
+    let integer = builtins.floor(value);
+    let fraction = value - integer;
+    let exponent = builtins.floor(builtins.log2(value));
+    if (2 ** exponent > value) exponent--;
+    else if (2 ** (exponent + 1) <= value) exponent++;
+    let delta = 0.5 * 2 ** (exponent - 52);
+    if (delta < SMALLEST) delta = SMALLEST;
+    const digits = [];
+    if (fraction >= delta) {
+      do {
+        fraction *= radix;
+        delta *= radix;
+        const digit = builtins.trunc(fraction);
+        digits[digits.length] = digit;
+        fraction -= digit;
+        if (fraction > 0.5 || (fraction === 0.5 && (digit & 1))) {
+          if (fraction + delta > 1) {
+            for (;;) {
+              if (digits.length === 0) {
+                integer += 1;
+                break;
+              }
+              const last = digits[digits.length - 1];
+              if (last + 1 < radix) {
+                digits[digits.length - 1] = last + 1;
+                break;
+              }
+              digits.length--;
+            }
+            break;
+          }
+        }
+      } while (fraction >= delta);
+    }
+    let text = "";
+    while (integer >= 72057594037927936) {
+      integer /= radix;
+      text = "0" + text;
+    }
+    do {
+      const remainder = integer % radix;
+      text = DIGITS[builtins.trunc(remainder)] + text;
+      integer = (integer - remainder) / radix;
+    } while (integer > 0);
+    if (digits.length > 0) {
+      text += ".";
+      for (let i = 0; i < digits.length; i++) text += DIGITS[digits[i]];
+    }
+    return (negative ? "-" : "") + text;
+  }
+
+  function toRadix(radix) {
+    if (!isNumber(this)) throw new TypeError("Number.prototype.toString requires that 'this' be a Number");
+    if (radix === undefined) return builtins.apply(original, this, [radix]);
+    const r = integer(radix);
+    if (r < 2 || r > 36) throw new RangeError("toString() radix argument must be between 2 and 36");
+    const value = builtins.numberValueOf(this);
+    if (r !== 10 && builtins.numberIsFinite(value) && !builtins.numberIsInteger(value) && value < TWO_TO_53 && value > -TWO_TO_53) return radixDigits(value, r);
+    return builtins.apply(original, this, [r]);
+  }
+
   const methods = {
     repeat,
     toFixed: ranged("toFixed", 0, 100, "toFixed() digits argument must be between 0 and 100", false),
     toPrecision: ranged("toPrecision", 1, 100, "toPrecision() argument must be between 1 and 100", true),
     toExponential: ranged("toExponential", 0, 100, "toExponential() argument must be between 0 and 100", true),
-    toString: ranged("toString", 2, 36, "toString() radix argument must be between 2 and 36", true),
+    toString: toRadix,
   };
 
   const method = methods[original.name];
