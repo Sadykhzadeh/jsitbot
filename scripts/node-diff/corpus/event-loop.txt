@@ -111,3 +111,15 @@ Promise.resolve(5).then(null).then((v) => log.push("null-then" + v));
 Promise.reject(6).then(() => log.push("no")).then(null, (e) => log.push("onRejected" + e));
 await new Promise((r) => setTimeout(r, 5));
 console.log(log);
+---8<---
+const log = []; new Blob(["q"]).text().then(() => log.push("T")); Promise.resolve().then(() => log.push("p1")).then(() => log.push("p2")).then(() => log.push("p3")).then(() => log.push("p4")); await new Promise((r) => setTimeout(r, 30)); console.log(log.join());
+---8<---
+const log = []; new Blob(["q"]).arrayBuffer().then(() => log.push("A")); Promise.resolve().then(() => log.push("p1")).then(() => log.push("p2")).then(() => log.push("p3")).then(() => log.push("p4")); await new Promise((r) => setTimeout(r, 30)); console.log(log.join());
+---8<---
+const log = []; new Blob(["q"]).bytes().then(() => log.push("B")); Promise.resolve().then(() => log.push("p1")).then(() => log.push("p2")).then(() => log.push("p3")).then(() => log.push("p4")); await new Promise((r) => setTimeout(r, 30)); console.log(log.join());
+---8<---
+const log = []; const b = new Blob(["ab"]); b.text().then(() => log.push("text")); b.arrayBuffer().then(() => log.push("ab")); b.bytes().then(() => log.push("bytes")); b.slice(0).text().then(() => log.push("slicetext")); Promise.resolve().then(() => log.push("p1")).then(() => log.push("p2")).then(() => log.push("p3")).then(() => log.push("p4")); await new Promise((r) => setTimeout(r, 30)); console.log(log.join());
+---8<---
+const log = []; Promise.resolve().then(() => log.push("p1")).then(() => log.push("p2")).then(() => log.push("p3")).then(() => log.push("p4")); new Blob(["q"]).text().then(() => log.push("T")); await new Promise((r) => setTimeout(r, 30)); console.log(log.join());
+---8<---
+const log = []; const f = new File(["z"], "n"); f.text().then(() => log.push("ftext")); f.arrayBuffer().then(() => log.push("fab")); await new Promise((r) => setTimeout(r, 30)); console.log(log.join());

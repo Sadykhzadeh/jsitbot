@@ -174,18 +174,26 @@
     return number < 0 ? Math.max(size + number, 0) : Math.min(number, size);
   }
 
+  // Node reads a blob in the background, so the reads settle a few steps of the promise queue
+  // after the call: one for arrayBuffer, two for text and bytes. A program that races a read
+  // against its own promises sees the same order.
   define(Blob.prototype, "text", async function text() {
     if (!bytesOf.has(this)) throw invalidThis();
+    await undefined;
+    await undefined;
     return new TextDecoder().decode(bytesOf.get(this));
   });
 
   define(Blob.prototype, "arrayBuffer", async function arrayBuffer() {
     if (!bytesOf.has(this)) throw invalidThis();
+    await undefined;
     return bytesOf.get(this).slice(0).buffer;
   });
 
   define(Blob.prototype, "bytes", async function bytes() {
     if (!bytesOf.has(this)) throw invalidThis();
+    await undefined;
+    await undefined;
     return bytesOf.get(this).slice(0);
   });
 
