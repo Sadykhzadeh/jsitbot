@@ -63,7 +63,7 @@ Not supported, and refused with one line:
 
 ## How Output Compares With Node
 
-Measured with `bun run compat` against Node 26.13.0: 1297 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 1290 match exactly (99.5%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
+Measured with `bun run compat` against Node 26.13.0: 1298 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 1291 match exactly (99.5%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
 
 | Group (corpus file) | Snippets | Exact |
 | --- | ---: | ---: |
@@ -85,7 +85,7 @@ Measured with `bun run compat` against Node 26.13.0: 1297 snippets in `scripts/n
 | Programs of the kind beginners send: string, array, object, number, loop and function methods, JSON, dates, regular expressions, circular values (`beginner-methods.txt`) | 47 | 47 |
 | Classes and prototypes: inheritance, private and static members, mixins, errors, proxies, weak collections (`beginner-classes.txt`) | 17 | 17 |
 | Async programs: event loop order, timers, promise combinators, generators and iterators, async iteration, abort and events (`beginner-async.txt`) | 15 | 15 |
-| Web globals: atob and btoa, TextEncoder, URL and URLSearchParams, URI functions, crypto, structuredClone, performance, Buffer, typed arrays, Blob, events (`beginner-web.txt`) | 14 | 14 |
+| Web globals: atob and btoa, TextEncoder, URL and URLSearchParams, URI functions, crypto, structuredClone, performance, Buffer, typed arrays, Blob, events (`beginner-web.txt`) | 15 | 15 |
 | Console programs: table, group, count, assert, format specifiers, quoting and escapes, depth, maps and sets, getters, long values, dates and symbols (`beginner-console.txt`) | 15 | 15 |
 | Number formatting and conversion, BigInt in strings, BigInt.asUintN, toString in a radix, sorting with and without a comparator, string methods (`numbers-sorting.txt`) | 29 | 29 |
 | Dates: parsing, arithmetic, the shape of the Date constructor, the clock around a sleep, UTC accessors, locale formatting in en-US; regular expressions; labels, tagged templates, optional chaining, generators, async iteration, AggregateError, toPrimitive, circular and deep values (`dates-regex.txt`) | 33 | 33 |
@@ -104,7 +104,7 @@ Measured with `bun run compat` against Node 26.13.0: 1297 snippets in `scripts/n
 | Newer built-ins: iterator helpers and Iterator.from, generators with return and throw, Set methods, Object.groupBy and Map.groupBy, Array.fromAsync, Promise.withResolvers and Promise.try, the v flag and regular expression modifiers (`iterators-sets-grouping.txt`) | 9 | 9 |
 | Intl in en-US: NumberFormat currency, percent, compact, scientific and unit, DateTimeFormat with a fixed time zone, PluralRules, ListFormat, RelativeTimeFormat, Segmenter, Collator and DisplayNames (`intl-en-us.txt`) | 10 | 10 |
 | Classic programs people paste: fizzbuzz, memoized fibonacci, binary search, sorts, sieve, anagram grouping, matrix rotation, deep clone, debounce with timers, LRU cache, linked list, BFS and DFS, permutations (`classic-algorithms.txt`) | 9 | 9 |
-| Total | 1297 | 1290 |
+| Total | 1298 | 1291 |
 
 Deliberate differences, with the reason:
 

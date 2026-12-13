@@ -960,12 +960,15 @@
     const entries = described.entries;
     const parts = [];
     const before = enter(depth);
+    if (described.name !== undefined) name = described.name;
 
     for (let i = 0; i < entries.length && i < maxEntries && state.left > 0; i++) {
-      const shown = nested(entries[i][1], depth + 1, state);
-      const part = described.map
-        ? nested(entries[i][0], depth + 1, state) + " => " + shown
-        : entries[i][0] + ": " + shown;
+      const shown = nested(described.list ? entries[i] : entries[i][1], depth + 1, state);
+      const part = described.list
+        ? shown
+        : described.map
+          ? nested(entries[i][0], depth + 1, state) + " => " + shown
+          : entries[i][0] + ": " + shown;
       parts[parts.length] = part;
       state.left -= part.length;
     }
@@ -974,6 +977,8 @@
       parts[parts.length] = more(entries.length - parts.length, "item", "items");
     }
     if (parts.length === 0) currentDepth = before;
+    // Node leaves two spaces between the braces of an iterator with nothing left.
+    if (described.list && parts.length === 0) return reference(value, state) + name + " {  }";
     return layout(reference(value, state) + name + " ", "{", parts, "}", depth);
   }
 

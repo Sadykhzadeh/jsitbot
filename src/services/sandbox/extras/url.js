@@ -1014,16 +1014,13 @@
       return new ParamsIterator(this, "key+value");
     }
 
-    [Symbol.iterator]() {
-      return this.entries();
-    }
-
     toString() {
       return builtins.join(builtins.map(builtins.weakMapGet(lists, this), (pair) => formEncode(pair[0]) + "=" + formEncode(pair[1])), "&");
     }
   }
 
   builtins.defineProperty(URLSearchParams.prototype, Symbol.toStringTag, { value: "URLSearchParams", configurable: true });
+  builtins.defineProperty(URLSearchParams.prototype, Symbol.iterator, { value: URLSearchParams.prototype.entries, writable: true, configurable: true });
 
   // Reads the list as it is at each step, so a change made while looping is seen.
   class ParamsIterator {
@@ -1043,6 +1040,13 @@
       if (this.#index >= list.length) return { done: true, value: undefined };
       const pair = list[this.#index++];
       return { done: false, value: this.#kind === "key" ? pair[0] : this.#kind === "value" ? pair[1] : [pair[0], pair[1]] };
+    }
+
+    // What is left in the iterator, without moving it.
+    static rest(iterator) {
+      const list = builtins.weakMapGet(lists, iterator.#params);
+      const kind = iterator.#kind;
+      return builtins.map(builtins.filter(list, (pair, index) => index >= iterator.#index), (pair) => (kind === "key" ? pair[0] : kind === "value" ? pair[1] : [pair[0], pair[1]]));
     }
   }
 
@@ -1292,6 +1296,10 @@
     return { entries: builtins.weakMapGet(lists, params), map: true };
   });
   const readHref = builtins.getOwnPropertyDescriptor(URL.prototype, "href").get;
+
+  register(ParamsIterator, function (iterator) {
+    return { entries: ParamsIterator.rest(iterator), list: true, name: "URLSearchParams Iterator" };
+  });
 
   register(URL, function (url) {
     // Throws for anything that is not a real URL, such as a proxy that says it is.

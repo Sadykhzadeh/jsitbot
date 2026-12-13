@@ -77,3 +77,5 @@ target.addEventListener("custom", (e) => { e.preventDefault(); console.log(e.typ
 console.log(target.dispatchEvent(ev), ce.detail, ce.type, ev instanceof Event, typeof ev.timeStamp, ev.bubbles);
 const err = new DOMException("msg", "NotFoundError");
 console.log(err.name, err.message, err.code, String(err), DOMException.NOT_FOUND_ERR, Object.prototype.toString.call(err));
+---8<---
+const p = new URLSearchParams("a=1&b=2"); const it = p.entries(); console.log(it, p.keys(), p.values(), [p.entries()]); it.next(); it.next(); console.log(it, p[Symbol.iterator] === p.entries)
