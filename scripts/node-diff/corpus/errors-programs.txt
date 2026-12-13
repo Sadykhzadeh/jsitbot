@@ -104,3 +104,5 @@ try { (function f() { f() })() } catch (e) { console.log(String(e)) }
 for (const f of [() => setTimeout("x"), () => setInterval(), () => setImmediate(null), () => queueMicrotask({}), () => setTimeout(1n)]) { try { f() } catch (e) { console.log(e.name, e.code, e.message) } }
 ---8<---
 for (const f of [() => new URL(), () => URL.canParse(), () => new URLSearchParams().get(), () => new URLSearchParams().has(), () => new URLSearchParams().append("a"), () => new URLSearchParams().set("a"), () => new URLSearchParams().forEach(1), () => new URLSearchParams([1])]) { try { f() } catch (e) { console.log(e.name, e.code, e.message) } }
+---8<---
+try { Object.create(null) + "" } catch (e) { console.log(String(e)) } try { `${Object.create(null)}` } catch (e) { console.log(String(e)) } try { ({ [Symbol.toPrimitive]() { return {} } }) + 1 } catch (e) { console.log(`${e}`) }

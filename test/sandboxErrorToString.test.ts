@@ -19,6 +19,8 @@ describe("an error the engine threw, turned into text, is worded the way Node wo
     ["toString()", `try { [].reduce((a, b) => a) } catch (e) { console.log(e.toString()) }`, "TypeError: Reduce of empty array with no initial value"],
     ["a stack overflow", `try { (function f() { f() })() } catch (e) { console.log(String(e)) }`, "RangeError: Maximum call stack size exceeded"],
     ["a bad URI", `try { decodeURIComponent("%") } catch (e) { console.log(String(e)) }`, "URIError: URI malformed"],
+    ["an object with no way to become a primitive", `try { Object.create(null) + "" } catch (e) { console.log(String(e)) }`, "TypeError: Cannot convert object to primitive value"],
+    ["a template of such an object", `try { \`\${Object.create(null)}\` } catch (e) { console.log(String(e)) }`, "TypeError: Cannot convert object to primitive value"],
     ["an array of a bad length", `try { new Array(-1) } catch (e) { console.log(String(e)) }`, "RangeError: Invalid array length"],
   ];
 

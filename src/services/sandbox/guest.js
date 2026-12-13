@@ -448,6 +448,7 @@
       if (message === "bigint argument with unary +") return "Cannot convert a BigInt value to a number";
       if (message === "invalid value used as WeakMap key") return "Invalid value used as weak map key";
       if (message === "invalid value used as WeakSet key") return "Invalid value used in weak set";
+      if (message === "toPrimitive") return "Cannot convert object to primitive value";
       if (message === "bigint operands are forbidden for >>>") return "BigInts have no unsigned right shift, use >> instead";
       const read = startsWith(message, "cannot read property '");
       if (read || startsWith(message, "cannot set property '")) {
