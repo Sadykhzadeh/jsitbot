@@ -22,6 +22,28 @@
     return error;
   }
 
+  // An error of the kind Node throws, with the code it sets on it.
+  function nodeError(code, message) {
+    const error = new TypeError(message);
+    error.code = code;
+    return error;
+  }
+
+  function missingArgument(names) {
+    return nodeError("ERR_MISSING_ARGS", names.length === 1 ? 'The "' + names[0] + '" argument must be specified' : 'The "' + names[0] + '" and "' + names[1] + '" arguments must be specified');
+  }
+
+  // What Node says about the value it refused, as in "Received type string ('x')".
+  function describe(value) {
+    if (value === undefined || value === null) return builtins.string(value);
+    if (typeof value === "object") {
+      const name = value.constructor && value.constructor.name;
+      return "an instance of " + (name ? name : "Object");
+    }
+    if (typeof value === "string") return "type string ('" + (value.length > 25 ? builtins.slice(value, 0, 25) + "..." : value) + "')";
+    return "type " + typeof value + " (" + builtins.string(value) + (typeof value === "bigint" ? "n" : "") + ")";
+  }
+
   function hex(code) {
     return "%" + (code < 16 ? "0" : "") + builtins.toUpperCase(builtins.numberToString(code, 16));
   }
@@ -893,7 +915,7 @@
           for (const pair of init) {
             const items = builtins.from(pair);
             if (items.length !== 2) {
-              throw new TypeError("Each query pair must be an iterable [name, value] tuple");
+              throw nodeError("ERR_INVALID_TUPLE", "Each query pair must be an iterable [name, value] tuple");
             }
             builtins.push(list, [builtins.toWellFormed(builtins.string(items[0])), builtins.toWellFormed(builtins.string(items[1]))]);
           }
@@ -915,13 +937,13 @@
     }
 
     append(name, value) {
-      if (arguments.length < 2) throw new TypeError("The name and value arguments are required");
+      if (arguments.length < 2) throw missingArgument(["name", "value"]);
       builtins.push(builtins.weakMapGet(lists, this), [builtins.toWellFormed(builtins.string(name)), builtins.toWellFormed(builtins.string(value))]);
       changed(this);
     }
 
     delete(name, value) {
-      if (arguments.length < 1) throw new TypeError("The name argument is required");
+      if (arguments.length < 1) throw missingArgument(["name"]);
       const key = builtins.toWellFormed(builtins.string(name));
       const wanted = value === undefined ? undefined : builtins.toWellFormed(builtins.string(value));
       builtins.weakMapSet(lists, this, builtins.filter(builtins.weakMapGet(lists, this), (pair) => !(pair[0] === key && (wanted === undefined || pair[1] === wanted))));
@@ -929,27 +951,27 @@
     }
 
     get(name) {
-      if (arguments.length < 1) throw new TypeError("The name argument is required");
+      if (arguments.length < 1) throw missingArgument(["name"]);
       const key = builtins.toWellFormed(builtins.string(name));
       const found = builtins.find(builtins.weakMapGet(lists, this), (pair) => pair[0] === key);
       return found === undefined ? null : found[1];
     }
 
     getAll(name) {
-      if (arguments.length < 1) throw new TypeError("The name argument is required");
+      if (arguments.length < 1) throw missingArgument(["name"]);
       const key = builtins.toWellFormed(builtins.string(name));
       return builtins.map(builtins.filter(builtins.weakMapGet(lists, this), (pair) => pair[0] === key), (pair) => pair[1]);
     }
 
     has(name, value) {
-      if (arguments.length < 1) throw new TypeError("The name argument is required");
+      if (arguments.length < 1) throw missingArgument(["name"]);
       const key = builtins.toWellFormed(builtins.string(name));
       const wanted = value === undefined ? undefined : builtins.toWellFormed(builtins.string(value));
       return builtins.some(builtins.weakMapGet(lists, this), (pair) => pair[0] === key && (wanted === undefined || pair[1] === wanted));
     }
 
     set(name, value) {
-      if (arguments.length < 2) throw new TypeError("The name and value arguments are required");
+      if (arguments.length < 2) throw missingArgument(["name", "value"]);
       const key = builtins.toWellFormed(builtins.string(name));
       const text = builtins.toWellFormed(builtins.string(value));
       const list = builtins.weakMapGet(lists, this);
@@ -973,7 +995,7 @@
     }
 
     forEach(callback, thisArg) {
-      if (typeof callback !== "function") throw new TypeError("The callback must be a function");
+      if (typeof callback !== "function") throw nodeError("ERR_INVALID_ARG_TYPE", 'The "callback" argument must be of type function. Received ' + describe(callback));
       for (let i = 0; i < builtins.weakMapGet(lists, this).length; i++) {
         const pair = builtins.weakMapGet(lists, this)[i];
         builtins.apply(callback, thisArg, [pair[1], pair[0], this]);
@@ -1051,7 +1073,7 @@
     #params = null;
 
     constructor(url, base) {
-      if (arguments.length === 0) throw new TypeError("The url argument is required");
+      if (arguments.length === 0) throw missingArgument(["url"]);
       let baseRecord;
       if (base !== undefined) {
         baseRecord = parse(base);
@@ -1063,6 +1085,7 @@
     }
 
     static canParse(url, base) {
+      if (arguments.length === 0) throw missingArgument(["url"]);
       try {
         new URL(url, base);
         return true;
@@ -1072,6 +1095,7 @@
     }
 
     static parse(url, base) {
+      if (arguments.length === 0) throw missingArgument(["url"]);
       try {
         return new URL(url, base);
       } catch (error) {

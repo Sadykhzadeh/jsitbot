@@ -102,3 +102,5 @@ try { [].reduce((a, b) => a) } catch (e) { console.log(e.toString()) }
 try { (function f() { f() })() } catch (e) { console.log(String(e)) }
 ---8<---
 for (const f of [() => setTimeout("x"), () => setInterval(), () => setImmediate(null), () => queueMicrotask({}), () => setTimeout(1n)]) { try { f() } catch (e) { console.log(e.name, e.code, e.message) } }
+---8<---
+for (const f of [() => new URL(), () => URL.canParse(), () => new URLSearchParams().get(), () => new URLSearchParams().has(), () => new URLSearchParams().append("a"), () => new URLSearchParams().set("a"), () => new URLSearchParams().forEach(1), () => new URLSearchParams([1])]) { try { f() } catch (e) { console.log(e.name, e.code, e.message) } }
