@@ -2050,9 +2050,21 @@
     Object.defineProperty(Timeout.prototype, name, { value: timeoutMethods[name], writable: true, configurable: true, enumerable: false });
   }
 
+  // The error Node throws for a callback that is not a function, with its message and code.
+  function callbackError(value) {
+    let received;
+    if (value === undefined || value === null) received = toText(value);
+    else if (typeof value === "object") received = "an instance of " + (constructorName(value) || "Object");
+    else if (typeof value === "string") received = "type string ('" + (value.length > 25 ? stringSlice(value, 0, 25) + "..." : value) + "')";
+    else received = "type " + typeof value + " (" + toText(value) + (typeof value === "bigint" ? "n" : "") + ")";
+    const error = new TypeError('The "callback" argument must be of type function. Received ' + received);
+    error.code = "ERR_INVALID_ARG_TYPE";
+    return error;
+  }
+
   function addTimer(callback, delay, args, repeat) {
     if (typeof callback !== "function") {
-      throw new TypeError("The callback must be a function");
+      throw callbackError(callback);
     }
 
     const wait = delay >= 1 && delay <= MAX_TIMER_DELAY ? mathFloor(+delay) : 1;
@@ -2147,7 +2159,7 @@
 
   function queueMicrotask(callback) {
     if (typeof callback !== "function") {
-      throw new TypeError("The callback must be a function");
+      throw callbackError(callback);
     }
 
     promiseThen(resolved, function () {

@@ -100,3 +100,5 @@ try { null.x } catch (e) { console.log(String(e)); console.log(`Failed: ${e}`) }
 try { missing + 1 } catch (e) { console.log("Error: " + e) }
 try { [].reduce((a, b) => a) } catch (e) { console.log(e.toString()) }
 try { (function f() { f() })() } catch (e) { console.log(String(e)) }
+---8<---
+for (const f of [() => setTimeout("x"), () => setInterval(), () => setImmediate(null), () => queueMicrotask({}), () => setTimeout(1n)]) { try { f() } catch (e) { console.log(e.name, e.code, e.message) } }

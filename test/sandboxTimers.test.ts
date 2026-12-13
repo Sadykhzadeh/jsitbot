@@ -224,7 +224,7 @@ describe("setInterval", () => {
   });
 
   test("rejects a callback that is not a function", async () => {
-    expect(await value(`setInterval("code", 5)`)).toBe("error: TypeError: The callback must be a function");
+    expect(await value(`setInterval("code", 5)`)).toBe(`error: TypeError: The "callback" argument must be of type function. Received type string ('code')`);
   });
 });
 
@@ -251,7 +251,7 @@ describe("queueMicrotask", () => {
   });
 
   test("rejects a callback that is not a function", async () => {
-    expect(await value(`queueMicrotask(1)`)).toBe("error: TypeError: The callback must be a function");
+    expect(await value(`queueMicrotask(1)`)).toBe(`error: TypeError: The "callback" argument must be of type function. Received type number (1)`);
   });
 });
 
