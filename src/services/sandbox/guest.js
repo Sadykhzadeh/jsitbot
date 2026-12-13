@@ -576,6 +576,11 @@
     return nodeWording(name, message);
   }
 
+  // The codes of the errors that the sandbox makes the way Node makes them. A program's own
+  // error with a code of its own is not one of them. ERR_INVALID_URL and
+  // ERR_ENCODING_INVALID_ENCODED_DATA are not here: Node leaves their code out of the first line.
+  const NODE_CODES = " ERR_BUFFER_OUT_OF_BOUNDS ERR_ENCODING_NOT_SUPPORTED ERR_INVALID_ARG_TYPE ERR_INVALID_ARG_VALUE ERR_INVALID_BUFFER_SIZE ERR_INVALID_THIS ERR_INVALID_TUPLE ERR_MISSING_ARGS ERR_OUT_OF_RANGE ERR_UNKNOWN_ENCODING ";
+
   function errorText(error, state) {
     let name = "Error";
     let message = "";
@@ -595,6 +600,10 @@
           name = stringIndexOf(own, name) !== -1 ? own : own + " [" + name + "]";
         }
       }
+      // The errors Node makes itself carry their code in the first line of the stack. The ones
+      // its Web API checks make, such as "Failed to execute 'getRandomValues'", get the code afterwards.
+      const code = getOwnPropertyDescriptor(error, "code");
+      if (code !== undefined && typeof code.value === "string" && stringIndexOf(NODE_CODES, " " + code.value + " ") !== -1 && !startsWith(message, "Failed to execute ")) name += " [" + code.value + "]";
     } catch (ignored) {}
     return message ? name + ": " + message : name;
   }

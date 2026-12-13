@@ -135,7 +135,7 @@ describe("structuredClone", () => {
     expect(await value(`structuredClone(Symbol("s"))`)).toBe("error: DOMException [DataCloneError]: Symbol(s) could not be cloned.");
     expect(await value(`structuredClone(new WeakMap())`)).toContain("DataCloneError");
     expect(await value(`structuredClone()`)).toBe(
-      'error: TypeError: The "The value argument must be specified" argument must be specified',
+      'error: TypeError [ERR_MISSING_ARGS]: The "The value argument must be specified" argument must be specified',
     );
   });
 
@@ -240,7 +240,7 @@ describe("TextEncoder and TextDecoder", () => {
   });
 
   test("an encoding that is not there is refused, and a wrong input says so", async () => {
-    expect(await value(`return new TextDecoder("shift_jis")`)).toBe('error: RangeError: The "shift_jis" encoding is not supported');
+    expect(await value(`return new TextDecoder("shift_jis")`)).toBe('error: RangeError [ERR_ENCODING_NOT_SUPPORTED]: The "shift_jis" encoding is not supported');
     expect(await value(`return new TextDecoder().decode("text")`)).toContain("TypeError");
   });
 

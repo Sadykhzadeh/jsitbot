@@ -142,7 +142,7 @@ describe("URL", () => {
   });
 
   test("needs an argument", async () => {
-    expect(await value(`new URL()`)).toBe(`error: TypeError: The "url" argument must be specified`);
+    expect(await value(`new URL()`)).toBe(`error: TypeError [ERR_MISSING_ARGS]: The "url" argument must be specified`);
   });
 
   test("converts to a string and to JSON as its href", async () => {
