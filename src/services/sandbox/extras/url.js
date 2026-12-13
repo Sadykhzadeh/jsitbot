@@ -1098,6 +1098,16 @@
       }
     }
 
+    // There is no fetch to read a blob: URL back, so only the name is made.
+    static createObjectURL(obj) {
+      if (!host.extra("blob").isBlob(obj)) throw nodeError("ERR_INVALID_ARG_TYPE", 'The "obj" argument must be an instance of Blob. Received ' + describe(obj));
+      return "blob:nodedata:" + host.extra("crypto").crypto.randomUUID();
+    }
+
+    static revokeObjectURL(url) {
+      if (arguments.length === 0) throw missingArgument(["url"]);
+    }
+
     static parse(url, base) {
       if (arguments.length === 0) throw missingArgument(["url"]);
       try {

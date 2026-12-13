@@ -79,3 +79,6 @@ const err = new DOMException("msg", "NotFoundError");
 console.log(err.name, err.message, err.code, String(err), DOMException.NOT_FOUND_ERR, Object.prototype.toString.call(err));
 ---8<---
 const p = new URLSearchParams("a=1&b=2"); const it = p.entries(); console.log(it, p.keys(), p.values(), [p.entries()]); it.next(); it.next(); console.log(it, p[Symbol.iterator] === p.entries)
+---8<---
+const u = URL.createObjectURL(new Blob(["abc"])); const f = new File(["x"], "a.txt"); console.log(typeof u, /^blob:nodedata:[0-9a-f-]{36}$/.test(u), u.length, new URL(u).protocol, new URL(u).origin, URL.createObjectURL(f) !== URL.createObjectURL(f), URL.revokeObjectURL(u), URL.revokeObjectURL("junk"));
+for (const f of [() => URL.createObjectURL(), () => URL.createObjectURL({}), () => URL.createObjectURL("x"), () => URL.revokeObjectURL()]) { try { f() } catch (e) { console.log(e.name, e.code, e.message) } }
