@@ -22,3 +22,5 @@ for (const x of [Infinity, -Infinity, NaN, 0, 1e300]) { try { console.log(x.toLo
 console.log(Infinity.toLocaleString("en-US", { maximumFractionDigits: 2 }), (-Infinity).toLocaleString(), NaN.toLocaleString("en-US", { style: "percent" }), Infinity.toLocaleString("en-US", { style: "currency", currency: "USD" }))
 ---8<---
 const s = new Intl.Segmenter("en").segment("ab"); const it = s[Symbol.iterator](); console.log(s, [s], { s }, Object.getOwnPropertyNames(Object.getPrototypeOf(s)), Object.prototype.toString.call(it), it, Object.getOwnPropertyNames(Object.getPrototypeOf(it)), it.next(), [...it], it.next())
+---8<---
+console.log(["Collator", "DateTimeFormat", "DisplayNames", "ListFormat", "Locale", "NumberFormat", "PluralRules", "RelativeTimeFormat", "Segmenter"].map((n) => Intl[n].length).join(), Object.getOwnPropertyNames(Intl.Segmenter).join())

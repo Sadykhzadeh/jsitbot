@@ -1328,6 +1328,11 @@
   // An index loop, as a program can replace the iterator of an array before this module loads.
   const localized = ["NumberFormat", "Collator", "DateTimeFormat", "PluralRules", "ListFormat", "RelativeTimeFormat", "Segmenter", "DisplayNames"];
   for (let i = 0; i < localized.length; i++) define(Intl[localized[i]], "supportedLocalesOf", supportedLocalesOf);
+  // Node counts only the arguments that must be given: none, but one for Locale.
+  const lengthNames = ["NumberFormat", "Collator", "DateTimeFormat", "PluralRules", "ListFormat", "RelativeTimeFormat", "Segmenter", "Locale"];
+  for (let i = 0; i < lengthNames.length; i++) {
+    builtins.defineProperty(Intl[lengthNames[i]], "length", { value: lengthNames[i] === "Locale" ? 1 : 0, writable: false, configurable: true, enumerable: false });
+  }
   define(Intl, "supportedValuesOf", supportedValuesOf);
   define(Intl, "getCanonicalLocales", getCanonicalLocales);
   builtins.defineProperty(Intl, Symbol.toStringTag, { value: "Intl", configurable: true });
