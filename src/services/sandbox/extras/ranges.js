@@ -21,6 +21,11 @@
     if (this === null || this === undefined) return builtins.apply(original, this, [count]);
     const n = integer(count);
     if (n < 0 || n === Infinity) throw new RangeError("Invalid count value: " + builtins.string(n));
+    // V8 does not make a string longer than 2 ** 29 - 24 characters, and any count of nothing is nothing.
+    if (typeof this === "string") {
+      if (this.length === 0) return "";
+      if (this.length * n > 536870888) throw new RangeError("Invalid string length");
+    }
     return builtins.apply(original, this, [n]);
   }
 

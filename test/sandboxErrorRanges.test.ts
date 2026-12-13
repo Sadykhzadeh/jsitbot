@@ -11,6 +11,9 @@ const CASES: Array<[string, string]> = [
   ["\"a\".repeat(-1)", "RangeError: Invalid count value: -1"],
   ["\"a\".repeat(Infinity)", "RangeError: Invalid count value: Infinity"],
   ["\"ab\".repeat(2 ** 30)", "RangeError: Invalid string length"],
+  ["\"x\".repeat(2 ** 31)", "RangeError: Invalid string length"],
+  ["\"x\".repeat(2 ** 29 - 23)", "RangeError: Invalid string length"],
+  ["\"abc\".repeat(2 ** 28)", "RangeError: Invalid string length"],
   ["(1).toFixed(101)", "RangeError: toFixed() digits argument must be between 0 and 100"],
   ["(1).toPrecision(0)", "RangeError: toPrecision() argument must be between 1 and 100"],
   ["new Date(NaN).toISOString()", "RangeError: Invalid time value"],
@@ -28,5 +31,12 @@ describe("range and conversion errors", () => {
       const result = await sandbox.execute(code);
       expect(result.ok ? "OK" : result.error, code).toBe(expected);
     }
+  });
+});
+
+describe("repeat of the empty string", () => {
+  test("is empty for any count that is allowed", async () => {
+    const result = await sandbox.execute(`console.log(JSON.stringify("".repeat(2 ** 31)), JSON.stringify("".repeat(2 ** 40)), JSON.stringify("".repeat(3)))`);
+    expect(result.ok ? result.logs.join("\n") : result.error).toBe('"" "" ""');
   });
 });

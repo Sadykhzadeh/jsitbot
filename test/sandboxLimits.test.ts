@@ -53,7 +53,7 @@ describe("memory limits", () => {
       const kept = [];
       while (true) kept.push(new Array(100000).fill(1));
     `,
-    "one huge string": `"x".repeat(2 ** 29).length`,
+    "one huge string": `"x".repeat(2 ** 28).length`,
     "a string doubled until it cannot grow": `
       let s = "x";
       while (true) s += s;
