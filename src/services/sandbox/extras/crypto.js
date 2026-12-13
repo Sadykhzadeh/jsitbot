@@ -46,7 +46,7 @@
   class Crypto {
     getRandomValues(array) {
       if (!ArrayBuffer.isView(array)) {
-        const error = new TypeError("Failed to execute 'getRandomValues' on 'Crypto': 1st argument is not an ArrayBufferView");
+        const error = new TypeError("Failed to execute 'getRandomValues' on 'Crypto': 1st argument is not an ArrayBufferView.");
         error.code = "ERR_INVALID_ARG_TYPE";
         throw error;
       }

@@ -364,7 +364,7 @@ describe("crypto", () => {
       "error: DOMException [TypeMismatchError]: The data argument must be an integer-type TypedArray",
     );
     expect(await value(`crypto.getRandomValues([1, 2])`)).toBe(
-      "error: TypeError: Failed to execute 'getRandomValues' on 'Crypto': 1st argument is not an ArrayBufferView",
+      "error: TypeError: Failed to execute 'getRandomValues' on 'Crypto': 1st argument is not an ArrayBufferView.",
     );
     expect(await value(`crypto.getRandomValues(new Uint8Array(65537))`)).toBe(
       "error: DOMException [QuotaExceededError]: The requested length exceeds 65,536 bytes",
