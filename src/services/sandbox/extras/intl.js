@@ -584,6 +584,18 @@
     sentence: /[\s\S]*?(?:[!?]+(?![!?])['")\]]*[^\S\r\n\u0085\u2028\u2029]*(?![^\S\r\n\u0085\u2028\u2029])(?![.])(?=[^\r\n\u0085\u2028\u2029]|$)|\.+(?:['")\]]+[^\S\r\n\u0085\u2028\u2029]*|[^\S\r\n\u0085\u2028\u2029]+|$)(?![^\S\r\n\u0085\u2028\u2029])(?![^\p{L}.!?\r\n\u0085\u2028\u2029]*\p{Ll})(?=[^\r\n\u0085\u2028\u2029]|$)|\r\n|[\n\r\u0085\u2028\u2029]|$)/gu,
   };
 
+  // What the iterator of the segments is like in Node: an object of its own kind with only next.
+  const segmentSteps = new WeakMap();
+  const segmentIteratorPrototype = builtins.setPrototypeOf({}, builtins.getPrototypeOf(builtins.getPrototypeOf([][Symbol.iterator]())));
+  builtins.defineProperty(segmentIteratorPrototype, "next", {
+    value: function next() {
+      return builtins.weakMapGet(segmentSteps, this).next();
+    },
+    writable: true,
+    configurable: true,
+  });
+  builtins.defineProperty(segmentIteratorPrototype, Symbol.toStringTag, { value: "Segmenter String Iterator", configurable: true });
+
   class Segments {
     #input;
     #granularity;
@@ -593,7 +605,13 @@
       this.#granularity = granularity;
     }
 
-    *[Symbol.iterator]() {
+    [Symbol.iterator]() {
+      const iterator = builtins.setPrototypeOf({}, segmentIteratorPrototype);
+      builtins.weakMapSet(segmentSteps, iterator, this.#entries());
+      return iterator;
+    }
+
+    *#entries() {
       const input = this.#input;
       const granularity = this.#granularity;
       const pattern = new RegExp(SEGMENT_PATTERNS[granularity].source, "gu");
@@ -614,6 +632,9 @@
       return undefined;
     }
   }
+
+  // The segments have no constructor of their own, so they print as plain objects.
+  delete Segments.prototype.constructor;
 
   class Segmenter {
     #granularity;
