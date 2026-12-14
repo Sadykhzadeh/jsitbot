@@ -341,8 +341,8 @@
     }
   }
 
-  // PluralRules knows English and the languages in PLURAL_RULES; ListFormat knows
-  // English only. Any other language is refused rather than answered with English rules.
+  // PluralRules and ListFormat know English and the languages in PLURAL_RULES and LIST_PATTERNS.
+  // ListFormat takes a language alone, and English also as en-US. Any other tag is refused rather than answered with English rules.
   function checkLocale(locales, ending) {
     checkLocales(locales);
     const tag = builtins.isArray(locales) ? locales[0] : locales;
@@ -513,20 +513,158 @@
       };
     }
   }
-  // How a list is joined: between two items, between the others, before the last of three or more.
+  // The separators of a list in each language, as CLDR gives them: [between a pair, between the middle items, before the last item].
   const LIST_PATTERNS = {
-    conjunction: { long: [" and ", ", ", ", and "], short: [" & ", ", ", ", & "], narrow: [", ", ", ", ", "] },
-    disjunction: { long: [" or ", ", ", ", or "], short: [" or ", ", ", ", or "], narrow: [" or ", ", ", ", or "] },
-    unit: { long: [", ", ", ", ", "], short: [", ", ", ", ", "], narrow: [" ", " ", " "] },
+    __proto__: null,
+    en: {
+      conjunction: {
+        long: [" and ", ", ", ", and "],
+        short: [" & ", ", ", ", & "],
+        narrow: [", ", ", ", ", "],
+      },
+      disjunction: {
+        long: [" or ", ", ", ", or "],
+        short: [" or ", ", ", ", or "],
+        narrow: [" or ", ", ", ", or "],
+      },
+      unit: {
+        long: [", ", ", ", ", "],
+        short: [", ", ", ", ", "],
+        narrow: [" ", " ", " "],
+      },
+    },
+    ru: {
+      conjunction: {
+        long: [" и ", ", ", " и "],
+        short: [" и ", ", ", " и "],
+        narrow: [", ", ", ", ", "],
+      },
+      disjunction: {
+        long: [" или ", ", ", " или "],
+        short: [" или ", ", ", " или "],
+        narrow: [" или ", ", ", " или "],
+      },
+      unit: {
+        long: [" ", " ", " "],
+        short: [" ", " ", " "],
+        narrow: [" ", " ", " "],
+      },
+    },
+    uk: {
+      conjunction: {
+        long: [" і ", ", ", " і "],
+        short: [" і ", ", ", " і "],
+        narrow: [", ", ", ", ", "],
+      },
+      disjunction: {
+        long: [" або ", ", ", " або "],
+        short: [" або ", ", ", " або "],
+        narrow: [" або ", ", ", " або "],
+      },
+      unit: {
+        long: [" і ", ", ", " і "],
+        short: [" і ", ", ", " і "],
+        narrow: [" і ", ", ", " і "],
+      },
+    },
+    az: {
+      conjunction: {
+        long: [" və ", ", ", " və "],
+        short: [" və ", ", ", " və "],
+        narrow: [", ", ", ", ", "],
+      },
+      disjunction: {
+        long: [" yaxud ", ", ", ", yaxud "],
+        short: [", yaxud ", ", ", ", yaxud "],
+        narrow: [", yaxud ", ", ", ", yaxud "],
+      },
+      unit: {
+        long: [", ", ", ", ", "],
+        short: [", ", ", ", ", "],
+        narrow: [", ", ", ", ", "],
+      },
+    },
+    tr: {
+      conjunction: {
+        long: [" ve ", ", ", " ve "],
+        short: [" ve ", ", ", " ve "],
+        narrow: [", ", ", ", ", "],
+      },
+      disjunction: {
+        long: [" veya ", ", ", " veya "],
+        short: [" veya ", ", ", " veya "],
+        narrow: [" veya ", ", ", " veya "],
+      },
+      unit: {
+        long: [" ", " ", " "],
+        short: [" ", " ", " "],
+        narrow: [" ", " ", " "],
+      },
+    },
+    de: {
+      conjunction: {
+        long: [" und ", ", ", " und "],
+        short: [" und ", ", ", " und "],
+        narrow: [" und ", ", ", " und "],
+      },
+      disjunction: {
+        long: [" oder ", ", ", " oder "],
+        short: [" oder ", ", ", " oder "],
+        narrow: [" oder ", ", ", " oder "],
+      },
+      unit: {
+        long: [", ", ", ", " und "],
+        short: [", ", ", ", " und "],
+        narrow: [", ", ", ", " und "],
+      },
+    },
+    fr: {
+      conjunction: {
+        long: [" et ", ", ", " et "],
+        short: [" et ", ", ", " et "],
+        narrow: [", ", ", ", ", "],
+      },
+      disjunction: {
+        long: [" ou ", ", ", " ou "],
+        short: [" ou ", ", ", " ou "],
+        narrow: [" ou ", ", ", " ou "],
+      },
+      unit: {
+        long: [" et ", ", ", " et "],
+        short: [" et ", ", ", " et "],
+        narrow: [" ", " ", " "],
+      },
+    },
+    es: {
+      conjunction: {
+        long: [" y ", ", ", " y "],
+        short: [" y ", ", ", " y "],
+        narrow: [" y ", ", ", " y "],
+      },
+      disjunction: {
+        long: [" o ", ", ", " o "],
+        short: [" o ", ", ", " o "],
+        narrow: [" o ", ", ", " o "],
+      },
+      unit: {
+        long: [" y ", ", ", " y "],
+        short: [" y ", ", ", ", "],
+        narrow: [" ", " ", " "],
+      },
+    },
   };
 
   class ListFormat {
     #locale;
+    #patterns;
     #type;
     #style;
 
     constructor(locales, options) {
-      this.#locale = checkLocale(locales, /^en(-US)?$/i);
+      const tag = checkLocale(locales, /^(?:en(?:-US)?|ru|uk|az|tr|de|fr|es)$/i);
+      const language = builtins.toLowerCase(builtins.split(tag, "-")[0]);
+      this.#locale = language === "en" ? tag : language;
+      this.#patterns = LIST_PATTERNS[language];
       if (options === null) throw new TypeError("Cannot convert undefined or null to object");
       const given = options === undefined ? { __proto__: null } : Object(options);
       this.#type = choose(given, "type", ["conjunction", "disjunction", "unit"], "conjunction", "ListFormat");
@@ -542,7 +680,7 @@
     }
 
     #parts(list) {
-      const pattern = LIST_PATTERNS[this.#type][this.#style];
+      const pattern = this.#patterns[this.#type][this.#style];
       const items = [];
       if (list !== undefined) {
         for (const item of list) {

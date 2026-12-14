@@ -277,7 +277,7 @@ describe("Intl.ListFormat", () => {
     );
     expect(await value(`new Intl.ListFormat("en", { style: "x" })`)).toMatch(/^error: RangeError/);
     expect(await value(`Intl.ListFormat("en")`)).toMatch(/^error: TypeError/);
-    expect(await value(`new Intl.ListFormat("de")`)).toMatch(/^error: RangeError/);
+    expect(await value(`new Intl.ListFormat("ja")`)).toMatch(/^error: RangeError/);
   });
 
   test("reports what it was made with, and looks like the built-ins", async () => {
@@ -312,6 +312,197 @@ describe("Intl.ListFormat.formatToParts, checked against Node 26.13", () => {
   test("refuses a non-string item in the same way as format", async () => {
     expect(await value(`try { new Intl.ListFormat("en").formatToParts([1]) } catch (e) { return e.name + ": " + e.message }`)).toBe(
       "TypeError: Iterable yielded 1 which is not a string",
+    );
+  });
+});
+
+describe("Intl.ListFormat in the languages it knows besides English", () => {
+  test("formats lists in Russian as Node does", async () => {
+    expect(
+      await value(`
+        const lines = [];
+        for (const type of ["conjunction", "disjunction", "unit"]) {
+          for (const style of ["long", "short", "narrow"]) {
+            const f = new Intl.ListFormat("ru", { type, style });
+            lines.push([f.format(["A", "B"]), f.format(["A", "B", "C"]), f.format(["A", "B", "C", "D"]), f.format(["A"]), f.format([])].join(" | "));
+          }
+        }
+        return lines.join("\\n");
+      `),
+    ).toBe(
+      [
+        "A и B | A, B и C | A, B, C и D | A | ",
+        "A и B | A, B и C | A, B, C и D | A | ",
+        "A, B | A, B, C | A, B, C, D | A | ",
+        "A или B | A, B или C | A, B, C или D | A | ",
+        "A или B | A, B или C | A, B, C или D | A | ",
+        "A или B | A, B или C | A, B, C или D | A | ",
+        "A B | A B C | A B C D | A | ",
+        "A B | A B C | A B C D | A | ",
+        "A B | A B C | A B C D | A | ",
+      ].join("\n"),
+    );
+  });
+
+  test("formats lists in Ukrainian as Node does", async () => {
+    expect(
+      await value(`
+        const lines = [];
+        for (const type of ["conjunction", "disjunction", "unit"]) {
+          for (const style of ["long", "short", "narrow"]) {
+            const f = new Intl.ListFormat("uk", { type, style });
+            lines.push([f.format(["A", "B"]), f.format(["A", "B", "C"]), f.format(["A", "B", "C", "D"]), f.format(["A"]), f.format([])].join(" | "));
+          }
+        }
+        return lines.join("\\n");
+      `),
+    ).toBe(
+      [
+        "A і B | A, B і C | A, B, C і D | A | ",
+        "A і B | A, B і C | A, B, C і D | A | ",
+        "A, B | A, B, C | A, B, C, D | A | ",
+        "A або B | A, B або C | A, B, C або D | A | ",
+        "A або B | A, B або C | A, B, C або D | A | ",
+        "A або B | A, B або C | A, B, C або D | A | ",
+        "A і B | A, B і C | A, B, C і D | A | ",
+        "A і B | A, B і C | A, B, C і D | A | ",
+        "A і B | A, B і C | A, B, C і D | A | ",
+      ].join("\n"),
+    );
+  });
+
+  test("formats lists in Azerbaijani as Node does", async () => {
+    expect(
+      await value(`
+        const lines = [];
+        for (const type of ["conjunction", "disjunction", "unit"]) {
+          for (const style of ["long", "short", "narrow"]) {
+            const f = new Intl.ListFormat("az", { type, style });
+            lines.push([f.format(["A", "B"]), f.format(["A", "B", "C"]), f.format(["A", "B", "C", "D"]), f.format(["A"]), f.format([])].join(" | "));
+          }
+        }
+        return lines.join("\\n");
+      `),
+    ).toBe(
+      [
+        "A və B | A, B və C | A, B, C və D | A | ",
+        "A və B | A, B və C | A, B, C və D | A | ",
+        "A, B | A, B, C | A, B, C, D | A | ",
+        "A yaxud B | A, B, yaxud C | A, B, C, yaxud D | A | ",
+        "A, yaxud B | A, B, yaxud C | A, B, C, yaxud D | A | ",
+        "A, yaxud B | A, B, yaxud C | A, B, C, yaxud D | A | ",
+        "A, B | A, B, C | A, B, C, D | A | ",
+        "A, B | A, B, C | A, B, C, D | A | ",
+        "A, B | A, B, C | A, B, C, D | A | ",
+      ].join("\n"),
+    );
+  });
+
+  test("formats lists in Turkish as Node does", async () => {
+    expect(
+      await value(`
+        const lines = [];
+        for (const type of ["conjunction", "disjunction", "unit"]) {
+          for (const style of ["long", "short", "narrow"]) {
+            const f = new Intl.ListFormat("tr", { type, style });
+            lines.push([f.format(["A", "B"]), f.format(["A", "B", "C"]), f.format(["A", "B", "C", "D"]), f.format(["A"]), f.format([])].join(" | "));
+          }
+        }
+        return lines.join("\\n");
+      `),
+    ).toBe(
+      [
+        "A ve B | A, B ve C | A, B, C ve D | A | ",
+        "A ve B | A, B ve C | A, B, C ve D | A | ",
+        "A, B | A, B, C | A, B, C, D | A | ",
+        "A veya B | A, B veya C | A, B, C veya D | A | ",
+        "A veya B | A, B veya C | A, B, C veya D | A | ",
+        "A veya B | A, B veya C | A, B, C veya D | A | ",
+        "A B | A B C | A B C D | A | ",
+        "A B | A B C | A B C D | A | ",
+        "A B | A B C | A B C D | A | ",
+      ].join("\n"),
+    );
+  });
+
+  test("formats lists in German as Node does", async () => {
+    expect(
+      await value(`
+        const lines = [];
+        for (const type of ["conjunction", "disjunction", "unit"]) {
+          for (const style of ["long", "short", "narrow"]) {
+            const f = new Intl.ListFormat("de", { type, style });
+            lines.push([f.format(["A", "B"]), f.format(["A", "B", "C"]), f.format(["A", "B", "C", "D"]), f.format(["A"]), f.format([])].join(" | "));
+          }
+        }
+        return lines.join("\\n");
+      `),
+    ).toBe(
+      [
+        "A und B | A, B und C | A, B, C und D | A | ",
+        "A und B | A, B und C | A, B, C und D | A | ",
+        "A und B | A, B und C | A, B, C und D | A | ",
+        "A oder B | A, B oder C | A, B, C oder D | A | ",
+        "A oder B | A, B oder C | A, B, C oder D | A | ",
+        "A oder B | A, B oder C | A, B, C oder D | A | ",
+        "A, B | A, B und C | A, B, C und D | A | ",
+        "A, B | A, B und C | A, B, C und D | A | ",
+        "A, B | A, B und C | A, B, C und D | A | ",
+      ].join("\n"),
+    );
+  });
+
+  test("formats lists in French as Node does", async () => {
+    expect(
+      await value(`
+        const lines = [];
+        for (const type of ["conjunction", "disjunction", "unit"]) {
+          for (const style of ["long", "short", "narrow"]) {
+            const f = new Intl.ListFormat("fr", { type, style });
+            lines.push([f.format(["A", "B"]), f.format(["A", "B", "C"]), f.format(["A", "B", "C", "D"]), f.format(["A"]), f.format([])].join(" | "));
+          }
+        }
+        return lines.join("\\n");
+      `),
+    ).toBe(
+      [
+        "A et B | A, B et C | A, B, C et D | A | ",
+        "A et B | A, B et C | A, B, C et D | A | ",
+        "A, B | A, B, C | A, B, C, D | A | ",
+        "A ou B | A, B ou C | A, B, C ou D | A | ",
+        "A ou B | A, B ou C | A, B, C ou D | A | ",
+        "A ou B | A, B ou C | A, B, C ou D | A | ",
+        "A et B | A, B et C | A, B, C et D | A | ",
+        "A et B | A, B et C | A, B, C et D | A | ",
+        "A B | A B C | A B C D | A | ",
+      ].join("\n"),
+    );
+  });
+
+  test("formats lists in Spanish as Node does", async () => {
+    expect(
+      await value(`
+        const lines = [];
+        for (const type of ["conjunction", "disjunction", "unit"]) {
+          for (const style of ["long", "short", "narrow"]) {
+            const f = new Intl.ListFormat("es", { type, style });
+            lines.push([f.format(["A", "B"]), f.format(["A", "B", "C"]), f.format(["A", "B", "C", "D"]), f.format(["A"]), f.format([])].join(" | "));
+          }
+        }
+        return lines.join("\\n");
+      `),
+    ).toBe(
+      [
+        "A y B | A, B y C | A, B, C y D | A | ",
+        "A y B | A, B y C | A, B, C y D | A | ",
+        "A y B | A, B y C | A, B, C y D | A | ",
+        "A o B | A, B o C | A, B, C o D | A | ",
+        "A o B | A, B o C | A, B, C o D | A | ",
+        "A o B | A, B o C | A, B, C o D | A | ",
+        "A y B | A, B y C | A, B, C y D | A | ",
+        "A y B | A, B, C | A, B, C, D | A | ",
+        "A B | A B C | A B C D | A | ",
+      ].join("\n"),
     );
   });
 });
