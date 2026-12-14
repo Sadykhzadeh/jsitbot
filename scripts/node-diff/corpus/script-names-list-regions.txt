@@ -1,0 +1,21 @@
+const codes = ["Latn", "latn", "LATN", "Cyrl", "Arab", "Grek", "Hans", "Hant", "Hebr", "Jpan", "Kore", "Deva", "Armn", "Geor", "Thai", "Hira", "Kana", "Hang", "Zyyy", "Zinh", "Zzzz", "Qaaa", "Xxxx", "Zxxx", "Bopo", "Beng", "Ethi", "Khmr", "Mong", "Tibt", "Mymr", "Taml", "Telu", "Gujr", "Guru", "Knda", "Mlym", "Sinh", "Laoo", "Cher", "Copt", "Runr", "Ogam", "Brai", "Hmng", "Yiii", "Tfng", "Adlm", "Nkoo", "Vaii"];
+const out = [];
+for (const c of codes) {
+  let s;
+  try { s = new Intl.DisplayNames("en", { type: "script" }).of(c); } catch (e) { s = "!" + e.name + ":" + e.message; }
+  let f;
+  try { f = new Intl.DisplayNames("en", { type: "script", fallback: "none" }).of(c); } catch (e) { f = "!" + e.name; }
+  out.push(c + " => " + JSON.stringify(s) + " none:" + JSON.stringify(f));
+}
+for (const c of ["abc", "latnx", "12ab", "Lat", "", "L4tn", "Latn-US"]) {
+  let s;
+  try { s = new Intl.DisplayNames("en", { type: "script" }).of(c); } catch (e) { s = "!" + e.name + ":" + e.message; }
+  out.push("bad " + JSON.stringify(c) + " => " + JSON.stringify(s));
+}
+for (const st of ["long", "short", "narrow"]) out.push("style " + st + " " + new Intl.DisplayNames("en", { type: "script", style: st }).of("Latn"));
+out.push("loc " + new Intl.DisplayNames("en", { type: "script" }).resolvedOptions().type);
+console.log(out.join("\n"));
+---8<---
+const tags = ["en-JP", "en-PH", "en-MX", "en-419", "en-ZZ", "en-XX", "en-US", "en", "EN-jp"];
+for (const t of tags) { const f = new Intl.ListFormat(t); console.log(t + "=" + f.resolvedOptions().locale + ":" + f.format(["A", "B", "C"])); }
+for (const type of ["conjunction", "disjunction", "unit"]) for (const style of ["long", "short", "narrow"]) { const f = new Intl.ListFormat("en-PH", { type, style }); console.log(type, style, f.format(["A", "B"]), f.format(["A", "B", "C"]), f.format(["A", "B", "C", "D"])); }
