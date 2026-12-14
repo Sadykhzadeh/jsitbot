@@ -1,0 +1,45 @@
+console.log(new Date(Date.UTC(2026, 0, 31, 12)).toISOString(), new Date("2026-02-30").getTime(), new Date("2026-02-28T24:00:00Z").toISOString());
+---8<---
+console.log(new Date(8.64e15).toISOString(), new Date(8.64e15 + 1).getTime(), new Date(-1).toISOString(), new Date(Date.UTC(-1, 0)).toISOString());
+---8<---
+try { new Date(8.64e15 + 1).toISOString(); } catch (e) { console.log(String(e)); }
+---8<---
+console.log(new Date(Date.UTC(2024, 1, 29)).getUTCDate(), new Date(Date.UTC(2023, 1, 29)).getUTCMonth(), new Date(Date.UTC(2026, 12, 1)).toISOString());
+---8<---
+console.log(Date.UTC(2026), Date.UTC(), new Date(2026, 0).getFullYear(), new Date("2026").getTime(), new Date("2026-06").toISOString());
+---8<---
+console.log(new Date("Tue, 15 Dec 2026 10:00:00 GMT").toISOString(), new Date("2026/12/15").getDate(), Date.parse("2026-12-15T10:00:00+04:00"));
+---8<---
+const d = new Date(Date.UTC(2026, 11, 15, 8, 5, 3, 7)); console.log(d.toJSON(), JSON.stringify({ d }), d.valueOf() === +d);
+---8<---
+console.log(new Date(NaN).toJSON(), new Date(NaN).toString(), typeof Date(), Date.length, new Date(2026, 0, 1, 0, 0, 0).getDay());
+---8<---
+try { new Date(NaN).toISOString(); } catch (e) { console.log(String(e)); }
+---8<---
+const x = new Date(0); x.setUTCFullYear(2000, 1, 30); console.log(x.toISOString(), x.setMonth(13) > 0, new Date(0).setMilliseconds(1500) === 1500);
+---8<---
+console.log(new Date(Date.UTC(2026, 6, 4)).toUTCString(), new Date(Date.UTC(275760, 8, 13)).getTime(), new Date(Date.UTC(1999, 11, 31, 23, 59, 59, 999)).getUTCMilliseconds());
+---8<---
+console.log(new Intl.NumberFormat("en-US", { maximumSignificantDigits: 3 }).format(123456), new Intl.NumberFormat("en-US").format(-0), new Intl.NumberFormat("en-US").format(1e21));
+---8<---
+console.log(new Intl.NumberFormat("en-US", { style: "unit", unit: "kilometer-per-hour" }).format(50), new Intl.NumberFormat("en-US", { notation: "scientific" }).format(12345));
+---8<---
+console.log(new Intl.NumberFormat("en-US", { signDisplay: "always" }).format(0), new Intl.NumberFormat("en-US", { signDisplay: "exceptZero" }).format(0), new Intl.NumberFormat("en-US", { useGrouping: false }).format(12345.5));
+---8<---
+console.log(new Intl.DateTimeFormat("en-US", { timeZone: "UTC", dateStyle: "full" }).format(new Date(0)), new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(new Date(0)));
+---8<---
+console.log(new Intl.DateTimeFormat("en-US", { timeZone: "UTC", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(Date.UTC(2026, 0, 1, 5, 7))));
+---8<---
+console.log(new Intl.RelativeTimeFormat("en", { numeric: "auto" }).format(-1, "day"), new Intl.RelativeTimeFormat("en").format(3, "hours"), new Intl.RelativeTimeFormat("en", { style: "short" }).format(-2, "month"));
+---8<---
+console.log(new Intl.ListFormat("en", { type: "disjunction" }).format(["a", "b", "c"]), new Intl.ListFormat("en", { style: "narrow", type: "unit" }).format(["1", "2"]));
+---8<---
+console.log(new Intl.PluralRules("en", { type: "ordinal" }).select(22), new Intl.PluralRules("en").select(1), new Intl.PluralRules("en").select(0));
+---8<---
+console.log(Intl.getCanonicalLocales(["EN-us", "de-DE"]), new Intl.Locale("en-Latn-US").language, Intl.DateTimeFormat().resolvedOptions().calendar);
+---8<---
+try { Intl.getCanonicalLocales("x_y"); } catch (e) { console.log(String(e)); }
+---8<---
+try { new Intl.NumberFormat("en", { style: "currency" }); } catch (e) { console.log(String(e)); }
+---8<---
+console.log(new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 }).format(0.1234), new Intl.NumberFormat("en-US", { minimumFractionDigits: 2 }).format(3));
