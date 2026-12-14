@@ -404,6 +404,14 @@ describe("tampering with built-ins", () => {
     expect(await value(`globalThis.Reflect = 5; return typeof new WeakRef({})`)).toBe("object");
   });
 
+  test("replacing Number before BigInt is first used changes nothing it converts", async () => {
+    expect(await value(`globalThis.Number = 5; return String(BigInt(3))`)).toBe("3");
+  });
+
+  test("replacing Math before BigInt.asUintN is first used changes nothing it reads", async () => {
+    expect(await value(`globalThis.Math = 5; return String(BigInt.asUintN(8, 257n))`)).toBe("1");
+  });
+
   test("replacing Map before casing is first used changes nothing it writes", async () => {
     expect(await value(`globalThis.Map = 5; return "ab".toLocaleUpperCase()`)).toBe("AB");
   });
