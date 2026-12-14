@@ -690,7 +690,7 @@
     constructor(locales, options) {
       const tag = checkLocale(locales, /^(?:en(?:-US)?|ru|uk|az|tr|de|fr|es)$/i);
       const language = builtins.toLowerCase(builtins.split(tag, "-")[0]);
-      this.#locale = language === "en" ? tag : language;
+      this.#locale = language === "en" ? reportedLocale(locales, false) : language;
       this.#patterns = LIST_PATTERNS[language];
       if (options === null) throw new TypeError("Cannot convert undefined or null to object");
       const given = options === undefined ? { __proto__: null } : Object(options);

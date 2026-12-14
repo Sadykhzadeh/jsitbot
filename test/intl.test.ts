@@ -607,3 +607,9 @@ describe("DisplayNames locale, checked against Node 26.13", () => {
     ).toBe("en,en-US,en-GB,en,en-IN");
   });
 });
+
+describe("ListFormat locale, checked against Node 26.13", () => {
+  test("names English as Node does, with the region in capitals", async () => {
+    expect(await value(`return ["en", "en-US", "EN-us"].map((t) => new Intl.ListFormat(t).resolvedOptions().locale).join()`)).toBe("en,en-US,en-US");
+  });
+});
