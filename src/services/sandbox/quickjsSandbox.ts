@@ -282,8 +282,11 @@ export class QuickJsSandboxService implements SandboxService {
    * first message is not slower than the thousandth.
    */
   async warmUp(): Promise<void> {
+    // The warm-up programs share one instance: they are ours, so nothing needs
+    // a fresh one for each, and the spare is built only once for the first run.
+    const shared = this.takePrepared();
     for (const code of WARM_UP_PROGRAMS) {
-      await this.execute(code);
+      await this.run(code, undefined, () => shared);
     }
     this.prepareSpare();
     await this.spare;
@@ -329,6 +332,10 @@ export class QuickJsSandboxService implements SandboxService {
 
   /** `onStart` is called when the guest's clock starts, just before its code does. */
   async execute(code: string, onStart?: () => void): Promise<SandboxExecution> {
+    return this.run(code, onStart, () => this.takePrepared());
+  }
+
+  private async run(code: string, onStart: (() => void) | undefined, take: () => Promise<Prepared>): Promise<SandboxExecution> {
     let startedAt = performance.now();
     let logs: string[] = [];
     let interrupted = false;
@@ -367,7 +374,7 @@ export class QuickJsSandboxService implements SandboxService {
       // exhausts or corrupts it cannot affect the next one. It is never torn
       // down: the whole instance is dropped, and freeing a runtime that died of
       // a stack overflow or an exhausted heap trips an assertion in QuickJS.
-      const { module, runtime, context, guest, logs: sink } = await this.takePrepared();
+      const { module, runtime, context, guest, logs: sink } = await take();
       logs = sink;
       heapExhausted = () => isHeapExhausted(module, this.options.memoryLimitBytes);
       heapNearlyFull = () => isHeapNearlyFull(module, this.options.memoryLimitBytes);
