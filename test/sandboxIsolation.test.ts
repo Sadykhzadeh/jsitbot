@@ -378,8 +378,9 @@ describe("tampering with built-ins", () => {
     expect(text).toContain("liar:");
   });
 
-  test("replacing Symbol before URL is first used changes nothing it reads", async () => {
+  test("replacing Symbol before URL or Blob is first used changes nothing it reads", async () => {
     expect(await value(`globalThis.Symbol = 5; return new URL("https://a.b/c?d=1").searchParams.get("d")`)).toBe("1");
+    expect(await value(`globalThis.Symbol = 5; return new Blob(["ab"]).size`)).toBe("2");
   });
 
   test("replacing Symbol or an error constructor before an Intl class is first used changes nothing it writes", async () => {

@@ -2,11 +2,11 @@
 // the first time the code asks for either; see lazyGlobals in guest.js. Stream()
 // is not here, since the sandbox has no streams: it throws a plain Error that says so.
 // Line endings follow Linux, where Node's "native" is a line feed.
-(function (register, seed, host) {
+(function (register, seed, host, builtins) {
   "use strict";
 
-  const bytesOf = new WeakMap();
-  const types = new WeakMap();
+  const bytesOf = new builtins.WeakMap();
+  const types = new builtins.WeakMap();
 
   function nodeError(Type, code, message) {
     const error = new Type(message);
@@ -30,7 +30,7 @@
   }
 
   function invalidThis() {
-    return nodeError(TypeError, "ERR_INVALID_THIS", 'Value of "this" must be of type Blob');
+    return nodeError(builtins.TypeError, "ERR_INVALID_THIS", 'Value of "this" must be of type Blob');
   }
 
   // The type of a blob: the text, lower case, when every character is printable ASCII.
@@ -60,7 +60,7 @@
 
   function create(Type, parts, options) {
     if (options !== undefined && options !== null && typeof options !== "object" && typeof options !== "function") {
-      throw nodeError(TypeError, "ERR_INVALID_ARG_TYPE", 'The "options" argument must be a dictionary. Received ' + describe(options));
+      throw nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", 'The "options" argument must be a dictionary. Received ' + describe(options));
     }
     const settings = options || { __proto__: null };
     let endings = "transparent";
@@ -68,7 +68,7 @@
       endings = String(settings.endings);
       if (endings !== "transparent" && endings !== "native") {
         throw nodeError(
-          TypeError,
+          builtins.TypeError,
           "ERR_INVALID_ARG_VALUE",
           "The property 'options.endings' is invalid. Received '" + endings + "'",
         );
@@ -77,8 +77,8 @@
 
     let items = [];
     if (parts !== undefined) {
-      if (parts === null || (typeof parts !== "object" && typeof parts !== "function") || typeof parts[Symbol.iterator] !== "function") {
-        throw nodeError(TypeError, "ERR_INVALID_ARG_TYPE", "Value cannot be converted to sequence.");
+      if (parts === null || (typeof parts !== "object" && typeof parts !== "function") || typeof parts[builtins.symbolIterator] !== "function") {
+        throw nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", "Value cannot be converted to sequence.");
       }
       items = Array.from(parts);
     }
@@ -108,17 +108,17 @@
   }
 
   function Blob(parts, options) {
-    if (new.target === undefined) throw new TypeError("Class constructor Blob cannot be invoked without 'new'");
+    if (new.target === undefined) throw new builtins.TypeError("Class constructor Blob cannot be invoked without 'new'");
     return create(new.target, parts, options);
   }
 
   function File(parts, name, options) {
-    if (new.target === undefined) throw new TypeError("Class constructor File cannot be invoked without 'new'");
+    if (new.target === undefined) throw new builtins.TypeError("Class constructor File cannot be invoked without 'new'");
     if (arguments.length < 2) {
-      throw nodeError(TypeError, "ERR_MISSING_ARGS", 'The "fileBits" and "fileName" arguments must be specified');
+      throw nodeError(builtins.TypeError, "ERR_MISSING_ARGS", 'The "fileBits" and "fileName" arguments must be specified');
     }
     if (options !== undefined && options !== null && typeof options !== "object" && typeof options !== "function") {
-      throw nodeError(TypeError, "ERR_INVALID_ARG_TYPE", 'The "options" argument must be a dictionary. Received ' + describe(options));
+      throw nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", 'The "options" argument must be a dictionary. Received ' + describe(options));
     }
     const file = create(new.target, parts, options);
     const settings = options || { __proto__: null };
@@ -127,18 +127,18 @@
     return file;
   }
 
-  const names = new WeakMap();
-  const lastModified = new WeakMap();
+  const names = new builtins.WeakMap();
+  const lastModified = new builtins.WeakMap();
 
   Object.setPrototypeOf(File.prototype, Blob.prototype);
   Object.setPrototypeOf(File, Blob);
 
   function define(target, name, value) {
-    Object.defineProperty(target, name, { value, writable: true, configurable: true, enumerable: false });
+    builtins.defineProperty(target, name, { value, writable: true, configurable: true, enumerable: false });
   }
 
   function getter(target, name, read) {
-    Object.defineProperty(target, name, {
+    builtins.defineProperty(target, name, {
       get() {
         if (!bytesOf.has(this)) throw invalidThis();
         return read(this);
@@ -201,10 +201,10 @@
     throw new Error("Blob.stream() is not supported here: the sandbox has no streams");
   });
 
-  Object.defineProperty(Blob.prototype, Symbol.toStringTag, { value: "Blob", configurable: true });
-  Object.defineProperty(File.prototype, Symbol.toStringTag, { value: "File", configurable: true });
-  Object.defineProperty(Blob, "length", { value: 0, configurable: true });
-  Object.defineProperty(File, "length", { value: 2, configurable: true });
+  builtins.defineProperty(Blob.prototype, builtins.symbolToStringTag, { value: "Blob", configurable: true });
+  builtins.defineProperty(File.prototype, builtins.symbolToStringTag, { value: "File", configurable: true });
+  builtins.defineProperty(Blob, "length", { value: 0, configurable: true });
+  builtins.defineProperty(File, "length", { value: 2, configurable: true });
 
   // Node prints a blob as its size and type, and a file with its name and time too.
   register(Blob, function (blob) {
