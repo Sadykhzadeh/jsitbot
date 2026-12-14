@@ -1,0 +1,138 @@
+console.log(-0, [-0], { a: -0 }, 0 * -1, String(-0), `${-0}`, JSON.stringify(-0), Object.is(-0, 0), 1 / -0);
+---8<---
+console.log(1e21, 1e-7, 2 ** 53, Number.MAX_VALUE, Number.MIN_VALUE, -1e-7, 123456789012345680000, 0.1 + 0.2, 100 / 3);
+---8<---
+console.log(NaN, [NaN], -Infinity, [Infinity, -Infinity], Number.EPSILON, 5e-324, 1.7976931348623157e308 * 10);
+---8<---
+console.log((123.456).toFixed(10), (1e21).toFixed(2), (0.000001234).toPrecision(2), (1234.5678).toExponential(2), (-0).toFixed(2));
+---8<---
+console.log((25).toString(2), (-255).toString(16), (0.5).toString(2), (3.75).toString(8), Number("0b101"), Number("  12  "), Number("1_000"));
+---8<---
+console.log(Number.parseFloat("1.5e3abc"), parseInt("0x1f"), parseInt("12px", 10), Math.round(-0.5), Math.round(2.5), Math.max(), Math.min());
+---8<---
+console.log((1234567.891).toLocaleString(), (0.5).toLocaleString("en-US", { style: "percent" }), (1e6).toLocaleString("en-US", { notation: "compact" }));
+---8<---
+console.log(new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(-1234.5), (12).toLocaleString("en-US", { minimumIntegerDigits: 3 }));
+---8<---
+console.log(0.1 * 3, 9007199254740993, 2 ** -1074, 1e300 * 1e10, -1e-7.toString?.());
+---8<---
+console.log([1e21, 1e-7, -0, 0.000001], { big: 12345678901234567890n, neg: -0.0 });
+---8<---
+console.log(Number.isInteger(5.0), Number.isSafeInteger(2 ** 53), Number.isNaN("x"), isNaN("x"), Object.is(NaN, 0 / 0));
+---8<---
+console.log(BigInt(2) ** 100n, -(2n ** 64n), 7n / -2n, 7n % -2n, BigInt.asIntN(8, 255n), BigInt.asUintN(8, -1n), 0n === -0n);
+---8<---
+try { 1n + 1; } catch (e) { console.log(String(e)); }
+---8<---
+try { BigInt(1.5); } catch (e) { console.log(String(e)); }
+---8<---
+console.log(JSON.stringify({ n: NaN, i: Infinity, d: new Date(0), u: undefined, f() {} }), JSON.stringify([undefined, () => 1]));
+---8<---
+console.log(JSON.stringify(" \ud800"), JSON.stringify({ a: [1, { b: 2 }] }, null, 2), JSON.stringify(1e21));
+---8<---
+const s = "a😀b"; console.log(s.length, [...s], s.at(1), s.at(-1), s.codePointAt(1), s.codePointAt(2), s.split(""));
+---8<---
+console.log("😀".padStart(5, "😀"), "😀x".substring(1), "😀".slice(0, 1) === "\ud83d", "a😀".charAt(1) === "\ud83d");
+---8<---
+console.log("\ud83d", "x\ude00", "😀", ["\ud83d"], { k: "\ude00" });
+---8<---
+console.log("ab😀".isWellFormed(), "a\ud800".isWellFormed(), "a\ud800".toWellFormed() === "a�", "x".isWellFormed());
+---8<---
+console.log("😀😁".normalize("NFC").length, "é".normalize("NFD").length, "ﬁ".normalize("NFKC"), "Å".toLowerCase(), "ß".toUpperCase(), "İ".toLowerCase().length);
+---8<---
+console.log("a😀b".replace(/(?:)/gu, "-"), "😀😀".match(/./gu), "😀😀".match(/./g).length, "x😀".search(/\u{1F600}/u));
+---8<---
+console.log("abc".at(), "abc".at(5), "abc".substr(-2, 1), "abc".substring(2, 0), "abcdef".slice(-3, -1), " \t x ".trim());
+---8<---
+console.log("a-b_c d".split(/[-_ ]/), "a1b2".split(/(\d)/), "abc".split("", 2), "".split(","), "x".split(""));
+---8<---
+console.log("aXbX".replaceAll("X", "$&$&"), "abc".replace("b", "$'$`"), "john smith".replace(/(\w+)\s(\w+)/, "$2, $1"), "x".replace("x", "$0 $1"));
+---8<---
+console.log("Ab".localeCompare("ab"), ["b", "a", "B", "á"].sort(), ["b", "a", "B", "á"].sort((x, y) => x.localeCompare(y)));
+---8<---
+console.log("abc".codePointAt(10), String.fromCodePoint(0x1f600, 65), String.fromCharCode(0x1f600 & 0xffff), "\u{1F600}".length);
+---8<---
+console.log(/[\p{L}--[a-z]]/v.test("a"), /[\p{L}--[a-z]]/v.test("B"), /[\q{abc}x]/v.exec("abc")[0], /\p{RGI_Emoji}/v.test("😀"));
+---8<---
+console.log(/[[a-z]&&[aeiou]]+/v.exec("xxaei")[0], /x/v.flags, /x/dgimsuy.flags, /x/v.unicodeSets);
+---8<---
+const m = /a(?<two>b)(c)?/d.exec("xab"); console.log(m.indices, m.indices.groups, m.indices[2]);
+---8<---
+console.log(/a.b/s.test("a\nb"), /a.b/.test("a\nb"), /^b$/m.test("a\nb\nc"), /\bfoo\b/i.test("FOO bar"));
+---8<---
+console.log(/(?<y>\d{4})-(?<m>\d\d)/.exec("on 2026-12-15").groups, "2026-12-15".replace(/(?<y>\d+)-(?<m>\d+)-(?<d>\d+)/, "$<d>/$<m>/$<y>"));
+---8<---
+const re = /o/g; console.log(re.test("foo"), re.lastIndex, re.test("foo"), re.lastIndex, re.test("foo"), re.lastIndex);
+---8<---
+console.log([..."a1b22c333".matchAll(/\d+/g)].map((m) => [m[0], m.index]), /(a)|(b)/.exec("b"));
+---8<---
+console.log(/[/]\//.source, RegExp("a/b").source, new RegExp("").toString(), /\n/.source, String(new RegExp("\n")));
+---8<---
+console.log(/a/y.sticky, /a/.exec("ba"), RegExp.prototype.toString.call(/x/gi), /x/gi.global, /x/.hasIndices);
+---8<---
+console.log("aaa".lastIndexOf("a", -5), "abc".indexOf("", 10), "abcabc".lastIndexOf("c"), "x".concat(1, [2, 3], null));
+---8<---
+const buf = new ArrayBuffer(8); const dv = new DataView(buf); dv.setFloat32(0, -0); dv.setInt16(4, -2, true);
+console.log(dv.getUint8(0), dv.getBigInt64(0), dv.getInt16(4, true), dv.getUint16(4), dv.byteLength, dv.byteOffset);
+---8<---
+const dv = new DataView(new ArrayBuffer(4)); dv.setUint32(0, 0xdeadbeef); console.log(dv);
+---8<---
+console.log(new Float64Array([-0, NaN, 1e21, 0.1]), new Int8Array([127, 128, -129]), new Uint8ClampedArray([300, -5, 1.5, 2.5]));
+---8<---
+console.log(new Uint8Array(3).fill(7).map((x) => x * 40), Uint8Array.from("123"), Int16Array.of(1, -1).buffer);
+---8<---
+const u = new Uint8Array([3, 1, 2]); console.log(u.toSorted(), u.toReversed(), u.with(0, 9), u, u.at(-1), u.findLast((x) => x > 1));
+---8<---
+try { new DataView(new ArrayBuffer(2)).getUint32(0); } catch (e) { console.log(String(e)); }
+---8<---
+const ab = new ArrayBuffer(4, { maxByteLength: 8 }); ab.resize(6); console.log(ab.byteLength, ab.resizable, ab.maxByteLength, new Uint8Array(ab).length);
+---8<---
+const t1 = new ArrayBuffer(4); const t2 = t1.transfer(); console.log(t1.detached, t2.byteLength, t1.byteLength);
+---8<---
+console.log(new Uint16Array(new ArrayBuffer(8), 2, 2), new BigInt64Array([1n, -1n]), new Float32Array([1.1]));
+---8<---
+console.log(new Set([1, 2, 3]).union(new Set([4])), new Set([1, 2]).isSubsetOf(new Set([1, 2, 3])), new Set([1, 2]).symmetricDifference(new Set([2, 3])));
+---8<---
+console.log(new Set([1, 2, 3]).intersection(new Set([3, 2])), new Set([1]).isDisjointFrom(new Set([2])), new Set([1, 2]).difference(new Set([2])));
+---8<---
+console.log(Map.groupBy([1, 2, 3, 4], (x) => (x % 2 ? "odd" : "even")), Object.groupBy([{ t: "a" }, { t: "b" }, { t: "a" }], (o) => o.t));
+---8<---
+const mp = new Map([["k", 1]]); mp.set(NaN, "nan").set(-0, "zero"); console.log(mp, mp.get(NaN), mp.get(0), [...mp.keys()]);
+---8<---
+const st = new Set([0]); st.add(-0); st.add("0"); console.log(st, st.size, st.has(-0));
+---8<---
+console.log(Array.prototype.findLastIndex.call([1, 2, 3], (x) => x < 3), [1, [2, [3, [4]]]].flat(Infinity), [1, 2].flatMap((x) => [x, [x]]));
+---8<---
+console.log([3, 1, 2].toSorted(), [1, 2, 3].with(-1, 9), [1, 2, 3].toSpliced(1, 1, "x", "y"), [1, 2].toReversed(), [1, 2, 3].at(-4));
+---8<---
+try { [1].with(3, 1); } catch (e) { console.log(String(e)); }
+---8<---
+Promise.withResolvers && console.log(typeof Promise.withResolvers().resolve, Object.keys(Promise.withResolvers()));
+---8<---
+Array.fromAsync([Promise.resolve(1), 2]).then((a) => console.log("fromAsync", a));
+---8<---
+console.log(Array.from({ length: 3 }, (_, i) => i * i), Array.of(7).length, new Array(3).join("-"), [, 1].findIndex((x) => x === undefined));
+---8<---
+console.table([1, "a", [2, 3]]);
+---8<---
+console.table({ r1: { c: 1 }, r2: { d: 2 } }, ["d"]);
+---8<---
+console.table(new Map([["k", { v: 1 }]]));
+---8<---
+console.table([[1, 2], [3]]);
+---8<---
+console.table("not tabular"); console.table(42);
+---8<---
+console.table([{ n: -0, f: NaN, big: 10n, s: Symbol("q"), u: undefined, o: null }]);
+---8<---
+console.table([{ "名前": "田中", e: "😀" }]);
+---8<---
+console.log(new Date(NaN), String(new Date(NaN)), new Date(NaN).getTime(), [new Date(0)], JSON.stringify(new Date(NaN)));
+---8<---
+console.log(new Error("x", { cause: 1 }).cause, Object.keys(new Error("y", { cause: 2 })), new AggregateError([1, 2], "agg").errors);
+---8<---
+const e = new Error("with extras"); e.code = "E_X"; e.details = { a: 1 }; console.log(Object.keys(e), e.code, JSON.stringify(e), String(e));
+---8<---
+const ee = new TypeError("bad"); ee.name = "Renamed"; console.log(String(ee), ee.toString(), Object.prototype.toString.call(ee), ee instanceof TypeError);
+---8<---
+console.log(Error("no new").message, RangeError.prototype.name, Error.prototype.toString.call({ name: "N", message: "" }), Error.prototype.message === "");
