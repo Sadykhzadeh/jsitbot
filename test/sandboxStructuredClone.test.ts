@@ -64,3 +64,10 @@ describe("structuredClone of objects that carry a tag of their own", () => {
     ]);
   });
 });
+
+describe("structuredClone of an error with a cause, checked against Node 26.13", () => {
+  test("keeps the cause as a property that shows, as Node does", async () => {
+    const result = await sandbox.execute(`const e = structuredClone(new RangeError("re", { cause: "c" })); console.log([e.cause, Object.keys(e).join(), Object.getOwnPropertyDescriptor(e, "cause").enumerable].join("|"))`);
+    expect(result.logs).toEqual(["c|cause|true"]);
+  });
+});
