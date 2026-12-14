@@ -257,13 +257,13 @@ export function createPrivateAnswerer(options: RunnerOptions & { replies: ReplyT
       if (!earlier) {
         return undefined;
       }
-      return { text: outcome.message.text, parseMode: outcome.message.parseMode, quote: false };
+      return { text: outcome.message.text, parseMode: outcome.message.parseMode, quote: true };
     }
 
     return {
       text: outcome.message.text,
       parseMode: outcome.message.parseMode,
-      quote: outcome.ran,
+      quote: true,
       document: outcome.ran ? outcome.document : undefined,
     };
   }

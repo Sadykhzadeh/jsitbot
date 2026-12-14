@@ -66,15 +66,17 @@ describe("private messages", () => {
     const replies = harness.callsTo("sendMessage");
     expect(replies).toHaveLength(3);
     expect(replies[2].payload.text).toContain("Rate limit exceeded");
+    expect(replies[2].payload.reply_parameters).toEqual({ message_id: 3, allow_sending_without_reply: true });
   });
 
   test("rejects code over the length limit without running it", async () => {
     const harness = createHarness();
 
-    await harness.sendMessage("1".repeat(2_001));
+    await harness.sendMessage("1".repeat(2_001), 9);
 
     const [reply] = harness.callsTo("sendMessage");
     expect(reply.payload.text).toContain("exceeds the 2000-character limit");
+    expect(reply.payload.reply_parameters).toEqual({ message_id: 9, allow_sending_without_reply: true });
   });
 });
 
