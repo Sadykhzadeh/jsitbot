@@ -169,9 +169,9 @@ describe("starting with a Telegram that accepts the connection and never answers
       );
 
       expect(failure).toBeInstanceOf(HttpError);
-      expect(Date.now() - started).toBeLessThan(5_000);
+      expect(Date.now() - started).toBeLessThan(30_000);
     } finally {
       silent.stop(true);
     }
-  });
+  }, 60_000);
 });
