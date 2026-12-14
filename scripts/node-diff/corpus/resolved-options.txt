@@ -1,0 +1,326 @@
+const dump = (label, o) => {
+  const ro = o.resolvedOptions();
+  console.log(label + " :: " + Object.keys(ro).map((k) => k + "=" + JSON.stringify(ro[k] === undefined ? "<undef>" : ro[k])).join(" "));
+};
+const cases = [
+  ["nf default", () => new Intl.NumberFormat("en-US")],
+  ["nf currency", () => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" })],
+  ["nf percent", () => new Intl.NumberFormat("en-US", { style: "percent", minimumFractionDigits: 1 })],
+  ["nf maxfd0", () => new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 })],
+  ["nf compact", () => new Intl.NumberFormat("en-US", { notation: "compact" })],
+  ["nf unit", () => new Intl.NumberFormat("en-US", { style: "unit", unit: "kilometer" })],
+  ["dtf default", () => new Intl.DateTimeFormat("en-US")],
+  ["dtf utc", () => new Intl.DateTimeFormat("en-US", { timeZone: "UTC" })],
+  ["dtf styles", () => new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })],
+  ["dtf h12", () => new Intl.DateTimeFormat("en-US", { hour12: false, timeZone: "UTC" })],
+  ["col default", () => new Intl.Collator("en-US")],
+  ["col base", () => new Intl.Collator("en-US", { sensitivity: "base", numeric: true })],
+  ["col upper", () => new Intl.Collator("en-US", { caseFirst: "upper" })],
+  ["pr en", () => new Intl.PluralRules("en-US")],
+  ["pr ord", () => new Intl.PluralRules("en", { type: "ordinal", minimumFractionDigits: 2 })],
+  ["pr ru", () => new Intl.PluralRules("ru")],
+  ["pr fr ord", () => new Intl.PluralRules("fr", { type: "ordinal" })],
+  ["lf default", () => new Intl.ListFormat("en-US")],
+  ["lf unit", () => new Intl.ListFormat("en-US", { type: "unit", style: "narrow" })],
+  ["rtf default", () => new Intl.RelativeTimeFormat("en-US")],
+  ["rtf auto", () => new Intl.RelativeTimeFormat("en-US", { numeric: "auto", style: "short" })],
+  ["seg default", () => new Intl.Segmenter("en-US")],
+  ["seg word", () => new Intl.Segmenter("en-US", { granularity: "word" })],
+  ["dn region", () => new Intl.DisplayNames("en-US", { type: "region" })],
+  ["dn lang", () => new Intl.DisplayNames("en-US", { type: "language", style: "short", fallback: "none" })],
+];
+try { dump("nf default", new Intl.NumberFormat("en-US")); } catch (e) { console.log("nf default" + " !! " + e.name + ": " + e.message); }
+try { dump("nf currency", new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" })); } catch (e) { console.log("nf currency" + " !! " + e.name + ": " + e.message); }
+try { dump("nf percent", new Intl.NumberFormat("en-US", { style: "percent", minimumFractionDigits: 1 })); } catch (e) { console.log("nf percent" + " !! " + e.name + ": " + e.message); }
+try { dump("nf maxfd0", new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 })); } catch (e) { console.log("nf maxfd0" + " !! " + e.name + ": " + e.message); }
+try { dump("nf compact", new Intl.NumberFormat("en-US", { notation: "compact" })); } catch (e) { console.log("nf compact" + " !! " + e.name + ": " + e.message); }
+try { dump("nf unit", new Intl.NumberFormat("en-US", { style: "unit", unit: "kilometer" })); } catch (e) { console.log("nf unit" + " !! " + e.name + ": " + e.message); }
+try { dump("nf sig", new Intl.NumberFormat("en-US", { maximumSignificantDigits: 3 })); } catch (e) { console.log("nf sig" + " !! " + e.name + ": " + e.message); }
+try { dump("nf minsig", new Intl.NumberFormat("en-US", { minimumSignificantDigits: 2, maximumSignificantDigits: 4, signDisplay: "always" })); } catch (e) { console.log("nf minsig" + " !! " + e.name + ": " + e.message); }
+try { dump("nf roundmode", new Intl.NumberFormat("en-US", { roundingMode: "floor", maximumFractionDigits: 1, useGrouping: false })); } catch (e) { console.log("nf roundmode" + " !! " + e.name + ": " + e.message); }
+try { dump("nf sci", new Intl.NumberFormat("en-US", { notation: "scientific" })); } catch (e) { console.log("nf sci" + " !! " + e.name + ": " + e.message); }
+try { dump("nf eng long", new Intl.NumberFormat("en-US", { notation: "engineering" })); } catch (e) { console.log("nf eng long" + " !! " + e.name + ": " + e.message); }
+try { dump("nf compact long", new Intl.NumberFormat("en-US", { notation: "compact", compactDisplay: "long", style: "currency", currency: "EUR" })); } catch (e) { console.log("nf compact long" + " !! " + e.name + ": " + e.message); }
+try { dump("nf accounting", new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", currencySign: "accounting", currencyDisplay: "name" })); } catch (e) { console.log("nf accounting" + " !! " + e.name + ": " + e.message); }
+try { dump("nf unit long", new Intl.NumberFormat("en-US", { style: "unit", unit: "liter", unitDisplay: "long" })); } catch (e) { console.log("nf unit long" + " !! " + e.name + ": " + e.message); }
+try { dump("nf sig", new Intl.NumberFormat("en-US", { maximumSignificantDigits: 3 })); } catch (e) { console.log("nf sig" + " !! " + e.name + ": " + e.message); }
+try { dump("nf minsig", new Intl.NumberFormat("en-US", { minimumSignificantDigits: 2, maximumSignificantDigits: 4, signDisplay: "always" })); } catch (e) { console.log("nf minsig" + " !! " + e.name + ": " + e.message); }
+try { dump("nf roundmode", new Intl.NumberFormat("en-US", { roundingMode: "floor", maximumFractionDigits: 1, useGrouping: false })); } catch (e) { console.log("nf roundmode" + " !! " + e.name + ": " + e.message); }
+try { dump("nf sci", new Intl.NumberFormat("en-US", { notation: "scientific" })); } catch (e) { console.log("nf sci" + " !! " + e.name + ": " + e.message); }
+try { dump("nf eng long", new Intl.NumberFormat("en-US", { notation: "engineering" })); } catch (e) { console.log("nf eng long" + " !! " + e.name + ": " + e.message); }
+try { dump("nf compact long", new Intl.NumberFormat("en-US", { notation: "compact", compactDisplay: "long", style: "currency", currency: "EUR" })); } catch (e) { console.log("nf compact long" + " !! " + e.name + ": " + e.message); }
+try { dump("nf accounting", new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", currencySign: "accounting", currencyDisplay: "name" })); } catch (e) { console.log("nf accounting" + " !! " + e.name + ": " + e.message); }
+try { dump("nf unit long", new Intl.NumberFormat("en-US", { style: "unit", unit: "liter", unitDisplay: "long" })); } catch (e) { console.log("nf unit long" + " !! " + e.name + ": " + e.message); }
+
+---8<---
+const dump = (label, o) => {
+  const ro = o.resolvedOptions();
+  console.log(label + " :: " + Object.keys(ro).map((k) => k + "=" + JSON.stringify(ro[k] === undefined ? "<undef>" : ro[k])).join(" "));
+};
+const cases = [
+  ["nf default", () => new Intl.NumberFormat("en-US")],
+  ["nf currency", () => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" })],
+  ["nf percent", () => new Intl.NumberFormat("en-US", { style: "percent", minimumFractionDigits: 1 })],
+  ["nf maxfd0", () => new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 })],
+  ["nf compact", () => new Intl.NumberFormat("en-US", { notation: "compact" })],
+  ["nf unit", () => new Intl.NumberFormat("en-US", { style: "unit", unit: "kilometer" })],
+  ["dtf default", () => new Intl.DateTimeFormat("en-US")],
+  ["dtf utc", () => new Intl.DateTimeFormat("en-US", { timeZone: "UTC" })],
+  ["dtf styles", () => new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })],
+  ["dtf h12", () => new Intl.DateTimeFormat("en-US", { hour12: false, timeZone: "UTC" })],
+  ["col default", () => new Intl.Collator("en-US")],
+  ["col base", () => new Intl.Collator("en-US", { sensitivity: "base", numeric: true })],
+  ["col upper", () => new Intl.Collator("en-US", { caseFirst: "upper" })],
+  ["pr en", () => new Intl.PluralRules("en-US")],
+  ["pr ord", () => new Intl.PluralRules("en", { type: "ordinal", minimumFractionDigits: 2 })],
+  ["pr ru", () => new Intl.PluralRules("ru")],
+  ["pr fr ord", () => new Intl.PluralRules("fr", { type: "ordinal" })],
+  ["lf default", () => new Intl.ListFormat("en-US")],
+  ["lf unit", () => new Intl.ListFormat("en-US", { type: "unit", style: "narrow" })],
+  ["rtf default", () => new Intl.RelativeTimeFormat("en-US")],
+  ["rtf auto", () => new Intl.RelativeTimeFormat("en-US", { numeric: "auto", style: "short" })],
+  ["seg default", () => new Intl.Segmenter("en-US")],
+  ["seg word", () => new Intl.Segmenter("en-US", { granularity: "word" })],
+  ["dn region", () => new Intl.DisplayNames("en-US", { type: "region" })],
+  ["dn lang", () => new Intl.DisplayNames("en-US", { type: "language", style: "short", fallback: "none" })],
+];
+try { dump("dtf utc", new Intl.DateTimeFormat("en-US", { timeZone: "UTC" })); } catch (e) { console.log("dtf utc" + " !! " + e.name + ": " + e.message); }
+try { dump("dtf styles", new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })); } catch (e) { console.log("dtf styles" + " !! " + e.name + ": " + e.message); }
+try { dump("dtf h12", new Intl.DateTimeFormat("en-US", { hour12: false, timeZone: "UTC" })); } catch (e) { console.log("dtf h12" + " !! " + e.name + ": " + e.message); }
+try { dump("dtf weekday", new Intl.DateTimeFormat("en-US", { weekday: "long", era: "short", timeZone: "UTC" })); } catch (e) { console.log("dtf weekday" + " !! " + e.name + ": " + e.message); }
+try { dump("dtf tzname", new Intl.DateTimeFormat("en-US", { hour: "numeric", timeZoneName: "short", timeZone: "UTC" })); } catch (e) { console.log("dtf tzname" + " !! " + e.name + ": " + e.message); }
+try { dump("dtf frac", new Intl.DateTimeFormat("en-US", { second: "numeric", fractionalSecondDigits: 2, timeZone: "UTC" })); } catch (e) { console.log("dtf frac" + " !! " + e.name + ": " + e.message); }
+try { dump("dtf dayperiod", new Intl.DateTimeFormat("en-US", { hour: "2-digit", dayPeriod: "short", timeZone: "UTC" })); } catch (e) { console.log("dtf dayperiod" + " !! " + e.name + ": " + e.message); }
+try { dump("dtf weekday", new Intl.DateTimeFormat("en-US", { weekday: "long", era: "short", timeZone: "UTC" })); } catch (e) { console.log("dtf weekday" + " !! " + e.name + ": " + e.message); }
+try { dump("dtf tzname", new Intl.DateTimeFormat("en-US", { hour: "numeric", timeZoneName: "short", timeZone: "UTC" })); } catch (e) { console.log("dtf tzname" + " !! " + e.name + ": " + e.message); }
+try { dump("dtf frac", new Intl.DateTimeFormat("en-US", { second: "numeric", fractionalSecondDigits: 2, timeZone: "UTC" })); } catch (e) { console.log("dtf frac" + " !! " + e.name + ": " + e.message); }
+try { dump("dtf dayperiod", new Intl.DateTimeFormat("en-US", { hour: "2-digit", dayPeriod: "short", timeZone: "UTC" })); } catch (e) { console.log("dtf dayperiod" + " !! " + e.name + ": " + e.message); }
+
+---8<---
+const dump = (label, o) => {
+  const ro = o.resolvedOptions();
+  console.log(label + " :: " + Object.keys(ro).map((k) => k + "=" + JSON.stringify(ro[k] === undefined ? "<undef>" : ro[k])).join(" "));
+};
+const cases = [
+  ["nf default", () => new Intl.NumberFormat("en-US")],
+  ["nf currency", () => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" })],
+  ["nf percent", () => new Intl.NumberFormat("en-US", { style: "percent", minimumFractionDigits: 1 })],
+  ["nf maxfd0", () => new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 })],
+  ["nf compact", () => new Intl.NumberFormat("en-US", { notation: "compact" })],
+  ["nf unit", () => new Intl.NumberFormat("en-US", { style: "unit", unit: "kilometer" })],
+  ["dtf default", () => new Intl.DateTimeFormat("en-US")],
+  ["dtf utc", () => new Intl.DateTimeFormat("en-US", { timeZone: "UTC" })],
+  ["dtf styles", () => new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })],
+  ["dtf h12", () => new Intl.DateTimeFormat("en-US", { hour12: false, timeZone: "UTC" })],
+  ["col default", () => new Intl.Collator("en-US")],
+  ["col base", () => new Intl.Collator("en-US", { sensitivity: "base", numeric: true })],
+  ["col upper", () => new Intl.Collator("en-US", { caseFirst: "upper" })],
+  ["pr en", () => new Intl.PluralRules("en-US")],
+  ["pr ord", () => new Intl.PluralRules("en", { type: "ordinal", minimumFractionDigits: 2 })],
+  ["pr ru", () => new Intl.PluralRules("ru")],
+  ["pr fr ord", () => new Intl.PluralRules("fr", { type: "ordinal" })],
+  ["lf default", () => new Intl.ListFormat("en-US")],
+  ["lf unit", () => new Intl.ListFormat("en-US", { type: "unit", style: "narrow" })],
+  ["rtf default", () => new Intl.RelativeTimeFormat("en-US")],
+  ["rtf auto", () => new Intl.RelativeTimeFormat("en-US", { numeric: "auto", style: "short" })],
+  ["seg default", () => new Intl.Segmenter("en-US")],
+  ["seg word", () => new Intl.Segmenter("en-US", { granularity: "word" })],
+  ["dn region", () => new Intl.DisplayNames("en-US", { type: "region" })],
+  ["dn lang", () => new Intl.DisplayNames("en-US", { type: "language", style: "short", fallback: "none" })],
+];
+try { dump("col default", new Intl.Collator("en-US")); } catch (e) { console.log("col default" + " !! " + e.name + ": " + e.message); }
+try { dump("col base", new Intl.Collator("en-US", { sensitivity: "base", numeric: true })); } catch (e) { console.log("col base" + " !! " + e.name + ": " + e.message); }
+try { dump("col upper", new Intl.Collator("en-US", { caseFirst: "upper" })); } catch (e) { console.log("col upper" + " !! " + e.name + ": " + e.message); }
+try { dump("col ignore", new Intl.Collator("en-US", { ignorePunctuation: true, usage: "search" })); } catch (e) { console.log("col ignore" + " !! " + e.name + ": " + e.message); }
+try { dump("col ignore", new Intl.Collator("en-US", { ignorePunctuation: true, usage: "search" })); } catch (e) { console.log("col ignore" + " !! " + e.name + ": " + e.message); }
+
+---8<---
+const dump = (label, o) => {
+  const ro = o.resolvedOptions();
+  console.log(label + " :: " + Object.keys(ro).map((k) => k + "=" + JSON.stringify(ro[k] === undefined ? "<undef>" : ro[k])).join(" "));
+};
+const cases = [
+  ["nf default", () => new Intl.NumberFormat("en-US")],
+  ["nf currency", () => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" })],
+  ["nf percent", () => new Intl.NumberFormat("en-US", { style: "percent", minimumFractionDigits: 1 })],
+  ["nf maxfd0", () => new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 })],
+  ["nf compact", () => new Intl.NumberFormat("en-US", { notation: "compact" })],
+  ["nf unit", () => new Intl.NumberFormat("en-US", { style: "unit", unit: "kilometer" })],
+  ["dtf default", () => new Intl.DateTimeFormat("en-US")],
+  ["dtf utc", () => new Intl.DateTimeFormat("en-US", { timeZone: "UTC" })],
+  ["dtf styles", () => new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })],
+  ["dtf h12", () => new Intl.DateTimeFormat("en-US", { hour12: false, timeZone: "UTC" })],
+  ["col default", () => new Intl.Collator("en-US")],
+  ["col base", () => new Intl.Collator("en-US", { sensitivity: "base", numeric: true })],
+  ["col upper", () => new Intl.Collator("en-US", { caseFirst: "upper" })],
+  ["pr en", () => new Intl.PluralRules("en-US")],
+  ["pr ord", () => new Intl.PluralRules("en", { type: "ordinal", minimumFractionDigits: 2 })],
+  ["pr ru", () => new Intl.PluralRules("ru")],
+  ["pr fr ord", () => new Intl.PluralRules("fr", { type: "ordinal" })],
+  ["lf default", () => new Intl.ListFormat("en-US")],
+  ["lf unit", () => new Intl.ListFormat("en-US", { type: "unit", style: "narrow" })],
+  ["rtf default", () => new Intl.RelativeTimeFormat("en-US")],
+  ["rtf auto", () => new Intl.RelativeTimeFormat("en-US", { numeric: "auto", style: "short" })],
+  ["seg default", () => new Intl.Segmenter("en-US")],
+  ["seg word", () => new Intl.Segmenter("en-US", { granularity: "word" })],
+  ["dn region", () => new Intl.DisplayNames("en-US", { type: "region" })],
+  ["dn lang", () => new Intl.DisplayNames("en-US", { type: "language", style: "short", fallback: "none" })],
+];
+try { dump("pr en", new Intl.PluralRules("en-US")); } catch (e) { console.log("pr en" + " !! " + e.name + ": " + e.message); }
+try { dump("pr ord", new Intl.PluralRules("en", { type: "ordinal", minimumFractionDigits: 2 })); } catch (e) { console.log("pr ord" + " !! " + e.name + ": " + e.message); }
+try { dump("pr ru", new Intl.PluralRules("ru")); } catch (e) { console.log("pr ru" + " !! " + e.name + ": " + e.message); }
+try { dump("pr fr ord", new Intl.PluralRules("fr", { type: "ordinal" })); } catch (e) { console.log("pr fr ord" + " !! " + e.name + ": " + e.message); }
+try { dump("pr sig", new Intl.PluralRules("en", { maximumSignificantDigits: 2 })); } catch (e) { console.log("pr sig" + " !! " + e.name + ": " + e.message); }
+try { dump("pr ru rounding", new Intl.PluralRules("ru", { type: "ordinal", maximumFractionDigits: 0, minimumFractionDigits: 0 })); } catch (e) { console.log("pr ru rounding" + " !! " + e.name + ": " + e.message); }
+try { dump("pr sig", new Intl.PluralRules("en", { maximumSignificantDigits: 2 })); } catch (e) { console.log("pr sig" + " !! " + e.name + ": " + e.message); }
+try { dump("pr ru rounding", new Intl.PluralRules("ru", { type: "ordinal", maximumFractionDigits: 0, minimumFractionDigits: 0 })); } catch (e) { console.log("pr ru rounding" + " !! " + e.name + ": " + e.message); }
+
+---8<---
+const dump = (label, o) => {
+  const ro = o.resolvedOptions();
+  console.log(label + " :: " + Object.keys(ro).map((k) => k + "=" + JSON.stringify(ro[k] === undefined ? "<undef>" : ro[k])).join(" "));
+};
+const cases = [
+  ["nf default", () => new Intl.NumberFormat("en-US")],
+  ["nf currency", () => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" })],
+  ["nf percent", () => new Intl.NumberFormat("en-US", { style: "percent", minimumFractionDigits: 1 })],
+  ["nf maxfd0", () => new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 })],
+  ["nf compact", () => new Intl.NumberFormat("en-US", { notation: "compact" })],
+  ["nf unit", () => new Intl.NumberFormat("en-US", { style: "unit", unit: "kilometer" })],
+  ["dtf default", () => new Intl.DateTimeFormat("en-US")],
+  ["dtf utc", () => new Intl.DateTimeFormat("en-US", { timeZone: "UTC" })],
+  ["dtf styles", () => new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })],
+  ["dtf h12", () => new Intl.DateTimeFormat("en-US", { hour12: false, timeZone: "UTC" })],
+  ["col default", () => new Intl.Collator("en-US")],
+  ["col base", () => new Intl.Collator("en-US", { sensitivity: "base", numeric: true })],
+  ["col upper", () => new Intl.Collator("en-US", { caseFirst: "upper" })],
+  ["pr en", () => new Intl.PluralRules("en-US")],
+  ["pr ord", () => new Intl.PluralRules("en", { type: "ordinal", minimumFractionDigits: 2 })],
+  ["pr ru", () => new Intl.PluralRules("ru")],
+  ["pr fr ord", () => new Intl.PluralRules("fr", { type: "ordinal" })],
+  ["lf default", () => new Intl.ListFormat("en-US")],
+  ["lf unit", () => new Intl.ListFormat("en-US", { type: "unit", style: "narrow" })],
+  ["rtf default", () => new Intl.RelativeTimeFormat("en-US")],
+  ["rtf auto", () => new Intl.RelativeTimeFormat("en-US", { numeric: "auto", style: "short" })],
+  ["seg default", () => new Intl.Segmenter("en-US")],
+  ["seg word", () => new Intl.Segmenter("en-US", { granularity: "word" })],
+  ["dn region", () => new Intl.DisplayNames("en-US", { type: "region" })],
+  ["dn lang", () => new Intl.DisplayNames("en-US", { type: "language", style: "short", fallback: "none" })],
+];
+try { dump("lf default", new Intl.ListFormat("en-US")); } catch (e) { console.log("lf default" + " !! " + e.name + ": " + e.message); }
+try { dump("lf unit", new Intl.ListFormat("en-US", { type: "unit", style: "narrow" })); } catch (e) { console.log("lf unit" + " !! " + e.name + ": " + e.message); }
+try { dump("lf disj", new Intl.ListFormat("en", { type: "disjunction", style: "short" })); } catch (e) { console.log("lf disj" + " !! " + e.name + ": " + e.message); }
+try { dump("lf disj", new Intl.ListFormat("en", { type: "disjunction", style: "short" })); } catch (e) { console.log("lf disj" + " !! " + e.name + ": " + e.message); }
+
+---8<---
+const dump = (label, o) => {
+  const ro = o.resolvedOptions();
+  console.log(label + " :: " + Object.keys(ro).map((k) => k + "=" + JSON.stringify(ro[k] === undefined ? "<undef>" : ro[k])).join(" "));
+};
+const cases = [
+  ["nf default", () => new Intl.NumberFormat("en-US")],
+  ["nf currency", () => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" })],
+  ["nf percent", () => new Intl.NumberFormat("en-US", { style: "percent", minimumFractionDigits: 1 })],
+  ["nf maxfd0", () => new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 })],
+  ["nf compact", () => new Intl.NumberFormat("en-US", { notation: "compact" })],
+  ["nf unit", () => new Intl.NumberFormat("en-US", { style: "unit", unit: "kilometer" })],
+  ["dtf default", () => new Intl.DateTimeFormat("en-US")],
+  ["dtf utc", () => new Intl.DateTimeFormat("en-US", { timeZone: "UTC" })],
+  ["dtf styles", () => new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })],
+  ["dtf h12", () => new Intl.DateTimeFormat("en-US", { hour12: false, timeZone: "UTC" })],
+  ["col default", () => new Intl.Collator("en-US")],
+  ["col base", () => new Intl.Collator("en-US", { sensitivity: "base", numeric: true })],
+  ["col upper", () => new Intl.Collator("en-US", { caseFirst: "upper" })],
+  ["pr en", () => new Intl.PluralRules("en-US")],
+  ["pr ord", () => new Intl.PluralRules("en", { type: "ordinal", minimumFractionDigits: 2 })],
+  ["pr ru", () => new Intl.PluralRules("ru")],
+  ["pr fr ord", () => new Intl.PluralRules("fr", { type: "ordinal" })],
+  ["lf default", () => new Intl.ListFormat("en-US")],
+  ["lf unit", () => new Intl.ListFormat("en-US", { type: "unit", style: "narrow" })],
+  ["rtf default", () => new Intl.RelativeTimeFormat("en-US")],
+  ["rtf auto", () => new Intl.RelativeTimeFormat("en-US", { numeric: "auto", style: "short" })],
+  ["seg default", () => new Intl.Segmenter("en-US")],
+  ["seg word", () => new Intl.Segmenter("en-US", { granularity: "word" })],
+  ["dn region", () => new Intl.DisplayNames("en-US", { type: "region" })],
+  ["dn lang", () => new Intl.DisplayNames("en-US", { type: "language", style: "short", fallback: "none" })],
+];
+try { dump("rtf default", new Intl.RelativeTimeFormat("en-US")); } catch (e) { console.log("rtf default" + " !! " + e.name + ": " + e.message); }
+try { dump("rtf auto", new Intl.RelativeTimeFormat("en-US", { numeric: "auto", style: "short" })); } catch (e) { console.log("rtf auto" + " !! " + e.name + ": " + e.message); }
+try { dump("rtf narrow", new Intl.RelativeTimeFormat("en", { style: "narrow", numeric: "auto" })); } catch (e) { console.log("rtf narrow" + " !! " + e.name + ": " + e.message); }
+try { dump("rtf narrow", new Intl.RelativeTimeFormat("en", { style: "narrow", numeric: "auto" })); } catch (e) { console.log("rtf narrow" + " !! " + e.name + ": " + e.message); }
+
+---8<---
+const dump = (label, o) => {
+  const ro = o.resolvedOptions();
+  console.log(label + " :: " + Object.keys(ro).map((k) => k + "=" + JSON.stringify(ro[k] === undefined ? "<undef>" : ro[k])).join(" "));
+};
+const cases = [
+  ["nf default", () => new Intl.NumberFormat("en-US")],
+  ["nf currency", () => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" })],
+  ["nf percent", () => new Intl.NumberFormat("en-US", { style: "percent", minimumFractionDigits: 1 })],
+  ["nf maxfd0", () => new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 })],
+  ["nf compact", () => new Intl.NumberFormat("en-US", { notation: "compact" })],
+  ["nf unit", () => new Intl.NumberFormat("en-US", { style: "unit", unit: "kilometer" })],
+  ["dtf default", () => new Intl.DateTimeFormat("en-US")],
+  ["dtf utc", () => new Intl.DateTimeFormat("en-US", { timeZone: "UTC" })],
+  ["dtf styles", () => new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })],
+  ["dtf h12", () => new Intl.DateTimeFormat("en-US", { hour12: false, timeZone: "UTC" })],
+  ["col default", () => new Intl.Collator("en-US")],
+  ["col base", () => new Intl.Collator("en-US", { sensitivity: "base", numeric: true })],
+  ["col upper", () => new Intl.Collator("en-US", { caseFirst: "upper" })],
+  ["pr en", () => new Intl.PluralRules("en-US")],
+  ["pr ord", () => new Intl.PluralRules("en", { type: "ordinal", minimumFractionDigits: 2 })],
+  ["pr ru", () => new Intl.PluralRules("ru")],
+  ["pr fr ord", () => new Intl.PluralRules("fr", { type: "ordinal" })],
+  ["lf default", () => new Intl.ListFormat("en-US")],
+  ["lf unit", () => new Intl.ListFormat("en-US", { type: "unit", style: "narrow" })],
+  ["rtf default", () => new Intl.RelativeTimeFormat("en-US")],
+  ["rtf auto", () => new Intl.RelativeTimeFormat("en-US", { numeric: "auto", style: "short" })],
+  ["seg default", () => new Intl.Segmenter("en-US")],
+  ["seg word", () => new Intl.Segmenter("en-US", { granularity: "word" })],
+  ["dn region", () => new Intl.DisplayNames("en-US", { type: "region" })],
+  ["dn lang", () => new Intl.DisplayNames("en-US", { type: "language", style: "short", fallback: "none" })],
+];
+try { dump("seg default", new Intl.Segmenter("en-US")); } catch (e) { console.log("seg default" + " !! " + e.name + ": " + e.message); }
+try { dump("seg word", new Intl.Segmenter("en-US", { granularity: "word" })); } catch (e) { console.log("seg word" + " !! " + e.name + ": " + e.message); }
+try { dump("seg sentence", new Intl.Segmenter("en", { granularity: "sentence" })); } catch (e) { console.log("seg sentence" + " !! " + e.name + ": " + e.message); }
+try { dump("seg sentence", new Intl.Segmenter("en", { granularity: "sentence" })); } catch (e) { console.log("seg sentence" + " !! " + e.name + ": " + e.message); }
+
+---8<---
+const dump = (label, o) => {
+  const ro = o.resolvedOptions();
+  console.log(label + " :: " + Object.keys(ro).map((k) => k + "=" + JSON.stringify(ro[k] === undefined ? "<undef>" : ro[k])).join(" "));
+};
+const cases = [
+  ["nf default", () => new Intl.NumberFormat("en-US")],
+  ["nf currency", () => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" })],
+  ["nf percent", () => new Intl.NumberFormat("en-US", { style: "percent", minimumFractionDigits: 1 })],
+  ["nf maxfd0", () => new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 })],
+  ["nf compact", () => new Intl.NumberFormat("en-US", { notation: "compact" })],
+  ["nf unit", () => new Intl.NumberFormat("en-US", { style: "unit", unit: "kilometer" })],
+  ["dtf default", () => new Intl.DateTimeFormat("en-US")],
+  ["dtf utc", () => new Intl.DateTimeFormat("en-US", { timeZone: "UTC" })],
+  ["dtf styles", () => new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })],
+  ["dtf h12", () => new Intl.DateTimeFormat("en-US", { hour12: false, timeZone: "UTC" })],
+  ["col default", () => new Intl.Collator("en-US")],
+  ["col base", () => new Intl.Collator("en-US", { sensitivity: "base", numeric: true })],
+  ["col upper", () => new Intl.Collator("en-US", { caseFirst: "upper" })],
+  ["pr en", () => new Intl.PluralRules("en-US")],
+  ["pr ord", () => new Intl.PluralRules("en", { type: "ordinal", minimumFractionDigits: 2 })],
+  ["pr ru", () => new Intl.PluralRules("ru")],
+  ["pr fr ord", () => new Intl.PluralRules("fr", { type: "ordinal" })],
+  ["lf default", () => new Intl.ListFormat("en-US")],
+  ["lf unit", () => new Intl.ListFormat("en-US", { type: "unit", style: "narrow" })],
+  ["rtf default", () => new Intl.RelativeTimeFormat("en-US")],
+  ["rtf auto", () => new Intl.RelativeTimeFormat("en-US", { numeric: "auto", style: "short" })],
+  ["seg default", () => new Intl.Segmenter("en-US")],
+  ["seg word", () => new Intl.Segmenter("en-US", { granularity: "word" })],
+  ["dn region", () => new Intl.DisplayNames("en-US", { type: "region" })],
+  ["dn lang", () => new Intl.DisplayNames("en-US", { type: "language", style: "short", fallback: "none" })],
+];
+try { dump("dn region", new Intl.DisplayNames("en-US", { type: "region" })); } catch (e) { console.log("dn region" + " !! " + e.name + ": " + e.message); }
+try { dump("dn lang", new Intl.DisplayNames("en-US", { type: "language", style: "short", fallback: "none" })); } catch (e) { console.log("dn lang" + " !! " + e.name + ": " + e.message); }
+try { dump("dn currency", new Intl.DisplayNames("en", { type: "currency", style: "narrow" })); } catch (e) { console.log("dn currency" + " !! " + e.name + ": " + e.message); }
+try { dump("dn lang long", new Intl.DisplayNames("en", { type: "language" })); } catch (e) { console.log("dn lang long" + " !! " + e.name + ": " + e.message); }
+try { dump("dn currency", new Intl.DisplayNames("en", { type: "currency", style: "narrow" })); } catch (e) { console.log("dn currency" + " !! " + e.name + ": " + e.message); }
+try { dump("dn lang long", new Intl.DisplayNames("en", { type: "language" })); } catch (e) { console.log("dn lang long" + " !! " + e.name + ": " + e.message); }
