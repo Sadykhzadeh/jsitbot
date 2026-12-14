@@ -391,6 +391,11 @@ describe("tampering with built-ins", () => {
     );
   });
 
+  test("replacing Error or WeakMap before the disposables are first used changes nothing they do", async () => {
+    expect(await value(`globalThis.Error = 5; return typeof new DisposableStack()`)).toBe("object");
+    expect(await value(`globalThis.WeakMap = 5; return new SuppressedError(1, 2).error`)).toBe("1");
+  });
+
   test("replacing Map or Date before structuredClone is first used changes nothing it copies", async () => {
     expect(await value(`globalThis.Map = 5; return structuredClone({ a: [1] }).a[0]`)).toBe("1");
     expect(await value(`const when = new Date(0); globalThis.Date = 5; return structuredClone(when).getTime()`)).toBe("0");

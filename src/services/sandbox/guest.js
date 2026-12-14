@@ -2219,6 +2219,10 @@
     numberValueOf: uncurry(Number.prototype.valueOf),
     bigintValueOf: uncurry(BigInt.prototype.valueOf),
     object: Object,
+    objectCreate: Object.create,
+    reflectConstruct: Reflect.construct,
+    symbolDispose: undefined,
+    symbolAsyncDispose: undefined,
     string: String,
     boolean: Boolean,
     symbolIterator: Symbol.iterator,
@@ -2781,6 +2785,8 @@
       Object.defineProperty(Symbol, name, { value: Symbol("Symbol." + name), writable: false, configurable: false, enumerable: false });
     }
   }
+  captured.symbolDispose = Symbol.dispose;
+  captured.symbolAsyncDispose = Symbol.asyncDispose;
 
   for (const [name, value] of [
     ["setTimeout", setTimeout],

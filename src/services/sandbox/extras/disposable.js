@@ -4,19 +4,19 @@
 // messages are Node's: a resource is disposed in the reverse order it was added, a
 // failure does not stop the others, and a second failure is wrapped in a
 // SuppressedError that holds the first one as `suppressed`.
-(function (register, seed, host) {
+(function (register, seed, host, builtins) {
   "use strict";
 
-  const state = new WeakMap();
+  const state = new builtins.WeakMap();
 
   function defineHidden(target, name, value) {
-    Object.defineProperty(target, name, { value, writable: true, configurable: true, enumerable: false });
+    builtins.defineProperty(target, name, { value, writable: true, configurable: true, enumerable: false });
   }
 
   const DISPOSAL_MESSAGE = "An error was suppressed during disposal";
 
   function notAFunction(value) {
-    return new TypeError(String(value) + " is not a function");
+    return new builtins.TypeError(builtins.string(value) + " is not a function");
   }
 
   function alreadyDisposed(name) {
@@ -24,13 +24,13 @@
   }
 
   function SuppressedError(error, suppressed, message) {
-    const self = Reflect.construct(Error, [message === undefined ? "" : message], new.target || SuppressedError);
+    const self = builtins.reflectConstruct(builtins.Error, [message === undefined ? "" : message], new.target || SuppressedError);
     defineHidden(self, "error", error);
     defineHidden(self, "suppressed", suppressed);
     return self;
   }
-  Object.setPrototypeOf(SuppressedError, Error);
-  SuppressedError.prototype = Object.create(Error.prototype);
+  builtins.setPrototypeOf(SuppressedError, builtins.Error);
+  SuppressedError.prototype = builtins.objectCreate(builtins.Error.prototype);
   defineHidden(SuppressedError.prototype, "constructor", SuppressedError);
   defineHidden(SuppressedError.prototype, "name", "SuppressedError");
   defineHidden(SuppressedError.prototype, "message", "");
@@ -53,13 +53,13 @@
   }
 
   function DisposableStack() {
-    if (new.target === undefined) throw new TypeError("Constructor DisposableStack requires 'new'");
+    if (new.target === undefined) throw new builtins.TypeError("Constructor DisposableStack requires 'new'");
     state.set(this, { name: "DisposableStack", stack: [], disposed: false });
   }
 
   function stateOf(stack, name) {
     const entry = state.get(stack);
-    if (entry === undefined) throw new TypeError("Illegal invocation");
+    if (entry === undefined) throw new builtins.TypeError("Illegal invocation");
     if (entry.disposed) throw alreadyDisposed(entry.name + ".prototype." + name);
     return entry;
   }
@@ -68,10 +68,10 @@
     const entry = stateOf(this, "use");
     if (value === null || value === undefined) return value;
     if (typeof value !== "object" && typeof value !== "function") {
-      throw new TypeError("An object is expected with `using` declarations");
+      throw new builtins.TypeError("An object is expected with `using` declarations");
     }
-    const dispose = value[Symbol.dispose];
-    if (typeof dispose !== "function") throw new TypeError("Symbol(Symbol.dispose) is not a function");
+    const dispose = value[builtins.symbolDispose];
+    if (typeof dispose !== "function") throw new builtins.TypeError("Symbol(Symbol.dispose) is not a function");
     entry.stack.push(() => dispose.call(value));
     return value;
   });
@@ -100,29 +100,29 @@
 
   function dispose() {
     const entry = state.get(this);
-    if (entry === undefined) throw new TypeError("Illegal invocation");
+    if (entry === undefined) throw new builtins.TypeError("Illegal invocation");
     if (entry.disposed) return;
     entry.disposed = true;
     disposeAll(entry.stack);
   }
   defineHidden(DisposableStack.prototype, "dispose", dispose);
-  defineHidden(DisposableStack.prototype, Symbol.dispose, dispose);
-  Object.defineProperty(DisposableStack.prototype, "disposed", {
+  defineHidden(DisposableStack.prototype, builtins.symbolDispose, dispose);
+  builtins.defineProperty(DisposableStack.prototype, "disposed", {
     get() {
       const entry = state.get(this);
-      if (entry === undefined) throw new TypeError("Illegal invocation");
+      if (entry === undefined) throw new builtins.TypeError("Illegal invocation");
       return entry.disposed;
     },
     configurable: true,
     enumerable: false,
   });
-  Object.defineProperty(DisposableStack.prototype, Symbol.toStringTag, {
+  builtins.defineProperty(DisposableStack.prototype, builtins.symbolToStringTag, {
     value: "DisposableStack",
     configurable: true,
   });
 
   function AsyncDisposableStack() {
-    if (new.target === undefined) throw new TypeError("Constructor AsyncDisposableStack requires 'new'");
+    if (new.target === undefined) throw new builtins.TypeError("Constructor AsyncDisposableStack requires 'new'");
     state.set(this, { name: "AsyncDisposableStack", stack: [], disposed: false });
   }
 
@@ -130,15 +130,15 @@
     const entry = stateOf(this, "use");
     if (value === null || value === undefined) return value;
     if (typeof value !== "object" && typeof value !== "function") {
-      throw new TypeError("An object is expected with `using` declarations");
+      throw new builtins.TypeError("An object is expected with `using` declarations");
     }
-    const asyncDispose = value[Symbol.asyncDispose];
+    const asyncDispose = value[builtins.symbolAsyncDispose];
     if (typeof asyncDispose === "function") {
       entry.stack.push(() => asyncDispose.call(value));
       return value;
     }
-    const dispose = value[Symbol.dispose];
-    if (typeof dispose !== "function") throw new TypeError("Symbol(Symbol.dispose) is not a function");
+    const dispose = value[builtins.symbolDispose];
+    if (typeof dispose !== "function") throw new builtins.TypeError("Symbol(Symbol.dispose) is not a function");
     entry.stack.push(() => dispose.call(value));
     return value;
   });
@@ -168,7 +168,7 @@
   // Each disposer is awaited before the next one starts, from the last added.
   async function disposeAsync() {
     const entry = state.get(this);
-    if (entry === undefined) throw new TypeError("Illegal invocation");
+    if (entry === undefined) throw new builtins.TypeError("Illegal invocation");
     if (entry.disposed) return;
     entry.disposed = true;
     let failed = false;
@@ -185,17 +185,17 @@
     if (failed) throw error;
   }
   defineHidden(AsyncDisposableStack.prototype, "disposeAsync", disposeAsync);
-  defineHidden(AsyncDisposableStack.prototype, Symbol.asyncDispose, disposeAsync);
-  Object.defineProperty(AsyncDisposableStack.prototype, "disposed", {
+  defineHidden(AsyncDisposableStack.prototype, builtins.symbolAsyncDispose, disposeAsync);
+  builtins.defineProperty(AsyncDisposableStack.prototype, "disposed", {
     get() {
       const entry = state.get(this);
-      if (entry === undefined) throw new TypeError("Illegal invocation");
+      if (entry === undefined) throw new builtins.TypeError("Illegal invocation");
       return entry.disposed;
     },
     configurable: true,
     enumerable: false,
   });
-  Object.defineProperty(AsyncDisposableStack.prototype, Symbol.toStringTag, {
+  builtins.defineProperty(AsyncDisposableStack.prototype, builtins.symbolToStringTag, {
     value: "AsyncDisposableStack",
     configurable: true,
   });
