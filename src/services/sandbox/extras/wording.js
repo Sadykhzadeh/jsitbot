@@ -309,6 +309,13 @@
   // The message of a write to a read-only property that the line names once as o.name, with o a constant whose object
   // objectDescription can name. Undefined otherwise, and the engine's wording stays.
   function readOnlyWording(error, name) {
+    const object = memberObject(error, name);
+    const description = object === undefined ? undefined : objectDescription(object);
+    return description === undefined ? undefined : "Cannot assign to read only property '" + name + "' of object '" + description + "'";
+  }
+
+  // The constant that the line writes the member name of, as o in o.name = 1, when the line names it once and plainly.
+  function memberObject(error, name) {
     const from = thrownFrom(error);
     if (from === undefined || !isPlainCode(from.text)) return undefined;
     const text = from.text;
@@ -329,9 +336,17 @@
     while (start > 0 && matches(NAME_CHARACTER, text[start - 1])) start--;
     if (start === found || (start > 0 && text[start - 1] === ".")) return undefined;
     const object = slice(text, start, found);
-    if (!matches(IDENTIFIER, object)) return undefined;
-    const description = objectDescription(object);
-    return description === undefined ? undefined : "Cannot assign to read only property '" + name + "' of object '" + description + "'";
+    return matches(IDENTIFIER, object) ? object : undefined;
+  }
+
+  // A write to a property that has only a getter, in strict code: Node names the property and the object.
+  function getterOnlyWording(error) {
+    const from = thrownFrom(error);
+    if (from === undefined || !isPlainCode(from.text)) return undefined;
+    const name = assignedMember(from.text);
+    const object = name === undefined ? undefined : memberObject(error, name);
+    const description = object === undefined ? undefined : objectDescription(object);
+    return description === undefined ? undefined : "Cannot set property " + name + " of " + description + " which has only a getter";
   }
 
   // The name a "'name' is read-only" message gives, or undefined for any other message.
@@ -538,6 +553,7 @@
         const line = codeLine(error);
         return line !== undefined && matches(OBJECT_CALL, line.text) && !matches(DESTRUCTURING, line.text) ? "Cannot convert undefined or null to object" : undefined;
       }
+      if (message === "no setter for property") return getterOnlyWording(error);
       if (message === BRAND) return brandWording(error);
       if (message === NOT_EXTENSIBLE) return extensionWording(error);
       if (indexOf(message, PRIVATE_HEAD) === 0 && slice(message, message.length - PRIVATE_TAIL.length) === PRIVATE_TAIL) return privateWording(error, message);
