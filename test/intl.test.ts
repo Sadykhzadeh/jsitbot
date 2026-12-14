@@ -560,3 +560,13 @@ describe("Intl.DateTimeFormat.formatToParts, checked against Node 26.13", () => 
     ).toBe("true,true,true,true,true");
   });
 });
+
+describe("resolvedOptions locale, checked against Node 26.13", () => {
+  test("NumberFormat names an English tag as Node does", async () => {
+    expect(
+      await value(
+        `return ["en", "en-US", "EN-gb", "en-MX", "en-IN"].map((t) => new Intl.NumberFormat(t).resolvedOptions().locale).join()`,
+      ),
+    ).toBe("en,en-US,en-GB,en,en-IN");
+  });
+});

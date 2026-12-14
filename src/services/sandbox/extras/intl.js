@@ -128,6 +128,7 @@
 
   class NumberFormat {
     constructor(locales, options) {
+      const reported = reportedLocale(locales, false);
       options = snapshot(options, NUMBER_OPTION_NAMES);
       const asked = options;
       for (const name of builtins.keys(NUMBER_OPTION_VALUES)) choose(asked, name, NUMBER_OPTION_VALUES[name], undefined, "NumberFormat");
@@ -173,7 +174,7 @@
           "useGrouping", "notation", "compactDisplay", "signDisplay", "roundingIncrement", "roundingMode", "roundingPriority", "trailingZeroDisplay",
         ]);
         const style = asked.style === undefined ? "decimal" : builtins.string(asked.style);
-        const out = { locale: "en-US", numberingSystem: "latn", style };
+        const out = { locale: reported, numberingSystem: "latn", style };
         if (style === "currency") {
           out.currency = builtins.toUpperCase(builtins.string(asked.currency));
           out.currencyDisplay = asked.currencyDisplay === undefined ? "symbol" : asked.currencyDisplay;
@@ -349,6 +350,23 @@
     if (tag === undefined) return "en-US";
     if (!builtins.test(ending, builtins.string(tag))) throw new RangeError("Incorrect locale information provided");
     return builtins.string(tag);
+  }
+
+  // The locale a format reports for an English tag, as Node writes it: en, or en with a region
+  // (a collator keeps only en-US). The regions listed are the ones Node was checked for; any
+  // other tag reports en-US, as before.
+  function reportedLocale(locales, collator) {
+    const tag = builtins.isArray(locales) ? locales[0] : locales;
+    if (tag === undefined) return "en-US";
+    const parts = builtins.split(builtins.string(tag), "-");
+    if (builtins.toLowerCase(parts[0]) !== "en") return "en-US";
+    if (parts.length === 1) return "en";
+    if (parts.length > 2) return "en-US";
+    const region = builtins.toUpperCase(parts[1]);
+    if (region === "US") return "en-US";
+    if (collator || builtins.indexOfIn(["419", "MX", "ZZ", "XX"], region) !== -1) return "en";
+    if (builtins.indexOfIn(["GB", "AU", "CA", "IN", "DE", "JP", "NZ", "IE", "ZA"], region) !== -1) return "en-" + region;
+    return "en-US";
   }
 
   function choose(options, name, allowed, fallback, owner) {
