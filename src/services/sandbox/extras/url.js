@@ -15,7 +15,7 @@
   }
 
   function invalidUrl(input, base) {
-    const error = new TypeError("Invalid URL");
+    const error = new builtins.TypeError("Invalid URL");
     error.code = "ERR_INVALID_URL";
     error.input = builtins.toWellFormed(builtins.string(input));
     if (base !== undefined) error.base = builtins.toWellFormed(builtins.string(base));
@@ -24,7 +24,7 @@
 
   // An error of the kind Node throws, with the code it sets on it.
   function nodeError(code, message) {
-    const error = new TypeError(message);
+    const error = new builtins.TypeError(message);
     error.code = code;
     return error;
   }
@@ -863,8 +863,8 @@
 
   // URLSearchParams ----------------------------------------------------------
 
-  const lists = new WeakMap();
-  const links = new WeakMap();
+  const lists = new builtins.WeakMap();
+  const links = new builtins.WeakMap();
 
   function formEncode(text) {
     return builtins.replace(
@@ -911,7 +911,7 @@
       } else if (init !== null && (typeof init === "object" || typeof init === "function")) {
         if (init instanceof URLSearchParams) {
           list = builtins.map(builtins.weakMapGet(lists, init), (pair) => [pair[0], pair[1]]);
-        } else if (typeof init[Symbol.iterator] === "function") {
+        } else if (typeof init[builtins.symbolIterator] === "function") {
           for (const pair of init) {
             const items = builtins.from(pair);
             if (items.length !== 2) {
@@ -1019,8 +1019,8 @@
     }
   }
 
-  builtins.defineProperty(URLSearchParams.prototype, Symbol.toStringTag, { value: "URLSearchParams", configurable: true });
-  builtins.defineProperty(URLSearchParams.prototype, Symbol.iterator, { value: URLSearchParams.prototype.entries, writable: true, configurable: true });
+  builtins.defineProperty(URLSearchParams.prototype, builtins.symbolToStringTag, { value: "URLSearchParams", configurable: true });
+  builtins.defineProperty(URLSearchParams.prototype, builtins.symbolIterator, { value: URLSearchParams.prototype.entries, writable: true, configurable: true });
 
   // Reads the list as it is at each step, so a change made while looping is seen.
   class ParamsIterator {
@@ -1050,8 +1050,8 @@
     }
   }
 
-  builtins.setPrototypeOf(ParamsIterator.prototype, builtins.getPrototypeOf(builtins.getPrototypeOf([][Symbol.iterator]())));
-  builtins.defineProperty(ParamsIterator.prototype, Symbol.toStringTag, { value: "URLSearchParams Iterator", configurable: true });
+  builtins.setPrototypeOf(ParamsIterator.prototype, builtins.getPrototypeOf(builtins.getPrototypeOf([][builtins.symbolIterator]())));
+  builtins.defineProperty(ParamsIterator.prototype, builtins.symbolToStringTag, { value: "URLSearchParams Iterator", configurable: true });
 
   // URL ----------------------------------------------------------------------
 
@@ -1300,7 +1300,7 @@
     }
   }
 
-  builtins.defineProperty(URL.prototype, Symbol.toStringTag, { value: "URL", configurable: true });
+  builtins.defineProperty(URL.prototype, builtins.symbolToStringTag, { value: "URL", configurable: true });
 
   register(URLSearchParams, function (params) {
     return { entries: builtins.weakMapGet(lists, params), map: true };
