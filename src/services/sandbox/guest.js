@@ -1029,10 +1029,16 @@
     const names = getOwnPropertyNames(object);
     const symbols = getOwnPropertySymbols(object);
     let seen = 0;
+    // A run of "0", "1", "2"... at the start of the names is the indexes themselves, so it is
+    // passed over without checking each one.
+    let afterIndexes = 0;
+    if (indexLimit) {
+      while (afterIndexes < names.length && afterIndexes < indexLimit && names[afterIndexes] === toText(afterIndexes)) afterIndexes++;
+    }
 
     for (let pass = 0; pass < 2; pass++) {
       const keys = pass === 0 ? names : symbols;
-      for (let i = 0; i < keys.length; i++) {
+      for (let i = pass === 0 ? afterIndexes : 0; i < keys.length; i++) {
         const key = keys[i];
         const hidden = !isEnumerable(object, key);
         if (hidden && !showHidden) continue;

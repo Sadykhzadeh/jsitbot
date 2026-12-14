@@ -28,4 +28,14 @@ describe("digit keys that are not shown by their position", () => {
   test("a String object shows a key past the end of its text", async () => {
     expect(await logged(`const s = new String("abc"); s[5] = 1; console.log(s)`)).toBe("[String: 'abc'] { '5': 1 }");
   });
+
+  test("an array with a hole shows the properties after the hole", async () => {
+    expect(await logged(`const a = [0, 1, 2, 3]; delete a[1]; a.k = 1; console.log(a)`)).toBe("[ 0, <1 empty item>, 2, 3, k: 1 ]");
+  });
+
+  test("an array shows an index that is not enumerable as an item, and the property after it", async () => {
+    expect(await logged(`const b = [5, 6]; Object.defineProperty(b, "2", { value: 7, enumerable: false }); b.z = 2; console.log(b)`)).toBe(
+      "[ 5, 6, 7, z: 2 ]",
+    );
+  });
 });
