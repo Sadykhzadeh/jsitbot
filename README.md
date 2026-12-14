@@ -63,7 +63,7 @@ Not supported, and refused with one line:
 
 ## How Output Compares With Node
 
-Measured with `bun run compat` against Node 26.13.0: 1622 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 1615 match exactly (99.6%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
+Measured with `bun run compat` against Node 26.13.0: 1629 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 1622 match exactly (99.6%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
 
 | Group (corpus file) | Snippets | Exact |
 | --- | ---: | ---: |
@@ -104,6 +104,7 @@ Measured with `bun run compat` against Node 26.13.0: 1622 snippets in `scripts/n
 | Newer built-ins: iterator helpers and Iterator.from, generators with return and throw, Set methods, Object.groupBy and Map.groupBy, Array.fromAsync, Promise.withResolvers and Promise.try, the v flag and regular expression modifiers (`iterators-sets-grouping.txt`) | 9 | 9 |
 | Intl in en-US: NumberFormat currency, percent, compact, scientific and unit, DateTimeFormat with a fixed time zone, PluralRules, ListFormat, RelativeTimeFormat, Segmenter, Collator and DisplayNames (`intl-en-us.txt`) | 12 | 12 |
 | Plural categories in Russian, Ukrainian, Azerbaijani, Turkish, German, French and Spanish, cardinal and ordinal, with fraction digits (`plural-languages.txt`) | 14 | 14 |
+| List joining words in Russian, Ukrainian, Azerbaijani, Turkish, German, French and Spanish, conjunction, disjunction and unit in each style, with the parts (`list-languages.txt`) | 7 | 7 |
 | Classic programs people paste: fizzbuzz, memoized fibonacci, binary search, sorts, sieve, anagram grouping, matrix rotation, deep clone, debounce with timers, LRU cache, linked list, BFS and DFS, permutations (`classic-algorithms.txt`) | 9 | 9 |
 | Async errors and the stack left after an await, cause and no-stack errors (`async-stacks.txt`) | 3 | 3 |
 | Class accessors and static getters and setters, private fields, read-only assignments (`classes-accessors.txt`) | 12 | 12 |
@@ -119,7 +120,7 @@ Measured with `bun run compat` against Node 26.13.0: 1622 snippets in `scripts/n
 | Symbol.species and BigInt in arrays and formatting (`symbol-species-bigint.txt`) | 15 | 15 |
 | WeakRef and FinalizationRegistry (`weakref-finreg.txt`) | 6 | 6 |
 | Azerbaijani and Turkish alphabets in sorts, pairs, case and sensitivity (`collation-azerbaijani-turkish.txt`) | 14 | 14 |
-| Total | 1622 | 1615 |
+| Total | 1629 | 1622 |
 
 Deliberate differences, with the reason:
 
