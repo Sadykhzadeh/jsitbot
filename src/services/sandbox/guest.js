@@ -788,7 +788,9 @@
       state.cut = true;
       parts[parts.length] = more(length - index, "item", "items");
     }
-    addProperties(array, parts, depth, state, true, false, true);
+    // Listing the own keys of an array makes one key for each item, so the
+    // properties added to a long one are not shown, as for a typed array.
+    if (length <= MAX_TYPED_KEYS) addProperties(array, parts, depth, state, true, false, true);
     if (parts.length === 0) currentDepth = before;
 
     let numeric = true;
