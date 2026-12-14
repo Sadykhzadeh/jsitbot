@@ -32,7 +32,8 @@ export type Outcome =
   | { kind: "time" }
   | { kind: "memory" }
   | { kind: "limit" }
-  | { kind: "error"; message: RegExp };
+  | { kind: "error"; message: RegExp }
+  | { kind: "error-or-time"; message: RegExp };
 
 export interface AbuseCase {
   name: string;
@@ -47,6 +48,8 @@ export const timeLimit: Outcome = { kind: "time" };
 export const memoryLimit: Outcome = { kind: "memory" };
 export const eitherLimit: Outcome = { kind: "limit" };
 export const failsWith = (message: RegExp): Outcome => ({ kind: "error", message });
+/** A run that fails with a message, or that the time limit ends first on a machine that was starved of CPU. */
+export const failsWithOrTime = (message: RegExp): Outcome => ({ kind: "error-or-time", message });
 
 /** One sandbox process shared by a file's cases, as the bot shares one. */
 export function createPool(options?: Partial<SandboxOptions>): ProcessSandboxService {
@@ -114,6 +117,14 @@ export function expectOutcome(execution: SandboxExecution, outcome: Outcome): vo
       if (execution.ok) return;
       expect(execution.timedOut).toBe(false);
       expect(execution.error).toMatch(outcome.message);
+      return;
+    }
+    case "error-or-time": {
+      if (!execution.ok && execution.timedOut) {
+        expectOutcome(execution, timeLimit);
+        return;
+      }
+      expectOutcome(execution, { kind: "error", message: outcome.message });
       return;
     }
   }

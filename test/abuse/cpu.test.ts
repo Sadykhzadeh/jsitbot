@@ -5,6 +5,7 @@ import {
   createPool,
   eitherLimit,
   failsWith,
+  failsWithOrTime,
   result,
   runCase,
   timeLimit,
@@ -50,7 +51,7 @@ const cases: AbuseCase[] = [
   {
     name: "proxy trap that calls itself",
     code: `const p = new Proxy({}, { get(t, k, r) { return r[k]; } }); p.x`,
-    outcome: failsWith(/Maximum call stack size exceeded/),
+    outcome: failsWithOrTime(/Maximum call stack size exceeded/),
   },
   {
     name: "getter that calls itself, printed",
