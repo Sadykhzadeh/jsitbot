@@ -401,6 +401,24 @@ describe("Intl.DisplayNames, checked against Node 26.13", () => {
     );
   });
 
+  test("writes an unknown language code in lower case, and keeps the case of other unknown codes", async () => {
+    expect(await value(`const l = new Intl.DisplayNames("en", { type: "language" }); return [l.of("MIS"), l.of("ZZZ"), l.of("Abcdefgh"), l.of("Fr")].join("|")`)).toBe(
+      "mis|zzz|abcdefgh|French",
+    );
+    expect(await value(`const r = new Intl.DisplayNames("en", { type: "region" }); return [r.of("XX"), r.of("Zz")].join("|")`)).toBe("XX|Zz");
+    expect(await value(`const s = new Intl.DisplayNames("en", { type: "script" }); return [s.of("zzzz"), s.of("LATN")].join("|")`)).toBe("zzzz|LATN");
+    expect(await value(`const c = new Intl.DisplayNames("en", { type: "currency" }); return [c.of("XyZ"), c.of("xyz")].join("|")`)).toBe("XyZ|xyz");
+  });
+
+  test("refuses a language tag with an extension or private-use subtag, as Node does", async () => {
+    const tags = [`zxx-x-private`, `en-x-private`, `en-u-ca`, `en-US-u-ca-buddhist`, `en-t-en`, `x`, `root`];
+    for (const tag of tags) {
+      expect(await value(`try { new Intl.DisplayNames("en", { type: "language" }).of(${JSON.stringify(tag)}); return "ok" } catch (e) { return e.name + ": " + e.message }`)).toBe(
+        "RangeError: invalid_argument",
+      );
+    }
+  });
+
   test("gives the short region names for the ten regions that have one", async () => {
     expect(
       await value(`const s = new Intl.DisplayNames("en", { type: "region", style: "short" }); return [s.of("US"), s.of("GB"), s.of("HK"), s.of("CA")].join("|")`),

@@ -377,6 +377,8 @@
   // The grammar of a language tag, as the engine reads it, with no singleton given twice.
   // Node refuses a tag that fails either check with "Invalid language tag".
   const LANGUAGE_TAG = /^(?:[a-z]{2,3}|[a-z]{5,8})(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?(?:-(?:[a-z\d]{5,8}|\d[a-z\d]{3}))*(?:-[\da-wy-z](?:-[a-z\d]{2,8})+)*(?:-x(?:-[a-z\d]{1,8})+)?$/i;
+  // A language id with no extension or private-use part, which DisplayNames accepts; Node refuses the rest.
+  const LANGUAGE_ID = /^(?:[a-z]{2,3}|[a-z]{5,8})(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?(?:-(?:[a-z\d]{5,8}|\d[a-z\d]{3}))*$/i;
 
   function checkLocales(locales) {
     const tags = builtins.isArray(locales) ? locales : [locales];
@@ -1488,7 +1490,7 @@
     }
 
     of(code) {
-      const text = builtins.string(code);
+      let text = builtins.string(code);
       let name;
       if (this.#type === "region") {
         if (!builtins.test(/^(?:[a-z]{2}|\d{3})$/i, text)) throw new builtins.RangeError("invalid_argument");
@@ -1501,10 +1503,12 @@
         if (text !== "" && !builtins.test(/^[a-z]{4}$/i, text)) throw new builtins.RangeError("invalid_argument");
         name = SCRIPT_NAMES[text];
       } else {
-        if (!builtins.test(LANGUAGE_TAG, text)) throw new builtins.RangeError("invalid_argument");
+        if (!builtins.test(LANGUAGE_ID, text)) throw new builtins.RangeError("invalid_argument");
         if (builtins.indexOf(text, "-") === -1 && builtins.toLowerCase(text) === "und") return this.#fallback === "none" ? undefined : "root";
-        if (builtins.indexOf(text, "-") === -1) name = LANGUAGE_NAMES[builtins.toLowerCase(text)];
-        else if (COMPOUND_LANGUAGE_NAMES[builtins.toLowerCase(text)] !== undefined) name = COMPOUND_LANGUAGE_NAMES[builtins.toLowerCase(text)][this.#languageDisplay === "standard" ? 1 : 0];
+        if (builtins.indexOf(text, "-") === -1) {
+          name = LANGUAGE_NAMES[builtins.toLowerCase(text)];
+          if (name === undefined) text = builtins.toLowerCase(text);
+        } else if (COMPOUND_LANGUAGE_NAMES[builtins.toLowerCase(text)] !== undefined) name = COMPOUND_LANGUAGE_NAMES[builtins.toLowerCase(text)][this.#languageDisplay === "standard" ? 1 : 0];
       }
       if (name !== undefined) return name;
       return this.#fallback === "none" ? undefined : text;
