@@ -39,9 +39,6 @@
   const ARRAY = 1;
   const BASE = 2;
   const MAX_TIMER_DELAY = 2147483647;
-  const MAX_TABLE_ROWS = 50;
-  const MAX_TABLE_COLUMNS = 8;
-  const TABLE_CELL_WIDTH = 24;
 
   const uncurry = Function.prototype.call.bind.bind(Function.prototype.call);
   const toText = String;
@@ -455,69 +452,10 @@
   // The engine words a few of its errors differently from V8, and what V8 says
   // is what programs and the people reading their output know. Only the messages
   // that cannot be anything else are changed.
+  let nodeWordingOf;
   function nodeWording(name, message) {
-    if (name === "TypeError") {
-      if (message === "cannot convert symbol to string") return "Cannot convert a Symbol value to a string";
-      if (message === "cannot convert symbol to number") return "Cannot convert a Symbol value to a number";
-      if (message === "empty array") return "Reduce of empty array with no initial value";
-      if (message === "bigint argument with unary +") return "Cannot convert a BigInt value to a number";
-      if (message === "invalid value used as WeakMap key") return "Invalid value used as weak map key";
-      if (message === "invalid value used as WeakSet key") return "Invalid value used in weak set";
-      if (message === "toPrimitive") return "Cannot convert object to primitive value";
-      if (message === "bigint operands are forbidden for >>>") return "BigInts have no unsigned right shift, use >> instead";
-      const read = startsWith(message, "cannot read property '");
-      if (read || startsWith(message, "cannot set property '")) {
-        const head = read ? "cannot read property '" : "cannot set property '";
-        for (const nothing of [" of undefined", " of null"]) {
-          if (endsWith(message, "'" + nothing)) {
-            const key = stringSlice(message, head.length, message.length - nothing.length - 1);
-            // Spread, for-of and array destructuring read the iterator of a value, and Node says what is not iterable.
-            if (read && key === "Symbol.iterator") return stringSlice(nothing, 4) + " is not iterable";
-            return (read ? "Cannot read properties" : "Cannot set properties") + nothing + (read ? " (reading '" : " (setting '") + key + "')";
-          }
-        }
-      }
-    } else if (name === "RangeError") {
-      if (message === "invalid array length") return "Invalid array length";
-      if (message === "invalid string length") return "Invalid string length";
-      if (message === "Date value is NaN") return "Invalid time value";
-      if (message === "BigInt division by zero") return "Division by zero";
-      if (message === "BigInt negative exponent") return "Exponent must be positive";
-    } else if (name === "SyntaxError") {
-      const inExpression = "unexpected token in expression: '";
-      if (startsWith(message, inExpression) && endsWith(message, "'")) {
-        const token = stringSlice(message, inExpression.length, message.length - 1);
-        return token === "" ? "Unexpected end of input" : "Unexpected token '" + token + "'";
-      }
-      switch (message) {
-        case "missing initializer for const variable": return "Missing initializer in const declaration";
-        case "invalid assignment left-hand side": return "Invalid left-hand side in assignment";
-        case "duplicate argument names not allowed in this context": return "Duplicate parameter name not allowed in this context";
-        case "property constructor appears more than once": return "A class may only have one constructor";
-        case "duplicate default": return "More than one default clause in switch statement";
-        case "new.target only allowed within functions": return "new.target expression is not allowed here";
-        case "super() is only valid in a derived class constructor":
-        case "'super' is only valid in a method": return "'super' keyword unexpected here";
-        case "'let' is not a valid lexical identifier": return "let is disallowed as a lexically bound name";
-        case "invalid number literal": return "Invalid or unexpected token";
-        case "unexpected line terminator in regexp": return "Invalid regular expression: missing /";
-        case "unsupported keyword: export": return "Unexpected token 'export'";
-      }
-      if (startsWith(message, "Duplicate flag ")) return "Invalid regular expression flags";
-    } else if (name === "URIError") {
-      if (message === "expecting hex digit" || message === "expecting %" || message === "malformed UTF-8" || message === "expecting surrogate pair") return "URI malformed";
-    } else if (name === "ReferenceError") {
-      if (startsWith(message, "'") && endsWith(message, "' is not defined")) {
-        return stringSlice(message, 1, message.length - "' is not defined".length) + " is not defined";
-      }
-      if (endsWith(message, " is not initialized")) {
-        const variable = stringSlice(message, 0, message.length - " is not initialized".length);
-        return variable === "this"
-          ? "Must call super constructor in derived class before accessing 'this' or returning from derived constructor"
-          : "Cannot access '" + variable + "' before initialization";
-      }
-    }
-    return message;
+    if (nodeWordingOf === undefined) nodeWordingOf = indirectEval(loadExtra("nodewording"))(startsWith, endsWith, stringSlice);
+    return nodeWordingOf(name, message);
   }
 
   // Whether prototype is somewhere on the chain of value, found without running anything of the program's.
@@ -1733,115 +1671,15 @@
     groupIndent = stringSlice(groupIndent, 2);
   }
 
-  function cell(value) {
-    const text = render(value, TABLE_CELL_WIDTH, false).text;
-    let out = "";
-    for (let i = 0; i < text.length; i++) out += text[i] === "\n" ? " " : text[i];
-    return out;
-  }
-
-  // Laid out like Node's console.table: an (index) column, one column for each
-  // key found in the rows, and a Values column for rows that are not objects.
+  let tableOf;
   function table(data, only) {
-    if (typeof data !== "object" || data === null) {
-      write(data);
-      return;
+    if (tableOf === undefined) {
+      tableOf = indirectEval(loadExtra("table"))({
+        render, write, getKeys, objectToString, isArray, toText, hasOwn, numberToString, mapForEach, setForEach,
+        columns, cut: () => { logsCutShort = true; },
+      });
     }
-
-    const tag = objectToString(data);
-    if (tag === "[object Map]" || tag === "[object Set]") {
-      tableOfCollection(data, tag === "[object Map]");
-      return;
-    }
-
-    const columns = [];
-    const known = Object.create(null);
-    // The columns the caller asked for, which stay even when no row has them.
-    const chosen = isArray(only);
-    if (chosen) {
-      for (let i = 0; i < only.length && columns.length < MAX_TABLE_COLUMNS; i++) {
-        const name = toText(only[i]);
-        if (!known[name]) {
-          known[name] = true;
-          columns[columns.length] = name;
-        }
-      }
-    }
-    const rows = [];
-    let hasValues = false;
-    const keys = getKeys(data);
-    if (keys.length > MAX_TABLE_ROWS) logsCutShort = true;
-
-    for (let i = 0; i < keys.length && i < MAX_TABLE_ROWS; i++) {
-      const row = { index: keys[i], cells: Object.create(null), value: "" };
-      let item;
-      try {
-        item = data[keys[i]];
-      } catch (ignored) {
-        item = undefined;
-      }
-
-      if (typeof item === "function" || (typeof item === "object" && item !== null)) {
-        const fields = chosen ? columns : getKeys(item);
-        for (let j = 0; j < fields.length; j++) {
-          if (!known[fields[j]]) {
-            if (columns.length >= MAX_TABLE_COLUMNS) {
-              logsCutShort = true;
-              continue;
-            }
-            known[fields[j]] = true;
-            columns[columns.length] = fields[j];
-          }
-          if (chosen && !hasOwn(item, fields[j])) continue;
-          try {
-            row.cells[fields[j]] = cell(item[fields[j]]);
-          } catch (ignored) {
-            row.cells[fields[j]] = "[Unreadable]";
-          }
-        }
-      } else if (!chosen) {
-        hasValues = true;
-        row.value = cell(item);
-      }
-      rows[rows.length] = row;
-    }
-
-    // The columns the rows found are ordered as the keys of an object are, so a number-like key comes first.
-    const names = keys.length > 0 ? getKeys(known) : [];
-    const headers = ["(index)"];
-    for (let i = 0; i < names.length; i++) headers[headers.length] = names[i];
-    if (hasValues) headers[headers.length] = "Values";
-
-    const body = [];
-    for (let i = 0; i < rows.length; i++) {
-      const parts = [rows[i].index];
-      for (let j = 0; j < names.length; j++) parts[parts.length] = rows[i].cells[names[j]] || "";
-      if (hasValues) parts[parts.length] = rows[i].value;
-      body[body.length] = parts;
-    }
-
-    drawTable(headers, body);
-  }
-
-  // A map or a set, one row for each entry.
-  function tableOfCollection(collection, isMap) {
-    const headers = isMap ? ["(iteration index)", "Key", "Values"] : ["(iteration index)", "Values"];
-    const body = [];
-    let count = 0;
-    function add(value, key) {
-      if (count++ >= MAX_TABLE_ROWS) {
-        logsCutShort = true;
-        return;
-      }
-      const row = [numberToString(body.length, 10)];
-      if (isMap) row[row.length] = cell(key);
-      row[row.length] = cell(value);
-      body[body.length] = row;
-    }
-    if (isMap) mapForEach(collection, add);
-    else setForEach(collection, add);
-
-    drawTable(headers, body);
+    return tableOf(data, only);
   }
 
   let measure;
@@ -1859,41 +1697,6 @@
       if (code >= 0x20 && (code < 0x7f || code > 0x9f)) width++;
     }
     return width;
-  }
-
-  function drawTable(headers, body) {
-    const widths = [];
-    for (let i = 0; i < headers.length; i++) {
-      let width = columns(headers[i]);
-      for (let j = 0; j < body.length; j++) {
-        const own = columns(body[j][i]);
-        if (own > width) width = own;
-      }
-      widths[i] = width + 2;
-    }
-
-    function rule(left, middle, right) {
-      let out = left;
-      for (let i = 0; i < widths.length; i++) {
-        for (let j = 0; j < widths[i]; j++) out += "─";
-        out += i < widths.length - 1 ? middle : right;
-      }
-      return out;
-    }
-
-    function line(parts) {
-      let out = "│";
-      for (let i = 0; i < parts.length; i++) {
-        out += " " + parts[i];
-        for (let j = columns(parts[i]) + 1; j < widths[i]; j++) out += " ";
-        out += "│";
-      }
-      return out;
-    }
-
-    let out = rule("┌", "┬", "┐") + "\n" + line(headers) + "\n" + rule("├", "┼", "┤");
-    for (let i = 0; i < body.length; i++) out += "\n" + line(body[i]);
-    write(out + "\n" + rule("└", "┴", "┘"));
   }
 
   function trace() {
