@@ -17,20 +17,70 @@
 
   const ENGLISH = /^en(-US)?$/i;
 
-  // The languages whose dates are written in numbers with their own separators,
-  // day and month first, for the language alone or its home region. Padding:
-  // alwaysPad languages write a day and month of one digit with a zero in front
-  // when neither is asked for as "2-digit"; padAll ones always pad both; the others
-  // pad only when the option is "2-digit".
-  // defaultHourPad is the zero of the hour when no hour option is given.
+  // Month and weekday names as Node 26 writes them, in each language: the standalone
+  // names (a month alone) and the format names (a month with a day, which are the
+  // genitive ones in Russian and Ukrainian), and the weekday names.
+  const LOCAL_NAMES = {
+    ru: {
+      standalone: { long: ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"], short: ["янв.", "февр.", "март", "апр.", "май", "июнь", "июль", "авг.", "сент.", "окт.", "нояб.", "дек."], narrow: ["Я", "Ф", "М", "А", "М", "И", "И", "А", "С", "О", "Н", "Д"] },
+      format: { long: ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"], short: ["янв.", "февр.", "мар.", "апр.", "мая", "июн.", "июл.", "авг.", "сент.", "окт.", "нояб.", "дек."], narrow: ["Я", "Ф", "М", "А", "М", "И", "И", "А", "С", "О", "Н", "Д"] },
+      weekday: { long: ["воскресенье", "понедельник", "вторник", "среда", "четверг", "пятница", "суббота"], short: ["вс", "пн", "вт", "ср", "чт", "пт", "сб"], narrow: ["В", "П", "В", "С", "Ч", "П", "С"] },
+      weekdayFormat: { long: ["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"], short: ["вс","пн","вт","ср","чт","пт","сб"], narrow: ["В","П","В","С","Ч","П","С"] },
+    },
+    uk: {
+      standalone: { long: ["січень", "лютий", "березень", "квітень", "травень", "червень", "липень", "серпень", "вересень", "жовтень", "листопад", "грудень"], short: ["січ.", "лют.", "бер.", "квіт.", "трав.", "черв.", "лип.", "серп.", "вер.", "жовт.", "лист.", "груд."], narrow: ["С", "Л", "Б", "К", "Т", "Ч", "Л", "С", "В", "Ж", "Л", "Г"] },
+      format: { long: ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"], short: ["січ.", "лют.", "бер.", "квіт.", "трав.", "черв.", "лип.", "серп.", "вер.", "жовт.", "лист.", "груд."], narrow: ["с", "л", "б", "к", "т", "ч", "л", "с", "в", "ж", "л", "г"] },
+      weekday: { long: ["неділя", "понеділок", "вівторок", "середа", "четвер", "пʼятниця", "субота"], short: ["нд", "пн", "вт", "ср", "чт", "пт", "сб"], narrow: ["Н", "П", "В", "С", "Ч", "П", "С"] },
+      weekdayFormat: { long: ["неділя","понеділок","вівторок","середа","четвер","пʼятниця","субота"], short: ["нд","пн","вт","ср","чт","пт","сб"], narrow: ["Н","П","В","С","Ч","П","С"] },
+    },
+    az: {
+      standalone: { long: ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avqust", "sentyabr", "oktyabr", "noyabr", "dekabr"], short: ["yan", "fev", "mar", "apr", "may", "iyn", "iyl", "avq", "sen", "okt", "noy", "dek"], narrow: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"] },
+      format: { long: ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avqust", "sentyabr", "oktyabr", "noyabr", "dekabr"], short: ["yan", "fev", "mar", "apr", "may", "iyn", "iyl", "avq", "sen", "okt", "noy", "dek"], narrow: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"] },
+      weekday: { long: ["bazar", "bazar ertəsi", "çərşənbə axşamı", "çərşənbə", "cümə axşamı", "cümə", "şənbə"], short: ["B.", "B.E.", "Ç.A.", "Ç.", "C.A.", "C.", "Ş."], narrow: ["7", "1", "2", "3", "4", "5", "6"] },
+      weekdayFormat: { long: ["bazar","bazar ertəsi","çərşənbə axşamı","çərşənbə","cümə axşamı","cümə","şənbə"], short: ["B.","B.e.","Ç.a.","Ç.","C.a.","C.","Ş."], narrow: ["7","1","2","3","4","5","6"] },
+    },
+    tr: {
+      standalone: { long: ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"], short: ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"], narrow: ["O", "Ş", "M", "N", "M", "H", "T", "A", "E", "E", "K", "A"] },
+      format: { long: ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"], short: ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"], narrow: ["O", "Ş", "M", "N", "M", "H", "T", "A", "E", "E", "K", "A"] },
+      weekday: { long: ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"], short: ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"], narrow: ["P", "P", "S", "Ç", "P", "C", "C"] },
+      weekdayFormat: { long: ["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"], short: ["Paz","Pzt","Sal","Çar","Per","Cum","Cmt"], narrow: ["P","P","S","Ç","P","C","C"] },
+    },
+    de: {
+      standalone: { long: ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"], short: ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"], narrow: ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"] },
+      format: { long: ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"], short: ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."], narrow: ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"] },
+      weekday: { long: ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"], short: ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"], narrow: ["S", "M", "D", "M", "D", "F", "S"] },
+      weekdayFormat: { long: ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"], short: ["So.","Mo.","Di.","Mi.","Do.","Fr.","Sa."], narrow: ["S","M","D","M","D","F","S"] },
+    },
+    fr: {
+      standalone: { long: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"], short: ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."], narrow: ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"] },
+      format: { long: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"], short: ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."], narrow: ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"] },
+      weekday: { long: ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"], short: ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."], narrow: ["D", "L", "M", "M", "J", "V", "S"] },
+      weekdayFormat: { long: ["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"], short: ["dim.","lun.","mar.","mer.","jeu.","ven.","sam."], narrow: ["D","L","M","M","J","V","S"] },
+    },
+    es: {
+      standalone: { long: ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"], short: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"], narrow: ["E", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"] },
+      format: { long: ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"], short: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"], narrow: ["E", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"] },
+      weekday: { long: ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"], short: ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"], narrow: ["D", "L", "M", "X", "J", "V", "S"] },
+      weekdayFormat: { long: ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"], short: ["dom","lun","mar","mié","jue","vie","sáb"], narrow: ["D","L","M","X","J","V","S"] },
+    },
+  };
+
+  // The languages whose dates are written with their own order, separators and
+  // padding, for the language alone or its home region. Numeric dates pad as
+  // alwaysPad says (a day and month of one digit get a zero in front when neither
+  // is "2-digit"), padAll always pads both, and otherwise the option decides.
+  // defaultHourPad is the zero of the hour when no hour option is given. A date
+  // with a month name has the day, the name and the year in that order, joined by
+  // ofLong (Spanish, for long names) and followed by yearSuffix when there is one.
+  // A weekday goes first or last, joined by weekdayGlue.
   const LOCAL_DATES = {
-    ru: { separator: ".", alwaysPad: true, defaultHourPad: true, glue: ", " },
-    uk: { separator: ".", alwaysPad: true, padAll: true, defaultHourPad: true, glue: ", " },
-    az: { separator: ".", alwaysPad: true, padAll: true, defaultHourPad: true, glue: ", " },
-    tr: { separator: ".", alwaysPad: true, defaultHourPad: true, glue: " " },
-    de: { separator: ".", alwaysPad: false, defaultHourPad: true, glue: ", " },
-    fr: { separator: "/", alwaysPad: true, defaultHourPad: true, glue: " " },
-    es: { separator: "/", alwaysPad: false, defaultHourPad: false, glue: ", " },
+    ru: { name: "ru", separator: ".", alwaysPad: true, defaultHourPad: true, glue: ", ", weekdayAt: "prefix", weekdayGlue: ", ", yearSuffix: " г." },
+    uk: { name: "uk", separator: ".", alwaysPad: true, padAll: true, defaultHourPad: true, glue: ", ", weekdayAt: "prefix", weekdayGlue: ", ", yearSuffix: " р." },
+    az: { name: "az", separator: ".", alwaysPad: true, padAll: true, defaultHourPad: true, glue: ", ", weekdayAt: "suffix", weekdayGlue: ", " },
+    tr: { name: "tr", separator: ".", alwaysPad: true, defaultHourPad: true, glue: " ", weekdayAt: "suffix", weekdayGlue: " " },
+    de: { name: "de", separator: ".", alwaysPad: false, defaultHourPad: true, glue: ", ", dayDot: ".", weekdayAt: "prefix", weekdayGlue: ", " },
+    fr: { name: "fr", separator: "/", alwaysPad: true, defaultHourPad: true, glue: " ", weekdayAt: "prefix", weekdayGlue: " " },
+    es: { name: "es", separator: "/", alwaysPad: false, defaultHourPad: false, glue: ", ", weekdayAt: "prefix", weekdayGlue: ", ", ofLong: true },
   };
   const LOCAL_TAG = /^(?:ru(?:-RU)?|uk(?:-UA)?|az(?:-AZ)?|tr(?:-TR)?|de(?:-DE)?|fr(?:-FR)?|es(?:-ES)?)$/i;
 
@@ -44,57 +94,118 @@
     return LOCAL_DATES[language];
   }
 
-  // The options these languages are written without: names of months, days and
-  // eras, styles, the twelve-hour clock, the zone name and the fraction of a second.
-  // Node writes those in the language's own words or with its own clock.
+  // The options these languages are written without: the zone name, the styles,
+  // the twelve-hour clock, eras, day periods and the fraction of a second, and,
+  // with a month name, a time. Node writes those in the language's own words or
+  // with its own clock. Names are only written as a whole date or a whole month.
   function localSupported(options) {
     if (options === undefined || options === null) return true;
-    const refused = ["timeZoneName", "dateStyle", "timeStyle", "weekday", "era", "dayPeriod", "fractionalSecondDigits", "hourCycle", "calendar", "numberingSystem"];
+    const refused = ["timeZoneName", "dateStyle", "timeStyle", "era", "dayPeriod", "fractionalSecondDigits", "hourCycle", "calendar", "numberingSystem"];
     for (let i = 0; i < refused.length; i++) if (options[refused[i]] !== undefined) return false;
     if (options.hour12 !== undefined && options.hour12 !== false) return false;
     const numeric = (name) => options[name] === undefined || options[name] === "numeric" || options[name] === "2-digit";
-    if (!numeric("year") || !numeric("month") || !numeric("day") || !numeric("hour") || !numeric("minute") || !numeric("second")) return false;
+    const textual = (name) => options[name] === "long" || options[name] === "short" || options[name] === "narrow";
+    const named = textual("month");
+    if (!named && !numeric("month")) return false;
+    if (!numeric("day") || !numeric("hour") || !numeric("minute") || !numeric("second")) return false;
     if (options.year !== undefined && options.year !== "numeric") return false;
+    if (options.weekday !== undefined && !textual("weekday") && options.weekday !== "long") return false;
     if (options.minute !== undefined && options.minute !== "2-digit") return false;
     if (options.second !== undefined && options.second !== "2-digit") return false;
     const dateGiven = [options.year, options.month, options.day].filter((value) => value !== undefined).length;
-    if (dateGiven !== 0 && dateGiven !== 3) return false;
+    const timeGiven = options.hour !== undefined || options.minute !== undefined || options.second !== undefined;
+    if (named && timeGiven) return false;
+    if (!named && dateGiven !== 0 && dateGiven !== 3) return false;
+    if (options.weekday !== undefined && (timeGiven || (dateGiven !== 0 && dateGiven !== 3))) return false;
     if ((options.hour === undefined) !== (options.minute === undefined)) return false;
     return options.second === undefined || options.hour !== undefined;
+  }
+
+  function textualStyle(name) {
+    return name === "long" || name === "short" || name === "narrow" ? name : undefined;
+  }
+
+  // A date with a month name: the day, the month and the year, or the parts of
+  // that the fields ask for, in the language's own order and joins.
+  function namedDate(form, names, style, f, c, asked) {
+    const parts = [];
+    const add = (type, value) => {
+      parts[parts.length] = { type, value };
+    };
+    // Spanish joins with "de" when the month is long, or the weekday is, as Node writes it.
+    const join = form.ofLong && (style === "long" || f.weekday === "long") ? " de " : " ";
+    if (f.day !== undefined) {
+      add("day", asked.day === "2-digit" ? pad(c.day) : builtins.string(c.day));
+      add("literal", (form.dayDot === undefined ? "" : form.dayDot) + join);
+    }
+    add("month", f.day !== undefined ? names.format[style][c.month] : names.standalone[style][c.month]);
+    if (f.year !== undefined) {
+      add("literal", join);
+      add("year", builtins.string(c.year));
+      if (form.yearSuffix !== undefined) add("literal", form.yearSuffix);
+    }
+    return parts;
+  }
+
+  // A date in numbers, padded and ordered as the language writes it.
+  function numericDate(form, f, c, asked, withWeekday) {
+    const parts = [];
+    const add = (type, value) => {
+      parts[parts.length] = { type, value };
+    };
+    // With both day and month numeric, the languages that always pad write both with a zero;
+    // with either asked for as "2-digit", each is padded as its own option says.
+    // A weekday in the pattern changes it: Turkish then pads neither, and the others
+    // that always pad write both.
+    const twoDigit = asked.day === "2-digit" || asked.month === "2-digit";
+    let dayPad = asked.day === "2-digit" || form.padAll === true || (form.alwaysPad && !twoDigit);
+    let monthPad = asked.month === "2-digit" || form.padAll === true || (form.alwaysPad && !twoDigit);
+    if (withWeekday && form.name === "tr") {
+      dayPad = asked.day === "2-digit";
+      monthPad = asked.month === "2-digit";
+    } else if (withWeekday && form.alwaysPad) {
+      dayPad = true;
+      monthPad = true;
+    }
+    add("day", dayPad ? pad(c.day) : builtins.string(c.day));
+    add("literal", form.separator);
+    add("month", monthPad ? pad(c.month + 1) : builtins.string(c.month + 1));
+    add("literal", form.separator);
+    add("year", builtins.string(c.year));
+    return parts;
   }
 
   // The parts of a date in one of those languages, from the clock c of the time
   // zone asked for and the fields f that are shown.
   function localParts(form, f, c, options) {
-    const shown = [];
-    const add = (type, value) => {
-      shown[shown.length] = { type, value };
-    };
-    // With both day and month numeric, the languages that always pad write both with a zero;
-    // with either asked for as "2-digit", each is padded as its own option says.
     const asked = options !== undefined && options !== null ? options : {};
-    const twoDigit = asked.day === "2-digit" || asked.month === "2-digit";
-    const dayPad = asked.day === "2-digit" || form.padAll === true || (form.alwaysPad && !twoDigit);
-    const monthPad = asked.month === "2-digit" || form.padAll === true || (form.alwaysPad && !twoDigit);
-    if (f.year !== undefined) {
-      add("day", dayPad ? pad(c.day) : builtins.string(c.day));
-      add("literal", form.separator);
-      add("month", monthPad ? pad(c.month + 1) : builtins.string(c.month + 1));
-      add("literal", form.separator);
-      add("year", builtins.string(c.year));
+    const names = LOCAL_NAMES[form.name];
+    const style = textualStyle(f.month);
+    let parts = [];
+    if (style !== undefined) {
+      if (f.day !== undefined || f.year !== undefined) parts = namedDate(form, names, style, f, c, asked);
+      else parts = [{ type: "month", value: names.standalone[style][c.month] }];
+    } else if (f.year !== undefined) {
+      parts = numericDate(form, f, c, asked, f.weekday !== undefined);
+    }
+    if (f.weekday !== undefined) {
+      const weekday = { type: "weekday", value: (parts.length === 0 ? names.weekday : names.weekdayFormat)[f.weekday][c.weekday] };
+      if (parts.length === 0) return [weekday];
+      const glue = { type: "literal", value: form.weekdayGlue };
+      parts = form.weekdayAt === "prefix" ? [weekday, glue, ...parts] : [...parts, glue, weekday];
     }
     if (f.hour !== undefined) {
-      if (f.year !== undefined) add("literal", form.glue);
+      if (parts.length > 0) parts[parts.length] = { type: "literal", value: form.glue };
       const hourPad = options !== undefined && options !== null && options.hour !== undefined ? options.hour === "2-digit" : form.defaultHourPad;
-      add("hour", hourPad ? pad(c.hours) : builtins.string(c.hours));
-      add("literal", ":");
-      add("minute", pad(c.minutes));
+      parts[parts.length] = { type: "hour", value: hourPad ? pad(c.hours) : builtins.string(c.hours) };
+      parts[parts.length] = { type: "literal", value: ":" };
+      parts[parts.length] = { type: "minute", value: pad(c.minutes) };
       if (f.second !== undefined) {
-        add("literal", ":");
-        add("second", pad(c.seconds));
+        parts[parts.length] = { type: "literal", value: ":" };
+        parts[parts.length] = { type: "second", value: pad(c.seconds) };
       }
     }
-    return shown;
+    return parts;
   }
 
   // The grammar of a language tag, as the engine reads it, with no singleton given twice.

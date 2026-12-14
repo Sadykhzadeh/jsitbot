@@ -540,12 +540,30 @@ describe("dates in the seven languages with numbers, checked against Node 26.13"
   });
 
   test("refuse the names of months and the twelve-hour clock, which these languages write in their own words", async () => {
-    expect(await value(`new Date(0).toLocaleDateString("de", { month: "long", day: "numeric", year: "numeric" })`)).toMatch(/^error: RangeError/);
+    expect(await value(`new Date(0).toLocaleString("de", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" })`)).toMatch(/^error: RangeError/);
     expect(await value(`new Date(0).toLocaleTimeString("fr", { hour: "numeric", minute: "2-digit", hour12: true })`)).toMatch(/^error: RangeError/);
     expect(await value(`new Intl.DateTimeFormat("es", { timeStyle: "short" }).format(0)`)).toMatch(/^error: RangeError/);
   });
 
   test("gives the resolved locale and the default widths as Node does", async () => {
     expect(await value(`[new Intl.DateTimeFormat("ru").resolvedOptions().locale, new Intl.DateTimeFormat("ru", { timeZone: "UTC" }).resolvedOptions().month, new Intl.DateTimeFormat("de", { timeZone: "UTC" }).resolvedOptions().day, new Intl.DateTimeFormat("es-ES").resolvedOptions().locale].join()`)).toBe("ru,2-digit,numeric,es-ES");
+  });
+});
+
+describe("month and weekday names in the seven languages, checked against Node 26.13", () => {
+  test("write long dates, weekdays, short dates and standalone months as each language does", async () => {
+    expect(
+      await value(`
+        const dates = [Date.UTC(2024, 0, 5, 4, 7, 9), Date.UTC(2023, 11, 31, 23, 59, 59), Date.UTC(2000, 1, 29, 13, 30, 0), Date.UTC(2024, 6, 9, 0, 0, 5)];
+        const out = [];
+        for (const t of ["ru", "uk", "az", "tr", "de", "fr", "es"]) {
+          out.push(dates.map((d) => new Date(d).toLocaleDateString(t, { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" })).join(" | "));
+          out.push(dates.map((d) => new Date(d).toLocaleDateString(t, { timeZone: "UTC", weekday: "long" })).join(" | "));
+          out.push(dates.map((d) => new Date(d).toLocaleDateString(t, { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" })).join(" | "));
+          out.push(dates.map((d) => new Date(d).toLocaleDateString(t, { timeZone: "UTC", month: "long" })).join(" | "));
+        }
+        return out.join("\\n");
+      `),
+    ).toBe("5 января 2024 г. | 31 декабря 2023 г. | 29 февраля 2000 г. | 9 июля 2024 г.\nпятница | воскресенье | вторник | вторник\nпт, 5 янв. 2024 г. | вс, 31 дек. 2023 г. | вт, 29 февр. 2000 г. | вт, 9 июл. 2024 г.\nянварь | декабрь | февраль | июль\n5 січня 2024 р. | 31 грудня 2023 р. | 29 лютого 2000 р. | 9 липня 2024 р.\nпʼятниця | неділя | вівторок | вівторок\nпт, 5 січ. 2024 р. | нд, 31 груд. 2023 р. | вт, 29 лют. 2000 р. | вт, 9 лип. 2024 р.\nсічень | грудень | лютий | липень\n5 yanvar 2024 | 31 dekabr 2023 | 29 fevral 2000 | 9 iyul 2024\ncümə | bazar | çərşənbə axşamı | çərşənbə axşamı\n5 yan 2024, C. | 31 dek 2023, B. | 29 fev 2000, Ç.a. | 9 iyl 2024, Ç.a.\nyanvar | dekabr | fevral | iyul\n5 Ocak 2024 | 31 Aralık 2023 | 29 Şubat 2000 | 9 Temmuz 2024\nCuma | Pazar | Salı | Salı\n5 Oca 2024 Cum | 31 Ara 2023 Paz | 29 Şub 2000 Sal | 9 Tem 2024 Sal\nOcak | Aralık | Şubat | Temmuz\n5. Januar 2024 | 31. Dezember 2023 | 29. Februar 2000 | 9. Juli 2024\nFreitag | Sonntag | Dienstag | Dienstag\nFr., 5. Jan. 2024 | So., 31. Dez. 2023 | Di., 29. Feb. 2000 | Di., 9. Juli 2024\nJanuar | Dezember | Februar | Juli\n5 janvier 2024 | 31 décembre 2023 | 29 février 2000 | 9 juillet 2024\nvendredi | dimanche | mardi | mardi\nven. 5 janv. 2024 | dim. 31 déc. 2023 | mar. 29 févr. 2000 | mar. 9 juil. 2024\njanvier | décembre | février | juillet\n5 de enero de 2024 | 31 de diciembre de 2023 | 29 de febrero de 2000 | 9 de julio de 2024\nviernes | domingo | martes | martes\nvie, 5 ene 2024 | dom, 31 dic 2023 | mar, 29 feb 2000 | mar, 9 jul 2024\nenero | diciembre | febrero | julio");
   });
 });
