@@ -1,0 +1,5 @@
+async function a() { await null; throw new Error("after await"); } a().catch((e) => console.log(String(e)));
+---8<---
+const e = new Error("nostack"); delete e.stack; console.log(e.stack, String(e));
+---8<---
+console.log(typeof Error.captureStackTrace, new Error("x", { cause: new Error("y") }).cause.message);
