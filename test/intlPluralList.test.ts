@@ -228,7 +228,7 @@ describe("Intl.PluralRules in the languages it knows besides English", () => {
   test("refuses the languages it does not know, and any range in a language but English", async () => {
     expect(await value(`new Intl.PluralRules("ja")`)).toMatch(/^error: RangeError/);
     expect(await value(`new Intl.PluralRules("pt-BR")`)).toMatch(/^error: RangeError/);
-    expect(await value(`new Intl.PluralRules("ru").selectRange(1, 2)`)).toMatch(/^error: RangeError/);
+    expect(await value(`new Intl.PluralRules("ru").selectRange(1, 2)`)).toBe("few");
     expect(await value(`new Intl.PluralRules("ru").selectRange(NaN, 2)`)).toBe("error: RangeError: Invalid startRange : NaN");
   });
 });
@@ -525,5 +525,40 @@ describe("Intl.PluralRules.resolvedOptions, checked against Node 26.13", () => {
         return [1.04, 1.5, 1].map((n) => a.select(n)).join() + " " + [1].map((n) => b.select(n)).join();
       `),
     ).toBe("one,other,one other");
+  });
+});
+
+describe("Intl.PluralRules.selectRange in the languages it knows besides English, checked against Node 26.13", () => {
+  test("gives the category of each range as Node does", async () => {
+    expect(
+      await value(`
+        const pairs = [[1, 1], [0, 1], [1, 2], [2, 5], [1, 5], [5, 21], [1, 21], [2, 3], [1, 3], [1, 4], [1, 6], [1, 11], [10, 20], [0, 0], [1, 1000000], [0, 2], [-1, 2], [-3, -21], [1.5, 2], [1, "2"], ["3", "4"], [0.5, 1.0], [2.10, 1], [-5, 250]];
+        const lines = [];
+        for (const l of ["ru", "uk", "az", "tr", "de", "fr", "es"]) {
+          for (const type of ["cardinal", "ordinal"]) {
+            const pr = new Intl.PluralRules(l, { type });
+            lines.push(pairs.map(([a, b]) => pr.selectRange(a, b)).join(" "));
+          }
+        }
+        return lines.join("\\n");
+      `),
+    ).toBe(
+      [
+        "one one few many many one one few few few many many many many many few few one few few few one one many",
+        "other other other other other other other other other other other other other other other other other other other other other other other other",
+        "one one few many many one one few few few many many many many many few few one few few few one one many",
+        "other other other other other other other few few other other other other other other other other other other other other other other other",
+        "other one other other other other other other other other other other other other other other other other other other other one one other",
+        "other other other other other other other other other other other other one other other other other other other other other other other other",
+        "other one other other other other other other other other other other other other other other other other other other other one one other",
+        "other other other other other other other other other other other other other other other other other other other other other other other other",
+        "other one other other other other other other other other other other other other other other other other other other other one one other",
+        "other other other other other other other other other other other other other other other other other other other other other other other other",
+        "one one other other other other other other other other other other other one other other other other other other other one other other",
+        "one other other other other other other other other other other other other other other other other other other other other other other other",
+        "other other other other other other other other other other other other other other other other other other other other other other other other",
+        "other other other other other other other other other other other other other other other other other other other other other other other other",
+      ].join("\n"),
+    );
   });
 });

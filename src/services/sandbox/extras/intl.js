@@ -475,6 +475,86 @@
     es: { cardinal: { categories: ONE_MANY_OTHER, rule: spanishCardinal }, ordinal: { categories: ONLY_OTHER, rule: other } },
   };
 
+  // The category of a range of numbers from the category of its start and of its end, as CLDR gives
+  // it for these languages: PLURAL_RANGES[language][type][start][end].
+  const PLURAL_RANGES = {
+    __proto__: null,
+    ru: {
+      cardinal: {
+        "one": { "one": "one", "few": "few", "many": "many", "other": "other" },
+        "few": { "one": "one", "few": "few", "many": "many", "other": "other" },
+        "many": { "one": "one", "few": "few", "many": "many", "other": "other" },
+        "other": { "one": "one", "few": "few", "many": "many", "other": "other" },
+      },
+      ordinal: {
+        "other": { "other": "other" },
+      },
+    },
+    uk: {
+      cardinal: {
+        "one": { "one": "one", "few": "few", "many": "many", "other": "other" },
+        "few": { "one": "one", "few": "few", "many": "many", "other": "other" },
+        "many": { "one": "one", "few": "few", "many": "many", "other": "other" },
+        "other": { "one": "one", "few": "few", "many": "many", "other": "other" },
+      },
+      ordinal: {
+        "few": { "few": "few", "other": "other" },
+        "other": { "few": "few", "other": "other" },
+      },
+    },
+    az: {
+      cardinal: {
+        "one": { "one": "other", "other": "other" },
+        "other": { "one": "one", "other": "other" },
+      },
+      ordinal: {
+        "one": { "one": "other", "few": "other", "many": "other", "other": "other" },
+        "few": { "one": "other", "few": "other", "many": "other", "other": "other" },
+        "many": { "one": "other", "few": "other", "many": "other", "other": "other" },
+        "other": { "one": "one", "few": "other", "many": "other", "other": "other" },
+      },
+    },
+    tr: {
+      cardinal: {
+        "one": { "one": "other", "other": "other" },
+        "other": { "one": "one", "other": "other" },
+      },
+      ordinal: {
+        "other": { "other": "other" },
+      },
+    },
+    de: {
+      cardinal: {
+        "one": { "one": "other", "other": "other" },
+        "other": { "one": "one", "other": "other" },
+      },
+      ordinal: {
+        "other": { "other": "other" },
+      },
+    },
+    fr: {
+      cardinal: {
+        "one": { "one": "one", "many": "other", "other": "other" },
+        "many": { "one": "other", "many": "other", "other": "other" },
+        "other": { "one": "other", "many": "other", "other": "other" },
+      },
+      ordinal: {
+        "one": { "one": "one", "other": "other" },
+        "other": { "one": "other", "other": "other" },
+      },
+    },
+    es: {
+      cardinal: {
+        "one": { "one": "other", "many": "other", "other": "other" },
+        "many": { "one": "other", "many": "other", "other": "other" },
+        "other": { "one": "other", "many": "other", "other": "other" },
+      },
+      ordinal: {
+        "other": { "other": "other" },
+      },
+    },
+  };
+
   class PluralRules {
     #type;
     #locale;
@@ -498,18 +578,22 @@
       builtins.numberToLocaleString(0, "en-US", this.#digits);
     }
 
-    // Only English ranges are known: every range is "other" there. Other languages have
-    // their own range rules, which are not written here, so a range is refused.
+    // English puts every range of numbers in "other"; the other languages take the categories of the
+    // two ends.
     selectRange(start, end) {
       // The receiver must be a PluralRules, as it is for select.
       void this.#type;
       rangeEnd(start, "startRange");
       rangeEnd(end, "endRange");
-      if (this.#locale !== "en") throw new RangeError("Intl.PluralRules selectRange is only known for English");
-      return "other";
+      if (this.#locale === "en") return "other";
+      return PLURAL_RANGES[this.#locale][this.#type][this.#category(start)][this.#category(end)];
     }
 
     select(value) {
+      return this.#category(value);
+    }
+
+    #category(value) {
       const number = +value;
       if (!builtins.numberIsFinite(number)) return "other";
 
