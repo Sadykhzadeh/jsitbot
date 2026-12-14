@@ -14,7 +14,7 @@
   const LANGUAGE_TAG = /^(?:[a-z]{2,3}|[a-z]{5,8})(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?(?:-(?:[a-z\d]{5,8}|\d[a-z\d]{3}))*(?:-[\da-wy-z](?:-[a-z\d]{2,8})+)*(?:-x(?:-[a-z\d]{1,8})+)?$/i;
 
   // Tags that have passed the check, so a program that repeats one does not pay for the check each time.
-  const checked = new Map();
+  const checked = new builtins.Map();
 
   // The language subtag of a tag that passes the check, which Node refuses with "Invalid language tag" otherwise.
   // The tag and language of the last call, which is the one a loop repeats.
@@ -32,9 +32,9 @@
 
     if (builtins.includes(tag, "-")) {
       const singletons = builtins.filter(builtins.split(builtins.split(builtins.toLowerCase(tag), "-x-")[0], "-"), (subtag) => subtag.length === 1);
-      if (builtins.some(singletons, (subtag, at) => builtins.indexOfIn(singletons, subtag) !== at)) throw new RangeError("Invalid language tag: " + tag);
+      if (builtins.some(singletons, (subtag, at) => builtins.indexOfIn(singletons, subtag) !== at)) throw new builtins.RangeError("Invalid language tag: " + tag);
     }
-    if (!builtins.test(LANGUAGE_TAG, tag)) throw new RangeError("Invalid language tag: " + tag);
+    if (!builtins.test(LANGUAGE_TAG, tag)) throw new builtins.RangeError("Invalid language tag: " + tag);
 
     const language = builtins.split(builtins.toLowerCase(tag), "-")[0];
     if (checked.size >= 256) checked.clear();
@@ -50,18 +50,18 @@
   function languageOf(locales) {
     if (typeof locales === "string" && locales === lastTag) return lastLanguage;
     if (locales === undefined) return "";
-    if (locales === null) throw new TypeError("Cannot convert undefined or null to object");
+    if (locales === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
 
     let first = locales;
     if (typeof locales !== "string") {
-      const list = Object(locales);
+      const list = builtins.object(locales);
       if (!(builtins.number(list.length) > 0)) return "";
       first = list[0];
     }
 
     if (typeof first === "string") return languageOfTag(first);
     if ((typeof first === "object" && first !== null) || typeof first === "function") return languageOfTag(builtins.string(first));
-    throw new TypeError("Language ID should be string or object.");
+    throw new builtins.TypeError("Language ID should be string or object.");
   }
 
   // The engine's own case mapping, which ignores the locale, is applied after the
@@ -74,7 +74,7 @@
 
   return {
     [original.name](locales) {
-      if (this == null) throw new TypeError(`String.prototype.${original.name} called on null or undefined`);
+      if (this == null) throw new builtins.TypeError(`String.prototype.${original.name} called on null or undefined`);
       if (locales === undefined) return builtins.apply(original, this, []);
       const language = languageOf(locales);
       if (language !== "tr" && language !== "az") return builtins.apply(original, this, []);

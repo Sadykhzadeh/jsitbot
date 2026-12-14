@@ -391,6 +391,10 @@ describe("tampering with built-ins", () => {
     );
   });
 
+  test("replacing Map before casing is first used changes nothing it writes", async () => {
+    expect(await value(`globalThis.Map = 5; return "ab".toLocaleUpperCase()`)).toBe("AB");
+  });
+
   test("replacing Error or WeakMap before the disposables are first used changes nothing they do", async () => {
     expect(await value(`globalThis.Error = 5; return typeof new DisposableStack()`)).toBe("object");
     expect(await value(`globalThis.WeakMap = 5; return new SuppressedError(1, 2).error`)).toBe("1");
