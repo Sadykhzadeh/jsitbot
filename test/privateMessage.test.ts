@@ -97,6 +97,32 @@ describe("edited messages", () => {
     expect(first.payload.text).toContain("*Result*");
   });
 
+  test("an edit that turns the message into another command deletes the earlier answer", async () => {
+    const harness = createHarness();
+
+    await harness.sendMessage("1 + 1", 5);
+    await harness.editMessage("/start", 5);
+
+    expect(harness.callsTo("editMessageText")).toHaveLength(0);
+    const deletions = harness.callsTo("deleteMessage");
+    expect(deletions.map((call) => call.payload.message_id)).toEqual([1_000]);
+    expect(deletions[0].payload.chat_id).toBe(USER_ID);
+  });
+
+  test("an edit back to code after the answer was deleted answers it as a new message", async () => {
+    const harness = createHarness();
+
+    await harness.sendMessage("1 + 1", 5);
+    await harness.editMessage("/help", 5);
+    await harness.editMessage("6 * 7", 5);
+
+    expect(harness.callsTo("editMessageText")).toHaveLength(0);
+    const replies = harness.callsTo("sendMessage");
+    expect(replies).toHaveLength(2);
+    expect(replies[1].payload.text).toContain("42");
+    expect(replies[1].payload.reply_parameters).toEqual({ message_id: 5, allow_sending_without_reply: true });
+  });
+
   test("keeps updating the same answer across several edits", async () => {
     const harness = createHarness();
 

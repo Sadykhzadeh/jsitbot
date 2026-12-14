@@ -64,6 +64,7 @@ function createBotUnderTest(
   return {
     sent: () => calls.filter((call) => call.method === "sendMessage").map((call) => call.payload),
     edits: () => calls.filter((call) => call.method === "editMessageText").map((call) => call.payload),
+    deletes: () => calls.filter((call) => call.method === "deleteMessage").map((call) => call.payload),
     /** Waits until the updates taken by the concurrency middleware have all finished. */
     async settle(): Promise<void> {
       while (concurrency && concurrency.inProgress() > 0) {
@@ -498,6 +499,16 @@ describe("the same commands in a private chat", () => {
     expect(chat.sent()).toHaveLength(1);
     expect(chat.edits()).toHaveLength(1);
     expect(chat.edits()[0].text).toContain("49");
+  });
+
+  test("an edit of the command into another command deletes its answer", async () => {
+    const chat = createBotUnderTest();
+
+    const id = await chat.say("/run 6 * 7", { chat: "private" });
+    await chat.edit("/help", id);
+
+    expect(chat.edits()).toHaveLength(0);
+    expect(chat.deletes().map((payload) => payload.message_id)).toEqual([5_000]);
   });
 
   test("an edit to code that fails shows the error in the answer", async () => {

@@ -36,4 +36,8 @@ export class ReplyTracker {
   find(chatId: number, messageId: number): TrackedReply | undefined {
     return this.entries.get(`${chatId}:${messageId}`);
   }
+
+  forget(chatId: number, messageId: number): void {
+    this.entries.delete(`${chatId}:${messageId}`);
+  }
 }

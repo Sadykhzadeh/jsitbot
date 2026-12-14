@@ -193,6 +193,8 @@ export interface PrivateAnswerer {
   sendFile(api: Api, request: Omit<PrivateRequest, "code">, document: Document): Promise<void>;
   /** Updates the answer to a message that is a code file, as `edit` does with the file's code. */
   editFile(api: Api, request: Omit<PrivateRequest, "code">, document: Document): Promise<void>;
+  /** Deletes the answer to a message that was edited into a command, which has no code to answer. */
+  forget(api: Api, chatId: number, messageId: number): Promise<void>;
   /** How many users are held back from a notice right now. */
   notified(): number;
 }
@@ -391,9 +393,22 @@ export function createPrivateAnswerer(options: RunnerOptions & { replies: ReplyT
     await editCode(api, { ...request, code: read.code });
   }
 
+  async function forget(api: Api, chatId: number, messageId: number): Promise<void> {
+    const earlier = replies.find(chatId, messageId);
+    if (!earlier) {
+      return;
+    }
+    replies.forget(chatId, messageId);
+    await api.deleteMessage(chatId, earlier.replyId).catch(() => undefined);
+    if (earlier.documentId !== undefined) {
+      await api.deleteMessage(chatId, earlier.documentId).catch(() => undefined);
+    }
+  }
+
   return {
     send: (api, request) => run(api, request, undefined),
     notified: () => notifiedUntil.size,
+    forget,
     edit: editCode,
     sendFile: sendFileCode,
     editFile: editFileCode,
@@ -469,6 +484,8 @@ export function registerPrivateMessageHandler(bot: Bot, options: PrivateMessageH
 
     const text = ctx.editedMessage.text;
     if (isBotCommand(text)) {
+      // A command has no code to answer, so the answer to the message it replaced goes.
+      await answerer.forget(ctx.api, ctx.chat.id, ctx.editedMessage.message_id);
       return;
     }
 
