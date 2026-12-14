@@ -562,3 +562,18 @@ describe("Intl.PluralRules.selectRange in the languages it knows besides English
     );
   });
 });
+
+describe("Intl.ListFormat in the English regions Node writes as plain English, checked against Node 26.13", () => {
+  test("takes the regions whose lists are the same as English's, and names them as Node does", async () => {
+    expect(
+      await value(`
+        const tags = ["en-JP", "en-PH", "en-MX", "en-419", "en-ZZ", "en-XX", "en-US", "en", "EN-jp"];
+        return tags.map((t) => { const f = new Intl.ListFormat(t); return t + "=" + f.resolvedOptions().locale + ":" + f.format(["A", "B", "C"]); }).join(" ");
+      `),
+    ).toBe("en-JP=en-JP:A, B, and C en-PH=en-PH:A, B, and C en-MX=en:A, B, and C en-419=en:A, B, and C en-ZZ=en:A, B, and C en-XX=en:A, B, and C en-US=en-US:A, B, and C en=en:A, B, and C EN-jp=en-JP:A, B, and C");
+  });
+
+  test("refuses en-GB, whose lists differ from English's (no final comma and no ampersand as in Node)", async () => {
+    expect(await value(`new Intl.ListFormat("en-GB")`)).toMatch(/^error: RangeError/);
+  });
+});

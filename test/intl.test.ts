@@ -637,3 +637,9 @@ describe("DisplayNames script, checked against Node 26.13", () => {
     );
   });
 });
+
+describe("Philippine English locale, checked against Node 26.13", () => {
+  test("NumberFormat and DateTimeFormat keep en-PH", async () => {
+    expect(await value(`return [new Intl.NumberFormat("en-PH").resolvedOptions().locale, new Intl.DateTimeFormat("en-PH", { timeZone: "UTC" }).resolvedOptions().locale].join()`)).toBe("en-PH,en-PH");
+  });
+});

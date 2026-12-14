@@ -367,7 +367,7 @@
     const region = builtins.toUpperCase(parts[1]);
     if (region === "US") return "en-US";
     if (collator || builtins.indexOfIn(["419", "MX", "ZZ", "XX"], region) !== -1) return "en";
-    if (builtins.indexOfIn(["GB", "AU", "CA", "IN", "DE", "JP", "NZ", "IE", "ZA"], region) !== -1) return "en-" + region;
+    if (builtins.indexOfIn(["GB", "AU", "CA", "IN", "DE", "JP", "NZ", "IE", "ZA", "PH"], region) !== -1) return "en-" + region;
     return "en-US";
   }
 
@@ -772,7 +772,7 @@
     #style;
 
     constructor(locales, options) {
-      const tag = checkLocale(locales, /^(?:en(?:-US)?|ru|uk|az|tr|de|fr|es)$/i);
+      const tag = checkLocale(locales, /^(?:en(?:-(?:US|JP|PH|MX|419|ZZ|XX))?|ru|uk|az|tr|de|fr|es)$/i);
       const language = builtins.toLowerCase(builtins.split(tag, "-")[0]);
       this.#locale = language === "en" ? reportedLocale(locales, false) : language;
       this.#patterns = LIST_PATTERNS[language];
