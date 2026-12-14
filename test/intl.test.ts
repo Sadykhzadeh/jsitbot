@@ -419,6 +419,26 @@ describe("Intl.DisplayNames, checked against Node 26.13", () => {
     }
   });
 
+  test("names any language with a script and a region as Node does, from the script and region names", async () => {
+    expect(
+      await value(
+        `const d = new Intl.DisplayNames("en", { type: "language" }); return ["zh-Hans-TW", "en-Latn-US", "hi-Deva-IN", "und-Latn", "und-Latn-TW", "mis-TW", "en-tw", "en-latn-us", "en-Qaaa-US", "en-Latn-XX", "en-Latn-XK", "pt-TW", "en-ZZ", "en-Arab-TW"].map((t) => d.of(t)).join("|")`,
+      ),
+    ).toBe(
+      "Chinese (Simplified, Taiwan)|English (Latin, United States)|Hindi (Devanagari, India)|root (Latin)|root (Latin, Taiwan)|mis (Taiwan)|English (Taiwan)|English (Latin, United States)|English (Qaaa, United States)|English (Latin, XX)|English (Latin, Kosovo)|Portuguese (Taiwan)|English (Unknown Region)|English (Arabic, Taiwan)",
+    );
+    expect(
+      await value(
+        `const d = new Intl.DisplayNames("en", { type: "language", languageDisplay: "standard" }); return ["zh-Hans-TW", "en-Latn-US", "pt-TW", "und-Latn"].map((t) => d.of(t)).join("|")`,
+      ),
+    ).toBe("Chinese (Simplified, Taiwan)|English (Latin, United States)|Portuguese (Taiwan)|root (Latin)");
+    expect(
+      await value(
+        `const d = new Intl.DisplayNames("en", { type: "language", fallback: "none" }); return [d.of("en-QQ"), d.of("mis-TW"), d.of("en-Latn-XX"), d.of("zh-Hans-TW")].map(String).join("|")`,
+      ),
+    ).toBe("undefined|undefined|undefined|Chinese (Simplified, Taiwan)");
+  });
+
   test("gives the short region names for the ten regions that have one", async () => {
     expect(
       await value(`const s = new Intl.DisplayNames("en", { type: "region", style: "short" }); return [s.of("US"), s.of("GB"), s.of("HK"), s.of("CA")].join("|")`),

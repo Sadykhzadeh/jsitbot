@@ -1471,6 +1471,35 @@
     Nkoo: "N’Ko",
     Vaii: "Vai",
   };
+  // A language with a script, a region or both, named as Node does: the language, then the script and region in brackets.
+  // Unknown parts are written as given only when echo is set (fallback code); otherwise there is no name.
+  function compoundLanguageName(tag, echo) {
+    const parts = builtins.split(tag, "-");
+    if (parts.length < 2 || parts.length > 3) return undefined;
+    const deprecated = builtins.toLowerCase(parts[0]) === "sh";
+    const language = deprecated ? "sr" : builtins.toLowerCase(parts[0]);
+    const names = [];
+    let at = 1;
+    if (builtins.test(/^[a-z]{4}$/i, parts[at])) {
+      const script = builtins.toUpperCase(builtins.slice(parts[at], 0, 1)) + builtins.toLowerCase(builtins.slice(parts[at], 1));
+      if (SCRIPT_NAMES[script] === undefined && !echo) return undefined;
+      builtins.push(names, SCRIPT_NAMES[script] !== undefined ? SCRIPT_NAMES[script] : script);
+      at++;
+    } else if (deprecated) {
+      builtins.push(names, SCRIPT_NAMES.Latn);
+    }
+    if (at < parts.length) {
+      if (at !== parts.length - 1 || !builtins.test(/^(?:[a-z]{2}|\d{3})$/i, parts[at])) return undefined;
+      const region = builtins.toUpperCase(parts[at]);
+      if (REGION_NAMES[region] === undefined && !echo) return undefined;
+      builtins.push(names, REGION_NAMES[region] !== undefined ? REGION_NAMES[region] : region);
+    }
+    if (names.length === 0) return undefined;
+    if (language !== "und" && LANGUAGE_NAMES[language] === undefined && !echo) return undefined;
+    const base = language === "und" ? "root" : LANGUAGE_NAMES[language] !== undefined ? LANGUAGE_NAMES[language] : language;
+    return base + " (" + builtins.join(names, ", ") + ")";
+  }
+
   class DisplayNames {
     #type;
     #style;
@@ -1509,6 +1538,7 @@
           name = LANGUAGE_NAMES[builtins.toLowerCase(text)];
           if (name === undefined) text = builtins.toLowerCase(text);
         } else if (COMPOUND_LANGUAGE_NAMES[builtins.toLowerCase(text)] !== undefined) name = COMPOUND_LANGUAGE_NAMES[builtins.toLowerCase(text)][this.#languageDisplay === "standard" ? 1 : 0];
+        else name = compoundLanguageName(text, this.#fallback === "code");
       }
       if (name !== undefined) return name;
       return this.#fallback === "none" ? undefined : text;
