@@ -1,0 +1,21 @@
+const inner = new Error("root"); const mid = new Error("middle", { cause: inner }); const top = new Error("top", { cause: mid }); console.log(top.cause.cause.message, top.cause === mid);
+---8<---
+const e = new Error("with cause", { cause: { code: 42 } }); console.log(e.cause, Object.getOwnPropertyDescriptor(e, "cause").enumerable, "cause" in new Error("none"));
+---8<---
+const e = new Error("no cause", {}); console.log(e.cause, Object.hasOwn(e, "cause"));
+---8<---
+const agg = new AggregateError([new TypeError("t1"), new RangeError("r2")], "many failed"); console.log(agg.name, agg.message, agg.errors.length, agg.errors[1].name, String(agg));
+---8<---
+const agg = new AggregateError(new Set(["x"])); console.log(agg.errors, agg.message === "", Object.keys(agg));
+---8<---
+Promise.any([Promise.reject(new Error("a")), Promise.reject(new Error("b"))]).catch((e) => console.log(e.name, e.message, e.errors.map((x) => x.message)));
+---8<---
+const err = new TypeError("outer", { cause: new SyntaxError("inner") }); console.log(String(err), err.cause instanceof SyntaxError, err.cause.name);
+---8<---
+class AppError extends Error { constructor(msg, opts) { super(msg, opts); this.name = "AppError"; } } const ae = new AppError("app", { cause: "why" }); console.log(String(ae), ae.cause, ae instanceof Error);
+---8<---
+const cyc = new Error("c"); cyc.cause = cyc; console.log(cyc.cause === cyc, String(cyc));
+---8<---
+console.log(Object.getOwnPropertyNames(new AggregateError([], "m")).sort(), new AggregateError([]).errors);
+---8<---
+const e2 = new Error("x"); e2.cause = "later"; console.log(e2.cause, Object.keys(e2));
