@@ -1,0 +1,30 @@
+const p = new Proxy({ a: 1 }, { get: (t, k) => (k in t ? t[k] : "missing") }); console.log(p.a, p.zz, Reflect.get(p, "a"));
+---8<---
+const log = []; const p = new Proxy({}, { set(t, k, v) { log.push(k); t[k] = v; return true; }, deleteProperty(t, k) { log.push("del " + k); return delete t[k]; } });
+p.x = 1; delete p.x; console.log(log, Object.keys(p));
+---8<---
+const p = new Proxy({ a: 1, b: 2 }, { ownKeys: () => ["b", "a"] }); console.log(Object.keys(p), JSON.stringify(p));
+---8<---
+const p = new Proxy({}, { ownKeys: () => ["a", "a"] }); try { Object.keys(p); } catch (e) { console.log(e.name); }
+---8<---
+const t = {}; Object.defineProperty(t, "fixed", { value: 1, writable: false, configurable: false }); const p = new Proxy(t, { get: () => 2 }); try { p.fixed; } catch (e) { console.log(e.name); }
+---8<---
+const fn = new Proxy(function add(a, b) { return a + b; }, { apply: (t, self, args) => t(...args) * 10 }); console.log(fn(1, 2), typeof fn, fn.name, fn.length);
+---8<---
+class C { constructor(v) { this.v = v; } } const P = new Proxy(C, { construct(t, args) { return new t(args[0] * 2); } }); console.log(new P(4).v, new P(1) instanceof C);
+---8<---
+const p = new Proxy([1, 2], {}); console.log(Array.isArray(p), p.length, p, [...p]);
+---8<---
+const p = new Proxy({ x: 1 }, {}); console.log(p, { ...p }, Object.getOwnPropertyDescriptor(p, "x"));
+---8<---
+console.log(Reflect.ownKeys({ b: 1, [Symbol("s")]: 2, 1: 0 }), Reflect.has({ a: 1 }, "a"), Reflect.getPrototypeOf([]) === Array.prototype);
+---8<---
+console.log(Reflect.apply(Math.max, null, [1, 5, 2]), Reflect.construct(Date, [0]).getTime(), Reflect.defineProperty(Object.freeze({}), "x", { value: 1 }));
+---8<---
+const o = {}; console.log(Reflect.set(o, "k", 1), o.k, Reflect.setPrototypeOf(Object.preventExtensions({}), null), Reflect.isExtensible(Object.seal({})));
+---8<---
+try { Reflect.construct(() => 1, []); } catch (e) { console.log(e.name); }
+---8<---
+const target = { get v() { return this.n; }, n: 1 }; console.log(Reflect.get(target, "v", { n: 42 }));
+---8<---
+console.log(Object.prototype.toString.call(new Proxy([], {})), Object.prototype.toString.call(new Proxy(function () {}, {})));
