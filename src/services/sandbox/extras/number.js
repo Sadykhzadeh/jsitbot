@@ -50,7 +50,7 @@
       const tag = builtins.string(tags[i]);
       const singletons = builtins.filter(builtins.split(builtins.split(builtins.toLowerCase(tag), "-x-")[0], "-"), (subtag) => subtag.length === 1);
       if (!builtins.test(LANGUAGE_TAG, tag) || builtins.some(singletons, (subtag, at) => builtins.indexOfIn(singletons, subtag) !== at)) {
-        throw new RangeError("Invalid language tag: " + tag);
+        throw new builtins.RangeError("Invalid language tag: " + tag);
       }
     }
   }
@@ -181,7 +181,7 @@
     const given = options[name];
     if (given === undefined) return fallback;
     const number = builtins.number(given);
-    if (!(number >= lowest && number <= highest)) throw new RangeError(name + " value is out of range.");
+    if (!(number >= lowest && number <= highest)) throw new builtins.RangeError(name + " value is out of range.");
     return builtins.floor(number);
   }
 
@@ -301,7 +301,7 @@
     let minimum = digitsOption(options, "minimumFractionDigits", undefined, 0, 100);
     let maximum = digitsOption(options, "maximumFractionDigits", undefined, 0, 100);
     if (minimum !== undefined && maximum !== undefined && minimum > maximum) {
-      throw new RangeError("maximumFractionDigits value is out of range.");
+      throw new builtins.RangeError("maximumFractionDigits value is out of range.");
     }
     const given = minimum !== undefined || maximum !== undefined;
     if (minimum === undefined) minimum = maximum === undefined ? defaultMin : builtins.min(defaultMin, maximum);
@@ -316,17 +316,17 @@
   function incrementOf(options, defaultMin, defaultMax, notation) {
     if (options.roundingIncrement === undefined) return 1;
     const step = builtins.floor(builtins.number(options.roundingIncrement));
-    if (builtins.indexOfIn(INCREMENTS, step) === -1) throw new RangeError("roundingIncrement value is out of range.");
+    if (builtins.indexOfIn(INCREMENTS, step) === -1) throw new builtins.RangeError("roundingIncrement value is out of range.");
     if (step === 1) return 1;
     if (notation !== undefined && notation !== "standard") {
-      throw new RangeError("roundingIncrement is not supported with " + notation + " notation");
+      throw new builtins.RangeError("roundingIncrement is not supported with " + notation + " notation");
     }
 
     const significant = options.minimumSignificantDigits !== undefined || options.maximumSignificantDigits !== undefined;
     const priority = options.roundingPriority === undefined ? "auto" : builtins.string(options.roundingPriority);
     const fraction = fractionDigits(options, defaultMin, defaultMax);
-    if (significant || priority !== "auto") throw new TypeError("RoundingType is not fractionDigits");
-    if (fraction.minimum !== fraction.maximum) throw new RangeError("maximumFractionDigits value is out of range.");
+    if (significant || priority !== "auto") throw new builtins.TypeError("RoundingType is not fractionDigits");
+    if (fraction.minimum !== fraction.maximum) throw new builtins.RangeError("maximumFractionDigits value is out of range.");
     return step;
   }
 
@@ -408,7 +408,7 @@
     const bySignificant = leastSignificant !== undefined || mostSignificant !== undefined;
     if (leastSignificant === undefined) leastSignificant = 1;
     if (mostSignificant === undefined) mostSignificant = 21;
-    if (leastSignificant > mostSignificant) throw new RangeError("maximumSignificantDigits value is out of range.");
+    if (leastSignificant > mostSignificant) throw new builtins.RangeError("maximumSignificantDigits value is out of range.");
 
     const shift = style === "percent" ? 2 : 0;
     const rule = roundingRule(options.roundingMode, negative);
@@ -486,7 +486,7 @@
       case "never":
         return "";
     }
-    throw new RangeError("Value " + mode + " out of range for Intl.NumberFormat options property signDisplay");
+    throw new builtins.RangeError("Value " + mode + " out of range for Intl.NumberFormat options property signDisplay");
   }
 
   function format(negative, magnitude, options, form) {
@@ -496,7 +496,7 @@
     const style = options.style === undefined ? "decimal" : builtins.string(options.style);
     let currency;
     if (style === "currency") {
-      if (options.currency === undefined) throw new TypeError("Currency code is required with currency style.");
+      if (options.currency === undefined) throw new builtins.TypeError("Currency code is required with currency style.");
       currency = builtins.toUpperCase(builtins.string(options.currency));
     }
 
@@ -557,7 +557,7 @@
     const text = builtins.string(tag);
     const language = builtins.toLowerCase(builtins.split(text, "-")[0]);
     if (!builtins.hasOwn(LOCAL_FORMS, language)) return undefined;
-    if (!builtins.test(LOCAL_TAG, text)) throw new RangeError("Unsupported locale: " + text);
+    if (!builtins.test(LOCAL_TAG, text)) throw new builtins.RangeError("Unsupported locale: " + text);
     return LOCAL_FORMS[language];
   }
 
@@ -634,20 +634,20 @@
     for (const name of builtins.keys(OPTION_VALUES)) {
       const value = options[name];
       if (value !== undefined && builtins.indexOfIn(OPTION_VALUES[name], builtins.string(value)) === -1) {
-        throw new RangeError("Value " + builtins.string(value) + " out of range for " + owner + " options property " + name);
+        throw new builtins.RangeError("Value " + builtins.string(value) + " out of range for " + owner + " options property " + name);
       }
     }
     if (options.useGrouping !== undefined && groupingOf(options.useGrouping) === undefined) {
-      throw new RangeError("Value " + builtins.string(options.useGrouping) + " out of range for " + owner + " options property useGrouping");
+      throw new builtins.RangeError("Value " + builtins.string(options.useGrouping) + " out of range for " + owner + " options property useGrouping");
     }
     if (options.currency !== undefined && !builtins.test(/^[A-Za-z]{3}$/, builtins.string(options.currency))) {
-      throw new RangeError("Invalid currency code : " + builtins.string(options.currency));
+      throw new builtins.RangeError("Invalid currency code : " + builtins.string(options.currency));
     }
     if (options.style === "unit" && options.unit === undefined) {
-      throw new TypeError("Invalid unit argument for " + owner + "() ''");
+      throw new builtins.TypeError("Invalid unit argument for " + owner + "() ''");
     }
     if (options.unit !== undefined && !unitWellFormed(builtins.string(options.unit))) {
-      throw new RangeError("Invalid unit argument for " + owner + "() '" + builtins.string(options.unit) + "'");
+      throw new builtins.RangeError("Invalid unit argument for " + owner + "() '" + builtins.string(options.unit) + "'");
     }
   }
 
@@ -668,7 +668,7 @@
     checkOptions(read, "Number.prototype.toLocaleString");
     const form = localForm(locales);
     if (form !== undefined) {
-      if (!localHandled(read)) throw new RangeError("Unsupported options for this locale");
+      if (!localHandled(read)) throw new builtins.RangeError("Unsupported options for this locale");
       return format(value < 0 || builtins.is(value, -0), builtins.abs(value), read, form);
     }
     if (!handled(locales, read)) return builtins.apply(original, value, [locales, options]);
@@ -683,7 +683,7 @@
     checkOptions(read, "BigInt.prototype.toLocaleString");
     const form = localForm(locales);
     if (form !== undefined) {
-      if (!localHandled(read)) throw new RangeError("Unsupported options for this locale");
+      if (!localHandled(read)) throw new builtins.RangeError("Unsupported options for this locale");
       return format(value < 0n, value < 0n ? -value : value, read, form);
     }
     if (!handled(locales, read)) return builtins.apply(original, value, [locales, options]);
@@ -691,5 +691,5 @@
     return format(value < 0n, value < 0n ? -value : value, read);
   }
 
-  return { toLocaleString: owner === BigInt.prototype ? bigintToLocaleString : numberToLocaleString };
+  return { toLocaleString: owner === builtins.BigInt.prototype ? bigintToLocaleString : numberToLocaleString };
 })

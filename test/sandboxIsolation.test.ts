@@ -390,6 +390,10 @@ describe("tampering with built-ins", () => {
       "Value x out of range for Intl.ListFormat options property type",
     );
   });
+
+  test("replacing BigInt before its toLocaleString is first used changes nothing it reads", async () => {
+    expect(await value(`globalThis.BigInt = 5; return (12n).toLocaleString()`)).toBe("12");
+  });
 });
 
 describe("what the guest can reach", () => {
