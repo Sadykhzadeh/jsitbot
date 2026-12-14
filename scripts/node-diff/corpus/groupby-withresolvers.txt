@@ -1,0 +1,31 @@
+console.log(Object.groupBy([1, 2, 3, 4, 5], (x) => (x > 2 ? "big" : "small")));
+---8<---
+console.log(Object.groupBy("abca", (c, i) => c + i), Object.getPrototypeOf(Object.groupBy([], (x) => x)));
+---8<---
+console.log(Map.groupBy([1.5, 2.5, 1.2], Math.floor), Map.groupBy([], (x) => x).size);
+---8<---
+const m = Map.groupBy(["a", "bb", "cc"], (s) => s.length); console.log(m.get(2), [...m.keys()], m instanceof Map);
+---8<---
+console.log(Object.groupBy([1, 2], (x) => (x === 1 ? "__proto__" : "other")));
+---8<---
+try { Map.groupBy(null, (x) => x); } catch (e) { console.log(String(e)); }
+---8<---
+console.log(Object.groupBy([{ n: "a" }, { n: "b" }, { n: "a" }], ({ n }) => n).a.length);
+---8<---
+const r = Promise.withResolvers(); console.log(Object.keys(r), typeof r.promise.then); r.resolve(7); r.promise.then((v) => console.log("resolved", v));
+---8<---
+const w = Promise.withResolvers(); w.reject(new Error("no")); w.promise.catch((e) => console.log("caught", e.message));
+---8<---
+try { Promise.withResolvers.call(1); } catch (e) { console.log(String(e)); }
+---8<---
+Array.fromAsync([1, Promise.resolve(2), 3]).then((a) => console.log("fromAsync", a));
+---8<---
+Array.fromAsync((async function* () { yield "a"; yield "b"; })(), (x) => x.toUpperCase()).then((a) => console.log(a));
+---8<---
+Array.fromAsync([1, 2], (x) => x * 2, { thisArg: 1 }).then((a) => console.log(a));
+---8<---
+Array.fromAsync(5).then((a) => console.log("length", a), (e) => console.log("rejected", e.constructor.name));
+---8<---
+Array.fromAsync([Promise.reject(new Error("bad"))]).catch((e) => console.log("failed with", e.message));
+---8<---
+Array.fromAsync({ length: 2, 0: "x", 1: Promise.resolve("y") }).then((a) => console.log(a));
