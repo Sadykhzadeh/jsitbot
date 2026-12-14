@@ -172,15 +172,15 @@
       const asked = options;
       for (const name of builtins.keys(NUMBER_OPTION_VALUES)) choose(asked, name, NUMBER_OPTION_VALUES[name], undefined, "NumberFormat");
       if (asked.currency !== undefined && !builtins.test(/^[A-Za-z]{3}$/, builtins.string(asked.currency))) {
-        throw new RangeError("Invalid currency code : " + builtins.string(asked.currency));
+        throw new builtins.RangeError("Invalid currency code : " + builtins.string(asked.currency));
       }
-      if (asked.style === "unit" && asked.unit === undefined) throw new TypeError("Invalid unit argument for Intl.NumberFormat() ''");
+      if (asked.style === "unit" && asked.unit === undefined) throw new builtins.TypeError("Invalid unit argument for Intl.NumberFormat() ''");
       // the arguments are checked now, as a constructor does, not at the first format
       try {
         builtins.numberToLocaleString(0, locales, options);
       } catch (error) {
-        if (error instanceof RangeError) {
-          throw new RangeError(builtins.replace(builtins.replace(error.message, " for Number.prototype.toLocaleString options", " for Intl.NumberFormat options"), "for Number.prototype.toLocaleString() ", "for Intl.NumberFormat() "));
+        if (error instanceof builtins.RangeError) {
+          throw new builtins.RangeError(builtins.replace(builtins.replace(error.message, " for Number.prototype.toLocaleString options", " for Intl.NumberFormat options"), "for Number.prototype.toLocaleString() ", "for Intl.NumberFormat() "));
         }
         throw error;
       }
@@ -273,7 +273,7 @@
     constructor(locales, options) {
       checkLocales(locales);
       const reported = collatorLocale(locales);
-      if (options === null) throw new TypeError("Intl.Collator called on null or undefined");
+      if (options === null) throw new builtins.TypeError("Intl.Collator called on null or undefined");
       options = snapshot(options, COLLATOR_OPTION_NAMES);
       const asked = options;
       choose(asked, "usage", ["sort", "search"], undefined, "Collator");
@@ -319,7 +319,7 @@
   class DateTimeFormat {
     constructor(locales, options) {
       const reported = localLocale(locales);
-      if (options === null) throw new TypeError("Cannot convert undefined or null to object");
+      if (options === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
       let given = snapshot(options, DATE_OPTION_NAMES);
       // with nothing asked for, a date is written; toLocaleString would add the time
       if (!builtins.some(FORMAT_FIELDS, (name) => given[name] !== undefined)) {
@@ -341,21 +341,21 @@
       try {
         write(new Date(0), locales, given);
       } catch (error) {
-        if (error instanceof RangeError) {
-          throw new RangeError(builtins.replace(error.message, / for Date\.prototype\.\w+ options/, " for Intl.DateTimeFormat options"));
+        if (error instanceof builtins.RangeError) {
+          throw new builtins.RangeError(builtins.replace(error.message, / for Date\.prototype\.\w+ options/, " for Intl.DateTimeFormat options"));
         }
         throw error;
       }
 
       const format = (date) => {
         const when = new Date(date === undefined ? builtins.dateNow() : builtins.number(date));
-        if (builtins.getTime(when) !== builtins.getTime(when)) throw new RangeError("Invalid time value");
+        if (builtins.getTime(when) !== builtins.getTime(when)) throw new builtins.RangeError("Invalid time value");
         return write(when, locales, given);
       };
       define(this, "format", format);
       define(this, "formatToParts", (date) => {
         const when = new Date(date === undefined ? builtins.dateNow() : builtins.number(date));
-        if (builtins.getTime(when) !== builtins.getTime(when)) throw new RangeError("Invalid time value");
+        if (builtins.getTime(when) !== builtins.getTime(when)) throw new builtins.RangeError("Invalid time value");
         return host.extra("date").partsOf(when, method, locales, given);
       });
       define(this, "resolvedOptions", () => {
@@ -385,7 +385,7 @@
       const tag = builtins.string(tags[i]);
       const singletons = builtins.filter(builtins.split(builtins.split(builtins.toLowerCase(tag), "-x-")[0], "-"), (subtag) => subtag.length === 1);
       if (!builtins.test(LANGUAGE_TAG, tag) || builtins.some(singletons, (subtag, at) => builtins.indexOfIn(singletons, subtag) !== at)) {
-        throw new RangeError("Invalid language tag: " + tag);
+        throw new builtins.RangeError("Invalid language tag: " + tag);
       }
     }
   }
@@ -396,7 +396,7 @@
     checkLocales(locales);
     const tag = builtins.isArray(locales) ? locales[0] : locales;
     if (tag === undefined) return "en-US";
-    if (!builtins.test(ending, builtins.string(tag))) throw new RangeError("Incorrect locale information provided");
+    if (!builtins.test(ending, builtins.string(tag))) throw new builtins.RangeError("Incorrect locale information provided");
     return builtins.string(tag);
   }
 
@@ -455,15 +455,15 @@
     if (given === undefined) return fallback;
     const text = builtins.string(given);
     if (builtins.indexOfIn(allowed, text) === -1) {
-      throw new RangeError("Value " + text + " out of range for Intl." + owner + " options property " + name);
+      throw new builtins.RangeError("Value " + text + " out of range for Intl." + owner + " options property " + name);
     }
     return text;
   }
 
   // The end of a range of numbers, which is refused when it is not one, as Node names it.
   function rangeEnd(value, which) {
-    if (value === undefined) throw new TypeError("Invalid " + which + " : undefined");
-    if (builtins.numberIsNaN(+value)) throw new RangeError("Invalid " + which + " : NaN");
+    if (value === undefined) throw new builtins.TypeError("Invalid " + which + " : undefined");
+    if (builtins.numberIsNaN(+value)) throw new builtins.RangeError("Invalid " + which + " : NaN");
   }
 
   // The plural rules as CLDR gives them. A rule gets the integer part of the number as it
@@ -644,7 +644,7 @@
       const tag = checkLocale(locales, /^(?:en|ru|uk|az|tr|de|fr|es)(-[A-Za-z0-9]+)*$/i);
       // Node names the language alone, whichever of its regions or variants was asked for.
       this.#locale = builtins.toLowerCase(builtins.split(tag, "-")[0]);
-      if (options === null) throw new TypeError("Cannot convert undefined or null to object");
+      if (options === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
       const given = options === undefined ? { __proto__: null } : Object(options);
       this.#type = choose(given, "type", ["cardinal", "ordinal"], "cardinal", "PluralRules");
       this.#entry = PLURAL_RULES[this.#locale][this.#type];
@@ -861,7 +861,7 @@
       const language = builtins.toLowerCase(builtins.split(tag, "-")[0]);
       this.#locale = language === "en" ? reportedLocale(locales, false) : language;
       this.#patterns = LIST_PATTERNS[language];
-      if (options === null) throw new TypeError("Cannot convert undefined or null to object");
+      if (options === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
       const given = options === undefined ? { __proto__: null } : Object(options);
       this.#type = choose(given, "type", ["conjunction", "disjunction", "unit"], "conjunction", "ListFormat");
       this.#style = choose(given, "style", ["long", "short", "narrow"], "long", "ListFormat");
@@ -880,7 +880,7 @@
       const items = [];
       if (list !== undefined) {
         for (const item of list) {
-          if (typeof item !== "string") throw new TypeError("Iterable yielded " + describeItem(item) + " which is not a string");
+          if (typeof item !== "string") throw new builtins.TypeError("Iterable yielded " + describeItem(item) + " which is not a string");
           items[items.length] = item;
         }
       }
@@ -938,7 +938,7 @@
     constructor(locales, options) {
       checkLocale(locales, /^en(-[A-Za-z0-9]+)*$/i);
       this.#locale = reportedLocale(locales, false);
-      if (options === null) throw new TypeError("Cannot convert undefined or null to object");
+      if (options === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
       const given = options === undefined ? { __proto__: null } : Object(options);
       this.#style = choose(given, "style", ["long", "short", "narrow"], "long", "RelativeTimeFormat");
       this.#numeric = choose(given, "numeric", ["always", "auto"], "always", "RelativeTimeFormat");
@@ -958,10 +958,10 @@
       const text = builtins.string(unit);
       const name = builtins.endsWith(text, "s") ? builtins.slice(text, 0, -1) : text;
       if (!builtins.hasOwn(UNIT_NAMES.long, name)) {
-        throw new RangeError("Invalid unit argument for Intl.RelativeTimeFormat.prototype." + method + "() '" + text + "'");
+        throw new builtins.RangeError("Invalid unit argument for Intl.RelativeTimeFormat.prototype." + method + "() '" + text + "'");
       }
       if (!builtins.numberIsFinite(number)) {
-        throw new RangeError("Value need to be finite number for Intl.RelativeTimeFormat.prototype." + method + "()");
+        throw new builtins.RangeError("Value need to be finite number for Intl.RelativeTimeFormat.prototype." + method + "()");
       }
 
       const style = this.#style;
@@ -1004,8 +1004,8 @@
   };
 
   // What the iterator of the segments is like in Node: an object of its own kind with only next.
-  const segmentSteps = new WeakMap();
-  const segmentIteratorPrototype = builtins.setPrototypeOf({}, builtins.getPrototypeOf(builtins.getPrototypeOf([][Symbol.iterator]())));
+  const segmentSteps = new builtins.WeakMap();
+  const segmentIteratorPrototype = builtins.setPrototypeOf({}, builtins.getPrototypeOf(builtins.getPrototypeOf([][builtins.symbolIterator]())));
   builtins.defineProperty(segmentIteratorPrototype, "next", {
     value: function next() {
       return builtins.weakMapGet(segmentSteps, this).next();
@@ -1013,7 +1013,7 @@
     writable: true,
     configurable: true,
   });
-  builtins.defineProperty(segmentIteratorPrototype, Symbol.toStringTag, { value: "Segmenter String Iterator", configurable: true });
+  builtins.defineProperty(segmentIteratorPrototype, builtins.symbolToStringTag, { value: "Segmenter String Iterator", configurable: true });
 
   class Segments {
     #input;
@@ -1024,7 +1024,7 @@
       this.#granularity = granularity;
     }
 
-    [Symbol.iterator]() {
+    [builtins.symbolIterator]() {
       const iterator = builtins.setPrototypeOf({}, segmentIteratorPrototype);
       builtins.weakMapSet(segmentSteps, iterator, this.#entries());
       return iterator;
@@ -1062,7 +1062,7 @@
     constructor(locales, options) {
       checkLocales(locales);
       this.#locale = reportedLocale(locales, false);
-      if (options === null) throw new TypeError("Cannot convert undefined or null to object");
+      if (options === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
       const asked = options === undefined ? { __proto__: null } : Object(options);
       this.#granularity = choose(asked, "granularity", ["grapheme", "word", "sentence"], "grapheme", "Segmenter");
     }
@@ -1076,13 +1076,13 @@
     }
   }
 
-  builtins.defineProperty(NumberFormat.prototype, Symbol.toStringTag, { value: "Intl.NumberFormat", configurable: true });
-  builtins.defineProperty(DateTimeFormat.prototype, Symbol.toStringTag, { value: "Intl.DateTimeFormat", configurable: true });
-  builtins.defineProperty(Collator.prototype, Symbol.toStringTag, { value: "Intl.Collator", configurable: true });
-  builtins.defineProperty(Segmenter.prototype, Symbol.toStringTag, { value: "Intl.Segmenter", configurable: true });
-  builtins.defineProperty(RelativeTimeFormat.prototype, Symbol.toStringTag, { value: "Intl.RelativeTimeFormat", configurable: true });
-  builtins.defineProperty(PluralRules.prototype, Symbol.toStringTag, { value: "Intl.PluralRules", configurable: true });
-  builtins.defineProperty(ListFormat.prototype, Symbol.toStringTag, { value: "Intl.ListFormat", configurable: true });
+  builtins.defineProperty(NumberFormat.prototype, builtins.symbolToStringTag, { value: "Intl.NumberFormat", configurable: true });
+  builtins.defineProperty(DateTimeFormat.prototype, builtins.symbolToStringTag, { value: "Intl.DateTimeFormat", configurable: true });
+  builtins.defineProperty(Collator.prototype, builtins.symbolToStringTag, { value: "Intl.Collator", configurable: true });
+  builtins.defineProperty(Segmenter.prototype, builtins.symbolToStringTag, { value: "Intl.Segmenter", configurable: true });
+  builtins.defineProperty(RelativeTimeFormat.prototype, builtins.symbolToStringTag, { value: "Intl.RelativeTimeFormat", configurable: true });
+  builtins.defineProperty(PluralRules.prototype, builtins.symbolToStringTag, { value: "Intl.PluralRules", configurable: true });
+  builtins.defineProperty(ListFormat.prototype, builtins.symbolToStringTag, { value: "Intl.ListFormat", configurable: true });
 
   // Called without new, as the real ones may be
   function callable(Class) {
@@ -1446,7 +1446,7 @@
       this.#locale = reportedLocale(locales, false);
       const given = options === undefined ? { __proto__: null } : Object(options);
       this.#type = choose(given, "type", ["language", "region", "currency", "script"], undefined, "DisplayNames");
-      if (this.#type === undefined) throw new TypeError("invalid_argument");
+      if (this.#type === undefined) throw new builtins.TypeError("invalid_argument");
       this.#style = choose(given, "style", ["long", "short", "narrow"], "long", "DisplayNames");
       this.#fallback = choose(given, "fallback", ["code", "none"], "code", "DisplayNames");
       this.#languageDisplay = choose(given, "languageDisplay", ["dialect", "standard"], "dialect", "DisplayNames");
@@ -1456,17 +1456,17 @@
       const text = builtins.string(code);
       let name;
       if (this.#type === "region") {
-        if (!builtins.test(/^(?:[a-z]{2}|\d{3})$/i, text)) throw new RangeError("invalid_argument");
+        if (!builtins.test(/^(?:[a-z]{2}|\d{3})$/i, text)) throw new builtins.RangeError("invalid_argument");
         if (this.#style !== "long" && SHORT_REGION_NAMES[text] !== undefined) name = SHORT_REGION_NAMES[text];
         else name = REGION_NAMES[text];
       } else if (this.#type === "currency") {
-        if (!builtins.test(/^[a-z]{3}$/i, text)) throw new RangeError("invalid_argument");
+        if (!builtins.test(/^[a-z]{3}$/i, text)) throw new builtins.RangeError("invalid_argument");
         name = CURRENCY_NAMES[builtins.toUpperCase(text)];
       } else if (this.#type === "script") {
-        if (text !== "" && !builtins.test(/^[a-z]{4}$/i, text)) throw new RangeError("invalid_argument");
+        if (text !== "" && !builtins.test(/^[a-z]{4}$/i, text)) throw new builtins.RangeError("invalid_argument");
         name = SCRIPT_NAMES[text];
       } else {
-        if (!builtins.test(LANGUAGE_TAG, text)) throw new RangeError("invalid_argument");
+        if (!builtins.test(LANGUAGE_TAG, text)) throw new builtins.RangeError("invalid_argument");
         if (builtins.indexOf(text, "-") === -1) name = LANGUAGE_NAMES[builtins.toLowerCase(text)];
       }
       if (name !== undefined) return name;
@@ -1480,12 +1480,12 @@
     }
   }
 
-  builtins.defineProperty(DisplayNames.prototype, Symbol.toStringTag, { value: "Intl.DisplayNames", configurable: true });
+  builtins.defineProperty(DisplayNames.prototype, builtins.symbolToStringTag, { value: "Intl.DisplayNames", configurable: true });
 
   // A constructor that Node has refuse a call without new
   function requiresNew(Class, name) {
     const wrapper = function (locales, options) {
-      if (new.target === undefined) throw new TypeError("Constructor Intl." + name + " requires 'new'");
+      if (new.target === undefined) throw new builtins.TypeError("Constructor Intl." + name + " requires 'new'");
       return new Class(locales, options);
     };
     wrapper.prototype = Class.prototype;
@@ -1543,15 +1543,15 @@
     constructor(tag, options) {
       if (tag === undefined || builtins.string(tag) === "") {
         throw tag === undefined
-          ? new TypeError("First argument to Intl.Locale constructor can't be empty or missing")
-          : new RangeError("First argument to Intl.Locale constructor can't be empty or missing");
+          ? new builtins.TypeError("First argument to Intl.Locale constructor can't be empty or missing")
+          : new builtins.RangeError("First argument to Intl.Locale constructor can't be empty or missing");
       }
       const text = builtins.string(tag);
       const singletons = builtins.filter(builtins.split(builtins.split(builtins.toLowerCase(text), "-x-")[0], "-"), (subtag) => subtag.length === 1);
       if (!builtins.test(LANGUAGE_TAG, text) || builtins.some(singletons, (subtag, at) => builtins.indexOfIn(singletons, subtag) !== at)) {
-        throw new RangeError("Incorrect locale information provided");
+        throw new builtins.RangeError("Incorrect locale information provided");
       }
-      if (options === null) throw new TypeError("Intl.Locale called on null or undefined");
+      if (options === null) throw new builtins.TypeError("Intl.Locale called on null or undefined");
       const given = options === undefined ? { __proto__: null } : Object(options);
 
       const parts = builtins.split(builtins.toLowerCase(text), "-");
@@ -1571,15 +1571,15 @@
       this.#rest = canonicalExtensions(rest);
       if (given.language !== undefined) {
         const language = builtins.toLowerCase(builtins.string(given.language));
-        if (!builtins.test(/^(?:[a-z]{2,3}|[a-z]{5,8})$/, language)) throw new RangeError("Incorrect locale information provided");
+        if (!builtins.test(/^(?:[a-z]{2,3}|[a-z]{5,8})$/, language)) throw new builtins.RangeError("Incorrect locale information provided");
         this.#language = language;
       }
       if (given.script !== undefined) {
-        if (!builtins.test(/^[a-z]{4}$/i, builtins.string(given.script))) throw new RangeError("Incorrect locale information provided");
+        if (!builtins.test(/^[a-z]{4}$/i, builtins.string(given.script))) throw new builtins.RangeError("Incorrect locale information provided");
         this.#script = titleCase(builtins.toLowerCase(builtins.string(given.script)));
       }
       if (given.region !== undefined) {
-        if (!builtins.test(/^(?:[a-z]{2}|\d{3})$/i, builtins.string(given.region))) throw new RangeError("Incorrect locale information provided");
+        if (!builtins.test(/^(?:[a-z]{2}|\d{3})$/i, builtins.string(given.region))) throw new builtins.RangeError("Incorrect locale information provided");
         this.#region = builtins.toUpperCase(builtins.string(given.region));
       }
     }
@@ -1612,7 +1612,7 @@
     }
   }
 
-  builtins.defineProperty(Locale.prototype, Symbol.toStringTag, { value: "Intl.Locale", configurable: true });
+  builtins.defineProperty(Locale.prototype, builtins.symbolToStringTag, { value: "Intl.Locale", configurable: true });
 
   // What Intl.supportedValuesOf lists, as Node 26.13 lists it
   const SUPPORTED_VALUES = {
@@ -1751,21 +1751,21 @@
 
   function supportedValuesOf(key) {
     const name = builtins.string(key);
-    if (!builtins.hasOwn(SUPPORTED_VALUES, name)) throw new RangeError("Invalid key : " + name);
+    if (!builtins.hasOwn(SUPPORTED_VALUES, name)) throw new builtins.RangeError("Invalid key : " + name);
     return builtins.sliceOf(SUPPORTED_VALUES[name]);
   }
 
   function canonicalTag(text) {
     const singletons = builtins.filter(builtins.split(builtins.split(builtins.toLowerCase(text), "-x-")[0], "-"), (subtag) => subtag.length === 1);
     if (!builtins.test(LANGUAGE_TAG, text) || builtins.some(singletons, (subtag, at) => builtins.indexOfIn(singletons, subtag) !== at)) {
-      throw new RangeError("Invalid language tag: " + text);
+      throw new builtins.RangeError("Invalid language tag: " + text);
     }
     return new Locale(text).toString();
   }
 
   // Each tag of the list in the form Intl.Locale writes it, and a tag given twice once.
   function getCanonicalLocales(locales) {
-    if (locales === null) throw new TypeError("Cannot convert undefined or null to object");
+    if (locales === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
     if (locales === undefined) return [];
     const list = typeof locales === "string" || locales instanceof Locale ? [locales] : Object(locales);
 
@@ -1775,7 +1775,7 @@
       if (!(i in list)) continue;
       const item = list[i];
       if (item === null || (typeof item !== "string" && typeof item !== "object" && typeof item !== "function")) {
-        throw new TypeError("Language ID should be string or object.");
+        throw new builtins.TypeError("Language ID should be string or object.");
       }
       builtins.setAdd(found, canonicalTag(builtins.string(item)));
     }
@@ -1810,7 +1810,7 @@
   }
   define(Intl, "supportedValuesOf", supportedValuesOf);
   define(Intl, "getCanonicalLocales", getCanonicalLocales);
-  builtins.defineProperty(Intl, Symbol.toStringTag, { value: "Intl", configurable: true });
+  builtins.defineProperty(Intl, builtins.symbolToStringTag, { value: "Intl", configurable: true });
 
   return { Intl };
 })

@@ -377,6 +377,14 @@ describe("tampering with built-ins", () => {
     expect(text.startsWith("error:")).toBe(false);
     expect(text).toContain("liar:");
   });
+
+  test("replacing Symbol or an error constructor before an Intl class is first used changes nothing it writes", async () => {
+    expect(await value(`globalThis.Symbol = 5; return new Intl.ListFormat("en").format(["a", "b"])`)).toBe("a and b");
+    expect(await value(`globalThis.Symbol = 5; return new Intl.NumberFormat("en").format(1234)`)).toBe("1,234");
+    expect(await value(`globalThis.RangeError = function () {}; try { new Intl.ListFormat("en", { type: "x" }) } catch (e) { return e.message }`)).toBe(
+      "Value x out of range for Intl.ListFormat options property type",
+    );
+  });
 });
 
 describe("what the guest can reach", () => {
