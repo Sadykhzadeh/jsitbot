@@ -27,6 +27,7 @@
   const BRAND = "invalid brand on object";
   const NOT_EXTENSIBLE = "object is not extensible";
   const VOID_CALLEE = "(void 0)";
+  const FREEZE = "Object.freeze(";
   const CALLEE_TEXT = /^[A-Za-z_$][\w$]*(?:\(\.\.\.\))?(?:\.[A-Za-z_$][\w$]*(?:\(\.\.\.\))?)*$/;
   const KEYWORD = /^(?:await|yield|return|typeof|void|delete|new|throw|in|of|instanceof)$/;
   const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
@@ -232,6 +233,73 @@
     }
     if (count !== 1) return undefined;
     return writes ? "Cannot write private member " + name + " to an object whose class did not declare it" : "Cannot read private member " + name + " from an object whose class did not declare it";
+  }
+
+  // How V8 names the object of a read-only message, as the constant that holds it was made: a literal, an array or an
+  // instance of a class, frozen or not. Undefined unless the name is declared exactly once, as a const with an
+  // initializer of one of these kinds, and assigned nowhere else.
+  function objectDescription(name) {
+    const source = host.source();
+    const chars = characters(source);
+    let found;
+    let declarations = 0;
+    let previous = "";
+    let at = 0;
+    while (at < chars.length) {
+      if (isNameCharacter(chars[at]) && !(at > 0 && isNameCharacter(chars[at - 1]))) {
+        const word = wordFrom(chars, at);
+        if (word.word === name && !(at > 0 && chars[at - 1] === ".")) {
+          const after = skipSpaces(chars, word.next);
+          const assigned = chars[after] === "=" && chars[after + 1] !== "=";
+          if (assigned || previous === "const" || previous === "let" || previous === "var" || previous === "function" || previous === "class") {
+            declarations++;
+            if (previous === "const" && assigned) found = after + 1;
+          }
+        }
+        previous = word.word;
+        at = word.next;
+      } else {
+        at++;
+      }
+    }
+    if (declarations !== 1 || found === undefined) return undefined;
+    let start = skipSpaces(chars, found);
+    if (slice(source, start, start + FREEZE.length) === FREEZE) start = skipSpaces(chars, start + FREEZE.length);
+    if (chars[start] === "{") return "#<Object>";
+    if (chars[start] === "[") return "[object Array]";
+    if (slice(source, start, start + 4) === "new ") {
+      const constructor = wordFrom(chars, skipSpaces(chars, start + 4));
+      return constructor.word !== "" && chars[skipSpaces(chars, constructor.next)] === "(" ? "#<" + constructor.word + ">" : undefined;
+    }
+    return undefined;
+  }
+
+  // The message of a write to a read-only property that the line names once as o.name, with o a constant whose object
+  // objectDescription can name. Undefined otherwise, and the engine's wording stays.
+  function readOnlyWording(error, name) {
+    const from = thrownFrom(error);
+    if (from === undefined || !isPlainCode(from.text)) return undefined;
+    const text = from.text;
+    const access = "." + name;
+    let count = 0;
+    let found = -1;
+    let at = indexOf(text, access, 0);
+    while (at !== -1) {
+      const end = at + access.length;
+      if (end === text.length || !matches(NAME_CHARACTER, text[end])) {
+        count++;
+        found = at;
+      }
+      at = indexOf(text, access, end);
+    }
+    if (count !== 1) return undefined;
+    let start = found;
+    while (start > 0 && matches(NAME_CHARACTER, text[start - 1])) start--;
+    if (start === found || (start > 0 && text[start - 1] === ".")) return undefined;
+    const object = slice(text, start, found);
+    if (!matches(IDENTIFIER, object)) return undefined;
+    const description = objectDescription(object);
+    return description === undefined ? undefined : "Cannot assign to read only property '" + name + "' of object '" + description + "'";
   }
 
   // The name a "'name' is read-only" message gives, or undefined for any other message.
@@ -442,7 +510,8 @@
       if (message === NOT_EXTENSIBLE) return extensionWording(error);
       if (indexOf(message, PRIVATE_HEAD) === 0 && slice(message, message.length - PRIVATE_TAIL.length) === PRIVATE_TAIL) return privateWording(error, message);
       const constant = readOnlyName(message);
-      return constant !== undefined && isConstAssignment(error, constant) ? "Assignment to constant variable." : undefined;
+      if (constant !== undefined && isConstAssignment(error, constant)) return "Assignment to constant variable.";
+      return constant === undefined ? undefined : readOnlyWording(error, constant);
     } catch (ignored) {
       return undefined;
     }
