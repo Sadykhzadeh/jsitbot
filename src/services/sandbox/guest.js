@@ -2225,6 +2225,7 @@
     symbolToStringTag: Symbol.toStringTag,
     RangeError,
     TypeError,
+    Error,
     WeakMap,
     numberIsFinite: Number.isFinite,
     numberIsNaN: Number.isNaN,

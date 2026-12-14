@@ -19,7 +19,7 @@
   }
 
   function tag(Class, name) {
-    defineProperty(Class.prototype, Symbol.toStringTag, { value: name, configurable: true });
+    defineProperty(Class.prototype, builtins.symbolToStringTag, { value: name, configurable: true });
   }
 
   const CODES = [
@@ -47,11 +47,11 @@
     ["DataCloneError", 25, "DATA_CLONE_ERR"],
   ];
 
-  class DOMException extends Error {
+  class DOMException extends builtins.Error {
     constructor(message = "", options = "Error") {
       const detailed = typeof options === "object" && options !== null;
-      const name = String(detailed && options.name !== undefined ? options.name : detailed ? "Error" : options);
-      super(String(message), detailed && "cause" in options ? { cause: options.cause } : undefined);
+      const name = builtins.string(detailed && options.name !== undefined ? options.name : detailed ? "Error" : options);
+      super(builtins.string(message), detailed && "cause" in options ? { cause: options.cause } : undefined);
 
       let code = 0;
       for (let i = 0; i < CODES.length; i++) {
@@ -86,13 +86,13 @@
 
     constructor(type, init) {
       if (arguments.length === 0) {
-        throw new TypeError("The \"type\" argument must be specified");
+        throw new builtins.TypeError("The \"type\" argument must be specified");
       }
       if (init !== undefined && init !== null && typeof init !== "object" && typeof init !== "function") {
-        throw new TypeError("The \"eventInitDict\" argument must be of type object");
+        throw new builtins.TypeError("The \"eventInitDict\" argument must be of type object");
       }
       this.#state = {
-        type: String(type),
+        type: builtins.string(type),
         bubbles: !!(init && init.bubbles),
         cancelable: !!(init && init.cancelable),
         composed: !!(init && init.composed),
@@ -262,7 +262,7 @@
           builtins.apply(callback, target, [event]);
         } else {
           const handle = callback.handleEvent;
-          if (typeof handle !== "function") throw new TypeError("The \"handleEvent\" property must be a function");
+          if (typeof handle !== "function") throw new builtins.TypeError("The \"handleEvent\" property must be a function");
           builtins.apply(handle, callback, [event]);
         }
       } catch (error) {
@@ -278,7 +278,7 @@
   }
 
   class EventTarget {
-    #listeners = new Map();
+    #listeners = new builtins.Map();
 
     static {
       listenersOf = (target) => target.#listeners;
@@ -287,37 +287,37 @@
     addEventListener(type, callback, options) {
       this.#listeners;
       if (arguments.length < 2) {
-        throw new TypeError("The \"type\" and \"listener\" arguments must be specified");
+        throw new builtins.TypeError("The \"type\" and \"listener\" arguments must be specified");
       }
       if (callback === null || callback === undefined) return;
       if (typeof callback !== "function" && typeof callback !== "object") {
-        throw new TypeError("The \"listener\" argument must be of type function or an object with handleEvent");
+        throw new builtins.TypeError("The \"listener\" argument must be of type function or an object with handleEvent");
       }
 
       const { capture, once, passive, signal } = normalize(options);
       if (signal !== undefined) {
         if (signalIsAborted(signal)) return;
-        const name = String(type);
+        const name = builtins.string(type);
         addListener(this, name, callback, capture, once, passive);
         addListener(signal, "abort", () => removeListener(this, name, callback, capture), false, true, false);
         return;
       }
-      addListener(this, String(type), callback, capture, once, passive);
+      addListener(this, builtins.string(type), callback, capture, once, passive);
     }
 
     removeEventListener(type, callback, options) {
       this.#listeners;
       if (arguments.length < 2) {
-        throw new TypeError("The \"type\" and \"listener\" arguments must be specified");
+        throw new builtins.TypeError("The \"type\" and \"listener\" arguments must be specified");
       }
       if (callback === null || callback === undefined) return;
-      removeListener(this, String(type), callback, normalize(options).capture);
+      removeListener(this, builtins.string(type), callback, normalize(options).capture);
     }
 
     dispatchEvent(event) {
       this.#listeners;
       if (!(event instanceof Event)) {
-        throw new TypeError("The \"event\" argument must be an instance of Event");
+        throw new builtins.TypeError("The \"event\" argument must be an instance of Event");
       }
       return dispatch(this, event);
     }
@@ -344,7 +344,7 @@
     }
 
     constructor() {
-      if (!constructing) throw new TypeError("Illegal constructor");
+      if (!constructing) throw new builtins.TypeError("Illegal constructor");
       super();
     }
 
@@ -389,9 +389,9 @@
     }
 
     static timeout(delay) {
-      const milliseconds = builtins.floor(Number(delay));
+      const milliseconds = builtins.floor(builtins.number(delay));
       if (!(milliseconds >= 0) || milliseconds === Infinity) {
-        throw new TypeError("The \"delay\" argument must be a number from 0 up");
+        throw new builtins.TypeError("The \"delay\" argument must be a number from 0 up");
       }
       const signal = newSignal();
       setTimeout(
