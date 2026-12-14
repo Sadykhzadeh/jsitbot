@@ -151,6 +151,36 @@
     return from >= 3 && to !== -1 ? slice(frame, from, to) : undefined;
   }
 
+  const CHAIN = "[A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)*";
+  const OPERAND = "(?:\\d+|" + CHAIN + ")";
+  const PARENTHESISED = new RegExp("^(" + OPERAND + ")\\s*(\\|\\||&&|\\?\\?|,)\\s*(" + OPERAND + ")$");
+  const CHAIN_TEXT = new RegExp("^" + CHAIN + "$");
+
+  // The callee of a call whose function is in parentheses, as V8 writes it: the parentheses go for a name or a chain of
+  // names, and a logical operator between two of them is kept in parentheses with one space either side. Undefined for
+  // anything else, and for a parenthesised function after new, which is a constructor and is named elsewhere.
+  function parenthesisedCallee(text, at) {
+    const chars = characters(text);
+    let depth = 0;
+    let open = at - 1;
+    for (; open >= 0; open--) {
+      if (chars[open] === ")") depth++;
+      else if (chars[open] === "(" && --depth === 0) break;
+    }
+    if (open < 0) return undefined;
+    let end = open;
+    while (end > 0 && chars[end - 1] === " ") end--;
+    let start = end;
+    while (start > 0 && matches(NAME_CHARACTER, chars[start - 1])) start--;
+    const word = slice(text, start, end);
+    if (word !== "" && !matches(KEYWORD, word)) return undefined;
+    if (end > 0 && chars[end - 1] === ")") return undefined;
+    const inner = slice(text, open + 1, at - 1);
+    if (matches(CHAIN_TEXT, inner)) return inner;
+    const operands = exec(PARENTHESISED, inner);
+    return operands === null ? undefined : "(" + operands[1] + " " + operands[2] + " " + operands[3] + ")";
+  }
+
   // What a call tried to call, as Node names it: "obj.run is not a function", "f(...)
   // is not a function" for a call of a result, or "obj.Run is not a constructor" after
   // new. The name is read from the code at the place the call was thrown from: a "("
@@ -161,6 +191,8 @@
     const chars = characters(from.text);
     const at = from.column - 1;
     if (chars[at] !== "(") return undefined;
+    const parenthesised = at > 0 && chars[at - 1] === ")" ? parenthesisedCallee(from.text, at) : undefined;
+    if (parenthesised !== undefined) return parenthesised + " is not a function";
     // A parenthesised void 0 is written as it is in the source, so that it is named whole.
     if (at >= VOID_CALLEE.length && slice(from.text, at - VOID_CALLEE.length, at) === VOID_CALLEE && (at === VOID_CALLEE.length || !matches(CALLEE_CHARACTER, chars[at - VOID_CALLEE.length - 1]) && chars[at - VOID_CALLEE.length - 1] !== ")")) {
       return VOID_CALLEE + " is not a function";
