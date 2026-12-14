@@ -90,6 +90,10 @@
   const dataViewPrototype = DataView.prototype;
   const mapIteratorPrototype = getPrototypeOf(new Map().keys());
   const setIteratorPrototype = getPrototypeOf(new Set().values());
+  const mapEntries = uncurry(Map.prototype.entries);
+  const setValues = uncurry(Set.prototype.values);
+  const mapIteratorNext = uncurry(mapIteratorPrototype.next);
+  const setIteratorNext = uncurry(setIteratorPrototype.next);
   const TypedArray = getPrototypeOf(Uint8Array);
   const typedArrayLength = uncurry(getOwnPropertyDescriptor(TypedArray.prototype, "length").get);
   const typedArrayByteLength = uncurry(getOwnPropertyDescriptor(TypedArray.prototype, "byteLength").get);
@@ -916,12 +920,13 @@
     const size = mapSize(map);
     const parts = [];
     const before = enter(depth);
-    mapForEach(map, function (value, key) {
-      if (parts.length >= maxEntries || state.left <= 0) return;
-      const part = nested(key, depth + 1, state) + " => " + nested(value, depth + 1, state);
+    // Entries past the room left are not read, so a large map costs no more than what is shown.
+    const entries = mapEntries(map);
+    for (let step = mapIteratorNext(entries); !step.done && parts.length < maxEntries && state.left > 0; step = mapIteratorNext(entries)) {
+      const part = nested(step.value[0], depth + 1, state) + " => " + nested(step.value[1], depth + 1, state);
       parts[parts.length] = part;
       state.left -= part.length;
-    });
+    }
     if (size > parts.length) {
       state.cut = true;
       parts[parts.length] = more(size - parts.length, "item", "items");
@@ -935,12 +940,12 @@
     const size = setSize(set);
     const parts = [];
     const before = enter(depth);
-    setForEach(set, function (value) {
-      if (parts.length >= maxEntries || state.left <= 0) return;
-      const part = nested(value, depth + 1, state);
+    const values = setValues(set);
+    for (let step = setIteratorNext(values); !step.done && parts.length < maxEntries && state.left > 0; step = setIteratorNext(values)) {
+      const part = nested(step.value, depth + 1, state);
       parts[parts.length] = part;
       state.left -= part.length;
-    });
+    }
     if (size > parts.length) {
       state.cut = true;
       parts[parts.length] = more(size - parts.length, "item", "items");
