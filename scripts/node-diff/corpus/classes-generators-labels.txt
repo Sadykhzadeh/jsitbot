@@ -1,0 +1,167 @@
+class A { #x = 1; static #s = 2; static { console.log("static", A.#s); } has(o) { return #x in o; } }
+console.log(new A(), new A().has(new A()), new A().has({}));
+---8<---
+class A { #x = 1; static g(o) { return o.#x; } }
+try { A.g({}); } catch (e) { console.log(String(e)); }
+---8<---
+class A { #x = 1; static s(o) { o.#x = 5; } }
+try { A.s({}); } catch (e) { console.log(String(e)); }
+---8<---
+class A { static #p = 1; static q(o) { return o.#p; } }
+try { A.q(class B {}); } catch (e) { console.log(String(e)); }
+---8<---
+class S { static x = 1; static { this.y = this.x + 1; } static { S.z = S.y * 2; } }
+console.log(S.x, S.y, S.z, Object.keys(S));
+---8<---
+class C { static #n = 0; static { C.#n += 3; } static get n() { return C.#n; } }
+console.log(C.n);
+---8<---
+outer: for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) { if (j === 1) continue outer; if (i === 2) break outer; console.log(i, j); } }
+---8<---
+blk: { console.log("in"); if (true) break blk; console.log("never"); }
+console.log("after");
+---8<---
+function t(s, ...v) { return [s.raw.join("|"), s.join("|"), Object.isFrozen(s), v.join(",")].join(" / "); }
+console.log(t`a\n${1}b${2}`);
+---8<---
+function t(s) { return [s[0], s.raw[0]]; }
+console.log(t`\unicode`);
+---8<---
+const tag = (s) => s;
+console.log(tag`x` === tag`x`, (() => { const f = () => tag`y`; return f() === f(); })());
+---8<---
+console.log(String.raw`a\tb${1 + 1}A`, String.raw({ raw: ["x", "y", "z"] }, 1, 2, 3));
+---8<---
+console.log(Symbol().description, Symbol("").description, Symbol.iterator.description, Symbol("x"), [Symbol("a")], { [Symbol("k")]: 1 });
+---8<---
+const s = Symbol("tag"); console.log(String(s), s.toString(), `${s.description}`, Object(s), typeof Object(s));
+---8<---
+try { `${Symbol("q")}`; } catch (e) { console.log(String(e)); }
+---8<---
+try { Symbol() + ""; } catch (e) { console.log(String(e)); }
+---8<---
+console.log(Symbol.for("app") === Symbol.for("app"), Symbol.keyFor(Symbol.for("app")), Symbol.keyFor(Symbol("app")));
+---8<---
+class T { get [Symbol.toStringTag]() { return "Tee"; } }
+console.log(new T(), String(new T()), Object.prototype.toString.call(new T()));
+---8<---
+async function* g() { yield 1; yield 2; }
+console.log(g(), function* () {}, async function* () {}, async () => {});
+(async () => { for await (const x of g()) console.log("got", x); })();
+---8<---
+const it = { from: 1, to: 3, [Symbol.asyncIterator]() { let c = this.from, t = this.to; return { next: async () => (c <= t ? { value: c++, done: false } : { value: undefined, done: true }), return: async () => { console.log("closed"); return { done: true }; } }; } };
+(async () => { for await (const v of it) { if (v === 2) break; console.log(v); } })();
+---8<---
+const r = []; (async () => { const q = (async function* () { try { yield 1; yield 2; } finally { r.push("fin"); } })(); await q.next(); await q.return(9); console.log(await q.next(), r); })();
+---8<---
+function* gen() { try { const x = yield 1; console.log("x", x); yield x * 2; } catch (e) { console.log("caught", e); yield "after"; } }
+const it2 = gen(); console.log(it2.next(), it2.next(5), it2.throw("boom"), it2.next(), it2.next());
+---8<---
+function* d() { yield* [1, 2]; const r = yield* (function* () { yield 3; return "ret"; })(); yield r; }
+console.log([...d()]);
+---8<---
+const gg = (function* () { yield 1; })(); console.log(gg[Symbol.toStringTag], Object.prototype.toString.call(gg), gg.return(7), gg.next());
+---8<---
+try { const it = (function* () { yield 1; })(); it.next(); it.throw(new RangeError("out")); } catch (e) { console.log(e instanceof RangeError, e.message); }
+---8<---
+class Base { constructor() { this.kind = new.target.name; } }
+class Derived extends Base { #secret = 42; static from() { return new this(); } get secret() { return this.#secret; } }
+console.log(Derived.from(), Derived.from().secret, Derived.name, Derived.length);
+---8<---
+class P { static [Symbol.hasInstance](v) { return v === 1; } }
+console.log(1 instanceof P, {} instanceof P);
+---8<---
+class Q { constructor() { return { custom: true }; } }
+class R extends Q { x = 1; }
+console.log(new Q(), new R());
+---8<---
+class W { field = this.constructor.name; ["comp" + "uted"] = 2; static sf = this.name; }
+console.log(new W(), W.sf);
+---8<---
+const obj = { get v() { throw new Error("getter boom"); }, n: 1 };
+console.log(obj);
+try { obj.v; } catch (e) { console.log(e.message); }
+---8<---
+class G { get v() { return 1; } set v(x) {} static get sv() { return 2; } }
+console.log(new G(), G.sv, Object.getOwnPropertyDescriptor(G.prototype, "v"));
+---8<---
+console.log({ get a() { return 1; }, set b(v) {}, get c() { return 1; }, set c(v) {} });
+---8<---
+const o = { toJSON() { throw new TypeError("no json"); } };
+try { JSON.stringify({ o }); } catch (e) { console.log(String(e)); }
+---8<---
+const cyc = { toString() { return "cyc"; } }; console.log(`${cyc}`, cyc + "", String(cyc));
+---8<---
+const weird = { valueOf() { return {}; }, toString() { return {}; } };
+try { weird + 1; } catch (e) { console.log(String(e)); }
+---8<---
+const h = Object.defineProperty({}, "hidden", { value: 1, enumerable: false });
+console.log(h, Object.keys(h), JSON.stringify(h), h.hidden);
+---8<---
+class Acc { static accessor = 1; accessor = 2; }
+console.log(new Acc(), Acc.accessor);
+---8<---
+function Old(name) { this.name = name; } Old.prototype.hi = function () { return "hi " + this.name; };
+console.log(new Old("a"), new Old("b").hi(), Old.prototype.constructor === Old);
+---8<---
+const Anon = class {}; const named = class Inner {}; console.log(Anon.name, named.name, (class {}).name, [class {}], class extends Anon {});
+---8<---
+const bound = function q(a, b) {}.bind(null, 1); console.log(bound, bound.name, bound.length);
+---8<---
+function withProps() {} withProps.tag = "t"; withProps.count = 2; console.log(withProps, [withProps]);
+---8<---
+console.log(class Named { static s = 1; }, class Y extends Array {}, Object.setPrototypeOf(function z() {}, null));
+---8<---
+let n = 0; loop: while (true) { do { n++; if (n > 3) break loop; } while (n < 10); }
+console.log("n", n);
+---8<---
+sw: switch (2) { case 2: for (;;) { break sw; } default: console.log("no"); }
+console.log("done");
+---8<---
+try { try { throw new Error("inner"); } finally { console.log("finally runs"); } } catch (e) { console.log("outer caught", e.message); }
+---8<---
+const f = () => { try { return "try"; } finally { console.log("cleanup"); } }; console.log(f());
+---8<---
+const g2 = () => { try { throw 1; } catch { return "c"; } finally { return "f"; } }; console.log(g2());
+---8<---
+console.log(((a, b = a + 1, ...rest) => [a, b, rest])(1), (function (a, b) {}).length, ((a, b = 2, c) => {}).length);
+---8<---
+const { a = 1, ...others } = { b: 2, c: 3 }; const [x, , z = 9, ...tail] = [1, 2, undefined, 4, 5]; console.log(a, others, x, z, tail);
+---8<---
+const key = "dyn"; const { [key]: val = "dflt" } = {}; console.log(val);
+---8<---
+console.log(0 ?? 1, null ?? "n", undefined?.x, (null)?.[0], ({ f: null }).f?.(), 1?.toFixed(1));
+---8<---
+let la = null; la ??= 5; let lb = 0; lb ||= 7; let lc = 1; lc &&= 3; console.log(la, lb, lc);
+---8<---
+console.log(typeof undeclared, void 0, typeof null, typeof class {}, typeof Symbol(), typeof 1n);
+---8<---
+try { undeclaredVar; } catch (e) { console.log(String(e)); }
+---8<---
+try { tdz; let tdz = 1; } catch (e) { console.log(String(e)); }
+---8<---
+try { const c = 1; c = 2; } catch (e) { console.log(String(e)); }
+---8<---
+try { null.x; } catch (e) { console.log(String(e)); }
+---8<---
+try { undefined.foo.bar; } catch (e) { console.log(String(e)); }
+---8<---
+const ob = {}; try { ob.method(); } catch (e) { console.log(String(e)); }
+---8<---
+try { new (() => {})(); } catch (e) { console.log(String(e)); }
+---8<---
+try { [].reduce((a, b) => a); } catch (e) { console.log(String(e)); }
+---8<---
+try { new Array(-1); } catch (e) { console.log(String(e)); }
+---8<---
+try { "x".repeat(-1); } catch (e) { console.log(String(e)); }
+---8<---
+try { (1).toFixed(101); } catch (e) { console.log(String(e)); }
+---8<---
+try { Symbol.prototype.toString.call(1); } catch (e) { console.log(String(e)); }
+---8<---
+try { JSON.parse("{bad"); } catch (e) { console.log(String(e)); }
+---8<---
+try { structuredClone(() => 1); } catch (e) { console.log(String(e)); }
+---8<---
+const cyc2 = {}; cyc2.me = cyc2; try { JSON.stringify(cyc2); } catch (e) { console.log(e.name, e.message.split("\n")[0]); }
