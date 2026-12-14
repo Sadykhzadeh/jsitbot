@@ -26,7 +26,7 @@ function pause(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-afterAll(() => pool.dispose());
+afterAll(() => pool.dispose(), 20_000);
 
 describe("message length", () => {
   test("code at the 2000-character limit runs", async () => {

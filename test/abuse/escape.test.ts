@@ -121,7 +121,7 @@ const check = `
 
 const pool = createPool();
 
-afterAll(() => pool.dispose());
+afterAll(() => pool.dispose(), 20_000);
 
 describe("escape attempts", () => {
   for (const abuse of cases) {

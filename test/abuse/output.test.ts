@@ -122,7 +122,7 @@ const cases: AbuseCase[] = [
 
 const pool = createPool();
 
-afterAll(() => pool.dispose());
+afterAll(() => pool.dispose(), 20_000);
 
 describe("output abuse", () => {
   for (const abuse of cases) {

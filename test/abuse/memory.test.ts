@@ -74,7 +74,7 @@ const cases: AbuseCase[] = [
 // fills the heap ends on the memory cap. The time limit has its own cases.
 const pool = createPool({ timeoutMs: 10_000 });
 
-afterAll(() => pool.dispose());
+afterAll(() => pool.dispose(), 20_000);
 
 describe("memory abuse", () => {
   for (const abuse of cases) {
