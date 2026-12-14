@@ -1,0 +1,23 @@
+class Temp { #c = 0; get f() { return this.#c * 9 / 5 + 32; } set f(v) { this.#c = (v - 32) * 5 / 9; } } const t = new Temp(); t.f = 212; console.log(t.f, t, Object.keys(t));
+---8<---
+class A { static get kind() { return "static-" + this.name; } } class B extends A {} console.log(B.kind, A.kind, Object.getOwnPropertyNames(A));
+---8<---
+class G { get only() { return 1; } } const g = new G(); g.only = 5; console.log(g.only, g);
+---8<---
+class S { set only(v) { this.stored = v; } } const s = new S(); s.only = 3; console.log(s.only, s.stored, s);
+---8<---
+console.log(Object.getOwnPropertyDescriptor(class { get x() { return 1; } }.prototype, "x"));
+---8<---
+class P { get [Symbol.toStringTag]() { return "Custom"; } } console.log(String(new P()), new P());
+---8<---
+class Q { static #n = 1; static get n() { return Q.#n; } static set n(v) { Q.#n = v * 2; } } Q.n = 4; console.log(Q.n);
+---8<---
+class R { get a() { return 1; } get a() { return 2; } } console.log(new R().a);
+---8<---
+const o = { get computed() { return "c"; }, set computed(v) {} }; console.log(o, Object.keys(o));
+---8<---
+class T { x = 1; get double() { return this.x * 2; } } console.log(new T(), new T().double, JSON.stringify(new T()));
+---8<---
+class U { set v(x) { throw new RangeError("bad " + x); } } try { new U().v = 2; } catch (e) { console.log(e.name, e.message); }
+---8<---
+class V { get v() { throw new Error("getter failed"); } } console.log(new V()); try { new V().v; } catch (e) { console.log(e.message); }
