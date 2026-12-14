@@ -7,9 +7,9 @@
 // type in a chat: white space, punctuation and symbols, then digits, then
 // letters, with the letters compared apart from their accents and case first.
 // Accents decide next and case last, small letters before capitals. The
-// locale is not looked at, and neither are the rules of one language for what
-// comes after "z". The options numeric, sensitivity, caseFirst and
-// ignorePunctuation are honoured.
+// locale is looked at only for the letters that Swedish, Finnish, Danish and
+// Norwegian set after z, and the rules of other languages are not applied. The
+// options numeric, sensitivity, caseFirst and ignorePunctuation are honoured.
 (function (original, owner, zoneInfo, builtins) {
   "use strict";
 
@@ -19,6 +19,12 @@
   const EXPANSIONS = { "\u00df": "ss", "\u00e6": "ae", "\u0153": "oe" };
   const STROKED = { "\u00f8": "o", "\u0111": "d", "\u0142": "l", "\u0127": "h" };
   const STROKE = "\u0338";
+  // The letters a Nordic language sorts after z, in its order. The text has them
+  // replaced by noncharacters first, so that they are not taken apart into a
+  // letter and an accent; the upper case one of each pair is the odd code point.
+  const AFTER_Z = { __proto__: null, sv: "\u00e5\u00e4\u00f6", fi: "\u00e5\u00e4\u00f6", da: "\u00e6\u00f8\u00e5", nb: "\u00e6\u00f8\u00e5", no: "\u00e6\u00f8\u00e5" };
+  const MARK_BASE = 0xfdd0;
+  const MARK_LETTER = 0x7b;
 
   const GROUP = 0x200000;
   const WHITE_SPACE = 0;
@@ -59,6 +65,12 @@
       const letter = letters[i];
       const last = list[list.length - 1];
 
+      const code = builtins.codePointAt(letter, 0);
+      if (code >= MARK_BASE && code < MARK_BASE + 6) {
+        builtins.push(list, { weight: LETTER_GROUP * GROUP + MARK_LETTER + ((code - MARK_BASE) >> 1), marks: [], upper: (code - MARK_BASE) % 2 === 1 });
+        continue;
+      }
+
       if (builtins.codePointAt(letter, 0) >= 0x300 && builtins.test(MARK, letter)) {
         if (last) builtins.push(last.marks, builtins.codePointAt(letter, 0));
         else builtins.push(list, { weight: 0, marks: [builtins.codePointAt(letter, 0)], upper: false });
@@ -97,6 +109,18 @@
     return list;
   }
 
+  // The text with the letters of its language replaced by their marks, as elements reads them.
+  function marked(text, letters) {
+    if (letters === "") return text;
+    let out = "";
+    for (let i = 0; i < text.length; i++) {
+      const lower = builtins.toLowerCase(text[i]);
+      const at = lower.length === 1 ? builtins.indexOf(letters, lower) : -1;
+      out += at === -1 ? text[i] : builtins.fromCharCode(MARK_BASE + at * 2 + (lower === text[i] ? 0 : 1));
+    }
+    return out;
+  }
+
   // A sort compares the same strings again and again, so the short ones are
   // taken apart once. The count and the length are capped to keep the guest's
   // memory small.
@@ -104,17 +128,31 @@
   const KNOWN_COUNT = 1000;
   const KNOWN_LENGTH = 64;
 
-  function parsed(text, numeric, ignorePunctuation) {
-    if (text.length > KNOWN_LENGTH) return elements(text, numeric, ignorePunctuation);
+  function parsed(text, numeric, ignorePunctuation, letters) {
+    const source = marked(text, letters);
+    if (source.length > KNOWN_LENGTH) return elements(source, numeric, ignorePunctuation);
 
-    const key = (numeric ? "n" : "-") + (ignorePunctuation ? "p" : "-") + text;
+    const key = (numeric ? "n" : "-") + (ignorePunctuation ? "p" : "-") + letters + "|" + source;
     let list = known.get(key);
     if (list === undefined) {
       if (known.size >= KNOWN_COUNT) known.clear();
-      list = elements(text, numeric, ignorePunctuation);
+      list = elements(source, numeric, ignorePunctuation);
       known.set(key, list);
     }
     return list;
+  }
+
+  // The language of the first locale given, which decides the letters after z.
+  let lastTag;
+  let lastLetters = "";
+  function lettersAfterZ(locales) {
+    const tag = builtins.isArray(locales) ? locales[0] : locales;
+    if (tag === undefined) return "";
+    if (tag === lastTag) return lastLetters;
+    const language = builtins.split(builtins.toLowerCase(builtins.string(tag)), "-")[0];
+    lastTag = tag;
+    lastLetters = AFTER_Z[language] === undefined ? "" : AFTER_Z[language];
+    return lastLetters;
   }
 
   function sign(difference) {
@@ -181,8 +219,9 @@
     const sensitivity = options != null && options.sensitivity !== undefined ? builtins.string(options.sensitivity) : "variant";
     const upperFirst = options != null && builtins.string(options.caseFirst) === "upper";
 
-    const a = parsed(`${this}`, numeric, ignorePunctuation);
-    const b = parsed(`${that}`, numeric, ignorePunctuation);
+    const letters = lettersAfterZ(arguments[1]);
+    const a = parsed(`${this}`, numeric, ignorePunctuation, letters);
+    const b = parsed(`${that}`, numeric, ignorePunctuation, letters);
 
     for (let i = 0; i < a.length && i < b.length; i++) {
       if (a[i].weight !== b[i].weight) return sign(a[i].weight - b[i].weight);

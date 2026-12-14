@@ -20,6 +20,19 @@ describe("String.prototype.localeCompare", () => {
     expect(await value(`return String.prototype.localeCompare.call(globalThis, "x")`)).toBe("-1");
   });
 
+  test("sets the letters of Swedish and Finnish after z, and those of Danish and Norwegian, as Node does", async () => {
+    expect(await value(`return ["ö", "å", "ä", "z", "a"].sort((x, y) => x.localeCompare(y, "sv")).join("")`)).toBe("azåäö");
+    expect(await value(`return ["ö", "å", "ä", "z", "a"].sort((x, y) => x.localeCompare(y, "fi")).join("")`)).toBe("azåäö");
+    expect(await value(`return ["å", "ø", "æ", "z", "a"].sort((x, y) => x.localeCompare(y, "da")).join("")`)).toBe("azæøå");
+    expect(await value(`return ["å", "ø", "æ", "z", "a"].sort((x, y) => x.localeCompare(y, "nb")).join("")`)).toBe("azæøå");
+    expect(await value(`return ["Ä", "ä", "z", "a"].map((x) => x.localeCompare("z", "sv")).join()`)).toBe("1,1,0,-1");
+  });
+
+  test("keeps the root order for the same letters in other languages", async () => {
+    expect(await value(`return ["ö", "z"].sort((x, y) => x.localeCompare(y, "de")).join("")`)).toBe("öz");
+    expect(await value(`return "ö".localeCompare("p", "de")`)).toBe("-1");
+  });
+
   test("answers -1, 0 or 1", async () => {
     expect(await value(`return ["a".localeCompare("b"), "b".localeCompare("a"), "a".localeCompare("a")].join()`)).toBe(
       "-1,1,0",
