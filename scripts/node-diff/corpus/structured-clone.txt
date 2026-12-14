@@ -1,0 +1,11 @@
+const c = structuredClone({ d: new Date(0), m: new Map([[1, { a: 1 }]]), s: new Set([2]), r: /x/gi, n: null, u: undefined });
+console.log(c.d instanceof Date, c.m.get(1), c.s.has(2), c.r.flags, c.r.source, "u" in c, c.u);
+---8<---
+class K { x = 1; } const kc = structuredClone(new K()); console.log(kc.constructor === Object, kc.x, kc instanceof K);
+---8<---
+const src = { self: null }; src.self = src; const dst = structuredClone(src); console.log(dst.self === dst, dst !== src, dst.self === src);
+---8<---
+const e = structuredClone(new RangeError("r", { cause: new TypeError("t") })); console.log(e instanceof RangeError, e.cause instanceof TypeError, e.message);
+---8<---
+const u = structuredClone(new Uint16Array([1, 2])); console.log(u instanceof Uint16Array, u.join(), structuredClone(new ArrayBuffer(2)) instanceof ArrayBuffer);
+
