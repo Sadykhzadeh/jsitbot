@@ -431,6 +431,10 @@ describe("tampering with built-ins", () => {
     expect(await value(`globalThis.Object = 5; return JSON.parse('[1, {"a": 2}]')[1].a`)).toBe("2");
   });
 
+  test("replacing Object before crypto is first used changes nothing it makes", async () => {
+    expect(await value(`globalThis.Object = 5; return [crypto.randomUUID().length, crypto.getRandomValues(new Uint8Array(4)).length].join()`)).toBe("36,4");
+  });
+
   test("replacing Map before casing is first used changes nothing it writes", async () => {
     expect(await value(`globalThis.Map = 5; return "ab".toLocaleUpperCase()`)).toBe("AB");
   });

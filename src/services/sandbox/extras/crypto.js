@@ -6,7 +6,7 @@
 // itself, started from 128 bits the host picked for this run. They are well
 // spread and different in every run, and they are not secure: anyone who sees
 // enough of them can work out the rest. Nothing here reaches the host.
-(function (register, seed, host) {
+(function (register, seed, host, builtins) {
   "use strict";
 
   let a = seed[0] | 0;
@@ -16,7 +16,7 @@
   if ((a | b | c | d) === 0) a = 1;
 
   function next() {
-    const result = Math.imul((Math.imul(b, 5) << 7) | (Math.imul(b, 5) >>> 25), 9) >>> 0;
+    const result = builtins.imul((builtins.imul(b, 5) << 7) | (builtins.imul(b, 5) >>> 25), 9) >>> 0;
     const t = b << 9;
     c ^= a;
     d ^= b;
@@ -45,23 +45,23 @@
 
   class Crypto {
     getRandomValues(array) {
-      if (!ArrayBuffer.isView(array)) {
-        const error = new TypeError("Failed to execute 'getRandomValues' on 'Crypto': 1st argument is not an ArrayBufferView.");
+      if (!builtins.arrayBufferIsView(array)) {
+        const error = new builtins.TypeError("Failed to execute 'getRandomValues' on 'Crypto': 1st argument is not an ArrayBufferView.");
         error.code = "ERR_INVALID_ARG_TYPE";
         throw error;
       }
-      if (INTEGER_ARRAYS.indexOf(Object.prototype.toString.call(array)) === -1) {
+      if (INTEGER_ARRAYS.indexOf(builtins.tag(array)) === -1) {
         throw new (host.extra("events").DOMException)("The data argument must be an integer-type TypedArray", "TypeMismatchError");
       }
       if (array.byteLength > 65536) {
         throw new (host.extra("events").DOMException)("The requested length exceeds 65,536 bytes", "QuotaExceededError");
       }
-      fill(new Uint8Array(array.buffer, array.byteOffset, array.byteLength));
+      fill(new builtins.Uint8Array(array.buffer, array.byteOffset, array.byteLength));
       return array;
     }
 
     randomUUID() {
-      const bytes = new Uint8Array(16);
+      const bytes = new builtins.Uint8Array(16);
       fill(bytes);
       bytes[6] = (bytes[6] & 0x0f) | 0x40;
       bytes[8] = (bytes[8] & 0x3f) | 0x80;
@@ -80,26 +80,26 @@
   class SubtleCrypto {
     digest(algorithm, data) {
       return new Promise((resolve) => {
-        const name = String(algorithm !== null && typeof algorithm === "object" ? algorithm.name : algorithm).toUpperCase();
+        const name = builtins.string(algorithm !== null && typeof algorithm === "object" ? algorithm.name : algorithm).toUpperCase();
         if (["SHA-1", "SHA-256", "SHA-384", "SHA-512"].indexOf(name) === -1) {
           throw new (host.extra("events").DOMException)("Unrecognized algorithm name", "NotSupportedError");
         }
 
         let bytes;
-        if (Object.prototype.toString.call(data) === "[object ArrayBuffer]") bytes = new Uint8Array(data);
-        else if (ArrayBuffer.isView(data)) bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
-        else throw new TypeError("The data argument must be an instance of ArrayBuffer or ArrayBufferView");
+        if (builtins.tag(data) === "[object ArrayBuffer]") bytes = new builtins.Uint8Array(data);
+        else if (builtins.arrayBufferIsView(data)) bytes = new builtins.Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+        else throw new builtins.TypeError("The data argument must be an instance of ArrayBuffer or ArrayBufferView");
 
         resolve(host.extra("digest")(name, bytes).buffer);
       });
     }
   }
 
-  Object.defineProperty(SubtleCrypto.prototype, Symbol.toStringTag, { value: "SubtleCrypto", configurable: true });
-  Object.defineProperty(Crypto.prototype, Symbol.toStringTag, { value: "Crypto", configurable: true });
+  builtins.defineProperty(SubtleCrypto.prototype, builtins.symbolToStringTag, { value: "SubtleCrypto", configurable: true });
+  builtins.defineProperty(Crypto.prototype, builtins.symbolToStringTag, { value: "Crypto", configurable: true });
 
   const subtle = new SubtleCrypto();
-  Object.defineProperty(Crypto.prototype, "subtle", { get() { return subtle; }, enumerable: true, configurable: true });
+  builtins.defineProperty(Crypto.prototype, "subtle", { get() { return subtle; }, enumerable: true, configurable: true });
 
   return { crypto: new Crypto() };
 })

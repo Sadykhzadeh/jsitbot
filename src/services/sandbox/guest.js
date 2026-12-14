@@ -2212,6 +2212,7 @@
     round: mathRound,
     trunc: Math.trunc,
     abs: Math.abs,
+    imul: Math.imul,
     min: mathMin,
     max: mathMax,
     number: Number,
