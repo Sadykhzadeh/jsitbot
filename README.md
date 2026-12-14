@@ -63,7 +63,7 @@ Not supported, and refused with one line:
 
 ## How Output Compares With Node
 
-Measured with `bun run compat` against Node 26.13.0: 1594 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 1587 match exactly (99.6%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
+Measured with `bun run compat` against Node 26.13.0: 1608 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 1601 match exactly (99.6%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
 
 | Group (corpus file) | Snippets | Exact |
 | --- | ---: | ---: |
@@ -117,7 +117,8 @@ Measured with `bun run compat` against Node 26.13.0: 1594 snippets in `scripts/n
 | structuredClone of dates, maps, sets, classes and cycles (`structured-clone.txt`) | 5 | 5 |
 | Symbol.species and BigInt in arrays and formatting (`symbol-species-bigint.txt`) | 15 | 15 |
 | WeakRef and FinalizationRegistry (`weakref-finreg.txt`) | 6 | 6 |
-| Total | 1594 | 1587 |
+| Azerbaijani and Turkish alphabets in sorts, pairs, case and sensitivity (`collation-azerbaijani-turkish.txt`) | 14 | 14 |
+| Total | 1608 | 1601 |
 
 Deliberate differences, with the reason:
 

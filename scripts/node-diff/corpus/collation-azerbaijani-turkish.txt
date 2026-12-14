@@ -1,0 +1,27 @@
+console.log(["z","ə","a","ı","i","ö","o","ü","u","ş","s","ç","c","ğ","g","x","h","w","v","y","q","k","j","İ","I","Ə","Ç","Ğ","Ö","Ş","Ü"].sort((x, y) => x.localeCompare(y, "az")).join(" "))
+---8<---
+console.log(["z","x","w","v","ı","i","a","ə","e"].sort((x, y) => x.localeCompare(y, "az")).join(" "))
+---8<---
+console.log(["Ş","S","ş","s","Z","z","X","x","W","w"].sort((a,b)=>a.localeCompare(b,"az")).join(" "))
+---8<---
+console.log(["I","ı","i","İ"].sort((a,b)=>a.localeCompare(b,"az")).join(" "), ["Iı","ıI","İi","iİ","II","ıı","ii"].sort((a,b)=>a.localeCompare(b,"az")).join(" "))
+---8<---
+console.log("ə".localeCompare("e","az"), "ə".localeCompare("f","az"), "ı".localeCompare("h","az"), "ı".localeCompare("i","az"), "x".localeCompare("h","az"), "x".localeCompare("i","az"), "I".localeCompare("ı","az"), "i".localeCompare("İ","az"), "İ".localeCompare("I","az"))
+---8<---
+console.log("ı".localeCompare("I","az",{sensitivity:"accent"}), "I".localeCompare("i","az",{sensitivity:"base"}), "ö".localeCompare("o","az",{sensitivity:"base"}), "ö".localeCompare("o","az"))
+---8<---
+console.log(["a1","a10","a2","ə1","ə2","ıa"].sort((a,b)=>a.localeCompare(b,"az",{numeric:true})).join(" "))
+---8<---
+console.log(["kitab","kitap","kitabı","kitaba","şəhər","sehər","şair","sair","ücün","uçun","görüş","gorus"].sort((a,b)=>a.localeCompare(b,"az")).join(" "))
+---8<---
+console.log(["x y","x-y","xy","xə"].sort((a,b)=>a.localeCompare(b,"az")).join("|"), ["ß","s","ş","z","sz","ss"].sort((a,b)=>a.localeCompare(b,"az")).join(" "))
+---8<---
+console.log(["ç","c","d","ş","s","ğ","g","ö","o","ü","u"].sort(new Intl.Collator("az").compare).join(" "), ["az-Latn","AZ"].map((l)=>"ı".localeCompare("i", l)).join(" "))
+---8<---
+console.log(["ı","I","i","İ"].sort((a,b)=>a.localeCompare(b,"tr")).join(" "), "ı".localeCompare("i","tr"), "ı".localeCompare("h","tr"), ["c","ç","d"].sort((a,b)=>a.localeCompare(b,"tr")).join(" "))
+---8<---
+console.log(["x","w","v","q","p","r","z","y","ı","ğ","g"].sort((a,b)=>a.localeCompare(b,"tr")).join(" "), ["Iı","ıI","İi","iİ","II","ıı","ii"].sort((a,b)=>a.localeCompare(b,"tr")).join(" "))
+---8<---
+console.log("ı".localeCompare("I","tr",{sensitivity:"base"}), "i".localeCompare("I","tr",{sensitivity:"base"}), "ı".localeCompare("i","tr",{sensitivity:"base"}), "ı".localeCompare("I","tr",{sensitivity:"accent"}))
+---8<---
+console.log(["f", "ə", "e", "ı", "h"].sort((a, b) => a.localeCompare(b, "tr")).join(" "), ["ö", "o", "p", "ü", "u"].sort((a, b) => a.localeCompare(b, "az")).join(" "), "ə".localeCompare("a", "tr"))
