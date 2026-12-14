@@ -384,6 +384,23 @@ describe("Intl.DisplayNames, checked against Node 26.13", () => {
     expect(await value(`return new Intl.DisplayNames("en", { type: "language", fallback: "none" }).of("zxx")`)).toBe("No linguistic content");
   });
 
+  test("names a language with a region or script in both displays, as Node does", async () => {
+    const tags = `["en-US", "en-IN", "pt-BR", "zh-Hant", "sr-Latn", "az-Cyrl", "es-419", "de-CH"]`;
+    expect(await value(`const d = new Intl.DisplayNames("en", { type: "language" }); return ${tags}.map((t) => d.of(t)).join("|")`)).toBe(
+      "American English|English (India)|Brazilian Portuguese|Traditional Chinese|Serbian (Latin)|Azerbaijani (Cyrillic)|Latin American Spanish|Swiss High German",
+    );
+    expect(
+      await value(
+        `const d = new Intl.DisplayNames("en", { type: "language", languageDisplay: "standard" }); return ${tags}.map((t) => d.of(t)).join("|")`,
+      ),
+    ).toBe(
+      "English (United States)|English (India)|Portuguese (Brazil)|Chinese (Traditional)|Serbian (Latin)|Azerbaijani (Cyrillic)|Spanish (Latin America)|German (Switzerland)",
+    );
+    expect(await value(`return String(new Intl.DisplayNames("en", { type: "language", fallback: "none" }).of("az-Cyrl"))`)).toBe(
+      "Azerbaijani (Cyrillic)",
+    );
+  });
+
   test("gives the short region names for the ten regions that have one", async () => {
     expect(
       await value(`const s = new Intl.DisplayNames("en", { type: "region", style: "short" }); return [s.of("US"), s.of("GB"), s.of("HK"), s.of("CA")].join("|")`),

@@ -1384,6 +1384,41 @@
     "zu": "Zulu", "zxx": "No linguistic content",
   };
 
+  // Language tags with a region or script that Node names as a whole, as [dialect, standard] pairs.
+  const COMPOUND_LANGUAGE_NAMES = {
+    "en-us": ["American English", "English (United States)"],
+    "en-gb": ["British English", "English (United Kingdom)"],
+    "en-au": ["Australian English", "English (Australia)"],
+    "en-ca": ["Canadian English", "English (Canada)"],
+    "en-in": ["English (India)", "English (India)"],
+    "en-nz": ["English (New Zealand)", "English (New Zealand)"],
+    "en-ie": ["English (Ireland)", "English (Ireland)"],
+    "en-za": ["English (South Africa)", "English (South Africa)"],
+    "pt-br": ["Brazilian Portuguese", "Portuguese (Brazil)"],
+    "pt-pt": ["European Portuguese", "Portuguese (Portugal)"],
+    "zh-hans": ["Simplified Chinese", "Chinese (Simplified)"],
+    "zh-hant": ["Traditional Chinese", "Chinese (Traditional)"],
+    "sr-latn": ["Serbian (Latin)", "Serbian (Latin)"],
+    "sr-cyrl": ["Serbian (Cyrillic)", "Serbian (Cyrillic)"],
+    "az-cyrl": ["Azerbaijani (Cyrillic)", "Azerbaijani (Cyrillic)"],
+    "az-latn": ["Azerbaijani (Latin)", "Azerbaijani (Latin)"],
+    "uz-cyrl": ["Uzbek (Cyrillic)", "Uzbek (Cyrillic)"],
+    "uz-latn": ["Uzbek (Latin)", "Uzbek (Latin)"],
+    "es-419": ["Latin American Spanish", "Spanish (Latin America)"],
+    "es-mx": ["Mexican Spanish", "Spanish (Mexico)"],
+    "es-es": ["European Spanish", "Spanish (Spain)"],
+    "de-ch": ["Swiss High German", "German (Switzerland)"],
+    "de-at": ["Austrian German", "German (Austria)"],
+    "fr-ca": ["Canadian French", "French (Canada)"],
+    "fr-ch": ["Swiss French", "French (Switzerland)"],
+    "nl-be": ["Flemish", "Dutch (Belgium)"],
+    "ro-md": ["Moldavian", "Romanian (Moldova)"],
+    "sw-cd": ["Congo Swahili", "Swahili (Congo - Kinshasa)"],
+    "mn-mong": ["Mongolian (Mongolian)", "Mongolian (Mongolian)"],
+    "bs-cyrl": ["Bosnian (Cyrillic)", "Bosnian (Cyrillic)"],
+    "ha-ne": ["Hausa (Niger)", "Hausa (Niger)"],
+  };
+
   // The English names of the scripts Node names, from its CLDR data; a code not here is given back as written.
   const SCRIPT_NAMES = {
     __proto__: null,
@@ -1469,6 +1504,7 @@
         if (!builtins.test(LANGUAGE_TAG, text)) throw new builtins.RangeError("invalid_argument");
         if (builtins.indexOf(text, "-") === -1 && builtins.toLowerCase(text) === "und") return this.#fallback === "none" ? undefined : "root";
         if (builtins.indexOf(text, "-") === -1) name = LANGUAGE_NAMES[builtins.toLowerCase(text)];
+        else if (COMPOUND_LANGUAGE_NAMES[builtins.toLowerCase(text)] !== undefined) name = COMPOUND_LANGUAGE_NAMES[builtins.toLowerCase(text)][this.#languageDisplay === "standard" ? 1 : 0];
       }
       if (name !== undefined) return name;
       return this.#fallback === "none" ? undefined : text;
