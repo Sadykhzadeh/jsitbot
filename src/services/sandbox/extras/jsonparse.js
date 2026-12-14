@@ -196,8 +196,8 @@
     if (SPECIAL.indexOf(text) !== -1) return '"' + text + '" is not valid JSON';
     const token = text[failure.position];
     if (text.length < LONG) return "Unexpected token '" + token + "', \"" + text + '" is not valid JSON';
-    const start = Math.max(0, failure.position - CONTEXT);
-    const end = Math.min(text.length, failure.position + CONTEXT);
+    const start = builtins.max(0, failure.position - CONTEXT);
+    const end = builtins.min(text.length, failure.position + CONTEXT);
     const before = start > 0 ? "..." : "";
     const after = end < text.length ? "..." : "";
     return "Unexpected token '" + token + "', " + before + '"' + text.slice(start, end) + '"' + after + " is not valid JSON";
@@ -221,7 +221,7 @@
     }
   }
 
-  Object.defineProperty(parse, "name", { value: "parse", configurable: true });
-  Object.defineProperty(parse, "length", { value: 2, configurable: true });
+  builtins.defineProperty(parse, "name", { value: "parse", configurable: true });
+  builtins.defineProperty(parse, "length", { value: 2, configurable: true });
   return { parse };
 })
