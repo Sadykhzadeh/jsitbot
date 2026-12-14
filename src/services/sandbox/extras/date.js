@@ -93,7 +93,7 @@
     const text = builtins.string(tag);
     const language = builtins.toLowerCase(builtins.split(text, "-")[0]);
     if (!builtins.hasOwn(LOCAL_DATES, language)) return undefined;
-    if (!builtins.test(LOCAL_TAG, text)) throw new RangeError("Unsupported locale: " + text);
+    if (!builtins.test(LOCAL_TAG, text)) throw new builtins.RangeError("Unsupported locale: " + text);
     return LOCAL_DATES[language];
   }
 
@@ -236,7 +236,7 @@
       const tag = builtins.string(tags[i]);
       const singletons = builtins.filter(builtins.split(builtins.split(builtins.toLowerCase(tag), "-x-")[0], "-"), (subtag) => subtag.length === 1);
       if (!builtins.test(LANGUAGE_TAG, tag) || builtins.some(singletons, (subtag, at) => builtins.indexOfIn(singletons, subtag) !== at)) {
-        throw new RangeError("Invalid language tag: " + tag);
+        throw new builtins.RangeError("Invalid language tag: " + tag);
       }
     }
   }
@@ -262,7 +262,7 @@
     if (given === undefined) return undefined;
     const text = builtins.string(given);
     if (builtins.indexOfIn(allowed, text) === -1) {
-      throw new RangeError("Value " + text + " out of range for " + owner + " options property " + name);
+      throw new builtins.RangeError("Value " + text + " out of range for " + owner + " options property " + name);
     }
     return text;
   }
@@ -282,8 +282,8 @@
   // with their widths, and how the time is counted. Null for what is left to the
   // engine.
   function resolve(options, required, defaults, owner) {
-    if (options === null) throw new TypeError("Cannot convert undefined or null to object");
-    options = options === undefined ? { __proto__: null } : Object(options);
+    if (options === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
+    options = options === undefined ? { __proto__: null } : builtins.object(options);
 
     const f = {
       weekday: choice(options, "weekday", ["narrow", "short", "long"], owner),
@@ -298,7 +298,7 @@
     };
     if (options.fractionalSecondDigits !== undefined) {
       const digits = builtins.number(options.fractionalSecondDigits);
-      if (!(digits >= 1 && digits <= 3)) throw new RangeError("fractionalSecondDigits value is out of range.");
+      if (!(digits >= 1 && digits <= 3)) throw new builtins.RangeError("fractionalSecondDigits value is out of range.");
       f.fractionalSecondDigits = builtins.floor(digits);
     }
     const hourCycle = choice(options, "hourCycle", ["h11", "h12", "h23", "h24"], owner);
@@ -316,12 +316,12 @@
       if (builtins.indexOfIn(UTC_ZONES, builtins.toLowerCase(given)) !== -1) {
         utc = true;
       } else {
-        if (given === "" || zoneInfo(given, 0, "") === "") throw new RangeError("Invalid time zone specified: " + given);
+        if (given === "" || zoneInfo(given, 0, "") === "") throw new builtins.RangeError("Invalid time zone specified: " + given);
         zone = given;
       }
     }
     if ((dateStyle !== undefined || timeStyle !== undefined) && (options.era !== undefined || options.dayPeriod !== undefined)) {
-      throw new TypeError("Invalid option : option");
+      throw new builtins.TypeError("Invalid option : option");
     }
     if (options.era !== undefined || options.dayPeriod !== undefined || options.calendar !== undefined || options.numberingSystem !== undefined) {
       return null;
@@ -340,11 +340,11 @@
       const clash = builtins.concat(DATE_FIELDS, TIME_FIELDS, ["timeZoneName"]);
       for (let i = 0; i < clash.length; i++) {
         if (f[clash[i]] !== undefined) {
-          throw new TypeError("Invalid option : option");
+          throw new builtins.TypeError("Invalid option : option");
         }
       }
-      if (dateStyle !== undefined && required === "time") throw new TypeError("Invalid option : dateStyle");
-      if (timeStyle !== undefined && required === "date") throw new TypeError("Invalid option : timeStyle");
+      if (dateStyle !== undefined && required === "time") throw new builtins.TypeError("Invalid option : dateStyle");
+      if (timeStyle !== undefined && required === "date") throw new builtins.TypeError("Invalid option : timeStyle");
 
       if (dateStyle !== undefined) builtins.assign(f, DATE_STYLES[dateStyle]);
       if (timeStyle !== undefined) {
@@ -499,7 +499,7 @@
     const tag = builtins.isArray(locales) ? locales[0] : locales;
     const form = tag === undefined || builtins.test(ENGLISH, builtins.string(tag)) ? undefined : localForm(tag);
     if (tag !== undefined && form === undefined && !builtins.test(ENGLISH, builtins.string(tag))) return undefined;
-    if (form !== undefined && !localSupported(options)) throw new RangeError("Unsupported options for this locale");
+    if (form !== undefined && !localSupported(options)) throw new builtins.RangeError("Unsupported options for this locale");
 
     const time = builtins.getTime(date);
     const asked = METHODS[method];
@@ -517,7 +517,7 @@
       const bar = builtins.indexOf(info, "|");
       if (info === "" || (f.timeZoneName !== undefined && bar === -1)) return undefined;
       if (zone !== undefined) {
-        moved = new Date(time + builtins.number(bar === -1 ? info : builtins.slice(info, 0, bar)));
+        moved = new builtins.Date(time + builtins.number(bar === -1 ? info : builtins.slice(info, 0, bar)));
         if (builtins.getTime(moved) !== builtins.getTime(moved)) return undefined;
       }
       if (bar !== -1) zoneText = builtins.slice(info, bar + 1);
@@ -564,14 +564,14 @@
 
   function wallClock(date, zone) {
     const utc = builtins.indexOfIn(UTC_ZONES, builtins.toLowerCase(zone)) !== -1;
-    if (!utc && (zone === "" || zoneInfo(zone, 0, "") === "")) throw new RangeError("Invalid time zone specified: " + zone);
+    if (!utc && (zone === "" || zoneInfo(zone, 0, "") === "")) throw new builtins.RangeError("Invalid time zone specified: " + zone);
     const time = builtins.getTime(date);
     if (time !== time) return undefined;
     const info = utc ? "0" : zoneInfo(zone, time, "");
     if (info === "") return undefined;
     const bar = builtins.indexOf(info, "|");
-    const moved = new Date(time + builtins.number(bar === -1 ? info : builtins.slice(info, 0, bar)));
-    const local = new Date(0);
+    const moved = new builtins.Date(time + builtins.number(bar === -1 ? info : builtins.slice(info, 0, bar)));
+    const local = new builtins.Date(0);
     local.setFullYear(moved.getUTCFullYear(), moved.getUTCMonth(), moved.getUTCDate());
     local.setHours(moved.getUTCHours(), moved.getUTCMinutes(), moved.getUTCSeconds(), moved.getUTCMilliseconds());
     return local;

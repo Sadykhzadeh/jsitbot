@@ -2218,6 +2218,7 @@
     numberToString,
     numberValueOf: uncurry(Number.prototype.valueOf),
     bigintValueOf: uncurry(BigInt.prototype.valueOf),
+    object: Object,
     string: String,
     boolean: Boolean,
     symbolIterator: Symbol.iterator,

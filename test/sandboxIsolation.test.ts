@@ -391,6 +391,10 @@ describe("tampering with built-ins", () => {
     );
   });
 
+  test("replacing Date before the date methods are first used changes nothing they read", async () => {
+    expect(await value(`const when = new Date(0); globalThis.Date = 5; return when.toLocaleDateString("en-US", { timeZone: "Asia/Baku" })`)).toBe("1/1/1970");
+  });
+
   test("replacing BigInt before its toLocaleString is first used changes nothing it reads", async () => {
     expect(await value(`globalThis.BigInt = 5; return (12n).toLocaleString()`)).toBe("12");
   });
