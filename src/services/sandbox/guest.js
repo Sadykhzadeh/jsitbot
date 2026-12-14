@@ -2940,7 +2940,7 @@
   // functions keep their source as they are.
   const engineFunctionSource = Function.prototype.toString;
   const nativeBody = /\{\n    \[native code\]\n\}$/;
-  const boundHead = /^function bound \(\)/;
+  const boundHead = /^function bound [^\n]*\(\)(?= \{\n)/;
   const functionSource = {
     toString() {
       if (weakMapHas(builtInText, this)) return weakMapGet(builtInText, this);

@@ -552,6 +552,15 @@ describe("the source of a function, checked against Node 26.13", () => {
       "class K { m() {} }",
     ]);
   });
+
+  test("a bound function is anonymous whatever its target was called", async () => {
+    const result = await sandbox.execute(`
+      function named(a) { return a }
+      return [named.bind(null, 1), (function () {}).bind(null).bind(null)].map(String).join("\\n");
+    `);
+
+    expect(result.ok && result.result.split("\n")).toEqual(["function () { [native code] }", "function () { [native code] }"]);
+  });
 });
 
 describe("the console, timer and Buffer functions print as built-ins", () => {
