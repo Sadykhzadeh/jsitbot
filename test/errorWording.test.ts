@@ -34,6 +34,7 @@ describe("errors the engine throws are worded the way Node words them", () => {
     ["toString of a symbol method on something that is not a symbol", `Symbol.prototype.toString.call(1)`, "TypeError: Symbol.prototype.toString requires that 'this' be a Symbol"],
     ["valueOf of a symbol method on something that is not a symbol", `Symbol.prototype.valueOf.call("s")`, "TypeError: Symbol.prototype.valueOf requires that 'this' be a Symbol"],
     ["the description of something that is not a symbol", `Object.getOwnPropertyDescriptor(Symbol.prototype, "description").get.call(1)`, "TypeError: Symbol.prototype.description requires that 'this' be a Symbol"],
+    ["an index that with is given out of range", `[1].with(3, 1)`, "RangeError: Invalid index : 3"],
     ["a for-of loop over an object", `const obj = { a: 1 }; for (const x of obj) {}`, "TypeError: obj is not iterable"],
     ["a spread of an object", `const obj = {}; const all = [...obj]`, "TypeError: obj is not iterable"],
     ["an array pattern of a name that is not iterable", `let u; const [q] = u`, "TypeError: u is not iterable"],

@@ -564,6 +564,7 @@
       const method = firstFrameName(error);
       if ((message === "out of bound" || message === "invalid array index") && (startsWith(method, "get") || startsWith(method, "set"))) return "Offset is outside the bounds of the DataView";
       if (message === "invalid array index" && method === "ArrayBuffer") return "Invalid array buffer length";
+      if (method === "with" && startsWith(message, "invalid array index: ")) return "Invalid index : " + stringSlice(message, "invalid array index: ".length);
     }
     // A method of Symbol.prototype called on a value that is not a symbol says which method it was.
     if (name === "TypeError" && message === "not a symbol" && stringIndexOf(firstFrame(error), "(native)") !== -1) {
