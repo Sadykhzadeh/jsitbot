@@ -107,7 +107,7 @@
 
       if (builtins.codePointAt(letter, 0) >= 0x300 && builtins.test(MARK, letter)) {
         // A dotted capital I of Turkish or Azerbaijani is an I with a dot, and is the letter i.
-        if (last && last.capital) {
+        if (last && last.capital && builtins.codePointAt(letter, 0) === 0x307) {
           last.weight = alphabetWeight(order, "i");
           last.capital = false;
           continue;

@@ -73,6 +73,7 @@ describe("String.prototype.localeCompare", () => {
     expect(await value(`return ["ı", "I", "i", "İ"].sort((a, b) => a.localeCompare(b, "tr")).join(" ")`)).toBe("ı I i İ");
     expect(await value(`return ["f", "ə", "e", "ı", "h"].sort((a, b) => a.localeCompare(b, "tr")).join(" ")`)).toBe("e ə f h ı");
     expect(await value(`return ["ı".localeCompare("i", "tr"), "ı".localeCompare("h", "tr"), "ı".localeCompare("I", "tr", { sensitivity: "base" })].join()`)).toBe("-1,1,0");
+    expect(await value(`return ["Í".localeCompare("i", "tr"), "Ï".localeCompare("i", "tr"), "I\\u0323".localeCompare("i", "tr"), "Í".localeCompare("i", "az")].join()`)).toBe("-1,-1,-1,-1");
     expect(await value(`return ["c", "ç", "d"].sort((a, b) => a.localeCompare(b, "tr")).join(" ")`)).toBe("c ç d");
     expect(await value(`return ["x", "w", "v", "q", "p", "r", "z", "y", "ı", "ğ", "g"].sort((a, b) => a.localeCompare(b, "tr")).join(" ")`)).toBe(
       "g ğ ı p q r v w x y z",
