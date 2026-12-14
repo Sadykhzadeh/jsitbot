@@ -578,6 +578,7 @@
   }
 
   function format(date, method, locales, options) {
+    if (builtins.getTime(date) !== builtins.getTime(date)) return "Invalid Date";
     const parts = layout(date, method, locales, options);
     return parts === undefined ? engineText(date, method, locales, options) : builtins.join(builtins.map(parts, (part) => part.value), "");
   }

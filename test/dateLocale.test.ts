@@ -390,6 +390,8 @@ describe("Date toLocaleString, toLocaleDateString and toLocaleTimeString", () =>
 
   test("write an invalid date as Invalid Date", async () => {
     expect(await value(`return new Date(NaN).toLocaleString("en-US", { month: "long" })`)).toBe("Invalid Date");
+    expect(await value(`return new Date(NaN).toLocaleString("en-US", { timeZone: "Nope/Zone", month: "long" })`)).toBe("Invalid Date");
+    expect(await value(`return new Date(NaN).toLocaleDateString("en-US", { month: "bad" })`)).toBe("Invalid Date");
   });
 
   test("refuse an empty time zone, as a browser does", async () => {
