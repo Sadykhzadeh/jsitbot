@@ -569,4 +569,9 @@ describe("resolvedOptions locale, checked against Node 26.13", () => {
       ),
     ).toBe("en,en-US,en-GB,en,en-IN");
   });
+  test("DateTimeFormat names an English tag as Node does", async () => {
+    expect(
+      await value(`return ["en", "en-US", "EN-gb", "en-MX", "en-IN"].map((t) => new Intl.DateTimeFormat(t, { timeZone: "UTC" }).resolvedOptions().locale).join()`),
+    ).toBe("en,en-US,en-GB,en,en-IN");
+  });
 });
