@@ -569,7 +569,7 @@
     if (name === "TypeError" && message === "cannot convert bigint to number") {
       return stringIndexOf(firstFrame(error), "(native)") === -1 ? "Cannot mix BigInt and other types, use explicit conversions" : "Cannot convert a BigInt value to a number";
     }
-    if (name === "TypeError" && (message === "not a function" || message === " is not a constructor" || message === "not a constructor" || endsWith(message, " is not a constructor") || message === "value is not iterable" || startsWith(message, "cannot read property 'Symbol.iterator' of ") || message === "cannot convert to object" || endsWith(message, "' is read-only"))) {
+    if (name === "TypeError" && (message === "not a function" || message === " is not a constructor" || message === "not a constructor" || endsWith(message, " is not a constructor") || message === "value is not iterable" || startsWith(message, "cannot read property 'Symbol.iterator' of ") || message === "cannot convert to object" || endsWith(message, "' is read-only") || (startsWith(message, "private class field '") && endsWith(message, "' does not exist")))) {
       if (codeWording === undefined) codeWording = indirectEval(loadExtra("wording"))(registerInspector, [seed0, seed1, seed2, seed3], { where: whereOf, source: () => sourceText, indexOf: stringIndexOf, slice: stringSlice, exec: regExpExec, characters: toCharacters });
       const named = codeWording(error, message);
       if (named !== undefined) return named;

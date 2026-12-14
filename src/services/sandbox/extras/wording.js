@@ -21,6 +21,9 @@
   const NOT_ITERABLE_READ = "cannot read property 'Symbol.iterator' of ";
   const NOT_CONVERTIBLE = "cannot convert to object";
   const READ_ONLY = "' is read-only";
+  const PRIVATE_HEAD = "private class field '";
+  const PRIVATE_TAIL = "' does not exist";
+  const PLAIN_ASSIGNMENT = /^\s*=(?!=)/;
   const CALLEE_TEXT = /^[A-Za-z_$][\w$]*(?:\(\.\.\.\))?(?:\.[A-Za-z_$][\w$]*(?:\(\.\.\.\))?)*$/;
   const KEYWORD = /^(?:await|yield|return|typeof|void|delete|new|throw|in|of|instanceof)$/;
   const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
@@ -189,6 +192,29 @@
     return count === 1 && !other;
   }
 
+  // A private field that an object does not have is read or written, and Node says which. The line names the
+  // field once, after a dot, and an assignment to it is a write; a compound assignment or an increment reads first.
+  function privateWording(error, message) {
+    const name = slice(message, PRIVATE_HEAD.length, message.length - PRIVATE_TAIL.length);
+    const from = thrownFrom(error);
+    if (from === undefined || !isPlainCode(from.text)) return undefined;
+    const text = from.text;
+    const access = "." + name;
+    let count = 0;
+    let writes = false;
+    let at = indexOf(text, access, 0);
+    while (at !== -1) {
+      const end = at + access.length;
+      if (end === text.length || !matches(NAME_CHARACTER, text[end])) {
+        count++;
+        writes = matches(PLAIN_ASSIGNMENT, slice(text, end));
+      }
+      at = indexOf(text, access, end);
+    }
+    if (count !== 1) return undefined;
+    return writes ? "Cannot write private member " + name + " to an object whose class did not declare it" : "Cannot read private member " + name + " from an object whose class did not declare it";
+  }
+
   // The name a "'name' is read-only" message gives, or undefined for any other message.
   function readOnlyName(message) {
     if (message[0] !== "'" || slice(message, message.length - READ_ONLY.length) !== READ_ONLY) return undefined;
@@ -242,6 +268,7 @@
         const line = codeLine(error);
         return line !== undefined && matches(OBJECT_CALL, line.text) && !matches(DESTRUCTURING, line.text) ? "Cannot convert undefined or null to object" : undefined;
       }
+      if (indexOf(message, PRIVATE_HEAD) === 0 && slice(message, message.length - PRIVATE_TAIL.length) === PRIVATE_TAIL) return privateWording(error, message);
       const constant = readOnlyName(message);
       return constant !== undefined && isConstAssignment(error, constant) ? "Assignment to constant variable." : undefined;
     } catch (ignored) {
