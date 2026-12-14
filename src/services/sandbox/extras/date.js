@@ -352,9 +352,11 @@
   }
 
   function wallClock(date, zone) {
+    const utc = builtins.indexOfIn(UTC_ZONES, builtins.toLowerCase(zone)) !== -1;
+    if (!utc && zoneInfo(zone, 0, "") === "") throw new RangeError("Invalid time zone specified: " + zone);
     const time = builtins.getTime(date);
     if (time !== time) return undefined;
-    const info = builtins.indexOfIn(UTC_ZONES, builtins.toLowerCase(zone)) !== -1 ? "0" : zoneInfo(zone, time, "");
+    const info = utc ? "0" : zoneInfo(zone, time, "");
     if (info === "") return undefined;
     const bar = builtins.indexOf(info, "|");
     const moved = new Date(time + builtins.number(bar === -1 ? info : builtins.slice(info, 0, bar)));

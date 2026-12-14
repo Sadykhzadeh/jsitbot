@@ -383,6 +383,9 @@ describe("Date toLocaleString, toLocaleDateString and toLocaleTimeString", () =>
       "error: RangeError: Invalid time zone specified: Nope/Zone",
     );
     expect(await value(`new Intl.DateTimeFormat("en-US", { timeZone: "Nope/Zone" })`)).toMatch(/^error: RangeError: Invalid time zone/);
+    expect(await value(`new Date(0).toLocaleString("de-DE", { timeZone: "Nope/Zone" })`)).toBe(
+      "error: RangeError: Invalid time zone specified: Nope/Zone",
+    );
   });
 
   test("write an invalid date as Invalid Date", async () => {
