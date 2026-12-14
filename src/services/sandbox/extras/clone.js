@@ -13,26 +13,26 @@
 
   // The TypeErrors Node throws for bad arguments, with the code it sets on them.
   function argumentError(message, code) {
-    const error = new TypeError("Failed to execute 'structuredClone': " + message);
+    const error = new builtins.TypeError("Failed to execute 'structuredClone': " + message);
     error.code = code;
     return error;
   }
 
   const typedArrays = {
-    "[object Int8Array]": Int8Array,
-    "[object Uint8Array]": Uint8Array,
-    "[object Uint8ClampedArray]": Uint8ClampedArray,
-    "[object Int16Array]": Int16Array,
-    "[object Uint16Array]": Uint16Array,
-    "[object Int32Array]": Int32Array,
-    "[object Uint32Array]": Uint32Array,
-    "[object Float32Array]": Float32Array,
-    "[object Float64Array]": Float64Array,
-    "[object BigInt64Array]": BigInt64Array,
-    "[object BigUint64Array]": BigUint64Array,
+    "[object Int8Array]": builtins.Int8Array,
+    "[object Uint8Array]": builtins.Uint8Array,
+    "[object Uint8ClampedArray]": builtins.Uint8ClampedArray,
+    "[object Int16Array]": builtins.Int16Array,
+    "[object Uint16Array]": builtins.Uint16Array,
+    "[object Int32Array]": builtins.Int32Array,
+    "[object Uint32Array]": builtins.Uint32Array,
+    "[object Float32Array]": builtins.Float32Array,
+    "[object Float64Array]": builtins.Float64Array,
+    "[object BigInt64Array]": builtins.BigInt64Array,
+    "[object BigUint64Array]": builtins.BigUint64Array,
   };
 
-  const errorTypes = { EvalError, RangeError, ReferenceError, SyntaxError, TypeError, URIError };
+  const errorTypes = { EvalError: builtins.EvalError, RangeError: builtins.RangeError, ReferenceError: builtins.ReferenceError, SyntaxError: builtins.SyntaxError, TypeError: builtins.TypeError, URIError: builtins.URIError };
 
   // The buffers listed in the transfer option, each with the copy that stands for it.
   function transferList(options) {
@@ -42,7 +42,7 @@
     }
     const transfer = options.transfer;
     if (transfer === undefined) return [];
-    if (transfer === null || typeof transfer[Symbol.iterator] !== "function") {
+    if (transfer === null || typeof transfer[builtins.symbolIterator] !== "function") {
       throw argumentError("transfer in Options cannot be converted to sequence.", "ERR_INVALID_ARG_TYPE");
     }
 
@@ -69,13 +69,13 @@
 
   function structuredClone(value, options) {
     if (arguments.length === 0) {
-      const error = new TypeError("The \"The value argument must be specified\" argument must be specified");
+      const error = new builtins.TypeError("The \"The value argument must be specified\" argument must be specified");
       error.code = "ERR_MISSING_ARGS";
       throw error;
     }
 
     const buffers = transferList(options);
-    const seen = new Map();
+    const seen = new builtins.Map();
     // A transferred buffer is copied here, and detached once the whole value has been copied.
     for (const buffer of buffers) builtins.mapSet(seen, buffer, builtins.arrayBufferSlice(buffer, 0));
 
@@ -107,18 +107,18 @@
 
       switch (tag) {
         case "[object Date]":
-          out = new Date(builtins.getTime(source));
+          out = new builtins.Date(builtins.getTime(source));
           builtins.mapSet(seen, source, out);
           return out;
         case "[object RegExp]":
-          out = new RegExp(source.source, source.flags);
+          out = new builtins.RegExp(source.source, source.flags);
           builtins.mapSet(seen, source, out);
           return out;
         case "[object Boolean]":
         case "[object Number]":
         case "[object String]":
         case "[object BigInt]":
-          out = Object(source.valueOf());
+          out = builtins.object(source.valueOf());
           builtins.mapSet(seen, source, out);
           return out;
         case "[object ArrayBuffer]":
@@ -131,21 +131,21 @@
           builtins.mapSet(seen, source, out);
           return out;
         case "[object Map]":
-          out = new Map();
+          out = new builtins.Map();
           builtins.mapSet(seen, source, out);
           builtins.mapForEach(source, function (item, key) {
             builtins.mapSet(out, copy(key), copy(item));
           });
           return out;
         case "[object Set]":
-          out = new Set();
+          out = new builtins.Set();
           builtins.mapSet(seen, source, out);
           builtins.setForEach(source, function (item) {
             builtins.setAdd(out, copy(item));
           });
           return out;
         case "[object Error]": {
-          const Type = errorTypes[source.name] || Error;
+          const Type = errorTypes[source.name] || builtins.Error;
           out = new Type(typeof source.message === "string" ? source.message : "");
           builtins.mapSet(seen, source, out);
           if (typeof source.stack === "string") {
@@ -161,7 +161,7 @@
           builtins.mapSet(seen, source, out);
           return out;
         case "[object Array]":
-          out = new Array(source.length);
+          out = new builtins.Array(source.length);
           builtins.mapSet(seen, source, out);
           copyProperties(source, out);
           return out;
@@ -180,7 +180,7 @@
         return out;
       }
       if (tag === "[object DataView]") {
-        out = new DataView(copy(source.buffer), source.byteOffset, source.byteLength);
+        out = new builtins.DataView(copy(source.buffer), source.byteOffset, source.byteLength);
         builtins.mapSet(seen, source, out);
         return out;
       }

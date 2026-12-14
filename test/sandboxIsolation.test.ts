@@ -391,6 +391,11 @@ describe("tampering with built-ins", () => {
     );
   });
 
+  test("replacing Map or Date before structuredClone is first used changes nothing it copies", async () => {
+    expect(await value(`globalThis.Map = 5; return structuredClone({ a: [1] }).a[0]`)).toBe("1");
+    expect(await value(`const when = new Date(0); globalThis.Date = 5; return structuredClone(when).getTime()`)).toBe("0");
+  });
+
   test("replacing String or Error before the events are first used changes nothing they write", async () => {
     expect(await value(`globalThis.String = 5; return new CustomEvent("x", { detail: 1 }).detail`)).toBe("1");
     expect(await value(`globalThis.Error = 5; return new DOMException("m", "AbortError").name`)).toBe("AbortError");
