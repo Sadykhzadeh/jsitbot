@@ -124,7 +124,7 @@
   };
 
   const method = methods[original.name];
-  Object.defineProperty(method, "name", { value: original.name, configurable: true });
-  Object.defineProperty(method, "length", { value: original.length, configurable: true });
+  builtins.defineProperty(method, "name", { value: original.name, configurable: true });
+  builtins.defineProperty(method, "length", { value: original.length, configurable: true });
   return { [original.name]: method };
 })

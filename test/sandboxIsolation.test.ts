@@ -423,6 +423,10 @@ describe("tampering with built-ins", () => {
     expect(await value(`globalThis.TextEncoder = 5; return new Blob(["ab"]).size`)).toBe("2");
   });
 
+  test("replacing Object before a repeat or toFixed is first used changes nothing it computes", async () => {
+    expect(await value(`globalThis.Object = 5; return "a".repeat(2) + (1.5).toFixed(2)`)).toBe("aa1.50");
+  });
+
   test("replacing Map before casing is first used changes nothing it writes", async () => {
     expect(await value(`globalThis.Map = 5; return "ab".toLocaleUpperCase()`)).toBe("AB");
   });
