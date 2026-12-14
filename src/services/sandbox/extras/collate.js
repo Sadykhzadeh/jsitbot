@@ -7,9 +7,11 @@
 // type in a chat: white space, punctuation and symbols, then digits, then
 // letters, with the letters compared apart from their accents and case first.
 // Accents decide next and case last, small letters before capitals. The
-// locale is looked at only for the letters that Swedish, Finnish, Danish and
-// Norwegian set after z, and the rules of other languages are not applied. The
-// options numeric, sensitivity, caseFirst and ignorePunctuation are honoured.
+// locale is looked at for the letters that Swedish, Finnish, Danish and
+// Norwegian set after z, for the alphabet of Azerbaijani and of Turkish, where
+// their own letters sit inside the order, and the rules of other languages are
+// not applied. The options numeric, sensitivity, caseFirst and ignorePunctuation
+// are honoured.
 (function (original, owner, zoneInfo, builtins) {
   "use strict";
 
@@ -23,6 +25,11 @@
   // replaced by noncharacters first, so that they are not taken apart into a
   // letter and an accent; the upper case one of each pair is the odd code point.
   const AFTER_Z = { __proto__: null, sv: "\u00e5\u00e4\u00f6", fi: "\u00e5\u00e4\u00f6", da: "\u00e6\u00f8\u00e5", nb: "\u00e6\u00f8\u00e5", no: "\u00e6\u00f8\u00e5" };
+  // The alphabet of a language whose letters do not sit where the root order puts them. The letters
+  // of Azerbaijani are in its own order, with x and ı between h and i, and the letters it has of its
+  // own inside; Turkish has ı between h and i and the same letters inside as Azerbaijani. A letter
+  // that is not in the list sorts after all of them, as w does in Azerbaijani.
+  const ORDER = { __proto__: null, az: "abcçdeəfgğhxıijkqlmnoöprsştuüvyz", tr: "abcçdeəfgğhıijklmnoöpqrsştuüvwxyz" };
   const MARK_BASE = 0xfdd0;
   const MARK_LETTER = 0x7b;
 
@@ -51,15 +58,42 @@
     return (builtins.test(SIGN, letter) ? PUNCTUATION_GROUP : SYMBOL_GROUP) * GROUP + code;
   }
 
+  // The primary weight of a letter in the alphabet of its language: its place in the order when the
+  // language gives one, and after all the letters of the order otherwise.
+  function alphabetWeight(order, letter) {
+    const place = builtins.indexOf(order, letter);
+    if (place !== -1) return LETTER_GROUP * GROUP + place;
+    const standard = weight(letter);
+    return standard >= LETTER_GROUP * GROUP ? standard + 0x100 : standard;
+  }
+
   function isDigit(letter) {
     return letter >= "0" && letter <= "9";
   }
 
   // The text as a list of characters with their accents and case set apart.
   // With numeric, a run of digits is one element that has its number in `digits`.
-  function elements(text, numeric, ignorePunctuation) {
+  // The pieces of a text in an alphabet: a letter of the order stays whole, as o with a diaeresis is
+  // not o and a mark there, and anything else is taken apart as it is in the root order.
+  function alphabetPieces(text, order) {
+    const pieces = [];
+    const chars = builtins.from(builtins.normalize(text, "NFC"));
+    for (let i = 0; i < chars.length; i++) {
+      const lower = builtins.toLowerCase(chars[i]);
+      if (lower.length === 1 && builtins.indexOf(order, lower) !== -1) {
+        builtins.push(pieces, chars[i]);
+      } else {
+        const parts = builtins.from(builtins.normalize(chars[i], "NFD"));
+        for (let j = 0; j < parts.length; j++) builtins.push(pieces, parts[j]);
+      }
+    }
+    return pieces;
+  }
+
+  function elements(text, numeric, ignorePunctuation, order) {
+    const weightOf = (letter) => (order === "" ? weight(letter) : alphabetWeight(order, letter));
     const list = [];
-    const letters = builtins.from(builtins.normalize(`${text}`, "NFD"));
+    const letters = order === "" ? builtins.from(builtins.normalize(`${text}`, "NFD")) : alphabetPieces(`${text}`, order);
 
     for (let i = 0; i < letters.length; i++) {
       const letter = letters[i];
@@ -72,6 +106,12 @@
       }
 
       if (builtins.codePointAt(letter, 0) >= 0x300 && builtins.test(MARK, letter)) {
+        // A dotted capital I of Turkish or Azerbaijani is an I with a dot, and is the letter i.
+        if (last && last.capital) {
+          last.weight = alphabetWeight(order, "i");
+          last.capital = false;
+          continue;
+        }
         if (last) builtins.push(last.marks, builtins.codePointAt(letter, 0));
         else builtins.push(list, { weight: 0, marks: [builtins.codePointAt(letter, 0)], upper: false });
         continue;
@@ -86,14 +126,14 @@
         continue;
       }
 
-      const lower = builtins.toLowerCase(letter);
+      const lower = order !== "" && letter === "I" ? "ı" : builtins.toLowerCase(letter);
       const upper = lower !== letter;
       const expansion = EXPANSIONS[lower];
       const marks = [];
       let base = lower;
       if (expansion) {
         // Compared as the two letters it stands for, and after them when those are all there is.
-        builtins.push(list, { weight: weight(expansion[0]), marks: [], upper });
+        builtins.push(list, { weight: weightOf(expansion[0]), marks: [], upper });
         base = expansion[1];
         builtins.push(marks, 1);
       } else if (STROKED[lower]) {
@@ -101,7 +141,7 @@
         builtins.push(marks, builtins.codePointAt(STROKE, 0));
       }
 
-      const element = { weight: weight(base), marks, upper };
+      const element = { weight: weightOf(base), marks, upper, capital: order !== "" && letter === "I" };
       if (ignorePunctuation && element.weight < DIGIT_GROUP * GROUP) continue;
       builtins.push(list, element);
     }
@@ -128,31 +168,32 @@
   const KNOWN_COUNT = 1000;
   const KNOWN_LENGTH = 64;
 
-  function parsed(text, numeric, ignorePunctuation, letters) {
+  function parsed(text, numeric, ignorePunctuation, language) {
+    const letters = AFTER_Z[language] === undefined ? "" : AFTER_Z[language];
+    const order = ORDER[language] === undefined ? "" : ORDER[language];
     const source = marked(text, letters);
-    if (source.length > KNOWN_LENGTH) return elements(source, numeric, ignorePunctuation);
+    if (source.length > KNOWN_LENGTH) return elements(source, numeric, ignorePunctuation, order);
 
-    const key = (numeric ? "n" : "-") + (ignorePunctuation ? "p" : "-") + letters + "|" + source;
+    const key = (numeric ? "n" : "-") + (ignorePunctuation ? "p" : "-") + language + "|" + source;
     let list = known.get(key);
     if (list === undefined) {
       if (known.size >= KNOWN_COUNT) known.clear();
-      list = elements(source, numeric, ignorePunctuation);
+      list = elements(source, numeric, ignorePunctuation, order);
       known.set(key, list);
     }
     return list;
   }
 
-  // The language of the first locale given, which decides the letters after z.
+  // The language of the first locale given, which decides the letters after z and the alphabet.
   let lastTag;
-  let lastLetters = "";
-  function lettersAfterZ(locales) {
+  let lastLanguage = "";
+  function languageOf(locales) {
     const tag = builtins.isArray(locales) ? locales[0] : locales;
     if (tag === undefined) return "";
-    if (tag === lastTag) return lastLetters;
-    const language = builtins.split(builtins.toLowerCase(builtins.string(tag)), "-")[0];
+    if (tag === lastTag) return lastLanguage;
     lastTag = tag;
-    lastLetters = AFTER_Z[language] === undefined ? "" : AFTER_Z[language];
-    return lastLetters;
+    lastLanguage = builtins.split(builtins.toLowerCase(builtins.string(tag)), "-")[0];
+    return lastLanguage;
   }
 
   function sign(difference) {
@@ -219,9 +260,9 @@
     const sensitivity = options != null && options.sensitivity !== undefined ? builtins.string(options.sensitivity) : "variant";
     const upperFirst = options != null && builtins.string(options.caseFirst) === "upper";
 
-    const letters = lettersAfterZ(arguments[1]);
-    const a = parsed(`${this}`, numeric, ignorePunctuation, letters);
-    const b = parsed(`${that}`, numeric, ignorePunctuation, letters);
+    const language = languageOf(arguments[1]);
+    const a = parsed(`${this}`, numeric, ignorePunctuation, language);
+    const b = parsed(`${that}`, numeric, ignorePunctuation, language);
 
     for (let i = 0; i < a.length && i < b.length; i++) {
       if (a[i].weight !== b[i].weight) return sign(a[i].weight - b[i].weight);

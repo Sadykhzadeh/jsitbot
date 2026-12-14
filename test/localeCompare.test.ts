@@ -28,6 +28,60 @@ describe("String.prototype.localeCompare", () => {
     expect(await value(`return ["Ä", "ä", "z", "a"].map((x) => x.localeCompare("z", "sv")).join()`)).toBe("1,1,0,-1");
   });
 
+  test("puts the letters of Azerbaijani inside its alphabet, with their dotted and dotless capitals, as Node does", async () => {
+    expect(await value(`return ["z", "ə", "a", "ı", "i", "ö", "o", "ü", "u", "ş", "s", "ç", "c", "ğ", "g", "x", "h", "w", "v", "y", "q", "k", "j", "İ", "I", "Ə", "Ç", "Ğ", "Ö", "Ş", "Ü"].sort((x, y) => x.localeCompare(y, "az")).join(" ")`)).toBe(
+      "a c ç Ç ə Ə g ğ Ğ h x ı I i İ j k q o ö Ö s ş Ş u ü Ü v y z w",
+    );
+    expect(await value(`return ["z", "x", "w", "v", "ı", "i", "a", "ə", "e"].sort((x, y) => x.localeCompare(y, "az")).join(" ")`)).toBe("a e ə x ı i v z w");
+    expect(await value(`return ["Ş", "S", "ş", "s", "Z", "z", "X", "x", "W", "w"].sort((a, b) => a.localeCompare(b, "az")).join(" ")`)).toBe("x X s S ş Ş z Z w W");
+    expect(await value(`return ["I", "ı", "i", "İ"].sort((a, b) => a.localeCompare(b, "az")).join(" ")`)).toBe("ı I i İ");
+    expect(await value(`return ["Iı", "ıI", "İi", "iİ", "II", "ıı", "ii"].sort((a, b) => a.localeCompare(b, "az")).join(" ")`)).toBe(
+      "ıı ıI Iı II ii iİ İi",
+    );
+    expect(
+      await value(
+        `return ["ə".localeCompare("e", "az"), "ə".localeCompare("f", "az"), "ı".localeCompare("h", "az"), "ı".localeCompare("i", "az"), "x".localeCompare("h", "az"), "x".localeCompare("i", "az"), "I".localeCompare("ı", "az"), "i".localeCompare("İ", "az"), "İ".localeCompare("I", "az")].join()`,
+      ),
+    ).toBe("1,-1,1,-1,1,-1,1,-1,1");
+  });
+
+  test("keeps the sensitivity options with the Azerbaijani letters, as Node does", async () => {
+    expect(await value(`return ["ı".localeCompare("I", "az", { sensitivity: "accent" }), "I".localeCompare("i", "az", { sensitivity: "base" }), "ö".localeCompare("o", "az", { sensitivity: "base" }), "ö".localeCompare("o", "az")].join()`)).toBe(
+      "0,-1,1,1",
+    );
+    expect(await value(`return ["a1", "a10", "a2", "ə1", "ə2", "ıa"].sort((a, b) => a.localeCompare(b, "az", { numeric: true })).join(" ")`)).toBe("a1 a2 a10 ə1 ə2 ıa");
+    expect(await value(`return ["ç", "c", "d", "ş", "s", "ğ", "g", "ö", "o", "ü", "u"].sort(new Intl.Collator("az").compare).join(" ")`)).toBe(
+      "c ç d g ğ o ö s ş u ü",
+    );
+  });
+
+  test("sorts a list of Azerbaijani words as Node does, with letters given by the tag or the region", async () => {
+    expect(
+      await value(
+        `return ["kitab", "kitap", "kitabı", "kitaba", "şəhər", "sehər", "şair", "sair", "ücün", "uçun", "görüş", "gorus"].sort((a, b) => a.localeCompare(b, "az")).join(" ")`,
+      ),
+    ).toBe("gorus görüş kitab kitaba kitabı kitap sair sehər şair şəhər uçun ücün");
+    expect(await value(`return ["ı".localeCompare("i", "az-Latn"), "ı".localeCompare("i", "AZ")].join()`)).toBe("-1,-1");
+    expect(await value(`return ["x y", "x-y", "xy", "xə"].sort((a, b) => a.localeCompare(b, "az")).join("|")`)).toBe("x y|x-y|xə|xy");
+  });
+
+  test("sorts ß as ss and ş after s and sz, the Azerbaijani way, and in the root order as before", async () => {
+    expect(await value(`return ["ß", "s", "ş", "z", "sz", "ss"].sort((a, b) => a.localeCompare(b, "az")).join(" ")`)).toBe("s ss ß sz ş z");
+  });
+
+  test("puts the letters of Turkish inside its alphabet, with dotted and dotless i, as Node does", async () => {
+    expect(await value(`return ["ı", "I", "i", "İ"].sort((a, b) => a.localeCompare(b, "tr")).join(" ")`)).toBe("ı I i İ");
+    expect(await value(`return ["f", "ə", "e", "ı", "h"].sort((a, b) => a.localeCompare(b, "tr")).join(" ")`)).toBe("e ə f h ı");
+    expect(await value(`return ["ı".localeCompare("i", "tr"), "ı".localeCompare("h", "tr"), "ı".localeCompare("I", "tr", { sensitivity: "base" })].join()`)).toBe("-1,1,0");
+    expect(await value(`return ["c", "ç", "d"].sort((a, b) => a.localeCompare(b, "tr")).join(" ")`)).toBe("c ç d");
+    expect(await value(`return ["x", "w", "v", "q", "p", "r", "z", "y", "ı", "ğ", "g"].sort((a, b) => a.localeCompare(b, "tr")).join(" ")`)).toBe(
+      "g ğ ı p q r v w x y z",
+    );
+    expect(await value(`return ["Iı", "ıI", "İi", "iİ", "II", "ıı", "ii"].sort((a, b) => a.localeCompare(b, "tr")).join(" ")`)).toBe(
+      "ıı ıI Iı II ii iİ İi",
+    );
+  });
+
   test("keeps the root order for the same letters in other languages", async () => {
     expect(await value(`return ["ö", "z"].sort((x, y) => x.localeCompare(y, "de")).join("")`)).toBe("öz");
     expect(await value(`return "ö".localeCompare("p", "de")`)).toBe("-1");
