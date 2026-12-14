@@ -2279,6 +2279,9 @@
     dateNow: Date.now,
     getTime: uncurry(Date.prototype.getTime),
     RegExp,
+    ArrayBuffer,
+    arrayBufferIsView: ArrayBuffer.isView,
+    SharedArrayBuffer: typeof SharedArrayBuffer === "function" ? SharedArrayBuffer : undefined,
   };
   // What structuredClone treats an object as. A tag the program set on an object is
   // not believed, so what the internal slots say it is wins, and Object when they
@@ -2761,6 +2764,12 @@
   lazyGlobals("proxy", ["Proxy"]);
   lazyGlobals("digest", []);
   lazyGlobals("encoding", ["TextEncoder", "TextDecoder", "atob", "btoa"]);
+  // The class is read through the getter lazyGlobals defined, so the first call loads the
+  // extra and later calls return the same class whatever the program has done to the global.
+  const textEncoderGetter = getOwnPropertyDescriptor(globalThis, "TextEncoder").get;
+  captured.textEncoderClass = function () {
+    return reflectApply(textEncoderGetter, globalThis, []);
+  };
   lazyGlobals("url", ["URL", "URLSearchParams"]);
   lazyGlobals("crypto", ["crypto"]);
   lazyGlobals("intl", ["Intl"]);

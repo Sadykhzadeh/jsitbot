@@ -22,7 +22,7 @@
       const name = value.constructor && value.constructor.name;
       return "an instance of " + (name ? name : "Object");
     }
-    return "type " + typeof value + " (" + String(value) + ")";
+    return "type " + typeof value + " (" + builtins.string(value) + ")";
   }
 
   function isBlob(value) {
@@ -35,7 +35,7 @@
 
   // The type of a blob: the text, lower case, when every character is printable ASCII.
   function normalizeType(value) {
-    const text = String(value);
+    const text = builtins.string(value);
     for (let i = 0; i < text.length; i++) {
       const code = text.charCodeAt(i);
       if (code < 0x20 || code > 0x7e) return "";
@@ -45,11 +45,11 @@
 
   function encodeText(text, endings) {
     const lineFeed = endings === "native" ? text.replace(/\r\n?/g, "\n") : text;
-    return new TextEncoder().encode(lineFeed);
+    return new (builtins.textEncoderClass())().encode(lineFeed);
   }
 
   function concatenate(chunks, total) {
-    const out = new Uint8Array(total);
+    const out = new builtins.Uint8Array(total);
     let at = 0;
     for (let i = 0; i < chunks.length; i++) {
       out.set(chunks[i], at);
@@ -65,7 +65,7 @@
     const settings = options || { __proto__: null };
     let endings = "transparent";
     if (settings.endings !== undefined) {
-      endings = String(settings.endings);
+      endings = builtins.string(settings.endings);
       if (endings !== "transparent" && endings !== "native") {
         throw nodeError(
           builtins.TypeError,
@@ -80,7 +80,7 @@
       if (parts === null || (typeof parts !== "object" && typeof parts !== "function") || typeof parts[builtins.symbolIterator] !== "function") {
         throw nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", "Value cannot be converted to sequence.");
       }
-      items = Array.from(parts);
+      items = builtins.arrayFrom(parts);
     }
 
     const chunks = [];
@@ -90,18 +90,18 @@
       let chunk;
       if (isBlob(item)) {
         chunk = bytesOf.get(item);
-      } else if (item instanceof ArrayBuffer || (typeof SharedArrayBuffer === "function" && item instanceof SharedArrayBuffer)) {
-        chunk = new Uint8Array(item.slice(0));
-      } else if (ArrayBuffer.isView(item)) {
-        chunk = new Uint8Array(item.buffer.slice(item.byteOffset, item.byteOffset + item.byteLength));
+      } else if (item instanceof builtins.ArrayBuffer || (typeof builtins.SharedArrayBuffer === "function" && item instanceof builtins.SharedArrayBuffer)) {
+        chunk = new builtins.Uint8Array(item.slice(0));
+      } else if (builtins.arrayBufferIsView(item)) {
+        chunk = new builtins.Uint8Array(item.buffer.slice(item.byteOffset, item.byteOffset + item.byteLength));
       } else {
-        chunk = encodeText(String(item), endings);
+        chunk = encodeText(builtins.string(item), endings);
       }
       chunks.push(chunk);
       total += chunk.length;
     }
 
-    const self = Reflect.construct(Object, [], Type);
+    const self = builtins.reflectConstruct(builtins.object, [], Type);
     bytesOf.set(self, concatenate(chunks, total));
     types.set(self, settings.type === undefined ? "" : normalizeType(settings.type));
     return self;
@@ -122,16 +122,16 @@
     }
     const file = create(new.target, parts, options);
     const settings = options || { __proto__: null };
-    names.set(file, String(name));
-    lastModified.set(file, settings.lastModified === undefined ? Date.now() : Number(settings.lastModified));
+    names.set(file, builtins.string(name));
+    lastModified.set(file, settings.lastModified === undefined ? builtins.dateNow() : builtins.number(settings.lastModified));
     return file;
   }
 
   const names = new builtins.WeakMap();
   const lastModified = new builtins.WeakMap();
 
-  Object.setPrototypeOf(File.prototype, Blob.prototype);
-  Object.setPrototypeOf(File, Blob);
+  builtins.setPrototypeOf(File.prototype, Blob.prototype);
+  builtins.setPrototypeOf(File, Blob);
 
   function define(target, name, value) {
     builtins.defineProperty(target, name, { value, writable: true, configurable: true, enumerable: false });
@@ -159,10 +159,10 @@
     const size = bytes.length;
     const from = start === undefined ? 0 : relative(start, size);
     const to = end === undefined ? size : relative(end, size);
-    const span = Math.max(to - from, 0);
-    const copy = new Uint8Array(span);
+    const span = builtins.max(to - from, 0);
+    const copy = new builtins.Uint8Array(span);
     copy.set(bytes.subarray(from, from + span));
-    const blob = Reflect.construct(Object, [], Blob);
+    const blob = builtins.reflectConstruct(builtins.object, [], Blob);
     bytesOf.set(blob, copy);
     types.set(blob, contentType === undefined ? "" : normalizeType(contentType));
     return blob;
@@ -170,8 +170,8 @@
 
   // A slice index: negative counts from the end, and the result stays in the blob.
   function relative(index, size) {
-    const number = Math.trunc(+index) || 0;
-    return number < 0 ? Math.max(size + number, 0) : Math.min(number, size);
+    const number = builtins.trunc(+index) || 0;
+    return number < 0 ? builtins.max(size + number, 0) : builtins.min(number, size);
   }
 
   // Node reads a blob in the background, so the reads settle a few steps of the promise queue

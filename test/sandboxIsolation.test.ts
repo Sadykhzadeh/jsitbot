@@ -412,6 +412,17 @@ describe("tampering with built-ins", () => {
     expect(await value(`globalThis.Math = 5; return String(BigInt.asUintN(8, 257n))`)).toBe("1");
   });
 
+  test("replacing Array, String or Reflect before Blob is first used changes nothing it reads", async () => {
+    expect(await value(`globalThis.Array = 5; return new Blob(["ab"]).size`)).toBe("2");
+    expect(await value(`globalThis.String = 5; return new Blob(["ab"]).size`)).toBe("2");
+    expect(await value(`globalThis.Reflect = 5; return new Blob(["ab"]).size`)).toBe("2");
+  });
+
+  test("replacing ArrayBuffer or TextEncoder before Blob is first used changes nothing it reads", async () => {
+    expect(await value(`const buffer = new ArrayBuffer(2); globalThis.ArrayBuffer = 5; return new Blob([buffer]).size`)).toBe("2");
+    expect(await value(`globalThis.TextEncoder = 5; return new Blob(["ab"]).size`)).toBe("2");
+  });
+
   test("replacing Map before casing is first used changes nothing it writes", async () => {
     expect(await value(`globalThis.Map = 5; return "ab".toLocaleUpperCase()`)).toBe("AB");
   });
