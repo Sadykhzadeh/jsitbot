@@ -443,6 +443,14 @@ describe("tampering with built-ins", () => {
     expect(await value(`const u = new Uint8Array([97]); globalThis.ArrayBuffer = 5; return Buffer.from(u).toString("hex")`)).toBe("61");
   });
 
+  test("replacing Object before toHex is first used changes nothing it writes", async () => {
+    expect(await value(`const u = new Uint8Array([1]); globalThis.Object = 5; return u.toHex()`)).toBe("01");
+  });
+
+  test("replacing Math before toBase64 is first used changes nothing it writes", async () => {
+    expect(await value(`const u = new Uint8Array([1]); globalThis.Math = 5; return u.toBase64()`)).toBe("AQ==");
+  });
+
   test("replacing Map before casing is first used changes nothing it writes", async () => {
     expect(await value(`globalThis.Map = 5; return "ab".toLocaleUpperCase()`)).toBe("AB");
   });

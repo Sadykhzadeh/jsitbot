@@ -2,7 +2,7 @@
 // a program calls one of them; see lazyMethods in guest.js. Returns the methods by
 // name. Each one follows the Uint8Array base64 and hex proposal, with the messages
 // Node 26 gives.
-(function () {
+(function (register, seed, host, builtins) {
   "use strict";
 
   const STANDARD = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -11,7 +11,7 @@
   const HEX = "0123456789abcdef";
 
   function typeError(message, code) {
-    const error = new TypeError(message);
+    const error = new builtins.TypeError(message);
     if (code !== undefined) error.code = code;
     return error;
   }
@@ -29,8 +29,8 @@
   }
 
   function checkReceiver(array, method) {
-    if (Object.prototype.toString.call(array) !== "[object Uint8Array]") {
-      throw typeError("Method Uint8Array.prototype." + method + " called on incompatible receiver " + Object.prototype.toString.call(array));
+    if (builtins.tag(array) !== "[object Uint8Array]") {
+      throw typeError("Method Uint8Array.prototype." + method + " called on incompatible receiver " + builtins.tag(array));
     }
     if (isDetached(array)) {
       throw typeError("Cannot perform Uint8Array.prototype." + method + " on a detached or out-of-bounds ArrayBuffer");
@@ -51,13 +51,13 @@
     const alphabet = options.alphabet === undefined ? "base64" : options.alphabet;
     if (alphabet === "base64") return STANDARD;
     if (alphabet === "base64url") return URL_SAFE;
-    throw typeError("invalid option " + String(alphabet));
+    throw typeError("invalid option " + builtins.string(alphabet));
   }
 
   function lastChunkOption(options) {
     const handling = options.lastChunkHandling === undefined ? "loose" : options.lastChunkHandling;
     if (handling === "loose" || handling === "strict" || handling === "stop-before-partial") return handling;
-    throw typeError("invalid option " + String(handling));
+    throw typeError("invalid option " + builtins.string(handling));
   }
 
   // Decodes base64 text into at most `limit` bytes. Returns the bytes and how many
@@ -116,7 +116,7 @@
       if (bytes.length + count > limit) break;
 
       for (let b = 0; b < count; b++) {
-        bytes.push(Math.floor(bits / 256 ** (2 - b)) % 256);
+        bytes.push(builtins.floor(bits / 256 ** (2 - b)) % 256);
       }
       read = group[size - 1] + 1;
       while (read < text.length && isSpace(text[read])) read++;
@@ -150,7 +150,7 @@
 
   function fromBase64(string, options) {
     const text = requireString(string);
-    return new Uint8Array(decodeBase64(text, readOptions(options), Infinity).bytes);
+    return new builtins.Uint8Array(decodeBase64(text, readOptions(options), Infinity).bytes);
   }
 
   function fromHex(string) {
@@ -158,7 +158,7 @@
     if (text.length % 2 !== 0) {
       throw syntaxError("Input string must contain hex characters in even length");
     }
-    return new Uint8Array(decodeHex(text, Infinity).bytes);
+    return new builtins.Uint8Array(decodeHex(text, Infinity).bytes);
   }
 
   function toBase64(options) {
@@ -168,7 +168,7 @@
     const omitPadding = Boolean(settings.omitPadding);
     let out = "";
     for (let i = 0; i < this.length; i += 3) {
-      const count = Math.min(3, this.length - i);
+      const count = builtins.min(3, this.length - i);
       const bits = (this[i] << 16) | ((count > 1 ? this[i + 1] : 0) << 8) | (count > 2 ? this[i + 2] : 0);
       for (let k = 0; k < 4; k++) {
         if (k <= count) {
