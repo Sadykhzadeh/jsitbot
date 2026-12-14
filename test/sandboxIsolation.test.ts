@@ -435,6 +435,14 @@ describe("tampering with built-ins", () => {
     expect(await value(`globalThis.Object = 5; return [crypto.randomUUID().length, crypto.getRandomValues(new Uint8Array(4)).length].join()`)).toBe("36,4");
   });
 
+  test("replacing Uint8Array before Buffer is first used changes nothing it reads", async () => {
+    expect(await value(`const u = new Uint8Array([97]); globalThis.Uint8Array = 5; return Buffer.from(u).toString("hex")`)).toBe("61");
+  });
+
+  test("replacing ArrayBuffer before Buffer is first used changes nothing it reads", async () => {
+    expect(await value(`const u = new Uint8Array([97]); globalThis.ArrayBuffer = 5; return Buffer.from(u).toString("hex")`)).toBe("61");
+  });
+
   test("replacing Map before casing is first used changes nothing it writes", async () => {
     expect(await value(`globalThis.Map = 5; return "ab".toLocaleUpperCase()`)).toBe("AB");
   });

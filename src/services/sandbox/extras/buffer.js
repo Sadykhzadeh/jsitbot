@@ -34,7 +34,7 @@
     if (value === null) return "null";
     if (value === undefined) return "undefined";
     if (typeof value === "function") return "function " + value.name;
-    if (typeof value === "bigint") return "type bigint (" + String(value) + "n)";
+    if (typeof value === "bigint") return "type bigint (" + builtins.string(value) + "n)";
     if (typeof value === "object") {
       const name = value.constructor && value.constructor.name;
       return "an instance of " + (name ? name : "Object");
@@ -43,15 +43,15 @@
       const shown = value.length > 25 ? builtins.slice(value, 0, 25) + "..." : value;
       return "type string ('" + shown + "')";
     }
-    return "type " + typeof value + " (" + String(value) + ")";
+    return "type " + typeof value + " (" + builtins.string(value) + ")";
   }
 
   function argumentError(name, expected, value) {
-    return nodeError(TypeError, "ERR_INVALID_ARG_TYPE", 'The "' + name + '" argument ' + expected + ". Received " + describe(value));
+    return nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", 'The "' + name + '" argument ' + expected + ". Received " + describe(value));
   }
 
   function unknownEncoding(encoding) {
-    return nodeError(TypeError, "ERR_UNKNOWN_ENCODING", "Unknown encoding: " + String(encoding));
+    return nodeError(builtins.TypeError, "ERR_UNKNOWN_ENCODING", "Unknown encoding: " + builtins.string(encoding));
   }
 
   function hasEncoding(name) {
@@ -128,7 +128,7 @@
   }
 
   function bytesOfUtf16(text) {
-    const out = new Uint8Array(text.length * 2);
+    const out = new builtins.Uint8Array(text.length * 2);
     for (let i = 0; i < text.length; i++) {
       const code = builtins.charCodeAt(text, i);
       out[2 * i] = code & 255;
@@ -149,7 +149,7 @@
         return builtins.typedArrayFrom(bytesOfBase64(text));
       case "latin1":
       case "ascii": {
-        const out = new Uint8Array(text.length);
+        const out = new builtins.Uint8Array(text.length);
         for (let i = 0; i < text.length; i++) out[i] = builtins.charCodeAt(text, i) & 255;
         return out;
       }
@@ -200,7 +200,7 @@
   }
 
   function copyBytes(source) {
-    const out = new Uint8Array(source.length);
+    const out = new builtins.Uint8Array(source.length);
     builtins.typedArraySet(out, source);
     return out;
   }
@@ -209,32 +209,32 @@
     const byteLength = buffer.byteLength;
     const offset = offsetArgument === undefined ? 0 : +offsetArgument;
     if (offset < 0 || offset !== builtins.floor(offset) || builtins.numberIsNaN(offset)) {
-      throw new RangeError("Start offset " + String(offsetArgument) + " is outside the bounds of the buffer");
+      throw new builtins.RangeError("Start offset " + builtins.string(offsetArgument) + " is outside the bounds of the buffer");
     }
     if (offset > byteLength) {
-      throw nodeError(RangeError, "ERR_BUFFER_OUT_OF_BOUNDS", '"offset" is outside of buffer bounds');
+      throw nodeError(builtins.RangeError, "ERR_BUFFER_OUT_OF_BOUNDS", '"offset" is outside of buffer bounds');
     }
     const available = byteLength - offset;
     let length = available;
     if (lengthArgument !== undefined) {
       length = builtins.max(0, +lengthArgument);
       if (length > available) {
-        throw nodeError(RangeError, "ERR_BUFFER_OUT_OF_BOUNDS", '"length" is outside of buffer bounds');
+        throw nodeError(builtins.RangeError, "ERR_BUFFER_OUT_OF_BOUNDS", '"length" is outside of buffer bounds');
       }
     }
-    return asBuffer(new Uint8Array(buffer, offset, length));
+    return asBuffer(new builtins.Uint8Array(buffer, offset, length));
   }
 
   function from(value, encodingOrOffset, length) {
     if (typeof value === "string") return asBuffer(bytesOfString(value, encodingOf(encodingOrOffset)));
-    if (value instanceof ArrayBuffer || (typeof SharedArrayBuffer === "function" && value instanceof SharedArrayBuffer)) {
+    if (value instanceof builtins.ArrayBuffer || (typeof builtins.SharedArrayBuffer === "function" && value instanceof builtins.SharedArrayBuffer)) {
       return fromArrayBuffer(value, encodingOrOffset, length);
     }
-    if (ArrayBuffer.isView(value)) {
+    if (builtins.arrayBufferIsView(value)) {
       if (builtins.tag(value) === "[object DataView]") {
-        return asBuffer(copyBytes(new Uint8Array(value.buffer, value.byteOffset, value.byteLength)));
+        return asBuffer(copyBytes(new builtins.Uint8Array(value.buffer, value.byteOffset, value.byteLength)));
       }
-      return asBuffer(new Uint8Array(value));
+      return asBuffer(new builtins.Uint8Array(value));
     }
     if (value !== null && typeof value === "object") {
       const primitive = typeof value.valueOf === "function" ? value.valueOf() : undefined;
@@ -242,14 +242,14 @@
         return from(primitive, encodingOrOffset, length);
       }
       if (builtins.isArray(value) || typeof value.length === "number") {
-        return asBuffer(new Uint8Array(value));
+        return asBuffer(new builtins.Uint8Array(value));
       }
       if (value.type === "Buffer" && builtins.isArray(value.data)) {
-        return asBuffer(new Uint8Array(value.data));
+        return asBuffer(new builtins.Uint8Array(value.data));
       }
     }
     throw nodeError(
-      TypeError,
+      builtins.TypeError,
       "ERR_INVALID_ARG_TYPE",
       "The first argument must be of type string or an instance of Buffer, ArrayBuffer, or Array or an Array-like Object. Received " + describe(value),
     );
@@ -259,7 +259,7 @@
     if (typeof size !== "number") throw argumentError("size", "must be of type number", size);
     if (!(size >= 0 && size <= MAX_SAFE)) {
       throw nodeError(
-        RangeError,
+        builtins.RangeError,
         "ERR_OUT_OF_RANGE",
         'The value of "size" is out of range. It must be >= 0 && <= ' + MAX_SAFE + ". Received " + received(size),
       );
@@ -268,18 +268,18 @@
 
   function alloc(size, fill, encoding) {
     checkSize(size);
-    const out = asBuffer(new Uint8Array(size));
+    const out = asBuffer(new builtins.Uint8Array(size));
     if (fill === undefined) return out;
     return out.fill(fill, 0, size, encoding);
   }
 
   function concat(list, totalLength) {
     if (!builtins.isArray(list)) throw argumentError("list", "must be an instance of Array", list);
-    if (list.length === 0) return asBuffer(new Uint8Array(0));
+    if (list.length === 0) return asBuffer(new builtins.Uint8Array(0));
     let total = 0;
     for (let i = 0; i < list.length; i++) {
       const item = list[i];
-      if (!(item instanceof Uint8Array)) {
+      if (!(item instanceof builtins.Uint8Array)) {
         throw argumentError("list[" + i + "]", "must be an instance of Buffer or Uint8Array", item);
       }
       total += item.length;
@@ -287,7 +287,7 @@
     if (totalLength !== undefined) {
       total = checkPosition(totalLength, "length", 0, MAX_SAFE);
     }
-    const out = new Uint8Array(total);
+    const out = new builtins.Uint8Array(total);
     let at = 0;
     for (let i = 0; i < list.length && at < total; i++) {
       const item = list[i];
@@ -300,7 +300,7 @@
 
   function byteLength(value, encoding) {
     if (typeof value !== "string") {
-      if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer || (typeof SharedArrayBuffer === "function" && value instanceof SharedArrayBuffer)) {
+      if (builtins.arrayBufferIsView(value) || value instanceof builtins.ArrayBuffer || (typeof builtins.SharedArrayBuffer === "function" && value instanceof builtins.SharedArrayBuffer)) {
         return value.byteLength;
       }
       throw argumentError("string", "must be of type string or an instance of Buffer or ArrayBuffer", value);
@@ -334,7 +334,7 @@
 
   function outOfRange(name, range, value) {
     return nodeError(
-      RangeError,
+      builtins.RangeError,
       "ERR_OUT_OF_RANGE",
       'The value of "' + name + '" is out of range. It must be ' + range + ". Received " + received(value),
     );
@@ -351,7 +351,7 @@
   // Reverses the bytes of each group of `width` bytes, in place.
   function swapBytes(buffer, width) {
     if (buffer.length % width !== 0) {
-      throw nodeError(RangeError, "ERR_INVALID_BUFFER_SIZE", "Buffer size must be a multiple of " + width * 8 + "-bits");
+      throw nodeError(builtins.RangeError, "ERR_INVALID_BUFFER_SIZE", "Buffer size must be a multiple of " + width * 8 + "-bits");
     }
     for (let start = 0; start < buffer.length; start += width) {
       for (let a = start, b = start + width - 1; a < b; a++, b--) {
@@ -368,13 +368,13 @@
   function checkOffset(buffer, offset, bytes, name) {
     if (typeof offset !== "number") throw argumentError(name, "must be of type number", offset);
     if (builtins.floor(offset) !== offset) {
-      throw nodeError(RangeError, "ERR_OUT_OF_RANGE", 'The value of "' + name + '" is out of range. It must be an integer. Received ' + received(offset));
+      throw nodeError(builtins.RangeError, "ERR_OUT_OF_RANGE", 'The value of "' + name + '" is out of range. It must be an integer. Received ' + received(offset));
     }
     const length = buffer.length - bytes;
-    if (length < 0) throw nodeError(RangeError, "ERR_BUFFER_OUT_OF_BOUNDS", "Attempt to access memory outside buffer bounds");
+    if (length < 0) throw nodeError(builtins.RangeError, "ERR_BUFFER_OUT_OF_BOUNDS", "Attempt to access memory outside buffer bounds");
     if (offset < 0 || offset > length) {
       throw nodeError(
-        RangeError,
+        builtins.RangeError,
         "ERR_OUT_OF_RANGE",
         'The value of "' + name + '" is out of range. It must be >= 0 and <= ' + length + ". Received " + received(offset),
       );
@@ -393,11 +393,11 @@
 
   function received(value) {
     if (typeof value === "bigint") {
-      const text = String(value);
+      const text = builtins.string(value);
       return (value > 4294967296n || value < -4294967296n ? groupDigits(text) : text) + "n";
     }
-    if (builtins.numberIsInteger(value) && builtins.abs(value) > 4294967296) return groupDigits(String(value));
-    return builtins.is(value, -0) ? "-0" : String(value);
+    if (builtins.numberIsInteger(value) && builtins.abs(value) > 4294967296) return groupDigits(builtins.string(value));
+    return builtins.is(value, -0) ? "-0" : builtins.string(value);
   }
 
   // Node refuses only a value above max or below min, so NaN is written as 0.
@@ -405,7 +405,7 @@
     if (value > max || value < min) {
       const shown = range === undefined ? ">= " + min + " and <= " + max : range;
       throw nodeError(
-        RangeError,
+        builtins.RangeError,
         "ERR_OUT_OF_RANGE",
         'The value of "value" is out of range. It must be ' + shown + ". Received " + received(value),
       );
@@ -414,7 +414,7 @@
 
   // The DataView over the bytes of a buffer, so that offsets count from its start.
   function viewOf(buffer) {
-    return new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength);
+    return new builtins.DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength);
   }
 
   // The bytes indexOf and lastIndexOf look for: a byte, the bytes of a string in an
@@ -422,9 +422,9 @@
   function needleOf(value, encoding) {
     if (typeof value === "number") return builtins.typedArrayOf(value & 255);
     if (typeof value === "string") return bytesOfString(value, encodingOf(encoding));
-    if (value instanceof Uint8Array) return value;
+    if (value instanceof builtins.Uint8Array) return value;
     throw nodeError(
-      TypeError,
+      builtins.TypeError,
       "ERR_INVALID_ARG_TYPE",
       'The "value" argument must be one of type number or string or an instance of Buffer or Uint8Array. Received ' + describe(value),
     );
@@ -545,10 +545,10 @@
   function checkByteLength(byteLength) {
     if (typeof byteLength !== "number") throw argumentError("byteLength", "must be of type number", byteLength);
     if (!builtins.numberIsInteger(byteLength)) {
-      throw nodeError(RangeError, "ERR_OUT_OF_RANGE", 'The value of "byteLength" is out of range. It must be an integer. Received ' + byteLength);
+      throw nodeError(builtins.RangeError, "ERR_OUT_OF_RANGE", 'The value of "byteLength" is out of range. It must be an integer. Received ' + byteLength);
     }
     if (byteLength < 1 || byteLength > 6) {
-      throw nodeError(RangeError, "ERR_OUT_OF_RANGE", 'The value of "byteLength" is out of range. It must be >= 1 and <= 6. Received ' + byteLength);
+      throw nodeError(builtins.RangeError, "ERR_OUT_OF_RANGE", 'The value of "byteLength" is out of range. It must be >= 1 and <= 6. Received ' + byteLength);
     }
   }
 
@@ -587,7 +587,7 @@
       write(buffer, value, offset) {
         checkValue(value, min, max, range);
         if (typeof value !== "bigint") {
-          throw new TypeError("Cannot mix BigInt and other types, use explicit conversions");
+          throw new builtins.TypeError("Cannot mix BigInt and other types, use explicit conversions");
         }
         const start = offset === undefined ? 0 : offset;
         checkOffset(buffer, start, 8, "offset");
@@ -633,7 +633,7 @@
     return a.length === b.length ? 0 : a.length < b.length ? -1 : 1;
   }
 
-  class Buffer extends Uint8Array {
+  class Buffer extends builtins.Uint8Array {
     constructor(value, encodingOrOffset, length) {
       const made = typeof value === "number" ? alloc(value) : from(value, encodingOrOffset, length);
       builtins.setPrototypeOf(made, new.target.prototype);
@@ -650,25 +650,25 @@
 
     static allocUnsafe(size) {
       checkSize(size);
-      return asBuffer(new Uint8Array(size));
+      return asBuffer(new builtins.Uint8Array(size));
     }
 
     static allocUnsafeSlow(size) {
       checkSize(size);
-      return asBuffer(new Uint8Array(size));
+      return asBuffer(new builtins.Uint8Array(size));
     }
 
     static poolSize = 65536;
 
     // A copy of the bytes of elements of a typed array: offset and length count elements.
     static copyBytesFrom(view, offset, length) {
-      if (!ArrayBuffer.isView(view) || view instanceof DataView) throw argumentError("view", "must be an instance of TypedArray", view);
+      if (!builtins.arrayBufferIsView(view) || view instanceof builtins.DataView) throw argumentError("view", "must be an instance of TypedArray", view);
       const count = view.length;
       const from = offset === undefined ? 0 : checkPosition(offset, "offset", 0, MAX_SAFE);
-      if (from >= count) return asBuffer(new Uint8Array(0));
+      if (from >= count) return asBuffer(new builtins.Uint8Array(0));
       const to = length === undefined ? count : builtins.min(from + checkPosition(length, "length", 0, MAX_SAFE), count);
       const width = view.BYTES_PER_ELEMENT;
-      return asBuffer(new Uint8Array(view.buffer.slice(view.byteOffset + from * width, view.byteOffset + to * width)));
+      return asBuffer(new builtins.Uint8Array(view.buffer.slice(view.byteOffset + from * width, view.byteOffset + to * width)));
     }
 
     static concat(list, totalLength) {
@@ -676,8 +676,8 @@
     }
 
     static compare(first, second) {
-      if (!(first instanceof Uint8Array)) throw argumentError("buf1", "must be an instance of Buffer or Uint8Array", first);
-      if (!(second instanceof Uint8Array)) throw argumentError("buf2", "must be an instance of Buffer or Uint8Array", second);
+      if (!(first instanceof builtins.Uint8Array)) throw argumentError("buf1", "must be an instance of Buffer or Uint8Array", first);
+      if (!(second instanceof builtins.Uint8Array)) throw argumentError("buf2", "must be an instance of Buffer or Uint8Array", second);
       return compareBytes(first, second);
     }
 
@@ -705,7 +705,7 @@
       else to = builtins.trunc(to) || 0;
       if (to <= from) return "";
       const name = strictEncodingOf(encoding);
-      return textOf(new Uint8Array(this.buffer, this.byteOffset + from, to - from), name);
+      return textOf(new builtins.Uint8Array(this.buffer, this.byteOffset + from, to - from), name);
     }
 
     toLocaleString(encoding, start, end) {
@@ -713,7 +713,7 @@
     }
 
     equals(other) {
-      if (!(other instanceof Uint8Array)) throw argumentError("otherBuffer", "must be an instance of Buffer or Uint8Array", other);
+      if (!(other instanceof builtins.Uint8Array)) throw argumentError("otherBuffer", "must be an instance of Buffer or Uint8Array", other);
       if (this.length !== other.length) return false;
       for (let i = 0; i < this.length; i++) {
         if (this[i] !== other[i]) return false;
@@ -743,7 +743,7 @@
       if (typeof value === "string") {
         const pattern = bytesOfString(value, encodingOf(encoding));
         if (pattern.length === 0 && value.length !== 0) {
-          throw nodeError(TypeError, "ERR_INVALID_ARG_VALUE", "The argument 'value' is invalid. Received '" + value + "'");
+          throw nodeError(builtins.TypeError, "ERR_INVALID_ARG_VALUE", "The argument 'value' is invalid. Received '" + value + "'");
         }
         if (pattern.length === 0) {
           this.fill(0, offset, end);
@@ -752,12 +752,12 @@
         for (let i = offset; i < end; i++) this[i] = pattern[(i - offset) % pattern.length];
         return this;
       }
-      if (ArrayBuffer.isView(value)) {
-        const pattern = new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+      if (builtins.arrayBufferIsView(value)) {
+        const pattern = new builtins.Uint8Array(value.buffer, value.byteOffset, value.byteLength);
         for (let i = offset; i < end && pattern.length > 0; i++) this[i] = pattern[(i - offset) % pattern.length];
         return this;
       }
-      for (let i = offset; i < end; i++) this[i] = Number(value) & 255;
+      for (let i = offset; i < end; i++) this[i] = builtins.number(value) & 255;
       return this;
     }
 
@@ -809,7 +809,7 @@
     }
 
     compare(target, targetStart, targetEnd, sourceStart, sourceEnd) {
-      if (!(target instanceof Uint8Array)) throw argumentError("target", "must be an instance of Buffer or Uint8Array", target);
+      if (!(target instanceof builtins.Uint8Array)) throw argumentError("target", "must be an instance of Buffer or Uint8Array", target);
       const tfrom = targetStart === undefined ? 0 : checkPosition(targetStart, "targetStart", 0, MAX_SAFE);
       const tto = targetEnd === undefined ? target.length : checkPosition(targetEnd, "targetEnd", 0, target.length);
       const from = sourceStart === undefined ? 0 : checkPosition(sourceStart, "sourceStart", 0, MAX_SAFE);
@@ -818,7 +818,7 @@
     }
 
     copy(target, targetStart, sourceStart, sourceEnd) {
-      if (!(target instanceof Uint8Array)) throw argumentError("target", "must be an instance of Buffer or Uint8Array", target);
+      if (!(target instanceof builtins.Uint8Array)) throw argumentError("target", "must be an instance of Buffer or Uint8Array", target);
       const to = targetStart === undefined ? 0 : integerOf(targetStart);
       if (to < 0) throw outOfRange("targetStart", ">= 0", to);
       const from = sourceStart === undefined ? 0 : integerOf(sourceStart);
@@ -845,7 +845,7 @@
     }
 
     write(string, offsetArgument, lengthArgument, encodingArgument) {
-      if (typeof string !== "string") throw nodeError(TypeError, "ERR_INVALID_ARG_TYPE", "argument must be a string");
+      if (typeof string !== "string") throw nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", "argument must be a string");
       let offset = 0;
       let length = this.length;
       let encoding = "utf8";
@@ -1054,11 +1054,11 @@
   function checkWriteOffset(value, max, name) {
     if (typeof value !== "number") throw argumentError(name, "must be of type number", value);
     if (builtins.floor(value) !== value) {
-      throw nodeError(RangeError, "ERR_OUT_OF_RANGE", 'The value of "' + name + '" is out of range. It must be an integer. Received ' + received(value));
+      throw nodeError(builtins.RangeError, "ERR_OUT_OF_RANGE", 'The value of "' + name + '" is out of range. It must be an integer. Received ' + received(value));
     }
     if (!(value >= 0 && value <= max)) {
       throw nodeError(
-        RangeError,
+        builtins.RangeError,
         "ERR_OUT_OF_RANGE",
         'The value of "' + name + '" is out of range. It must be >= 0 && <= ' + max + ". Received " + received(value),
       );

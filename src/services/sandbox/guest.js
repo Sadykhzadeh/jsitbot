@@ -2282,6 +2282,7 @@
     RegExp,
     ArrayBuffer,
     arrayBufferIsView: ArrayBuffer.isView,
+    DataView,
     SharedArrayBuffer: typeof SharedArrayBuffer === "function" ? SharedArrayBuffer : undefined,
   };
   // What structuredClone treats an object as. A tag the program set on an object is
