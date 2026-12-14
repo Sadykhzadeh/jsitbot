@@ -399,6 +399,11 @@ describe("tampering with built-ins", () => {
     expect(await value(`globalThis.Map = 5; return "a".localeCompare("b")`)).toBe("-1");
   });
 
+  test("replacing Set or Reflect before WeakRef is first used changes nothing it holds", async () => {
+    expect(await value(`globalThis.Set = 5; return typeof new WeakRef({})`)).toBe("object");
+    expect(await value(`globalThis.Reflect = 5; return typeof new WeakRef({})`)).toBe("object");
+  });
+
   test("replacing Map before casing is first used changes nothing it writes", async () => {
     expect(await value(`globalThis.Map = 5; return "ab".toLocaleUpperCase()`)).toBe("AB");
   });
