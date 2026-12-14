@@ -118,7 +118,7 @@ describe("tampering with built-ins", () => {
       BigInt.prototype.valueOf = function () { return 42n; };
       Function.prototype.call = () => "hijacked";
       return [(1).toLocaleString(), (1234.5).toLocaleString("en-US", { style: "currency", currency: "USD" }), (1n).toLocaleString(), (1234.5).toLocaleString("de-DE")].join("|");
-    `)).toBe("1|$1,234.50|1|1234.5");
+    `)).toBe("1|$1,234.50|1|1.234,5");
   });
 
   test("case and date formats keep working after Function.prototype.call and getTime are replaced", async () => {

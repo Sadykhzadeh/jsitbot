@@ -39,6 +39,45 @@
 
   // Cuts what the number formatter wrote into the parts formatToParts names.
   // Its output has one shape, so each piece is told by what it is made of.
+  // The separators and percent form of the languages whose numbers are written
+  // with their own, as the sandbox formats them (see number.js).
+  const LOCAL_SEPARATORS = {
+    ru: { group: "\u00a0", percent: "\u00a0%", nan: "не\u00a0число" },
+    uk: { group: "\u00a0", percent: "%", nan: "NaN" },
+    az: { group: ".", percent: "%", nan: "NaN" },
+    tr: { group: ".", percent: "%", percentFirst: true, nan: "NaN" },
+    de: { group: ".", percent: "\u00a0%", nan: "NaN" },
+    fr: { group: "\u202f", percent: "\u00a0%", nan: "NaN" },
+    es: { group: ".", percent: "\u00a0%", nan: "NaN", minimumGrouping: true },
+  };
+  const LOCAL_LANGUAGES = ["ru", "uk", "az", "tr", "de", "fr", "es"];
+
+  // The parts of a number in one of those languages, from the parts of the same
+  // number in English with the separators, the percent sign and the NaN word swapped.
+  function localParts(english, form) {
+    const parts = numberParts(english);
+    const percent = builtins.some(parts, (part) => part.type === "percentSign");
+    const out = [];
+    let placed = false;
+    for (const part of parts) {
+      if (part.type === "percentSign") continue;
+      const sign = part.type === "minusSign" || part.type === "plusSign";
+      if (percent && form.percentFirst && !placed && !sign) {
+        builtins.push(out, { type: "percentSign", value: "%" });
+        placed = true;
+      }
+      if (part.type === "group") builtins.push(out, { type: "group", value: form.group });
+      else if (part.type === "decimal") builtins.push(out, { type: "decimal", value: "," });
+      else if (part.type === "nan") builtins.push(out, { type: "nan", value: form.nan });
+      else builtins.push(out, part);
+    }
+    if (percent && !form.percentFirst) {
+      if (form.percent.length > 1) builtins.push(out, { type: "literal", value: "\u00a0" });
+      builtins.push(out, { type: "percentSign", value: "%" });
+    }
+    return out;
+  }
+
   function numberParts(text) {
     const parts = [];
     let point = false;
@@ -128,7 +167,7 @@
 
   class NumberFormat {
     constructor(locales, options) {
-      const reported = reportedLocale(locales, false);
+      const reported = numberLocale(locales);
       options = snapshot(options, NUMBER_OPTION_NAMES);
       const asked = options;
       for (const name of builtins.keys(NUMBER_OPTION_VALUES)) choose(asked, name, NUMBER_OPTION_VALUES[name], undefined, "NumberFormat");
@@ -156,6 +195,12 @@
       const bareOptions = builtins.assign({ __proto__: null }, options, { style: undefined, unit: undefined, unitDisplay: undefined });
       define(this, "formatToParts", (value) => {
         const text = format(value);
+        if (builtins.indexOfIn(LOCAL_LANGUAGES, builtins.toLowerCase(builtins.split(reported, "-")[0])) !== -1) {
+          const form = LOCAL_SEPARATORS[builtins.toLowerCase(builtins.split(reported, "-")[0])];
+          const grouped = form.minimumGrouping && options.useGrouping === undefined ? builtins.assign({ __proto__: null }, options, { useGrouping: "min2" }) : options;
+          const english = typeof value === "bigint" ? builtins.bigintToLocaleString(value, "en-US", grouped) : builtins.numberToLocaleString(builtins.number(value), "en-US", grouped);
+          return localParts(english, form);
+        }
         if (layout.style === "unit") return unitStyleParts(text, formatWith(value, bareOptions));
         if (layout.style === "currency" && layout.currencyDisplay === "name") {
           // The number has no space in it, so the name is everything after the first one, as one part.
@@ -357,6 +402,18 @@
   // The locale a format reports for an English tag, as Node writes it: en, or en with a region
   // (a collator keeps only en-US). The regions listed are the ones Node was checked for; any
   // other tag reports en-US, as before.
+  // The locale a NumberFormat reports: the languages with their own separators
+  // report the tag as Node does, the others as reportedLocale has them.
+  function numberLocale(locales) {
+    const tag = builtins.isArray(locales) ? locales[0] : locales;
+    if (tag !== undefined) {
+      const parts = builtins.split(builtins.string(tag), "-");
+      const language = builtins.toLowerCase(parts[0]);
+      if (builtins.indexOfIn(LOCAL_LANGUAGES, language) !== -1) return parts.length === 1 ? language : language + "-" + builtins.toUpperCase(parts[1]);
+    }
+    return reportedLocale(locales, false);
+  }
+
   function reportedLocale(locales, collator) {
     const tag = builtins.isArray(locales) ? locales[0] : locales;
     if (tag === undefined) return "en-US";

@@ -25,6 +25,20 @@
 
   const ENGLISH = /^en(-(US|GB|AU|CA|NZ|IE))?$/i;
 
+  // The languages whose numbers are written with their own separators. Each is
+  // the language alone or with its own region, the only tags Node writes the
+  // same way; any other region of these languages is refused.
+  const LOCAL_FORMS = {
+    ru: { group: "\u00a0", percent: "\u00a0%", nan: "не\u00a0число" },
+    uk: { group: "\u00a0", percent: "%", nan: "NaN" },
+    az: { group: ".", percent: "%", nan: "NaN" },
+    tr: { group: ".", percent: "%", percentFirst: true, nan: "NaN" },
+    de: { group: ".", percent: "\u00a0%", nan: "NaN" },
+    fr: { group: "\u202f", percent: "\u00a0%", nan: "NaN" },
+    es: { group: ".", percent: "\u00a0%", nan: "NaN", minimumGrouping: true },
+  };
+  const LOCAL_TAG = /^(?:ru(?:-RU)?|uk(?:-UA)?|az(?:-AZ)?|tr(?:-TR)?|de(?:-DE)?|fr(?:-FR)?|es(?:-ES)?)$/i;
+
   // The grammar of a language tag, as the engine reads it, with no singleton given twice.
   // Node refuses a tag that fails either check with "Invalid language tag".
   const LANGUAGE_TAG = /^(?:[a-z]{2,3}|[a-z]{5,8})(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?(?:-(?:[a-z\d]{5,8}|\d[a-z\d]{3}))*(?:-[\da-wy-z](?:-[a-z\d]{2,8})+)*(?:-x(?:-[a-z\d]{1,8})+)?$/i;
@@ -475,7 +489,10 @@
     throw new RangeError("Value " + mode + " out of range for Intl.NumberFormat options property signDisplay");
   }
 
-  function format(negative, magnitude, options) {
+  function format(negative, magnitude, options, form) {
+    if (form !== undefined && form.minimumGrouping && options.useGrouping === undefined) {
+      options = builtins.assign({ __proto__: null }, options, { useGrouping: "min2" });
+    }
     const style = options.style === undefined ? "decimal" : builtins.string(options.style);
     let currency;
     if (style === "currency") {
@@ -508,7 +525,8 @@
       text = magnitude === Infinity ? "∞" : "NaN";
     } else text = digits(magnitude, negative, style, options, defaultMin, defaultMax, notation === "compact", notation, step);
     const sign = signOf(negative, text, options);
-    if (style === "percent") text += "%";
+    if (form !== undefined) text = localize(text, form);
+    if (style === "percent") text = form === undefined ? text + "%" : form.percentFirst ? "%" + text : text + form.percent;
     if (style === "unit") text += unitSuffix(options, text);
     if (style === "currency") {
       const display = options.currencyDisplay;
@@ -528,6 +546,31 @@
       return "(" + text + ")";
     }
     return sign + text;
+  }
+
+  // The form of a language whose numbers are written with its own separators,
+  // undefined for the others. A tag of one of these languages in another region
+  // is refused, as its numbers are not written the same way.
+  function localForm(locales) {
+    const tag = builtins.isArray(locales) ? locales[0] : locales;
+    if (tag === undefined) return undefined;
+    const text = builtins.string(tag);
+    const language = builtins.toLowerCase(builtins.split(text, "-")[0]);
+    if (!builtins.hasOwn(LOCAL_FORMS, language)) return undefined;
+    if (!builtins.test(LOCAL_TAG, text)) throw new RangeError("Unsupported locale: " + text);
+    return LOCAL_FORMS[language];
+  }
+
+  // Only decimal and percent numbers in standard notation are written in these languages.
+  function localHandled(options) {
+    const style = options.style;
+    const notation = options.notation;
+    return (style === undefined || style === "decimal" || style === "percent") && (notation === undefined || notation === "standard");
+  }
+
+  function localize(text, form) {
+    if (text === "NaN") return form.nan;
+    return builtins.join(builtins.map(builtins.split(text, ""), (c) => (c === "," ? form.group : c === "." ? "," : c)), "");
   }
 
   function handled(locales, options) {
@@ -623,6 +666,11 @@
     checkLocales(locales);
     const read = readOnce(options);
     checkOptions(read, "Number.prototype.toLocaleString");
+    const form = localForm(locales);
+    if (form !== undefined) {
+      if (!localHandled(read)) throw new RangeError("Unsupported options for this locale");
+      return format(value < 0 || builtins.is(value, -0), builtins.abs(value), read, form);
+    }
     if (!handled(locales, read)) return builtins.apply(original, value, [locales, options]);
 
     return format(value < 0 || builtins.is(value, -0), builtins.abs(value), read);
@@ -633,6 +681,11 @@
     checkLocales(locales);
     const read = readOnce(options);
     checkOptions(read, "BigInt.prototype.toLocaleString");
+    const form = localForm(locales);
+    if (form !== undefined) {
+      if (!localHandled(read)) throw new RangeError("Unsupported options for this locale");
+      return format(value < 0n, value < 0n ? -value : value, read, form);
+    }
     if (!handled(locales, read)) return builtins.apply(original, value, [locales, options]);
 
     return format(value < 0n, value < 0n ? -value : value, read);

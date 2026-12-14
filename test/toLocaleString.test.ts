@@ -206,8 +206,8 @@ describe("Number.prototype.toLocaleString", () => {
     );
   });
 
-  test("leaves another language and options it does not know to the engine", async () => {
-    expect(await value(`return (1234.5).toLocaleString("de-DE")`)).toBe("1234.5");
+  test("writes German numbers with German separators, as Node does", async () => {
+    expect(await value(`return (1234.5).toLocaleString("de-DE")`)).toBe("1.234,5");
   });
 
   test("rounds by the rounding mode the options name, as Node does", async () => {

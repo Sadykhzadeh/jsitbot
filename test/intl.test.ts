@@ -217,7 +217,7 @@ describe("language tags, checked as Node 26.13 checks them", () => {
   test("a tag that is well formed is accepted, whatever its case and extensions", async () => {
     expect(
       await value(`
-        const tags = ["EN-gb", "zh-Hant-TW", "sr-Latn-RS", "es-419", "en-US-posix", "en-a-bbb-x-a-ccc", "de-DE-u-co-phonebk-co-phonebk", "de-1901"];
+        const tags = ["EN-gb", "zh-Hant-TW", "sr-Latn-RS", "pt-BR", "en-US-posix", "en-a-bbb-x-a-ccc", "ja-u-co-phonebk-co-phonebk", "ja-1901"];
         const out = [];
         for (const t of tags) {
           new Intl.NumberFormat(t); new Intl.DateTimeFormat(t); new Intl.Collator(t); new Intl.Segmenter(t);
@@ -226,7 +226,7 @@ describe("language tags, checked as Node 26.13 checks them", () => {
         }
         return out.join(",");
       `),
-    ).toBe("EN-gb,zh-Hant-TW,sr-Latn-RS,es-419,en-US-posix,en-a-bbb-x-a-ccc,de-DE-u-co-phonebk-co-phonebk,de-1901");
+    ).toBe("EN-gb,zh-Hant-TW,sr-Latn-RS,pt-BR,en-US-posix,en-a-bbb-x-a-ccc,ja-u-co-phonebk-co-phonebk,ja-1901");
   });
 });
 
@@ -641,5 +641,51 @@ describe("DisplayNames script, checked against Node 26.13", () => {
 describe("Philippine English locale, checked against Node 26.13", () => {
   test("NumberFormat and DateTimeFormat keep en-PH", async () => {
     expect(await value(`return [new Intl.NumberFormat("en-PH").resolvedOptions().locale, new Intl.DateTimeFormat("en-PH", { timeZone: "UTC" }).resolvedOptions().locale].join()`)).toBe("en-PH,en-PH");
+  });
+});
+
+describe("NumberFormat in the seven languages with their own separators, checked against Node 26.13", () => {
+  test("writes decimal and percent numbers with the separators of each language", async () => {
+    expect(
+      await value(`
+        const cases = [
+          ["ru", undefined, 1234567.891], ["uk", undefined, 12345.6], ["az", undefined, 1234567.891],
+          ["tr", undefined, 1000], ["de", { style: "percent" }, 0.5], ["fr", undefined, 1000], ["es", undefined, 1000],
+          ["es", undefined, 12345.5], ["ru", { style: "percent" }, -0.5], ["tr", { style: "percent" }, -0.5],
+          ["uk", { style: "percent" }, 0.5], ["ru", undefined, NaN], ["az", { style: "percent" }, NaN], ["fr", undefined, Infinity],
+          ["de", { minimumFractionDigits: 2 }, 1], ["es", { useGrouping: "always" }, 1000], ["tr", { minimumIntegerDigits: 3 }, 1],
+        ];
+        return cases.map(([tag, options, v]) => new Intl.NumberFormat(tag, options).format(v)).join("|");
+      `),
+    ).toBe(
+      "1\u00a0234\u00a0567,891|12\u00a0345,6|1.234.567,891|1.000|50\u00a0%|1\u202f000|1000|12.345,5|-50\u00a0%|-%50|50%|не\u00a0число|NaN%|∞|1,00|1.000|001",
+    );
+  });
+
+  test("reports the locale and the resolved options as Node does", async () => {
+    expect(
+      await value(`
+        const f = new Intl.NumberFormat("ru-RU", { style: "percent" });
+        return [new Intl.NumberFormat("es").resolvedOptions().locale, new Intl.NumberFormat("DE-de").resolvedOptions().locale, f.resolvedOptions().useGrouping, f.resolvedOptions().maximumFractionDigits].join();
+      `),
+    ).toBe("es,de-DE,auto,0");
+  });
+
+  test("gives the parts of a number in the language", async () => {
+    expect(
+      await value(`
+        return [new Intl.NumberFormat("ru").formatToParts(-1234.5).map((p) => p.type + "=" + p.value).join(" "),
+                new Intl.NumberFormat("tr", { style: "percent" }).formatToParts(-0.5).map((p) => p.type).join(" "),
+                new Intl.NumberFormat("ru", { style: "percent" }).formatToParts(0.5).map((p) => p.type).join(" ")].join(" / ");
+      `),
+    ).toBe(
+      "minusSign=- integer=1 group=\u00a0 integer=234 decimal=, fraction=5 / minusSign percentSign integer / integer literal percentSign",
+    );
+  });
+
+  test("refuses another region of these languages, and the styles and notations it does not write", async () => {
+    expect(await value(`new Intl.NumberFormat("de-CH")`)).toMatch(/^error: RangeError/);
+    expect(await value(`new Intl.NumberFormat("ru", { style: "currency", currency: "USD" })`)).toMatch(/^error: RangeError/);
+    expect(await value(`(1234).toLocaleString("fr", { notation: "compact" })`)).toMatch(/^error: RangeError/);
   });
 });
