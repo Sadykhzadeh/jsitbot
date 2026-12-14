@@ -1,0 +1,43 @@
+console.log(JSON.stringify({ a: 1, b: [1, 2], c: { d: 3 } }, (k, v) => (typeof v === "number" ? v * 10 : v)));
+---8<---
+console.log(JSON.stringify({ a: 1, b: 2, c: 3 }, ["a", "c"]), JSON.stringify({ a: 1, nested: { a: 2, z: 3 } }, ["nested", "a"]));
+---8<---
+console.log(JSON.stringify([1, { x: 2 }], null, "--"), JSON.stringify({ a: [] , b: {} }, null, 4), JSON.stringify({ a: 1 }, null, 20).length);
+---8<---
+const d = { when: new Date(0), toJSON(key) { return "key:" + key; } }; console.log(JSON.stringify({ d }), JSON.stringify(d));
+---8<---
+console.log(JSON.stringify({ toJSON() { return undefined; }, k: 1 }), JSON.stringify([{ toJSON: () => undefined }]));
+---8<---
+console.log(JSON.stringify(Object(1n) === 1 ? 1 : 2), JSON.stringify(Object("s")), JSON.stringify(new Boolean(false)), JSON.stringify(Object(Symbol())));
+---8<---
+try { JSON.stringify(1n); } catch (e) { console.log(String(e)); }
+---8<---
+try { JSON.stringify({ n: 1n }); } catch (e) { console.log(String(e)); }
+---8<---
+const a = { name: "a" }; const b = { a }; a.b = b; try { JSON.stringify(a); } catch (e) { console.log(String(e).split("\n")[0]); }
+---8<---
+const arr = [1]; arr.push(arr); try { JSON.stringify(arr); } catch (e) { console.log(e.name); }
+---8<---
+const shared = { x: 1 }; console.log(JSON.stringify({ p: shared, q: shared }));
+---8<---
+console.log(JSON.stringify("\u2028\u2029\u0007\"\\"), JSON.stringify({ "\n": 1 }), JSON.stringify("\ud800x"));
+---8<---
+console.log(JSON.stringify(new Map([[1, 2]])), JSON.stringify(new Set([1])), JSON.stringify(new Uint8Array([1, 2])), JSON.stringify(/x/g), JSON.stringify(new Error("e")));
+---8<---
+console.log(JSON.stringify({ f() {}, s: Symbol("q"), [Symbol("k")]: 1, u: undefined, n: null }));
+---8<---
+console.log(JSON.parse('{"a":[1,{"b":null}]}', (k, v) => (k === "b" ? "replaced" : v)));
+---8<---
+console.log(JSON.parse("[1,2,3]", function (k, v) { return Array.isArray(v) ? v.length : v * 2; }));
+---8<---
+console.log(JSON.parse('{"__proto__": 1, "a": 2}'), Object.keys(JSON.parse('{"b":1,"a":2,"1":3}')));
+---8<---
+try { JSON.parse(""); } catch (e) { console.log(String(e)); }
+---8<---
+try { JSON.parse("[1,]"); } catch (e) { console.log(String(e)); }
+---8<---
+try { JSON.parse('{"a" 1}'); } catch (e) { console.log(String(e)); }
+---8<---
+try { JSON.parse("tru"); } catch (e) { console.log(String(e)); }
+---8<---
+console.log(JSON.stringify(-0), JSON.stringify([NaN, -Infinity]), JSON.stringify(1e21), JSON.stringify(0.1 + 0.2));
