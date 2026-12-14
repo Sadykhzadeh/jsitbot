@@ -1,0 +1,40 @@
+function* nat() { let i = 1; while (true) yield i++; }
+console.log(nat().map((x) => x * 2).filter((x) => x % 3 === 0).take(3).toArray());
+---8<---
+console.log([1, 2, 3, 4].values().drop(1).flatMap((x) => [x, -x]).toArray(), [5, 6].values().reduce((a, b) => a + b));
+---8<---
+console.log(Iterator.from({ next() { return { done: true }; } }).toArray(), Iterator.from([1, 2]).some((x) => x > 1), [1].values().every((x) => x > 1));
+---8<---
+console.log([1, 2, 3].values().find((x) => x > 1), [].values().find(() => true), Object.prototype.toString.call([].values().map(() => 1)));
+---8<---
+const it = [1, 2, 3].values().map((x) => x); console.log(it.next(), it.return(), it.next());
+---8<---
+try { [1].values().reduce((a, b) => a + b, undefined); [].values().reduce((a) => a); } catch (e) { console.log(String(e)); }
+---8<---
+console.log([...[1, 2].values().take(Infinity)], [...[1, 2].values().drop(0)]);
+---8<---
+console.log(Iterator.prototype[Symbol.toStringTag], typeof Iterator, [1].values().toArray.length);
+---8<---
+const src = { self: null }; src.self = src; const dst = structuredClone(src); console.log(dst.self === dst, dst !== src);
+---8<---
+try { structuredClone(() => 1); } catch (e) { console.log(e.name, e.message); }
+---8<---
+try { structuredClone({ s: Symbol("x") }); } catch (e) { console.log(e.name, e.message); }
+---8<---
+const bytes = new Uint8Array([1, 2]); const cl = structuredClone(bytes); cl[0] = 9; console.log(bytes[0], cl[0], cl.constructor.name);
+---8<---
+console.log(structuredClone([1, , 3]), structuredClone(new Error("boom", { cause: "c" })).message, structuredClone(-0));
+---8<---
+console.log("\u0041\u030A".normalize() === "\u00C5", "e\u0301".normalize("NFC").length, "\u1E9B\u0323".normalize("NFKD").length);
+---8<---
+try { "a".normalize("bogus"); } catch (e) { console.log(String(e)); }
+---8<---
+console.log(["é", "e", "f", "E"].sort((a, b) => a.localeCompare(b)), "a".localeCompare("B"), "a".localeCompare("A", undefined, { sensitivity: "base" }));
+---8<---
+console.log("ä".localeCompare("z", "de"), "ä".localeCompare("z", "sv"), "10".localeCompare("9", undefined, { numeric: true }), "10".localeCompare("9"));
+---8<---
+console.log("résumé".toLocaleUpperCase("en-US"), "I".toLocaleLowerCase("tr").length, "ǅ".toUpperCase(), "ŉ".toUpperCase());
+---8<---
+console.log("abc".padEnd(6, "12345"), "x".padStart(0), "ab".repeat(0) === "", "Straße".length, "ﬀ".toUpperCase());
+---8<---
+console.log(String.prototype.at.length, "abc".localeCompare("abc"), "a\u0000b".length, "\u00e9" === "\u0065\u0301".normalize());
