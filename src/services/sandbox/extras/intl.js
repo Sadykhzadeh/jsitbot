@@ -762,11 +762,13 @@
   const DAY_WORDS = { "-1": "yesterday", 0: "today", 1: "tomorrow" };
 
   class RelativeTimeFormat {
+    #locale;
     #style;
     #numeric;
 
     constructor(locales, options) {
       checkLocale(locales, /^en(-[A-Za-z0-9]+)*$/i);
+      this.#locale = reportedLocale(locales, false);
       if (options === null) throw new TypeError("Cannot convert undefined or null to object");
       const given = options === undefined ? { __proto__: null } : Object(options);
       this.#style = choose(given, "style", ["long", "short", "narrow"], "long", "RelativeTimeFormat");
@@ -816,7 +818,7 @@
     }
 
     resolvedOptions() {
-      return { locale: "en-US", style: this.#style, numeric: this.#numeric, numberingSystem: "latn" };
+      return { locale: this.#locale, style: this.#style, numeric: this.#numeric, numberingSystem: "latn" };
     }
   }
 
