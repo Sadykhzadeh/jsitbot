@@ -1,0 +1,14 @@
+const esc = (s) => s.replace(/[^\x20-\x7e]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+const vals = [0, 1, -1, 0.5, -0.5, 12, 1000, 9999, 12345, 1234567.891, 0.1234, NaN, Infinity, -Infinity, 0.005];
+for (const t of ["ru", "uk", "az", "tr", "de", "fr", "es", "ru-RU", "de-DE"]) {
+  console.log(t + " " + vals.map((v) => esc(new Intl.NumberFormat(t).format(v))).join("|"));
+  console.log(t + " percent " + vals.map((v) => esc(new Intl.NumberFormat(t, { style: "percent" }).format(v))).join("|"));
+  console.log(t + " min2 " + esc((12345).toLocaleString(t, { minimumFractionDigits: 2 })) + " " + esc(new Intl.NumberFormat(t, { useGrouping: "min2" }).format(12345)) + " " + esc(new Intl.NumberFormat(t, { useGrouping: "always" }).format(1000)));
+}
+---8<---
+const esc = (s) => s.replace(/[^\x20-\x7e]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+for (const [t, o, v] of [["ru", undefined, -1234567.5], ["ru", { style: "percent" }, -0.5], ["tr", { style: "percent" }, 0.5], ["uk", { style: "percent" }, 0.5], ["fr", undefined, 1234.5], ["es", undefined, 12345.5], ["ru", undefined, NaN], ["az", { style: "percent" }, NaN]]) {
+  const f = new Intl.NumberFormat(t, o);
+  console.log(t + " " + esc(f.format(v)) + " " + f.formatToParts(v).map((p) => p.type + ":" + esc(p.value)).join(" "));
+}
+console.log(new Intl.NumberFormat("ru").resolvedOptions().locale + " " + new Intl.NumberFormat("DE-de").resolvedOptions().locale + " " + new Intl.NumberFormat("es").resolvedOptions().useGrouping);
