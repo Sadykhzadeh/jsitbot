@@ -164,7 +164,7 @@
   // A sort compares the same strings again and again, so the short ones are
   // taken apart once. The count and the length are capped to keep the guest's
   // memory small.
-  const known = new Map();
+  const known = new builtins.Map();
   const KNOWN_COUNT = 1000;
   const KNOWN_LENGTH = 64;
 
@@ -222,7 +222,7 @@
       const tag = builtins.string(tags[i]);
       const singletons = builtins.filter(builtins.split(builtins.split(builtins.toLowerCase(tag), "-x-")[0], "-"), (subtag) => subtag.length === 1);
       if (!builtins.test(LANGUAGE_TAG, tag) || builtins.some(singletons, (subtag, at) => builtins.indexOfIn(singletons, subtag) !== at)) {
-        throw new RangeError("Invalid language tag: " + tag);
+        throw new builtins.RangeError("Invalid language tag: " + tag);
       }
     }
   }
@@ -235,12 +235,12 @@
   };
 
   function checkCollatorOptions(options) {
-    if (options === null) throw new TypeError("String.prototype.localeCompare called on null or undefined");
+    if (options === null) throw new builtins.TypeError("String.prototype.localeCompare called on null or undefined");
     if (options === undefined) return;
     for (const name of builtins.keys(COLLATOR_OPTION_VALUES)) {
       const value = options[name];
       if (value !== undefined && builtins.indexOfIn(COLLATOR_OPTION_VALUES[name], builtins.string(value)) === -1) {
-        throw new RangeError("Value " + builtins.string(value) + " out of range for String.prototype.localeCompare options property " + name);
+        throw new builtins.RangeError("Value " + builtins.string(value) + " out of range for String.prototype.localeCompare options property " + name);
       }
     }
   }
@@ -249,7 +249,7 @@
     // The runtime is strict, so a function called on null or undefined gets that
     // as its receiver, not the global object.
     if (this === undefined || this === null) {
-      throw new TypeError("String.prototype.localeCompare called on null or undefined");
+      throw new builtins.TypeError("String.prototype.localeCompare called on null or undefined");
     }
 
     checkLocales(arguments[1]);

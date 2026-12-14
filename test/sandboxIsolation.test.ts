@@ -395,6 +395,10 @@ describe("tampering with built-ins", () => {
     expect(await value(`globalThis.Map = 5; return new URL("https://a.b/c").pathname`)).toBe("/c");
   });
 
+  test("replacing Map before localeCompare is first used changes nothing it compares", async () => {
+    expect(await value(`globalThis.Map = 5; return "a".localeCompare("b")`)).toBe("-1");
+  });
+
   test("replacing Map before casing is first used changes nothing it writes", async () => {
     expect(await value(`globalThis.Map = 5; return "ab".toLocaleUpperCase()`)).toBe("AB");
   });
