@@ -341,8 +341,8 @@
     }
   }
 
-  // PluralRules and ListFormat only know English; any other language is refused
-  // rather than answered with English rules.
+  // PluralRules knows English and the languages in PLURAL_RULES; ListFormat knows
+  // English only. Any other language is refused rather than answered with English rules.
   function checkLocale(locales, ending) {
     checkLocales(locales);
     const tag = builtins.isArray(locales) ? locales[0] : locales;
@@ -367,18 +367,108 @@
     if (builtins.numberIsNaN(+value)) throw new RangeError("Invalid " + which + " : NaN");
   }
 
+  // The plural rules as CLDR gives them. A rule gets the integer part of the number as it
+  // is shown, `whole` (no leading zeros), and the fraction digits as they are shown,
+  // `fraction` (empty when there are none), and returns the category.
+  const ONLY_OTHER = ["other"];
+  const ONE_OTHER = ["one", "other"];
+  const ONE_MANY_OTHER = ["one", "many", "other"];
+  const SLAVIC = ["one", "few", "many", "other"];
+  const ORDINAL_ENGLISH = ["one", "two", "few", "other"];
+  const ORDINAL_AZERBAIJANI = ["one", "few", "many", "other"];
+
+  const last = (whole, digits) => builtins.number(builtins.slice(whole, -digits));
+  const allZero = (fraction) => !builtins.test(/[1-9]/, fraction);
+  const inList = (list, value) => builtins.indexOfIn(list, value) !== -1;
+  const other = () => "other";
+  // A whole multiple of a million, above zero, with no fraction digits shown.
+  const millions = (whole, fraction) => fraction === "" && whole !== "0" && last(whole, 6) === 0;
+
+  function englishCardinal(whole, fraction) {
+    return fraction === "" && whole === "1" ? "one" : "other";
+  }
+
+  // An ordinal reads the whole number, so 2.0 is "two", but 2.5 is "other".
+  function englishOrdinal(whole, fraction) {
+    if (!allZero(fraction)) return "other";
+    const units = last(whole, 1);
+    const tens = last(whole, 2);
+    if (tens >= 11 && tens <= 13) return "other";
+    return units === 1 ? "one" : units === 2 ? "two" : units === 3 ? "few" : "other";
+  }
+
+  // Russian and Ukrainian: any fraction is "other".
+  function slavic(whole, fraction) {
+    if (fraction !== "") return "other";
+    const units = last(whole, 1);
+    const tens = last(whole, 2);
+    if (units === 1 && tens !== 11) return "one";
+    if (units >= 2 && units <= 4 && (tens < 12 || tens > 14)) return "few";
+    return units === 0 || (units >= 5 && units <= 9) || (tens >= 11 && tens <= 14) ? "many" : "other";
+  }
+
+  function ukrainianOrdinal(whole) {
+    return last(whole, 1) === 3 && last(whole, 2) !== 13 ? "few" : "other";
+  }
+
+  // Azerbaijani and Turkish: one only for 1 itself, with a fraction of zeros or none.
+  function oneOnly(whole, fraction) {
+    return whole === "1" && allZero(fraction) ? "one" : "other";
+  }
+
+  function azerbaijaniOrdinal(whole) {
+    const units = last(whole, 1);
+    const tens = last(whole, 2);
+    if (inList([1, 2, 5, 7, 8], units) || inList([20, 50, 70, 80], tens)) return "one";
+    if (inList([3, 4], units) || inList([100, 200, 300, 400, 500, 600, 700, 800, 900], last(whole, 3))) return "few";
+    if (whole === "0" || units === 6 || inList([40, 60, 90], tens)) return "many";
+    return "other";
+  }
+
+  function germanCardinal(whole, fraction) {
+    return fraction === "" && whole === "1" ? "one" : "other";
+  }
+
+  function frenchCardinal(whole, fraction) {
+    if (whole === "0" || whole === "1") return "one";
+    return millions(whole, fraction) ? "many" : "other";
+  }
+
+  function frenchOrdinal(whole, fraction) {
+    return whole === "1" && allZero(fraction) ? "one" : "other";
+  }
+
+  function spanishCardinal(whole, fraction) {
+    if (whole === "1" && allZero(fraction)) return "one";
+    return millions(whole, fraction) ? "many" : "other";
+  }
+
+  const PLURAL_RULES = {
+    __proto__: null,
+    en: { cardinal: { categories: ONE_OTHER, rule: englishCardinal }, ordinal: { categories: ORDINAL_ENGLISH, rule: englishOrdinal } },
+    ru: { cardinal: { categories: SLAVIC, rule: slavic }, ordinal: { categories: ONLY_OTHER, rule: other } },
+    uk: { cardinal: { categories: SLAVIC, rule: slavic }, ordinal: { categories: ["few", "other"], rule: ukrainianOrdinal } },
+    az: { cardinal: { categories: ONE_OTHER, rule: oneOnly }, ordinal: { categories: ORDINAL_AZERBAIJANI, rule: azerbaijaniOrdinal } },
+    tr: { cardinal: { categories: ONE_OTHER, rule: oneOnly }, ordinal: { categories: ONLY_OTHER, rule: other } },
+    de: { cardinal: { categories: ONE_OTHER, rule: germanCardinal }, ordinal: { categories: ONLY_OTHER, rule: other } },
+    fr: { cardinal: { categories: ONE_MANY_OTHER, rule: frenchCardinal }, ordinal: { categories: ONE_OTHER, rule: frenchOrdinal } },
+    es: { cardinal: { categories: ONE_MANY_OTHER, rule: spanishCardinal }, ordinal: { categories: ONLY_OTHER, rule: other } },
+  };
+
   class PluralRules {
     #type;
     #locale;
+    #entry;
     #digits;
 
     constructor(locales, options) {
-      checkLocale(locales, /^en(-[A-Za-z0-9]+)*$/i);
-      // Node has plural rules for English only as "en", whichever English was asked for.
-      this.#locale = "en";
+      const tag = checkLocale(locales, /^(?:en|ru|uk|az|tr|de|fr|es)(-[A-Za-z0-9]+)*$/i);
+      // Node names the language alone, whichever of its regions or variants was asked for.
+      this.#locale = builtins.toLowerCase(builtins.split(tag, "-")[0]);
       if (options === null) throw new TypeError("Cannot convert undefined or null to object");
       const given = options === undefined ? { __proto__: null } : Object(options);
       this.#type = choose(given, "type", ["cardinal", "ordinal"], "cardinal", "PluralRules");
+      this.#entry = PLURAL_RULES[this.#locale][this.#type];
       this.#digits = { __proto__: null, useGrouping: false };
       if (given.minimumFractionDigits !== undefined) this.#digits.minimumFractionDigits = given.minimumFractionDigits;
       if (given.maximumFractionDigits !== undefined) this.#digits.maximumFractionDigits = given.maximumFractionDigits;
@@ -386,17 +476,18 @@
       builtins.numberToLocaleString(0, "en-US", this.#digits);
     }
 
-    // English puts every range of numbers in "other", whatever the ends are.
+    // Only English ranges are known: every range is "other" there. Other languages have
+    // their own range rules, which are not written here, so a range is refused.
     selectRange(start, end) {
       // The receiver must be a PluralRules, as it is for select.
       void this.#type;
       rangeEnd(start, "startRange");
       rangeEnd(end, "endRange");
+      if (this.#locale !== "en") throw new RangeError("Intl.PluralRules selectRange is only known for English");
       return "other";
     }
 
     select(value) {
-      const type = this.#type;
       const number = +value;
       if (!builtins.numberIsFinite(number)) return "other";
 
@@ -405,14 +496,7 @@
       const point = builtins.indexOf(shown, ".");
       const whole = point === -1 ? shown : builtins.slice(shown, 0, point);
       const fraction = point === -1 ? "" : builtins.slice(shown, point + 1);
-      if (type === "cardinal") return fraction === "" && whole === "1" ? "one" : "other";
-      // An ordinal rule reads the whole number, so 2.0 is "two", but 2.5 is "other".
-      if (builtins.test(/[1-9]/, fraction)) return "other";
-
-      const last = builtins.charCodeAt(whole, whole.length - 1) - 48;
-      const tens = whole.length > 1 ? builtins.charCodeAt(whole, whole.length - 2) - 48 : 0;
-      if (tens === 1) return "other";
-      return last === 1 ? "one" : last === 2 ? "two" : last === 3 ? "few" : "other";
+      return this.#entry.rule(whole, fraction);
     }
 
     resolvedOptions() {
@@ -425,11 +509,10 @@
         minimumIntegerDigits: 1,
         minimumFractionDigits: min,
         maximumFractionDigits: max,
-        pluralCategories: this.#type === "ordinal" ? ["one", "two", "few", "other"] : ["one", "other"],
+        pluralCategories: builtins.sliceOf(this.#entry.categories),
       };
     }
   }
-
   // How a list is joined: between two items, between the others, before the last of three or more.
   const LIST_PATTERNS = {
     conjunction: { long: [" and ", ", ", ", and "], short: [" & ", ", ", ", & "], narrow: [", ", ", ", ", "] },

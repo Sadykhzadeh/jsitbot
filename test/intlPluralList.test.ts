@@ -94,7 +94,7 @@ describe("Intl.PluralRules", () => {
     );
     expect(await value(`new Intl.PluralRules("en").select(1n)`)).toMatch(/^error: TypeError/);
     expect(await value(`Intl.PluralRules("en")`)).toMatch(/^error: TypeError/);
-    expect(await value(`new Intl.PluralRules("ru")`)).toMatch(/^error: RangeError/);
+    expect(await value(`new Intl.PluralRules("ja")`)).toMatch(/^error: RangeError/);
   });
 
   test("looks like the built-ins", async () => {
@@ -114,6 +114,122 @@ describe("Intl.PluralRules", () => {
         return [0, 1, 2].map((n) => n + " " + forms[rules.select(n)]).join(", ");
       `),
     ).toBe("0 files, 1 file, 2 files");
+  });
+});
+
+describe("Intl.PluralRules in the languages it knows besides English", () => {
+  // The whole numbers -5 to 250, then the larger and fractional values that the rules tell apart.
+  const WHOLE: (number | string)[] = [
+    ...Array.from({ length: 256 }, (_, i) => i - 5),
+    1000000, 1000001, 2000000, 1.5, 0.5, 2.5, 1, 0, 21, 1000,
+  ];
+  const DECIMALS = ["0", "0.0", "1", "1.0", "1.5", "2.10", "0.5", "0.01", "1.00", "11.10", "2.0", "5.0", "10.5", "12.5", "100.5", "1000000.0"];
+
+  // The category of each value, as one letter: 1 one, 2 two, f few, m many, o other.
+  async function letters(locale: string, type: string, values: (number | string)[], minimumFractionDigits?: number): Promise<string> {
+    const options = `{ type: ${JSON.stringify(type)}, minimumFractionDigits: ${minimumFractionDigits ?? "undefined"} }`;
+    return value(`
+      const rules = new Intl.PluralRules(${JSON.stringify(locale)}, ${options});
+      const code = { one: "1", two: "2", few: "f", many: "m", other: "o" };
+      return ${JSON.stringify(values)}.map((n) => code[rules.select(n)]).join("");
+    `);
+  }
+
+
+  test("gives the Russian plural categories as Node does", async () => {
+    expect(await letters("ru", "cardinal", WHOLE)).toBe("mfff1m1fffmmmmmmmmmmmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmmmmmmmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmmmmmmmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmmm1mooo1m1m");
+    expect(await letters("ru", "cardinal", DECIMALS, undefined)).toBe("mm11oooo1ofmooom");
+    expect(await letters("ru", "cardinal", DECIMALS, 1)).toBe("oooooooooooooooo");
+    expect(await letters("ru", "cardinal", DECIMALS, 2)).toBe("oooooooooooooooo");
+    expect(await letters("ru", "ordinal", WHOLE)).toBe("oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo");
+    expect(await letters("ru", "ordinal", DECIMALS, undefined)).toBe("oooooooooooooooo");
+    expect(await letters("ru", "ordinal", DECIMALS, 1)).toBe("oooooooooooooooo");
+    expect(await letters("ru", "ordinal", DECIMALS, 2)).toBe("oooooooooooooooo");
+  });
+
+  test("gives the Ukrainian plural categories as Node does", async () => {
+    expect(await letters("uk", "cardinal", WHOLE)).toBe("mfff1m1fffmmmmmmmmmmmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmmmmmmmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmmmmmmmmmmmm1fffmmmmmm1fffmmmmmm1fffmmmmmmm1mooo1m1m");
+    expect(await letters("uk", "cardinal", DECIMALS, undefined)).toBe("mm11oooo1ofmooom");
+    expect(await letters("uk", "cardinal", DECIMALS, 1)).toBe("oooooooooooooooo");
+    expect(await letters("uk", "cardinal", DECIMALS, 2)).toBe("oooooooooooooooo");
+    expect(await letters("uk", "ordinal", WHOLE)).toBe("oofooooofooooooooooooooooooofooooooooofooooooooofooooooooofooooooooofooooooooofooooooooofooooooooofooooooooofooooooooooooooooooofooooooooofooooooooofooooooooofooooooooofooooooooofooooooooofooooooooofooooooooofooooooooooooooooooofooooooooofooooooooofooooooooooooooooo");
+    expect(await letters("uk", "ordinal", DECIMALS, undefined)).toBe("oooooooooooooooo");
+    expect(await letters("uk", "ordinal", DECIMALS, 1)).toBe("oooooooooooooooo");
+    expect(await letters("uk", "ordinal", DECIMALS, 2)).toBe("oooooooooooooooo");
+  });
+
+  test("gives the Azerbaijani plural categories as Node does", async () => {
+    expect(await letters("az", "cardinal", WHOLE)).toBe("oooo1o1ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo1ooo");
+    expect(await letters("az", "cardinal", DECIMALS, undefined)).toBe("oo11oooo1ooooooo");
+    expect(await letters("az", "cardinal", DECIMALS, 1)).toBe("oo11oooo1ooooooo");
+    expect(await letters("az", "cardinal", DECIMALS, 2)).toBe("oo11oooo1ooooooo");
+    expect(await letters("az", "ordinal", WHOLE)).toBe("1ff11m11ff1m11oo11ff1m11o111ff1m11oo11ff1m11om11ff1m11o111ff1m11om11ff1m11o111ff1m11o111ff1m11om11ff1m11of11ff1m11oo11ff1m11o111ff1m11oo11ff1m11om11ff1m11o111ff1m11om11ff1m11o111ff1m11o111ff1m11om11ff1m11of11ff1m11oo11ff1m11o111ff1m11oo11ff1m11om11ff1m11o1o1o1m11m1o");
+    expect(await letters("az", "ordinal", DECIMALS, undefined)).toBe("mm1111mm1111o1fo");
+    expect(await letters("az", "ordinal", DECIMALS, 1)).toBe("mm1111mm1111o1fo");
+    expect(await letters("az", "ordinal", DECIMALS, 2)).toBe("mm1111mm1111o1fo");
+  });
+
+  test("gives the Turkish plural categories as Node does", async () => {
+    expect(await letters("tr", "cardinal", WHOLE)).toBe("oooo1o1ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo1ooo");
+    expect(await letters("tr", "cardinal", DECIMALS, undefined)).toBe("oo11oooo1ooooooo");
+    expect(await letters("tr", "cardinal", DECIMALS, 1)).toBe("oo11oooo1ooooooo");
+    expect(await letters("tr", "cardinal", DECIMALS, 2)).toBe("oo11oooo1ooooooo");
+    expect(await letters("tr", "ordinal", WHOLE)).toBe("oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo");
+    expect(await letters("tr", "ordinal", DECIMALS, undefined)).toBe("oooooooooooooooo");
+    expect(await letters("tr", "ordinal", DECIMALS, 1)).toBe("oooooooooooooooo");
+    expect(await letters("tr", "ordinal", DECIMALS, 2)).toBe("oooooooooooooooo");
+  });
+
+  test("gives the German plural categories as Node does", async () => {
+    expect(await letters("de", "cardinal", WHOLE)).toBe("oooo1o1ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo1ooo");
+    expect(await letters("de", "cardinal", DECIMALS, undefined)).toBe("oo11oooo1ooooooo");
+    expect(await letters("de", "cardinal", DECIMALS, 1)).toBe("oooooooooooooooo");
+    expect(await letters("de", "cardinal", DECIMALS, 2)).toBe("oooooooooooooooo");
+    expect(await letters("de", "ordinal", WHOLE)).toBe("oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo");
+    expect(await letters("de", "ordinal", DECIMALS, undefined)).toBe("oooooooooooooooo");
+    expect(await letters("de", "ordinal", DECIMALS, 1)).toBe("oooooooooooooooo");
+    expect(await letters("de", "ordinal", DECIMALS, 2)).toBe("oooooooooooooooo");
+  });
+
+  test("gives the French plural categories as Node does", async () => {
+    expect(await letters("fr", "cardinal", WHOLE)).toBe("oooo111ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooomom11o11oo");
+    expect(await letters("fr", "cardinal", DECIMALS, undefined)).toBe("11111o111oooooom");
+    expect(await letters("fr", "cardinal", DECIMALS, 1)).toBe("11111o111ooooooo");
+    expect(await letters("fr", "cardinal", DECIMALS, 2)).toBe("11111o111ooooooo");
+    expect(await letters("fr", "ordinal", WHOLE)).toBe("oooo1o1ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo1ooo");
+    expect(await letters("fr", "ordinal", DECIMALS, undefined)).toBe("oo11oooo1ooooooo");
+    expect(await letters("fr", "ordinal", DECIMALS, 1)).toBe("oo11oooo1ooooooo");
+    expect(await letters("fr", "ordinal", DECIMALS, 2)).toBe("oo11oooo1ooooooo");
+  });
+
+  test("gives the Spanish plural categories as Node does", async () => {
+    expect(await letters("es", "cardinal", WHOLE)).toBe("oooo1o1ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooomomooo1ooo");
+    expect(await letters("es", "cardinal", DECIMALS, undefined)).toBe("oo11oooo1oooooom");
+    expect(await letters("es", "cardinal", DECIMALS, 1)).toBe("oo11oooo1ooooooo");
+    expect(await letters("es", "cardinal", DECIMALS, 2)).toBe("oo11oooo1ooooooo");
+    expect(await letters("es", "ordinal", WHOLE)).toBe("oooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo");
+    expect(await letters("es", "ordinal", DECIMALS, undefined)).toBe("oooooooooooooooo");
+    expect(await letters("es", "ordinal", DECIMALS, 1)).toBe("oooooooooooooooo");
+    expect(await letters("es", "ordinal", DECIMALS, 2)).toBe("oooooooooooooooo");
+  });
+
+  test("reports the language alone, and the categories it has, for each language", async () => {
+    expect(
+      await value(`
+        const r = [["ru-RU", "cardinal"], ["DE-ch", "ordinal"], ["az-Cyrl", "cardinal"], ["fr-u-nu-latn", "ordinal"]].map(([tag, type]) => {
+          const o = new Intl.PluralRules(tag, { type }).resolvedOptions();
+          return o.locale + " " + o.type + " " + o.pluralCategories.join("/");
+        });
+        return r.join("; ");
+      `),
+    ).toBe("ru cardinal one/few/many/other; de ordinal other; az cardinal one/other; fr ordinal one/other");
+  });
+
+  test("refuses the languages it does not know, and any range in a language but English", async () => {
+    expect(await value(`new Intl.PluralRules("ja")`)).toMatch(/^error: RangeError/);
+    expect(await value(`new Intl.PluralRules("pt-BR")`)).toMatch(/^error: RangeError/);
+    expect(await value(`new Intl.PluralRules("ru").selectRange(1, 2)`)).toMatch(/^error: RangeError/);
+    expect(await value(`new Intl.PluralRules("ru").selectRange(NaN, 2)`)).toBe("error: RangeError: Invalid startRange : NaN");
   });
 });
 
