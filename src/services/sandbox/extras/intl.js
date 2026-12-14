@@ -1223,7 +1223,8 @@
     #locale;
 
     constructor(locales, options) {
-      this.#locale = checkLocale(locales, /^en(-[A-Za-z0-9]+)*$/i);
+      checkLocale(locales, /^en(-[A-Za-z0-9]+)*$/i);
+      this.#locale = reportedLocale(locales, false);
       const given = options === undefined ? { __proto__: null } : Object(options);
       this.#type = choose(given, "type", ["language", "region", "currency"], undefined, "DisplayNames");
       if (this.#type === undefined) throw new TypeError("invalid_argument");

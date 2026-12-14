@@ -599,3 +599,11 @@ describe("Segmenter locale, checked against Node 26.13", () => {
     );
   });
 });
+
+describe("DisplayNames locale, checked against Node 26.13", () => {
+  test("names an English tag as Node does", async () => {
+    expect(
+      await value(`return ["en", "en-US", "EN-gb", "en-MX", "en-IN"].map((t) => new Intl.DisplayNames(t, { type: "region" }).resolvedOptions().locale).join()`),
+    ).toBe("en,en-US,en-GB,en,en-IN");
+  });
+});
