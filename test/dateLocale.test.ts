@@ -428,6 +428,20 @@ describe("Date toLocaleString, toLocaleDateString and toLocaleTimeString", () =>
     }
   });
 
+  test("keep the clock of the time zone asked for when the engine writes the date", async () => {
+    // The engine writes the local clock, so a date given a zone it cannot write is shown at that zone's clock.
+    expect(
+      await value(`
+        return [
+          new Date(0).toLocaleTimeString("en-US", { timeZone: "UTC", hour: "numeric", minute: "2-digit", dayPeriod: "short" }),
+          new Date(0).toLocaleTimeString("en-US", { timeZone: "Asia/Tokyo", hour: "numeric", minute: "2-digit", dayPeriod: "short" }),
+          new Intl.DateTimeFormat("en-US", { timeZone: "UTC", era: "short", year: "numeric" }).format(new Date(0)),
+          new Date(Date.UTC(2024, 6, 4, 15, 5)).toLocaleString("de-DE", { timeZone: "UTC" }),
+        ].join("|");
+      `),
+    ).toBe("12:00:00 AM|09:00:00 AM|01/01/1970|07/04/2024, 03:05:00 PM");
+  });
+
   test("keep their length and name, and are not enumerable", async () => {
     expect(
       await value(`

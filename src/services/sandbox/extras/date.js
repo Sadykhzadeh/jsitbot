@@ -339,9 +339,34 @@
     return [...dateParts, { type: "literal", value: glue }, ...timeParts];
   }
 
+  // The engine writes the clock of the local time zone and ignores timeZone, so a
+  // date it has to write in a zone is handed over with that zone's clock as its
+  // local one, and without the zone option.
+  function engineText(date, method, locales, options) {
+    const zone = options === undefined || options === null ? undefined : options.timeZone;
+    const local = zone === undefined ? undefined : wallClock(date, builtins.string(zone));
+    if (local === undefined) return builtins.apply(engine[method], date, [locales, options]);
+    const rest = builtins.assign({}, options);
+    delete rest.timeZone;
+    return builtins.apply(engine[method], local, [locales, rest]);
+  }
+
+  function wallClock(date, zone) {
+    const time = builtins.getTime(date);
+    if (time !== time) return undefined;
+    const info = builtins.indexOfIn(UTC_ZONES, builtins.toLowerCase(zone)) !== -1 ? "0" : zoneInfo(zone, time, "");
+    if (info === "") return undefined;
+    const bar = builtins.indexOf(info, "|");
+    const moved = new Date(time + builtins.number(bar === -1 ? info : builtins.slice(info, 0, bar)));
+    const local = new Date(0);
+    local.setFullYear(moved.getUTCFullYear(), moved.getUTCMonth(), moved.getUTCDate());
+    local.setHours(moved.getUTCHours(), moved.getUTCMinutes(), moved.getUTCSeconds(), moved.getUTCMilliseconds());
+    return local;
+  }
+
   function format(date, method, locales, options) {
     const parts = layout(date, method, locales, options);
-    return parts === undefined ? builtins.apply(engine[method], date, [locales, options]) : builtins.join(builtins.map(parts, (part) => part.value), "");
+    return parts === undefined ? engineText(date, method, locales, options) : builtins.join(builtins.map(parts, (part) => part.value), "");
   }
 
   const methods = {
@@ -363,7 +388,7 @@
     // The parts Intl.DateTimeFormat writes with, for the method its options pick.
     partsOf(date, method, locales, options) {
       const parts = layout(date, method, locales, options);
-      return parts === undefined ? [{ type: "literal", value: builtins.apply(engine[method], date, [locales, options]) }] : parts;
+      return parts === undefined ? [{ type: "literal", value: engineText(date, method, locales, options) }] : parts;
     },
     // The name of a zone as Intl spells it, which resolvedOptions reports.
     timeZoneId(zone) {
