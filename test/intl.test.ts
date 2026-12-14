@@ -71,6 +71,12 @@ describe("Intl.Collator", () => {
     ).toBe("a2,a10");
     expect(await value(`return new Intl.Collator("en", { sensitivity: "base" }).compare("a", "A")`)).toBe("0");
   });
+
+  test("reports the language of the sorting it follows for Azerbaijani, Turkish and the Scandinavian languages, as Node does", async () => {
+    expect(await value(`return ["tr-TR", "az-AZ", "sv-SE", "no", "fi", "tr-tr", ["tr", "en"]].map((t) => new Intl.Collator(t).resolvedOptions().locale).join()`)).toBe(
+      "tr,az,sv,no,fi,tr,tr",
+    );
+  });
 });
 
 describe("Intl", () => {

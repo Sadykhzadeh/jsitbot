@@ -272,7 +272,7 @@
   class Collator {
     constructor(locales, options) {
       checkLocales(locales);
-      const reported = reportedLocale(locales, true);
+      const reported = collatorLocale(locales);
       if (options === null) throw new TypeError("Intl.Collator called on null or undefined");
       options = snapshot(options, COLLATOR_OPTION_NAMES);
       const asked = options;
@@ -421,6 +421,19 @@
     const tag = builtins.isArray(locales) ? locales[0] : locales;
     const language = tag === undefined ? "" : builtins.toLowerCase(builtins.split(builtins.string(tag), "-")[0]);
     return builtins.indexOfIn(["ru", "uk", "az", "tr", "fr"], language) !== -1 ? "2-digit" : "numeric";
+  }
+
+  const COLLATED_LANGUAGES = ["az", "tr", "sv", "fi", "da", "no"];
+
+  // The locale a Collator reports for the languages whose sorting the sandbox follows
+  // (the alphabets of collate.js): the language alone, as Node reports it.
+  function collatorLocale(locales) {
+    const tag = builtins.isArray(locales) ? locales[0] : locales;
+    if (tag !== undefined) {
+      const language = builtins.toLowerCase(builtins.split(builtins.string(tag), "-")[0]);
+      if (builtins.indexOfIn(COLLATED_LANGUAGES, language) !== -1) return language;
+    }
+    return reportedLocale(locales, true);
   }
 
   function reportedLocale(locales, collator) {
