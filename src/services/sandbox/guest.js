@@ -1029,11 +1029,17 @@
     const names = getOwnPropertyNames(object);
     const symbols = getOwnPropertySymbols(object);
     let seen = 0;
-    // A run of "0", "1", "2"... at the start of the names is the indexes themselves, so it is
-    // passed over without checking each one.
+    // The indexes come first in the names, in ascending order, so a run of "0", "1", "2"... at the
+    // start is passed over without checking each one: when the name at the end of the run reads as
+    // its own position, every name before it is that index too.
     let afterIndexes = 0;
     if (indexLimit) {
-      while (afterIndexes < names.length && afterIndexes < indexLimit && names[afterIndexes] === toText(afterIndexes)) afterIndexes++;
+      const run = indexLimit < names.length ? indexLimit : names.length;
+      if (run > 0 && names[run - 1] === toText(run - 1)) {
+        afterIndexes = run;
+      } else {
+        while (afterIndexes < names.length && afterIndexes < indexLimit && names[afterIndexes] === toText(afterIndexes)) afterIndexes++;
+      }
     }
 
     for (let pass = 0; pass < 2; pass++) {

@@ -33,6 +33,12 @@ describe("digit keys that are not shown by their position", () => {
     expect(await logged(`const a = [0, 1, 2, 3]; delete a[1]; a.k = 1; console.log(a)`)).toBe("[ 0, <1 empty item>, 2, 3, k: 1 ]");
   });
 
+  test("a long array with a property shows the cut and the property after its items", async () => {
+    const out = await logged(`const a = Array.from({ length: 120 }, (_, i) => i); a.tag = 1; console.log(a)`);
+    expect(out).toMatch(/\.\.\. 20 more items,\n  tag: 1\n\]$/);
+    expect(out).toMatch(/^\[\n {18}0,  1,  2,  3,\n/);
+  });
+
   test("an array shows an index that is not enumerable as an item, and the property after it", async () => {
     expect(await logged(`const b = [5, 6]; Object.defineProperty(b, "2", { value: 7, enumerable: false }); b.z = 2; console.log(b)`)).toBe(
       "[ 5, 6, 7, z: 2 ]",
