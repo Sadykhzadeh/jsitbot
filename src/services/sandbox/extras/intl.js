@@ -227,6 +227,7 @@
   class Collator {
     constructor(locales, options) {
       checkLocales(locales);
+      const reported = reportedLocale(locales, true);
       if (options === null) throw new TypeError("Intl.Collator called on null or undefined");
       options = snapshot(options, COLLATOR_OPTION_NAMES);
       const asked = options;
@@ -238,7 +239,7 @@
       define(this, "resolvedOptions", () => {
         const asked = snapshot(options, COLLATOR_OPTION_NAMES);
         return {
-          locale: "en-US",
+          locale: reported,
           usage: asked.usage === undefined ? "sort" : asked.usage,
           sensitivity: asked.sensitivity === undefined ? "variant" : asked.sensitivity,
           ignorePunctuation: asked.ignorePunctuation === undefined ? false : Boolean(asked.ignorePunctuation),

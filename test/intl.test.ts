@@ -575,3 +575,11 @@ describe("resolvedOptions locale, checked against Node 26.13", () => {
     ).toBe("en,en-US,en-GB,en,en-IN");
   });
 });
+
+describe("Collator locale, checked against Node 26.13", () => {
+  test("names an English tag as Node does, keeping only en-US as a region", async () => {
+    expect(await value(`return ["en", "en-US", "EN-gb", "en-MX", "en-IN"].map((t) => new Intl.Collator(t).resolvedOptions().locale).join()`)).toBe(
+      "en,en-US,en,en,en",
+    );
+  });
+});
