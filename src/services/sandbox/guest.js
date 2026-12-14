@@ -805,7 +805,7 @@
     }
     // Listing the own keys of an array makes one key for each item, so the
     // properties added to a long one are not shown, as for a typed array.
-    if (length <= MAX_TYPED_KEYS) addProperties(array, parts, depth, state, true, false, true);
+    if (length <= MAX_TYPED_KEYS) addProperties(array, parts, depth, state, length, false, true);
     if (parts.length === 0) currentDepth = before;
 
     let numeric = true;
@@ -848,7 +848,7 @@
     }
     // Listing the own keys of a typed array makes one key for each item, so
     // the properties added to a long one are not shown.
-    if (length <= MAX_TYPED_KEYS) addProperties(array, parts, depth, state, true, false, true);
+    if (length <= MAX_TYPED_KEYS) addProperties(array, parts, depth, state, length, false, true);
     if (parts.length === 0) currentDepth = before;
     let numeric = true;
     for (let i = 0; numeric && i < parts.length; i++) {
@@ -1007,21 +1007,25 @@
     return layout(reference(value, state) + name + " ", "{", parts, "}", depth);
   }
 
-  // An array index such as "0" or "12", which an array already shows as an item.
-  function isIndexKey(key) {
+  // An index such as "0" or "12" below `limit`, which the items of an array, a
+  // typed array or a String object already show. A key of the same digits that
+  // is not an index, such as "4294967296", is a property like any other.
+  function isIndexKey(key, limit) {
     const length = key.length;
-    if (length === 0 || (length > 1 && stringCharCodeAt(key, 0) === 48)) return false;
+    if (length === 0 || length > 10 || (length > 1 && stringCharCodeAt(key, 0) === 48)) return false;
+    let value = 0;
     for (let i = 0; i < length; i++) {
       const c = stringCharCodeAt(key, i);
       if (c < 48 || c > 57) return false;
+      value = value * 10 + (c - 48);
     }
-    return true;
+    return value < limit;
   }
 
   // Adds "key: value" for each enumerable own property to parts, and says how
-  // many it left out for want of room. Indexes are skipped for the objects that
-  // list their items on their own.
-  function addProperties(object, parts, depth, state, skipIndexes, skipErrorFields, uncapped) {
+  // many it left out for want of room. The indexes below `indexLimit` are
+  // skipped for the objects that list their items on their own.
+  function addProperties(object, parts, depth, state, indexLimit, skipErrorFields, uncapped) {
     const names = getOwnPropertyNames(object);
     const symbols = getOwnPropertySymbols(object);
     let seen = 0;
@@ -1032,7 +1036,7 @@
         const key = keys[i];
         const hidden = !isEnumerable(object, key);
         if (hidden && !showHidden) continue;
-        if (skipIndexes && pass === 0 && isIndexKey(key)) continue;
+        if (indexLimit && pass === 0 && isIndexKey(key, indexLimit)) continue;
         if (skipErrorFields && pass === 0 && (key === "name" || key === "message" || key === "stack")) continue;
         if ((parts.length >= MAX_ENTRIES && !uncapped) || state.left <= 0) {
           seen++;
@@ -1067,7 +1071,7 @@
 
   // Text that stands for the whole value, followed by the properties that were
   // added to it, as in `[Function: f] { calls: 2 }`.
-  function withProperties(text, object, depth, state, skipIndexes) {
+  function withProperties(text, object, depth, state, indexLimit) {
     // Past the depth shown, a function or a date that has properties is only named by its constructor.
     if (depth > depthLimit && (typeof object === "function" || hasSlotsOf(object, "[object Date]")) && hasEnumerableKeys(object)) {
       const kind = constructorName(object);
@@ -1077,7 +1081,7 @@
     if (depth > depthLimit && typeof object === "object" && hasSlotsOf(object, "[object RegExp]")) return text;
     const parts = [];
     const before = enter(depth);
-    addProperties(object, parts, depth, state, skipIndexes);
+    addProperties(object, parts, depth, state, indexLimit);
     if (parts.length === 0) currentDepth = before;
     return parts.length === 0 ? text : layout(reference(object, state) + text + " ", "{", parts, "}", depth, BASE);
   }
@@ -1236,7 +1240,10 @@
     if (slot === "RegExp") return formatRegExp(value, depth, state);
     if (tag === "[object Error]" || tag === "[object DOMException]") return formatError(value, depth, state);
     if (tag === "[object Number]") return withProperties("[Number: " + formatNumber(numberValueOf(value)) + "]", value, depth, state);
-    if (tag === "[object String]") return withProperties("[String: " + quote(stringValueOf(value), state) + "]", value, depth, state, true);
+    if (tag === "[object String]") {
+      const text = stringValueOf(value);
+      return withProperties("[String: " + quote(text, state) + "]", value, depth, state, text.length);
+    }
     if (tag === "[object Boolean]") return withProperties("[Boolean: " + booleanValueOf(value) + "]", value, depth, state);
     if (tag === "[object BigInt]") return withProperties("[BigInt: " + bigintToString(bigintValueOf(value)) + "n]", value, depth, state);
     if (tag === "[object Symbol]") return withProperties("[Symbol: " + symbolToString(symbolValueOf(value)) + "]", value, depth, state);
