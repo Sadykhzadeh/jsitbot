@@ -591,3 +591,11 @@ describe("RelativeTimeFormat locale, checked against Node 26.13", () => {
     ).toBe("en,en-US,en-GB,en,en-IN");
   });
 });
+
+describe("Segmenter locale, checked against Node 26.13", () => {
+  test("names an English tag as Node does", async () => {
+    expect(await value(`return ["en", "en-US", "EN-gb", "en-MX", "en-IN"].map((t) => new Intl.Segmenter(t).resolvedOptions().locale).join()`)).toBe(
+      "en,en-US,en-GB,en,en-IN",
+    );
+  });
+});

@@ -887,10 +887,12 @@
   delete Segments.prototype.constructor;
 
   class Segmenter {
+    #locale;
     #granularity;
 
     constructor(locales, options) {
       checkLocales(locales);
+      this.#locale = reportedLocale(locales, false);
       if (options === null) throw new TypeError("Cannot convert undefined or null to object");
       const asked = options === undefined ? { __proto__: null } : Object(options);
       this.#granularity = choose(asked, "granularity", ["grapheme", "word", "sentence"], "grapheme", "Segmenter");
@@ -901,7 +903,7 @@
     }
 
     resolvedOptions() {
-      return { locale: "en-US", granularity: this.#granularity };
+      return { locale: this.#locale, granularity: this.#granularity };
     }
   }
 
