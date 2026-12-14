@@ -167,7 +167,7 @@
 
   class NumberFormat {
     constructor(locales, options) {
-      const reported = numberLocale(locales);
+      const reported = localLocale(locales);
       options = snapshot(options, NUMBER_OPTION_NAMES);
       const asked = options;
       for (const name of builtins.keys(NUMBER_OPTION_VALUES)) choose(asked, name, NUMBER_OPTION_VALUES[name], undefined, "NumberFormat");
@@ -318,12 +318,13 @@
 
   class DateTimeFormat {
     constructor(locales, options) {
-      const reported = reportedLocale(locales, false);
+      const reported = localLocale(locales);
       if (options === null) throw new TypeError("Cannot convert undefined or null to object");
       let given = snapshot(options, DATE_OPTION_NAMES);
       // with nothing asked for, a date is written; toLocaleString would add the time
       if (!builtins.some(FORMAT_FIELDS, (name) => given[name] !== undefined)) {
-        given = builtins.assign({ __proto__: null }, given, { year: "numeric", month: "numeric", day: "numeric" });
+        const width = defaultDayWidth(locales);
+        given = builtins.assign({ __proto__: null }, given, { year: "numeric", month: width, day: width });
       }
       // A language the engine answers itself gets the engine's method for the parts asked
       // for, so a date alone is not followed by a time.
@@ -404,7 +405,7 @@
   // other tag reports en-US, as before.
   // The locale a NumberFormat reports: the languages with their own separators
   // report the tag as Node does, the others as reportedLocale has them.
-  function numberLocale(locales) {
+  function localLocale(locales) {
     const tag = builtins.isArray(locales) ? locales[0] : locales;
     if (tag !== undefined) {
       const parts = builtins.split(builtins.string(tag), "-");
@@ -412,6 +413,14 @@
       if (builtins.indexOfIn(LOCAL_LANGUAGES, language) !== -1) return parts.length === 1 ? language : language + "-" + builtins.toUpperCase(parts[1]);
     }
     return reportedLocale(locales, false);
+  }
+
+  // The month and day widths a date gets when none are asked for, which Node
+  // resolves as two digits in these languages and as numbers in the others.
+  function defaultDayWidth(locales) {
+    const tag = builtins.isArray(locales) ? locales[0] : locales;
+    const language = tag === undefined ? "" : builtins.toLowerCase(builtins.split(builtins.string(tag), "-")[0]);
+    return builtins.indexOfIn(["ru", "uk", "az", "tr", "fr"], language) !== -1 ? "2-digit" : "numeric";
   }
 
   function reportedLocale(locales, collator) {

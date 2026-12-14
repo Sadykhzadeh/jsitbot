@@ -17,6 +17,86 @@
 
   const ENGLISH = /^en(-US)?$/i;
 
+  // The languages whose dates are written in numbers with their own separators,
+  // day and month first, for the language alone or its home region. Padding:
+  // alwaysPad languages write a day and month of one digit with a zero in front
+  // when neither is asked for as "2-digit"; padAll ones always pad both; the others
+  // pad only when the option is "2-digit".
+  // defaultHourPad is the zero of the hour when no hour option is given.
+  const LOCAL_DATES = {
+    ru: { separator: ".", alwaysPad: true, defaultHourPad: true, glue: ", " },
+    uk: { separator: ".", alwaysPad: true, padAll: true, defaultHourPad: true, glue: ", " },
+    az: { separator: ".", alwaysPad: true, padAll: true, defaultHourPad: true, glue: ", " },
+    tr: { separator: ".", alwaysPad: true, defaultHourPad: true, glue: " " },
+    de: { separator: ".", alwaysPad: false, defaultHourPad: true, glue: ", " },
+    fr: { separator: "/", alwaysPad: true, defaultHourPad: true, glue: " " },
+    es: { separator: "/", alwaysPad: false, defaultHourPad: false, glue: ", " },
+  };
+  const LOCAL_TAG = /^(?:ru(?:-RU)?|uk(?:-UA)?|az(?:-AZ)?|tr(?:-TR)?|de(?:-DE)?|fr(?:-FR)?|es(?:-ES)?)$/i;
+
+  // The form of a language in LOCAL_DATES, undefined for any other. A tag of one
+  // of these languages in another region is refused.
+  function localForm(tag) {
+    const text = builtins.string(tag);
+    const language = builtins.toLowerCase(builtins.split(text, "-")[0]);
+    if (!builtins.hasOwn(LOCAL_DATES, language)) return undefined;
+    if (!builtins.test(LOCAL_TAG, text)) throw new RangeError("Unsupported locale: " + text);
+    return LOCAL_DATES[language];
+  }
+
+  // The options these languages are written without: names of months, days and
+  // eras, styles, the twelve-hour clock, the zone name and the fraction of a second.
+  // Node writes those in the language's own words or with its own clock.
+  function localSupported(options) {
+    if (options === undefined || options === null) return true;
+    const refused = ["timeZoneName", "dateStyle", "timeStyle", "weekday", "era", "dayPeriod", "fractionalSecondDigits", "hourCycle", "calendar", "numberingSystem"];
+    for (let i = 0; i < refused.length; i++) if (options[refused[i]] !== undefined) return false;
+    if (options.hour12 !== undefined && options.hour12 !== false) return false;
+    const numeric = (name) => options[name] === undefined || options[name] === "numeric" || options[name] === "2-digit";
+    if (!numeric("year") || !numeric("month") || !numeric("day") || !numeric("hour") || !numeric("minute") || !numeric("second")) return false;
+    if (options.year !== undefined && options.year !== "numeric") return false;
+    if (options.minute !== undefined && options.minute !== "2-digit") return false;
+    if (options.second !== undefined && options.second !== "2-digit") return false;
+    const dateGiven = [options.year, options.month, options.day].filter((value) => value !== undefined).length;
+    if (dateGiven !== 0 && dateGiven !== 3) return false;
+    if ((options.hour === undefined) !== (options.minute === undefined)) return false;
+    return options.second === undefined || options.hour !== undefined;
+  }
+
+  // The parts of a date in one of those languages, from the clock c of the time
+  // zone asked for and the fields f that are shown.
+  function localParts(form, f, c, options) {
+    const shown = [];
+    const add = (type, value) => {
+      shown[shown.length] = { type, value };
+    };
+    // With both day and month numeric, the languages that always pad write both with a zero;
+    // with either asked for as "2-digit", each is padded as its own option says.
+    const asked = options !== undefined && options !== null ? options : {};
+    const twoDigit = asked.day === "2-digit" || asked.month === "2-digit";
+    const dayPad = asked.day === "2-digit" || form.padAll === true || (form.alwaysPad && !twoDigit);
+    const monthPad = asked.month === "2-digit" || form.padAll === true || (form.alwaysPad && !twoDigit);
+    if (f.year !== undefined) {
+      add("day", dayPad ? pad(c.day) : builtins.string(c.day));
+      add("literal", form.separator);
+      add("month", monthPad ? pad(c.month + 1) : builtins.string(c.month + 1));
+      add("literal", form.separator);
+      add("year", builtins.string(c.year));
+    }
+    if (f.hour !== undefined) {
+      if (f.year !== undefined) add("literal", form.glue);
+      const hourPad = options !== undefined && options !== null && options.hour !== undefined ? options.hour === "2-digit" : form.defaultHourPad;
+      add("hour", hourPad ? pad(c.hours) : builtins.string(c.hours));
+      add("literal", ":");
+      add("minute", pad(c.minutes));
+      if (f.second !== undefined) {
+        add("literal", ":");
+        add("second", pad(c.seconds));
+      }
+    }
+    return shown;
+  }
+
   // The grammar of a language tag, as the engine reads it, with no singleton given twice.
   // Node refuses a tag that fails either check with "Invalid language tag".
   const LANGUAGE_TAG = /^(?:[a-z]{2,3}|[a-z]{5,8})(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?(?:-(?:[a-z\d]{5,8}|\d[a-z\d]{3}))*(?:-[\da-wy-z](?:-[a-z\d]{2,8})+)*(?:-x(?:-[a-z\d]{1,8})+)?$/i;
@@ -289,7 +369,9 @@
   function layout(date, method, locales, options) {
     checkLocales(locales);
     const tag = builtins.isArray(locales) ? locales[0] : locales;
-    if (tag !== undefined && !builtins.test(ENGLISH, builtins.string(tag))) return undefined;
+    const form = tag === undefined || builtins.test(ENGLISH, builtins.string(tag)) ? undefined : localForm(tag);
+    if (tag !== undefined && form === undefined && !builtins.test(ENGLISH, builtins.string(tag))) return undefined;
+    if (form !== undefined && !localSupported(options)) throw new RangeError("Unsupported options for this locale");
 
     const time = builtins.getTime(date);
     const asked = METHODS[method];
@@ -324,6 +406,7 @@
     // A year before 1 is written as the year of its era, which Node writes without the era: year 0 is 1.
     if (c.year < 1) c.year = 1 - c.year;
 
+    if (form !== undefined) return localParts(form, f, c, options);
     const dateParts = has(f, DATE_FIELDS) ? datePart(f, c) : [];
     const timeParts = has(f, ["hour", "minute", "second", "fractionalSecondDigits"])
       ? timePart(f, c, cycle, zoneText)

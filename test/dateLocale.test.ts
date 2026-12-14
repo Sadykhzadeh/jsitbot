@@ -442,7 +442,7 @@ describe("Date toLocaleString, toLocaleDateString and toLocaleTimeString", () =>
           new Date(Date.UTC(2024, 6, 4, 15, 5)).toLocaleString("de-DE", { timeZone: "UTC" }),
         ].join("|");
       `),
-    ).toBe("12:00:00 AM|09:00:00 AM|01/01/1970|07/04/2024, 03:05:00 PM");
+    ).toBe("12:00:00 AM|09:00:00 AM|01/01/1970|4.7.2024, 15:05:00");
   });
 
   test("keep their length and name, and are not enumerable", async () => {
@@ -484,7 +484,7 @@ describe("Intl.DateTimeFormat", () => {
           new Intl.DateTimeFormat("de-DE", { timeZone: "UTC" }).format(when),
         ].join(" | ");
       `),
-    ).toBe("01/05/2024 | 01/05/2024");
+    ).toBe("01/05/2024 | 5.1.2024");
   });
 
   test("has a format that works detached, and one for now when it is given nothing", async () => {
@@ -520,5 +520,32 @@ describe("years above 9999", () => {
         ].join("|");
       `),
     ).toBe("1/1/10000, 12:00:00 AM|1/1/10000|00|Saturday, January 1, 10000|Sep 33658");
+  });
+});
+
+describe("dates in the seven languages with numbers, checked against Node 26.13", () => {
+  test("write the numeric date and time of each language, with its separators and padding", async () => {
+    expect(
+      await value(`
+        const when = [Date.UTC(2024, 0, 5, 4, 7, 9), Date.UTC(2023, 11, 31, 23, 59, 59), Date.UTC(2000, 1, 29, 13, 30, 0), Date.UTC(2024, 6, 9, 0, 0, 5)];
+        const out = [];
+        for (const t of ["ru", "uk", "az", "tr", "de", "fr", "es"]) {
+          out.push(when.map((d) => new Date(d).toLocaleString(t, { timeZone: "UTC" })).join(" | "));
+          out.push(when.map((d) => new Date(d).toLocaleDateString(t, { timeZone: "UTC", year: "numeric", month: "2-digit", day: "numeric" })).join(" | "));
+          out.push(when.map((d) => new Date(d).toLocaleTimeString(t, { timeZone: "UTC", hour: "numeric", minute: "2-digit", second: "2-digit" })).join(" | "));
+        }
+        return out.join("\\n");
+      `),
+    ).toBe("05.01.2024, 04:07:09 | 31.12.2023, 23:59:59 | 29.02.2000, 13:30:00 | 09.07.2024, 00:00:05\n5.01.2024 | 31.12.2023 | 29.02.2000 | 9.07.2024\n4:07:09 | 23:59:59 | 13:30:00 | 0:00:05\n05.01.2024, 04:07:09 | 31.12.2023, 23:59:59 | 29.02.2000, 13:30:00 | 09.07.2024, 00:00:05\n05.01.2024 | 31.12.2023 | 29.02.2000 | 09.07.2024\n4:07:09 | 23:59:59 | 13:30:00 | 0:00:05\n05.01.2024, 04:07:09 | 31.12.2023, 23:59:59 | 29.02.2000, 13:30:00 | 09.07.2024, 00:00:05\n05.01.2024 | 31.12.2023 | 29.02.2000 | 09.07.2024\n4:07:09 | 23:59:59 | 13:30:00 | 0:00:05\n05.01.2024 04:07:09 | 31.12.2023 23:59:59 | 29.02.2000 13:30:00 | 09.07.2024 00:00:05\n5.01.2024 | 31.12.2023 | 29.02.2000 | 9.07.2024\n4:07:09 | 23:59:59 | 13:30:00 | 0:00:05\n5.1.2024, 04:07:09 | 31.12.2023, 23:59:59 | 29.2.2000, 13:30:00 | 9.7.2024, 00:00:05\n5.01.2024 | 31.12.2023 | 29.02.2000 | 9.07.2024\n4:07:09 | 23:59:59 | 13:30:00 | 0:00:05\n05/01/2024 04:07:09 | 31/12/2023 23:59:59 | 29/02/2000 13:30:00 | 09/07/2024 00:00:05\n5/01/2024 | 31/12/2023 | 29/02/2000 | 9/07/2024\n4:07:09 | 23:59:59 | 13:30:00 | 0:00:05\n5/1/2024, 4:07:09 | 31/12/2023, 23:59:59 | 29/2/2000, 13:30:00 | 9/7/2024, 0:00:05\n5/01/2024 | 31/12/2023 | 29/02/2000 | 9/07/2024\n4:07:09 | 23:59:59 | 13:30:00 | 0:00:05");
+  });
+
+  test("refuse the names of months and the twelve-hour clock, which these languages write in their own words", async () => {
+    expect(await value(`new Date(0).toLocaleDateString("de", { month: "long", day: "numeric", year: "numeric" })`)).toMatch(/^error: RangeError/);
+    expect(await value(`new Date(0).toLocaleTimeString("fr", { hour: "numeric", minute: "2-digit", hour12: true })`)).toMatch(/^error: RangeError/);
+    expect(await value(`new Intl.DateTimeFormat("es", { timeStyle: "short" }).format(0)`)).toMatch(/^error: RangeError/);
+  });
+
+  test("gives the resolved locale and the default widths as Node does", async () => {
+    expect(await value(`[new Intl.DateTimeFormat("ru").resolvedOptions().locale, new Intl.DateTimeFormat("ru", { timeZone: "UTC" }).resolvedOptions().month, new Intl.DateTimeFormat("de", { timeZone: "UTC" }).resolvedOptions().day, new Intl.DateTimeFormat("es-ES").resolvedOptions().locale].join()`)).toBe("ru,2-digit,numeric,es-ES");
   });
 });
