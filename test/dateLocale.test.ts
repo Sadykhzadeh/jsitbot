@@ -392,6 +392,14 @@ describe("Date toLocaleString, toLocaleDateString and toLocaleTimeString", () =>
     expect(await value(`return new Date(NaN).toLocaleString("en-US", { month: "long" })`)).toBe("Invalid Date");
   });
 
+  test("refuse an empty time zone, as a browser does", async () => {
+    const empty = "error: RangeError: Invalid time zone specified: ";
+    expect(await value(`new Date(0).toLocaleString("en-US", { timeZone: "" })`)).toBe(empty);
+    expect(await value(`new Date(0).toLocaleString("en-US", { timeZone: "", era: "short" })`)).toBe(empty);
+    expect(await value(`new Date(0).toLocaleString("de-DE", { timeZone: "" })`)).toBe(empty);
+    expect(await value(`new Intl.DateTimeFormat("en-US", { timeZone: "" })`)).toBe(empty);
+  });
+
   test("refuse a value an option does not take, as a browser does", async () => {
     expect(await value(`new Date(0).toLocaleDateString("en-US", { month: "bad" })`)).toMatch(/^error: RangeError: .*month/);
     expect(await value(`new Date(0).toLocaleTimeString("en-US", { hour12: false, hourCycle: "h9" })`)).toMatch(/^error: RangeError: .*hourCycle/);

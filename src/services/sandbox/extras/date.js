@@ -316,7 +316,7 @@
       if (builtins.indexOfIn(UTC_ZONES, builtins.toLowerCase(given)) !== -1) {
         utc = true;
       } else {
-        if (zoneInfo(given, 0, "") === "") throw new RangeError("Invalid time zone specified: " + given);
+        if (given === "" || zoneInfo(given, 0, "") === "") throw new RangeError("Invalid time zone specified: " + given);
         zone = given;
       }
     }
@@ -564,7 +564,7 @@
 
   function wallClock(date, zone) {
     const utc = builtins.indexOfIn(UTC_ZONES, builtins.toLowerCase(zone)) !== -1;
-    if (!utc && zoneInfo(zone, 0, "") === "") throw new RangeError("Invalid time zone specified: " + zone);
+    if (!utc && (zone === "" || zoneInfo(zone, 0, "") === "")) throw new RangeError("Invalid time zone specified: " + zone);
     const time = builtins.getTime(date);
     if (time !== time) return undefined;
     const info = utc ? "0" : zoneInfo(zone, time, "");
