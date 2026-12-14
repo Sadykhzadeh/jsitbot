@@ -506,3 +506,24 @@ describe("Intl.ListFormat in the languages it knows besides English", () => {
     );
   });
 });
+
+describe("Intl.PluralRules.resolvedOptions, checked against Node 26.13", () => {
+  test("lists the digits, rounding and plural categories in Node's order", async () => {
+    expect(await value(`return JSON.stringify(new Intl.PluralRules("en").resolvedOptions())`)).toBe(
+      `{"locale":"en","type":"cardinal","notation":"standard","minimumIntegerDigits":1,"minimumFractionDigits":0,"maximumFractionDigits":3,"pluralCategories":["one","other"],"roundingIncrement":1,"roundingMode":"halfExpand","roundingPriority":"auto","trailingZeroDisplay":"auto"}`,
+    );
+  });
+
+  test("lists significant digits instead of fraction digits when they are asked for", async () => {
+    expect(await value(`return JSON.stringify(new Intl.PluralRules("en", { minimumSignificantDigits: 2 }).resolvedOptions())`)).toBe(
+      `{"locale":"en","type":"cardinal","notation":"standard","minimumIntegerDigits":1,"minimumSignificantDigits":2,"maximumSignificantDigits":21,"pluralCategories":["one","other"],"roundingIncrement":1,"roundingMode":"halfExpand","roundingPriority":"auto","trailingZeroDisplay":"auto"}`,
+    );
+    expect(
+      await value(`
+        const a = new Intl.PluralRules("en", { maximumSignificantDigits: 2 });
+        const b = new Intl.PluralRules("en", { minimumSignificantDigits: 2 });
+        return [1.04, 1.5, 1].map((n) => a.select(n)).join() + " " + [1].map((n) => b.select(n)).join();
+      `),
+    ).toBe("one,other,one other");
+  });
+});

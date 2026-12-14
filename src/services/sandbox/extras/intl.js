@@ -472,6 +472,8 @@
       this.#digits = { __proto__: null, useGrouping: false };
       if (given.minimumFractionDigits !== undefined) this.#digits.minimumFractionDigits = given.minimumFractionDigits;
       if (given.maximumFractionDigits !== undefined) this.#digits.maximumFractionDigits = given.maximumFractionDigits;
+      if (given.minimumSignificantDigits !== undefined) this.#digits.minimumSignificantDigits = given.minimumSignificantDigits;
+      if (given.maximumSignificantDigits !== undefined) this.#digits.maximumSignificantDigits = given.maximumSignificantDigits;
       // the digits are checked now, as a constructor does
       builtins.numberToLocaleString(0, "en-US", this.#digits);
     }
@@ -501,16 +503,21 @@
 
     resolvedOptions() {
       const digits = this.#digits;
-      const min = digits.minimumFractionDigits === undefined ? 0 : builtins.number(digits.minimumFractionDigits);
-      const max = digits.maximumFractionDigits === undefined ? builtins.max(3, min) : builtins.number(digits.maximumFractionDigits);
-      return {
-        locale: this.#locale,
-        type: this.#type,
-        minimumIntegerDigits: 1,
-        minimumFractionDigits: min,
-        maximumFractionDigits: max,
-        pluralCategories: builtins.sliceOf(this.#entry.categories),
-      };
+      const out = { locale: this.#locale, type: this.#type, notation: "standard", minimumIntegerDigits: 1 };
+      if (digits.minimumSignificantDigits !== undefined || digits.maximumSignificantDigits !== undefined) {
+        out.minimumSignificantDigits = digits.minimumSignificantDigits === undefined ? 1 : builtins.number(digits.minimumSignificantDigits);
+        out.maximumSignificantDigits = digits.maximumSignificantDigits === undefined ? 21 : builtins.number(digits.maximumSignificantDigits);
+      } else {
+        const min = digits.minimumFractionDigits === undefined ? 0 : builtins.number(digits.minimumFractionDigits);
+        out.minimumFractionDigits = min;
+        out.maximumFractionDigits = digits.maximumFractionDigits === undefined ? builtins.max(3, min) : builtins.number(digits.maximumFractionDigits);
+      }
+      out.pluralCategories = builtins.sliceOf(this.#entry.categories);
+      out.roundingIncrement = 1;
+      out.roundingMode = "halfExpand";
+      out.roundingPriority = "auto";
+      out.trailingZeroDisplay = "auto";
+      return out;
     }
   }
   // The separators of a list in each language, as CLDR gives them: [between a pair, between the middle items, before the last item].
