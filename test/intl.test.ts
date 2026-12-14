@@ -376,6 +376,14 @@ describe("Intl.DisplayNames, checked against Node 26.13", () => {
     ).toBe("English|French|Chinese|English");
   });
 
+  test("names the undetermined and the no-linguistic-content languages, as Node does", async () => {
+    expect(await value(`const l = new Intl.DisplayNames("en", { type: "language" }); return [l.of("und"), l.of("UND"), l.of("zxx")].join("|")`)).toBe(
+      "root|root|No linguistic content",
+    );
+    expect(await value(`return String(new Intl.DisplayNames("en", { type: "language", fallback: "none" }).of("und"))`)).toBe("undefined");
+    expect(await value(`return new Intl.DisplayNames("en", { type: "language", fallback: "none" }).of("zxx")`)).toBe("No linguistic content");
+  });
+
   test("gives the short region names for the ten regions that have one", async () => {
     expect(
       await value(`const s = new Intl.DisplayNames("en", { type: "region", style: "short" }); return [s.of("US"), s.of("GB"), s.of("HK"), s.of("CA")].join("|")`),

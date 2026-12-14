@@ -1381,7 +1381,7 @@
     "vi": "Vietnamese", "vo": "Volap\u00fck", "wa": "Walloon",
     "wo": "Wolof", "xh": "Xhosa", "yi": "Yiddish",
     "yo": "Yoruba", "za": "Zhuang", "zh": "Chinese",
-    "zu": "Zulu",
+    "zu": "Zulu", "zxx": "No linguistic content",
   };
 
   // The English names of the scripts Node names, from its CLDR data; a code not here is given back as written.
@@ -1467,6 +1467,7 @@
         name = SCRIPT_NAMES[text];
       } else {
         if (!builtins.test(LANGUAGE_TAG, text)) throw new builtins.RangeError("invalid_argument");
+        if (builtins.indexOf(text, "-") === -1 && builtins.toLowerCase(text) === "und") return this.#fallback === "none" ? undefined : "root";
         if (builtins.indexOf(text, "-") === -1) name = LANGUAGE_NAMES[builtins.toLowerCase(text)];
       }
       if (name !== undefined) return name;
