@@ -50,12 +50,12 @@
 
   // Percent-encodes the characters that are outside printable ASCII, plus the
   // characters of `set`. A "%" already in the text is left alone.
-  const SAFE_PATTERNS = new Map();
+  const SAFE_PATTERNS = new builtins.Map();
 
   function pct(text, set) {
     let pattern = builtins.mapGet(SAFE_PATTERNS, set);
     if (pattern === undefined) {
-      pattern = new RegExp("[\\u0000-\\u0020\\u007f-\\uffff" + builtins.replace(set, /[\\\]\[^-]/g, "\\$&") + "]");
+      pattern = new builtins.RegExp("[\\u0000-\\u0020\\u007f-\\uffff" + builtins.replace(set, /[\\\]\[^-]/g, "\\$&") + "]");
       builtins.mapSet(SAFE_PATTERNS, set, pattern);
     }
     if (!builtins.test(pattern, text)) return text;
