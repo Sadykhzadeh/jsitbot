@@ -572,6 +572,13 @@
       if (method === "toString" || method === "valueOf") return "Symbol.prototype." + method + " requires that 'this' be a Symbol";
       if (method === "get description") return "Symbol.prototype.description requires that 'this' be a Symbol";
     }
+    // Built-ins whose message the engine words differently from V8, named by the built-in in the first frame.
+    if ((message === "not an object" || message === "empty iterator" || message === "bad normalization form") && stringIndexOf(firstFrame(error), "(native)") !== -1) {
+      const method = firstFrameName(error);
+      if (message === "not an object" && method === "withResolvers") return "Promise.withResolvers called on non-object";
+      if (message === "empty iterator" && method === "reduce") return "Reduce of a done iterator with no initial value";
+      if (message === "bad normalization form" && method === "normalize") return "The normalization form should be one of NFC, NFD, NFKC, NFKD.";
+    }
     // A Set method given a value that is not a set reads its size, and Node names the method and says the argument must be an object.
     if (name === "TypeError" && message === ".size is not a number" && stringIndexOf(firstFrame(error), "(native)") !== -1) {
       const method = firstFrameName(error);

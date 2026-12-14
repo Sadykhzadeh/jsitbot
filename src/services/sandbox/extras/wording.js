@@ -420,6 +420,13 @@
         if (message === NOT_A_CONSTRUCTOR) return "(intermediate value)" + message;
         return undefined;
       }
+      if (indexOf(message, NOT_ITERABLE_READ) === 0 && nativeMethod(error) === "groupBy") {
+        // Object.groupBy and Map.groupBy say what they were called on, and the line names which of them it was.
+        const line = codeLine(error);
+        const owners = line === undefined ? 0 : countOf(line.text, "Map.groupBy(") + countOf(line.text, "Object.groupBy(");
+        if (owners === 1) return (countOf(line.text, "Map.groupBy(") === 1 ? "Map" : "Object") + ".groupBy called on null or undefined";
+        return undefined;
+      }
       if (message === NOT_ITERABLE || indexOf(message, NOT_ITERABLE_READ) === 0) {
         const iterated = iteratedName(error);
         if (iterated !== undefined) return iterated + " is not iterable";
