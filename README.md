@@ -64,7 +64,7 @@ Not supported, and refused with one line:
 
 ## How Output Compares With Node
 
-Measured with `bun run compat` against Node 26.13.0: 1648 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 1641 match exactly (99.6%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
+Measured with `bun run compat` against Node 26.13.0: 1650 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 1643 match exactly (99.6%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
 
 | Group (corpus file) | Snippets | Exact |
 | --- | ---: | ---: |
@@ -109,6 +109,7 @@ Measured with `bun run compat` against Node 26.13.0: 1648 snippets in `scripts/n
 | resolvedOptions of NumberFormat, DateTimeFormat, Collator, PluralRules, ListFormat, RelativeTimeFormat, Segmenter and DisplayNames, with defaults and option sets (`resolved-options.txt`) | 8 | 8 |
 | PluralRules selectRange in Russian, Ukrainian, Azerbaijani, Turkish, German, French and Spanish, cardinal and ordinal, with errors (`plural-ranges.txt`) | 7 | 7 |
 | NumberFormat and toLocaleString in the seven languages: separators, percent, NaN, grouping of Spanish, parts and locale echo (`number-languages.txt`) | 2 | 2 |
+| Dates and times in the seven languages: numeric forms, padding, resolved widths and parts (`date-languages.txt`) | 2 | 2 |
 | DisplayNames script names in English, unknown codes and invalid shapes, and ListFormat in the English regions that read as English (`script-names-list-regions.txt`) | 2 | 2 |
 | Classic programs people paste: fizzbuzz, memoized fibonacci, binary search, sorts, sieve, anagram grouping, matrix rotation, deep clone, debounce with timers, LRU cache, linked list, BFS and DFS, permutations (`classic-algorithms.txt`) | 9 | 9 |
 | Async errors and the stack left after an await, cause and no-stack errors (`async-stacks.txt`) | 3 | 3 |
@@ -125,7 +126,7 @@ Measured with `bun run compat` against Node 26.13.0: 1648 snippets in `scripts/n
 | Symbol.species and BigInt in arrays and formatting (`symbol-species-bigint.txt`) | 15 | 15 |
 | WeakRef and FinalizationRegistry (`weakref-finreg.txt`) | 6 | 6 |
 | Azerbaijani and Turkish alphabets in sorts, pairs, case and sensitivity (`collation-azerbaijani-turkish.txt`) | 14 | 14 |
-| Total | 1648 | 1641 |
+| Total | 1650 | 1643 |
 
 Deliberate differences, with the reason:
 

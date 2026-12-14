@@ -1,0 +1,18 @@
+const when = [Date.UTC(2024, 0, 5, 4, 7, 9), Date.UTC(2023, 11, 31, 23, 59, 59), Date.UTC(2000, 1, 29, 13, 30, 0), Date.UTC(2024, 6, 9, 0, 0, 5)];
+for (const t of ["ru", "uk", "az", "tr", "de", "fr", "es"]) {
+  console.log(t + " " + when.map((d) => new Date(d).toLocaleString(t, { timeZone: "UTC" })).join(" | "));
+  console.log(t + " date " + when.map((d) => new Date(d).toLocaleDateString(t, { timeZone: "UTC" })).join(" | "));
+  console.log(t + " time " + when.map((d) => new Date(d).toLocaleTimeString(t, { timeZone: "UTC" })).join(" | "));
+  console.log(t + " dmy " + when.map((d) => new Date(d).toLocaleDateString(t, { timeZone: "UTC", year: "numeric", month: "2-digit", day: "2-digit" })).join(" | "));
+  console.log(t + " mixed " + when.map((d) => new Date(d).toLocaleDateString(t, { timeZone: "UTC", year: "numeric", month: "2-digit", day: "numeric" })).join(" | "));
+  console.log(t + " hms " + when.map((d) => new Date(d).toLocaleTimeString(t, { timeZone: "UTC", hour: "numeric", minute: "2-digit", second: "2-digit", hour12: false })).join(" | "));
+  console.log(t + " hm " + when.map((d) => new Date(d).toLocaleString(t, { timeZone: "UTC", hour: "2-digit", minute: "2-digit" })).join(" | "));
+}
+---8<---
+const when = Date.UTC(2024, 0, 5, 13, 7, 9);
+for (const t of ["ru", "uk", "az", "tr", "de", "fr", "es"]) {
+  const f = new Intl.DateTimeFormat(t, { timeZone: "UTC" });
+  console.log(t + " DTF " + f.format(when) + " " + f.resolvedOptions().locale + " " + f.resolvedOptions().month + " " + f.resolvedOptions().day);
+  console.log(t + " parts " + new Intl.DateTimeFormat(t, { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "UTC" }).formatToParts(when).map((p) => p.type + "=" + p.value).join(" "));
+}
+console.log(new Intl.DateTimeFormat("DE-de", { timeZone: "UTC" }).resolvedOptions().locale + " " + new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC" }).format(when));
