@@ -1,0 +1,11 @@
+const target = { a: 1 }; const ref = new WeakRef(target); console.log(ref, ref.deref() === target, Object.prototype.toString.call(ref));
+---8<---
+console.log(new WeakRef({}).deref() !== undefined, typeof WeakRef.prototype.deref);
+---8<---
+const fr = new FinalizationRegistry(() => {}); console.log(fr, Object.prototype.toString.call(fr), fr.register({}, "held") === undefined, fr.unregister({}));
+---8<---
+const s = Symbol("local"); console.log(new WeakRef(s).deref() === s);
+---8<---
+const wm = new WeakMap([[{}, 1]]); console.log(wm, new WeakSet(), wm.has({}), typeof wm.get({}));
+---8<---
+console.log(new WeakRef({ x: 1 }), [new WeakRef({})], { r: new WeakSet() });
