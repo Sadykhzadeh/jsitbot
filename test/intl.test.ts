@@ -613,3 +613,27 @@ describe("ListFormat locale, checked against Node 26.13", () => {
     expect(await value(`return ["en", "en-US", "EN-us"].map((t) => new Intl.ListFormat(t).resolvedOptions().locale).join()`)).toBe("en,en-US,en-US");
   });
 });
+
+describe("DisplayNames script, checked against Node 26.13", () => {
+  test("names the scripts in English and gives back a code it does not know", async () => {
+    expect(
+      await value(`
+        const names = new Intl.DisplayNames("en", { type: "script" });
+        const none = new Intl.DisplayNames("en", { type: "script", fallback: "none" });
+        return [names.of("Latn"), names.of("Hans"), names.of("Zzzz"), names.of("Zxxx"), names.of("Qaaa"), names.of("latn"), names.of(""), none.of("Qaaa"), none.of("Cyrl")].join("|");
+      `),
+    ).toBe("Latin|Simplified|Unknown Script|Unwritten|Qaaa|latn|||Cyrillic");
+  });
+
+  test("refuses a code that is not four letters, as Node does", async () => {
+    expect(await value(`new Intl.DisplayNames("en", { type: "script" }).of("Latn-US")`)).toBe("error: RangeError: invalid_argument");
+    expect(await value(`new Intl.DisplayNames("en", { type: "script" }).of("Lat")`)).toBe("error: RangeError: invalid_argument");
+    expect(await value(`new Intl.DisplayNames("en", { type: "script" }).of()`)).toBe("error: RangeError: invalid_argument");
+  });
+
+  test("reports its options without a language display", async () => {
+    expect(await value(`return JSON.stringify(new Intl.DisplayNames("en", { type: "script" }).resolvedOptions())`)).toBe(
+      `{"locale":"en","style":"long","type":"script","fallback":"code"}`,
+    );
+  });
+});

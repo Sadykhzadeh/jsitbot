@@ -1299,6 +1299,56 @@
     "zu": "Zulu",
   };
 
+  // The English names of the scripts Node names, from its CLDR data; a code not here is given back as written.
+  const SCRIPT_NAMES = {
+    __proto__: null,
+    Latn: "Latin",
+    Cyrl: "Cyrillic",
+    Arab: "Arabic",
+    Grek: "Greek",
+    Hans: "Simplified",
+    Hant: "Traditional",
+    Hebr: "Hebrew",
+    Jpan: "Japanese",
+    Kore: "Korean",
+    Deva: "Devanagari",
+    Armn: "Armenian",
+    Geor: "Georgian",
+    Thai: "Thai",
+    Hira: "Hiragana",
+    Kana: "Katakana",
+    Hang: "Hangul",
+    Zyyy: "Common",
+    Zinh: "Inherited",
+    Zzzz: "Unknown Script",
+    Zxxx: "Unwritten",
+    Bopo: "Bopomofo",
+    Beng: "Bangla",
+    Ethi: "Ethiopic",
+    Khmr: "Khmer",
+    Mong: "Mongolian",
+    Tibt: "Tibetan",
+    Mymr: "Myanmar",
+    Taml: "Tamil",
+    Telu: "Telugu",
+    Gujr: "Gujarati",
+    Guru: "Gurmukhi",
+    Knda: "Kannada",
+    Mlym: "Malayalam",
+    Sinh: "Sinhala",
+    Laoo: "Lao",
+    Cher: "Cherokee",
+    Copt: "Coptic",
+    Runr: "Runic",
+    Ogam: "Ogham",
+    Brai: "Braille",
+    Hmng: "Pahawh Hmong",
+    Yiii: "Yi",
+    Tfng: "Tifinagh",
+    Adlm: "Adlam",
+    Nkoo: "N’Ko",
+    Vaii: "Vai",
+  };
   class DisplayNames {
     #type;
     #style;
@@ -1310,7 +1360,7 @@
       checkLocale(locales, /^en(-[A-Za-z0-9]+)*$/i);
       this.#locale = reportedLocale(locales, false);
       const given = options === undefined ? { __proto__: null } : Object(options);
-      this.#type = choose(given, "type", ["language", "region", "currency"], undefined, "DisplayNames");
+      this.#type = choose(given, "type", ["language", "region", "currency", "script"], undefined, "DisplayNames");
       if (this.#type === undefined) throw new TypeError("invalid_argument");
       this.#style = choose(given, "style", ["long", "short", "narrow"], "long", "DisplayNames");
       this.#fallback = choose(given, "fallback", ["code", "none"], "code", "DisplayNames");
@@ -1327,6 +1377,9 @@
       } else if (this.#type === "currency") {
         if (!builtins.test(/^[a-z]{3}$/i, text)) throw new RangeError("invalid_argument");
         name = CURRENCY_NAMES[builtins.toUpperCase(text)];
+      } else if (this.#type === "script") {
+        if (text !== "" && !builtins.test(/^[a-z]{4}$/i, text)) throw new RangeError("invalid_argument");
+        name = SCRIPT_NAMES[text];
       } else {
         if (!builtins.test(LANGUAGE_TAG, text)) throw new RangeError("invalid_argument");
         if (builtins.indexOf(text, "-") === -1) name = LANGUAGE_NAMES[builtins.toLowerCase(text)];
