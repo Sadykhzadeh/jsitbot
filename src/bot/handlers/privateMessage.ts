@@ -238,7 +238,7 @@ export function createPrivateAnswerer(options: RunnerOptions & { replies: ReplyT
     return true;
   }
 
-  async function answerFor(request: PrivateRequest): Promise<Answer | undefined> {
+  async function answerFor(request: PrivateRequest, earlier: TrackedReply | undefined): Promise<Answer | undefined> {
     if (request.code.trim() === "") {
       // Nothing to run, but a reply costs the chat a message all the same.
       if (!options.rateLimiter.consume(rateKey(request.userId), options.rateLimitPolicy).allowed) {
@@ -249,7 +249,13 @@ export function createPrivateAnswerer(options: RunnerOptions & { replies: ReplyT
 
     const outcome = await runCode(request.userId, request.code);
     if (!outcome.ran && outcome.refusal !== "too-long" && !shouldNotify(request.userId)) {
-      return undefined;
+      // Nothing new is sent to a user who was already told, but an answer that is
+      // there would go on showing the output of the code it was made from. The
+      // refusal replaces it in place instead, which adds no message.
+      if (!earlier) {
+        return undefined;
+      }
+      return { text: outcome.message.text, parseMode: outcome.message.parseMode, quote: false };
     }
 
     return {
@@ -317,7 +323,7 @@ export function createPrivateAnswerer(options: RunnerOptions & { replies: ReplyT
   }
 
   async function run(api: Api, request: PrivateRequest, earlier: TrackedReply | undefined): Promise<void> {
-    const answer = await answerFor(request);
+    const answer = await answerFor(request, earlier);
     if (!answer) {
       return;
     }

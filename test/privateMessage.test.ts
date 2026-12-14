@@ -238,6 +238,20 @@ describe("edited messages", () => {
     expect(edits[1].payload.text).toContain("Rate limit exceeded");
   });
 
+  test("shows the refusal in the answer to an edit that is refused after the notice was sent", async () => {
+    const harness = createHarness({ maxRequests: 2 });
+
+    await harness.sendMessage("1", 5);
+    await harness.sendMessage("2", 6);
+    await harness.sendMessage("3", 7);
+    await harness.editMessage("4", 5);
+
+    const edits = harness.callsTo("editMessageText");
+    expect(edits).toHaveLength(1);
+    expect(edits[0].payload.message_id).toBe(1_000);
+    expect(edits[0].payload.text).toContain("Rate limit exceeded");
+  });
+
   test("shows the length limit on the earlier answer", async () => {
     const harness = createHarness();
 
