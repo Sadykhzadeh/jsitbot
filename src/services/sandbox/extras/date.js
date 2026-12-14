@@ -72,15 +72,18 @@
   // defaultHourPad is the zero of the hour when no hour option is given. A date
   // with a month name has the day, the name and the year in that order, joined by
   // ofLong (Spanish, for long names) and followed by yearSuffix when there is one.
-  // A weekday goes first or last, joined by weekdayGlue.
+  // A weekday goes first or last, joined by weekdayGlue. A time after a month
+  // name is joined by timeLong for a long month (timeLongWeekday when a weekday
+  // is there too), by timeNarrow for a narrow month if the language has one, and
+  // by timeShort otherwise.
   const LOCAL_DATES = {
-    ru: { name: "ru", separator: ".", alwaysPad: true, defaultHourPad: true, glue: ", ", weekdayAt: "prefix", weekdayGlue: ", ", yearSuffix: " г." },
-    uk: { name: "uk", separator: ".", alwaysPad: true, padAll: true, defaultHourPad: true, glue: ", ", weekdayAt: "prefix", weekdayGlue: ", ", yearSuffix: " р." },
-    az: { name: "az", separator: ".", alwaysPad: true, padAll: true, defaultHourPad: true, glue: ", ", weekdayAt: "suffix", weekdayGlue: ", " },
-    tr: { name: "tr", separator: ".", alwaysPad: true, defaultHourPad: true, glue: " ", weekdayAt: "suffix", weekdayGlue: " " },
-    de: { name: "de", separator: ".", alwaysPad: false, defaultHourPad: true, glue: ", ", dayDot: ".", weekdayAt: "prefix", weekdayGlue: ", " },
-    fr: { name: "fr", separator: "/", alwaysPad: true, defaultHourPad: true, glue: " ", weekdayAt: "prefix", weekdayGlue: " " },
-    es: { name: "es", separator: "/", alwaysPad: false, defaultHourPad: false, glue: ", ", weekdayAt: "prefix", weekdayGlue: ", ", ofLong: true },
+    ru: { name: "ru", separator: ".", alwaysPad: true, defaultHourPad: true, glue: ", ", weekdayAt: "prefix", weekdayGlue: ", ", yearSuffix: " г.", timeLong: " в ", timeShort: ", " },
+    uk: { name: "uk", separator: ".", alwaysPad: true, padAll: true, defaultHourPad: true, glue: ", ", weekdayAt: "prefix", weekdayGlue: ", ", yearSuffix: " р.", timeLong: " о ", timeShort: ", " },
+    az: { name: "az", separator: ".", alwaysPad: true, padAll: true, defaultHourPad: true, glue: ", ", weekdayAt: "suffix", weekdayGlue: ", ", timeLong: "/", timeShort: ", " },
+    tr: { name: "tr", separator: ".", alwaysPad: true, defaultHourPad: true, glue: " ", weekdayAt: "suffix", weekdayGlue: " ", timeLong: " ", timeShort: " " },
+    de: { name: "de", separator: ".", alwaysPad: false, defaultHourPad: true, glue: ", ", dayDot: ".", weekdayAt: "prefix", weekdayGlue: ", ", yearFormat: true, timeLong: " um ", timeShort: ", " },
+    fr: { name: "fr", separator: "/", alwaysPad: true, defaultHourPad: true, glue: " ", weekdayAt: "prefix", weekdayGlue: " ", timeLong: " à ", timeShort: ", ", timeNarrow: " " },
+    es: { name: "es", separator: "/", alwaysPad: false, defaultHourPad: false, glue: ", ", weekdayAt: "prefix", weekdayGlue: ", ", ofLong: true, timeLong: " a las ", timeShort: ", ", timeLongWeekday: ", " },
   };
   const LOCAL_TAG = /^(?:ru(?:-RU)?|uk(?:-UA)?|az(?:-AZ)?|tr(?:-TR)?|de(?:-DE)?|fr(?:-FR)?|es(?:-ES)?)$/i;
 
@@ -95,9 +98,10 @@
   }
 
   // The options these languages are written without: the zone name, the styles,
-  // the twelve-hour clock, eras, day periods and the fraction of a second, and,
-  // with a month name, a time. Node writes those in the language's own words or
-  // with its own clock. Names are only written as a whole date or a whole month.
+  // the twelve-hour clock, eras, day periods and the fraction of a second. Node
+  // writes those in the language's own words or with its own clock. A weekday
+  // with a month name is written only with a day, or as a long weekday with the
+  // month alone.
   function localSupported(options) {
     if (options === undefined || options === null) return true;
     const refused = ["timeZoneName", "dateStyle", "timeStyle", "era", "dayPeriod", "fractionalSecondDigits", "hourCycle", "calendar", "numberingSystem"];
@@ -114,9 +118,10 @@
     if (options.second !== undefined && options.second !== "2-digit") return false;
     const dateGiven = [options.year, options.month, options.day].filter((value) => value !== undefined).length;
     const timeGiven = options.hour !== undefined || options.minute !== undefined || options.second !== undefined;
-    if (named && timeGiven) return false;
     if (!named && dateGiven !== 0 && dateGiven !== 3) return false;
-    if (options.weekday !== undefined && (timeGiven || (dateGiven !== 0 && dateGiven !== 3))) return false;
+    if (options.weekday !== undefined && (named ? options.day === undefined && (options.year !== undefined || options.weekday !== "long") : dateGiven !== 0 && dateGiven !== 3)) return false;
+    if (options.weekday !== undefined && !named && timeGiven) return false;
+    if (named && options.month === "narrow" && options.weekday !== undefined) return false;
     if ((options.hour === undefined) !== (options.minute === undefined)) return false;
     return options.second === undefined || options.hour !== undefined;
   }
@@ -133,12 +138,13 @@
       parts[parts.length] = { type, value };
     };
     // Spanish joins with "de" when the month is long, or the weekday is, as Node writes it.
-    const join = form.ofLong && (style === "long" || f.weekday === "long") ? " de " : " ";
+    const join = form.ofLong && (style === "long" || (f.weekday === "long" && f.year !== undefined)) ? " de " : " ";
     if (f.day !== undefined) {
       add("day", asked.day === "2-digit" ? pad(c.day) : builtins.string(c.day));
       add("literal", (form.dayDot === undefined ? "" : form.dayDot) + join);
     }
-    add("month", f.day !== undefined ? names.format[style][c.month] : names.standalone[style][c.month]);
+    const alone = f.day === undefined && !(form.yearFormat && f.year !== undefined);
+    add("month", alone ? names.standalone[style][c.month] : names.format[style][c.month]);
     if (f.year !== undefined) {
       add("literal", join);
       add("year", builtins.string(c.year));
@@ -175,6 +181,13 @@
     return parts;
   }
 
+  // The word or mark between a date and its time, as Node writes it for the month style.
+  function timeGlue(form, style, withWeekday) {
+    if (style === "long") return withWeekday && form.timeLongWeekday !== undefined ? form.timeLongWeekday : form.timeLong;
+    if (style === "narrow" && form.timeNarrow !== undefined) return form.timeNarrow;
+    return form.timeShort;
+  }
+
   // The parts of a date in one of those languages, from the clock c of the time
   // zone asked for and the fields f that are shown.
   function localParts(form, f, c, options) {
@@ -191,11 +204,15 @@
     if (f.weekday !== undefined) {
       const weekday = { type: "weekday", value: (parts.length === 0 ? names.weekday : names.weekdayFormat)[f.weekday][c.weekday] };
       if (parts.length === 0) return [weekday];
-      const glue = { type: "literal", value: form.weekdayGlue };
-      parts = form.weekdayAt === "prefix" ? [weekday, glue, ...parts] : [...parts, glue, weekday];
+      if (style !== undefined && f.day === undefined && f.year === undefined) {
+        parts = [...parts, { type: "literal", value: " " }, { type: "weekday", value: names.weekday[f.weekday][c.weekday] }];
+      } else {
+        const glue = { type: "literal", value: form.weekdayGlue };
+        parts = form.weekdayAt === "prefix" ? [weekday, glue, ...parts] : [...parts, glue, weekday];
+      }
     }
     if (f.hour !== undefined) {
-      if (parts.length > 0) parts[parts.length] = { type: "literal", value: form.glue };
+      if (parts.length > 0) parts[parts.length] = { type: "literal", value: style !== undefined ? timeGlue(form, style, f.weekday !== undefined) : form.glue };
       const hourPad = options !== undefined && options !== null && options.hour !== undefined ? options.hour === "2-digit" : form.defaultHourPad;
       parts[parts.length] = { type: "hour", value: hourPad ? pad(c.hours) : builtins.string(c.hours) };
       parts[parts.length] = { type: "literal", value: ":" };
