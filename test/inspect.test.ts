@@ -388,6 +388,14 @@ describe("escapes in quoted strings", () => {
     expect(await show(String.raw`({ "\ud83d": 1 })`)).toBe(String.raw`{ '\ud83d': 1 }`);
   });
 
+  test("keep the text between the escapes as it is", async () => {
+    const emoji = "\u{1F600}";
+    expect(await show(String.raw`["plain run\nthen 'quote' and \\ back\u0001 then 😀 pair \ud800 lone"]`)).toBe(
+      String.raw`[ "plain run\nthen 'quote' and \\ back\x01 then ` + emoji + String.raw` pair \ud800 lone" ]`,
+    );
+    expect(await show(String.raw`["a\\b", "x'\\y"]`)).toBe(String.raw`[ 'a\\b', "x'\\y" ]`);
+  });
+
   test("leave a whole pair alone", async () => {
     expect(await show(`["😀", "a😀b"]`)).toBe("[ '😀', 'a😀b' ]");
   });

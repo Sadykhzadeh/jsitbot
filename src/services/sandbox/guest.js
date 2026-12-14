@@ -313,24 +313,35 @@
   // control characters escaped the way Node writes them.
   function escapeBody(source, mark) {
     let out = "";
+    // Text is copied in runs, from the end of the last escape to the next one.
+    let from = 0;
     for (let i = 0; i < source.length; i++) {
       const c = source[i];
-      if (c === mark || c === "\\") out += "\\" + c;
-      else if (c === "\n") out += "\\n";
-      else if (c === "\r") out += "\\r";
-      else if (c === "\t") out += "\\t";
-      else if (c === "\b") out += "\\b";
-      else if (c === "\f") out += "\\f";
-      else if (c < " " || (c >= "\x7f" && c <= "\x9f")) out += "\\x" + (stringCharCodeAt(c, 0) < 16 ? "0" : "") + stringToUpper(numberToString(stringCharCodeAt(c, 0), 16));
+      if (c >= " " && c < "\x7f" && c !== mark && c !== "\\") continue;
+
+      let escaped;
+      if (c === mark || c === "\\") escaped = "\\" + c;
+      else if (c === "\n") escaped = "\\n";
+      else if (c === "\r") escaped = "\\r";
+      else if (c === "\t") escaped = "\\t";
+      else if (c === "\b") escaped = "\\b";
+      else if (c === "\f") escaped = "\\f";
+      else if (c < " " || (c >= "\x7f" && c <= "\x9f")) escaped = "\\x" + (stringCharCodeAt(c, 0) < 16 ? "0" : "") + stringToUpper(numberToString(stringCharCodeAt(c, 0), 16));
       else if (c >= "\ud800" && c <= "\udfff") {
         // A pair stays whole; a half has no UTF-8 form, so Node writes its code unit.
         const code = stringCharCodeAt(c, 0);
         const next = i + 1 < source.length ? stringCharCodeAt(source, i + 1) : 0;
-        if (code <= 0xdbff && next >= 0xdc00 && next <= 0xdfff) out += c + source[++i];
-        else out += "\\u" + numberToString(code, 16);
-      } else out += c;
+        if (code <= 0xdbff && next >= 0xdc00 && next <= 0xdfff) {
+          i++;
+          continue;
+        }
+        escaped = "\\u" + numberToString(code, 16);
+      } else continue;
+
+      out += stringSlice(source, from, i) + escaped;
+      from = i + 1;
     }
-    return out;
+    return from === 0 ? source : out + stringSlice(source, from);
   }
 
   function formatNumber(n) {
