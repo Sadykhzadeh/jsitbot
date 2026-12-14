@@ -572,11 +572,16 @@
       if (method === "toString" || method === "valueOf") return "Symbol.prototype." + method + " requires that 'this' be a Symbol";
       if (method === "get description") return "Symbol.prototype.description requires that 'this' be a Symbol";
     }
+    // A Set method given a value that is not a set reads its size, and Node names the method and says the argument must be an object.
+    if (name === "TypeError" && message === ".size is not a number" && stringIndexOf(firstFrame(error), "(native)") !== -1) {
+      const method = firstFrameName(error);
+      if (stringIndexOf(" union intersection difference symmetricDifference isSubsetOf isSupersetOf isDisjointFrom ", " " + method + " ") !== -1) return "Set.prototype." + method + " argument must be an object";
+    }
     // A BigInt in arithmetic is mixed with another type; one given to a built-in that wants a number is converted.
     if (name === "TypeError" && message === "cannot convert bigint to number") {
       return stringIndexOf(firstFrame(error), "(native)") === -1 ? "Cannot mix BigInt and other types, use explicit conversions" : "Cannot convert a BigInt value to a number";
     }
-    if (name === "TypeError" && (message === "not a function" || message === " is not a constructor" || message === "not a constructor" || endsWith(message, " is not a constructor") || message === "value is not iterable" || startsWith(message, "cannot read property 'Symbol.iterator' of ") || message === "cannot convert to object" || endsWith(message, "' is read-only") || (startsWith(message, "private class field '") && endsWith(message, "' does not exist")))) {
+    if (name === "TypeError" && (message === "not a function" || message === " is not a constructor" || message === "not a constructor" || endsWith(message, " is not a constructor") || message === "value is not iterable" || startsWith(message, "cannot read property 'Symbol.iterator' of ") || message === "cannot convert to object" || endsWith(message, "' is read-only") || (startsWith(message, "private class field '") && endsWith(message, "' does not exist")) || message === "invalid brand on object" || message === "object is not extensible")) {
       if (codeWording === undefined) codeWording = indirectEval(loadExtra("wording"))(registerInspector, [seed0, seed1, seed2, seed3], { where: whereOf, source: () => sourceText, indexOf: stringIndexOf, slice: stringSlice, exec: regExpExec, characters: toCharacters });
       const named = codeWording(error, message);
       if (named !== undefined) return named;

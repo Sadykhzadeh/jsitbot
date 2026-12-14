@@ -24,6 +24,9 @@
   const PRIVATE_HEAD = "private class field '";
   const PRIVATE_TAIL = "' does not exist";
   const PLAIN_ASSIGNMENT = /^\s*=(?!=)/;
+  const BRAND = "invalid brand on object";
+  const NOT_EXTENSIBLE = "object is not extensible";
+  const VOID_CALLEE = "(void 0)";
   const CALLEE_TEXT = /^[A-Za-z_$][\w$]*(?:\(\.\.\.\))?(?:\.[A-Za-z_$][\w$]*(?:\(\.\.\.\))?)*$/;
   const KEYWORD = /^(?:await|yield|return|typeof|void|delete|new|throw|in|of|instanceof)$/;
   const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
@@ -135,6 +138,18 @@
     return matches(CALLEE_TEXT, text) && !keywordHead(text) ? { text, start: at } : undefined;
   }
 
+  // The name of the native function the first frame of an error is in, or undefined when the first frame is a program's.
+  function nativeMethod(error) {
+    const stack = error.stack;
+    if (typeof stack !== "string") return undefined;
+    const end = indexOf(stack, "\n");
+    const frame = end === -1 ? stack : slice(stack, 0, end);
+    if (indexOf(frame, "(native)") === -1) return undefined;
+    const from = indexOf(frame, "at ") + 3;
+    const to = indexOf(frame, " (", from);
+    return from >= 3 && to !== -1 ? slice(frame, from, to) : undefined;
+  }
+
   // What a call tried to call, as Node names it: "obj.run is not a function", "f(...)
   // is not a function" for a call of a result, or "obj.Run is not a constructor" after
   // new. The name is read from the code at the place the call was thrown from: a "("
@@ -145,6 +160,10 @@
     const chars = characters(from.text);
     const at = from.column - 1;
     if (chars[at] !== "(") return undefined;
+    // A parenthesised void 0 is written as it is in the source, so that it is named whole.
+    if (at >= VOID_CALLEE.length && slice(from.text, at - VOID_CALLEE.length, at) === VOID_CALLEE && (at === VOID_CALLEE.length || !matches(CALLEE_CHARACTER, chars[at - VOID_CALLEE.length - 1]) && chars[at - VOID_CALLEE.length - 1] !== ")")) {
+      return VOID_CALLEE + " is not a function";
+    }
 
     const found = calleeText(chars, at);
     if (found === undefined) return undefined;
@@ -242,6 +261,150 @@
     return count === 1 ? found : undefined;
   }
 
+  // The name of the one property a line assigns to, as in o.x = 1, or undefined when the line assigns to more than one or to none.
+  function assignedMember(text) {
+    let found;
+    let count = 0;
+    let at = indexOf(text, ".", 0);
+    while (at !== -1) {
+      let end = at + 1;
+      let name = "";
+      while (end < text.length && matches(NAME_CHARACTER, text[end])) {
+        name += text[end];
+        end++;
+      }
+      if (name !== "" && matches(PLAIN_ASSIGNMENT, slice(text, end))) {
+        count++;
+        found = name;
+      }
+      at = indexOf(text, ".", at + 1);
+    }
+    return count === 1 ? found : undefined;
+  }
+
+  // The key of a defineProperty call on a line that has exactly one string literal, in double or in single quotes.
+  function quotedKey(text) {
+    for (const quote of ["\"", "'"]) {
+      const other = quote === "\"" ? "'" : "\"";
+      if (countOf(text, quote) === 2 && countOf(text, other) === 0) {
+        const open = indexOf(text, quote, 0);
+        return slice(text, open + 1, indexOf(text, quote, open + 1));
+      }
+    }
+    return undefined;
+  }
+
+  // The name of a property that an object does not take, written as Node words it. The engine says only that the
+  // object is not extensible: Node names the key, from the defineProperty call or the assignment on the line.
+  function extensionWording(error) {
+    if (nativeMethod(error) === "defineProperty") {
+      const line = codeLine(error);
+      const key = line === undefined ? undefined : quotedKey(line.text);
+      return key === undefined ? undefined : "Cannot define property " + key + ", object is not extensible";
+    }
+    const from = thrownFrom(error);
+    if (from === undefined || !isPlainCode(from.text)) return undefined;
+    const name = assignedMember(from.text);
+    return name === undefined ? undefined : "Cannot add property " + name + ", object is not extensible";
+  }
+
+  function isNameCharacter(character) {
+    return character !== undefined && matches(NAME_CHARACTER, character);
+  }
+
+  // The word that starts at index from of chars, and the index after it.
+  function wordFrom(chars, from) {
+    let word = "";
+    let at = from;
+    while (at < chars.length && isNameCharacter(chars[at])) {
+      word += chars[at];
+      at++;
+    }
+    return { word, next: at };
+  }
+
+  function skipSpaces(chars, at) {
+    let next = at;
+    while (next < chars.length && chars[next] === " ") next++;
+    return next;
+  }
+
+  // The name of the innermost class whose body holds index end of chars, counted from the start of the source: the brace
+  // after the name of a class opens its body, and every other brace is counted as not one. The name is "" for an anonymous class.
+  function enclosingClass(chars, end) {
+    const open = [];
+    let pending;
+    let at = 0;
+    while (at < end) {
+      const character = chars[at];
+      if (character === "{") {
+        open[open.length] = pending === undefined ? null : pending;
+        pending = undefined;
+        at++;
+      } else if (character === "}") {
+        if (open.length > 0) open.length--;
+        at++;
+      } else if (isNameCharacter(character)) {
+        const word = wordFrom(chars, at);
+        if (word.word === "class") {
+          const after = wordFrom(chars, skipSpaces(chars, word.next));
+          pending = after.word === "" || after.word === "extends" ? "" : after.word;
+        }
+        at = word.next;
+      } else {
+        at++;
+      }
+    }
+    for (let i = open.length - 1; i >= 0; i--) if (open[i] !== null) return open[i];
+    return undefined;
+  }
+
+  // Whether the declaration at index at of chars is static, looking back past get, set and async.
+  function isStaticDeclaration(chars, at) {
+    let end = at;
+    while (end > 0) {
+      let start = end;
+      while (start > 0 && chars[start - 1] === " ") start--;
+      let word = start;
+      while (word > 0 && isNameCharacter(chars[word - 1])) word--;
+      const name = wordFrom(chars, word).word;
+      if (name === "static") return true;
+      if (name !== "get" && name !== "set" && name !== "async") return false;
+      end = word;
+    }
+    return false;
+  }
+
+  // A private method or accessor used on an object of another class: Node names the class that declares it, and says
+  // whether it is static. The line uses the name once after a dot, and the source declares it once, in a named class.
+  function brandWording(error) {
+    const from = thrownFrom(error);
+    if (from === undefined || !isPlainCode(from.text) || countOf(from.text, ".#") !== 1) return undefined;
+    const access = indexOf(from.text, ".#", 0) + 2;
+    const name = wordFrom(characters(from.text), access).word;
+    if (name === "") return undefined;
+    const source = host.source();
+    const chars = characters(source);
+    const needle = "#" + name;
+    let declarations = 0;
+    let declared = -1;
+    let at = indexOf(source, needle, 0);
+    while (at !== -1) {
+      const before = at > 0 ? chars[at - 1] : "";
+      const after = skipSpaces(chars, at + needle.length);
+      if (before !== "." && !isNameCharacter(before) && chars[after] === "(") {
+        declarations++;
+        declared = at;
+      }
+      at = indexOf(source, needle, at + needle.length);
+    }
+    if (declarations !== 1) return undefined;
+    const cls = enclosingClass(chars, declared);
+    if (cls === undefined) return undefined;
+    const named = cls === "" ? "anonymous" : cls;
+    return isStaticDeclaration(chars, declared) ? "Receiver must be class " + named : "Receiver must be an instance of class " + named;
+  }
+
   // The message Node gives an error that the engine words without the name, or
   // undefined when there is no such rule for it or the line does not say which name.
   return function codeWording(error, message) {
@@ -268,6 +431,8 @@
         const line = codeLine(error);
         return line !== undefined && matches(OBJECT_CALL, line.text) && !matches(DESTRUCTURING, line.text) ? "Cannot convert undefined or null to object" : undefined;
       }
+      if (message === BRAND) return brandWording(error);
+      if (message === NOT_EXTENSIBLE) return extensionWording(error);
       if (indexOf(message, PRIVATE_HEAD) === 0 && slice(message, message.length - PRIVATE_TAIL.length) === PRIVATE_TAIL) return privateWording(error, message);
       const constant = readOnlyName(message);
       return constant !== undefined && isConstAssignment(error, constant) ? "Assignment to constant variable." : undefined;
