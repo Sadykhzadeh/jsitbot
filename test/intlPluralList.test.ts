@@ -272,6 +272,11 @@ describe("Intl.ListFormat", () => {
   test("refuses what a browser refuses", async () => {
     expect(await value(`new Intl.ListFormat("en").format([1, 2])`)).toBe("error: TypeError: Iterable yielded 1 which is not a string");
     expect(await value(`new Intl.ListFormat("en").format(5)`)).toMatch(/^error: TypeError/);
+    expect(
+      await value(
+        `let called = false; try { new Intl.ListFormat("en").format([{ toString() { called = true; throw new Error("boom") } }]) } catch (e) { return e.name + " " + called }`,
+      ),
+    ).toBe("TypeError false");
     expect(await value(`new Intl.ListFormat("en", { type: "x" })`)).toBe(
       "error: RangeError: Value x out of range for Intl.ListFormat options property type",
     );

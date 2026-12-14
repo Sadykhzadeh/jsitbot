@@ -831,6 +831,12 @@
     },
   };
 
+  // What the message names an item that is not a string, without running any code of the item.
+  function describeItem(item) {
+    if (item === null || (typeof item !== "object" && typeof item !== "function")) return builtins.string(item);
+    return builtins.isArray(item) ? "[object Array]" : "#<Object>";
+  }
+
   class ListFormat {
     #locale;
     #patterns;
@@ -861,7 +867,7 @@
       const items = [];
       if (list !== undefined) {
         for (const item of list) {
-          if (typeof item !== "string") throw new TypeError("Iterable yielded " + builtins.string(item) + " which is not a string");
+          if (typeof item !== "string") throw new TypeError("Iterable yielded " + describeItem(item) + " which is not a string");
           items[items.length] = item;
         }
       }
