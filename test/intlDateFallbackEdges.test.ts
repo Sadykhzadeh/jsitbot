@@ -33,3 +33,19 @@ describe("Intl.DateTimeFormat en-US, a 24-hour two-digit hour with seconds, chec
     expect(await value(fmt(`hour: "2-digit", second: "numeric", hour12: true`))).toBe("01 PM (second: 9)");
   });
 });
+
+describe("Intl.DateTimeFormat en-US, a weekday with a month and no day or year, checked against Node", () => {
+  test("a narrow month with a weekday is written as Node writes it", async () => {
+    expect(await value(fmt(`weekday: "short", month: "narrow"`))).toBe("Fri (month: J)");
+    expect(await value(fmt(`weekday: "long", month: "narrow"`))).toBe("Friday (month: J)");
+    expect(await value(fmt(`weekday: "narrow", month: "narrow"`))).toBe("J F");
+    expect(await value(fmt(`weekday: "short", month: "narrow", hour: "numeric", hour12: false`))).toBe("Fri (month: J), 13");
+  });
+
+  test("a narrow or two-digit weekday with a month puts the month first, or in a parenthetical as Node does", async () => {
+    expect(await value(fmt(`weekday: "narrow", month: "long"`))).toBe("January F");
+    expect(await value(fmt(`weekday: "narrow", month: "2-digit"`))).toBe("01 F");
+    expect(await value(fmt(`weekday: "short", month: "long", hour: "numeric", hour12: false`))).toBe("Fri (month: January) at 13");
+    expect(await value(fmt(`weekday: "long", month: "2-digit"`))).toBe("01 Friday");
+  });
+});

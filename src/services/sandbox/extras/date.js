@@ -678,11 +678,12 @@
     return withTime(date, locales, options, head, ["year", "day", "weekday"], ", ");
   }
 
-  // A two-digit month with a weekday and no day or year: a long weekday goes after the month, and
-  // any other weekday is followed by the month in a parenthetical; the time follows after a comma.
+  // A two-digit, narrow or long month with a weekday and no day or year: a short weekday is followed by the
+  // month in a parenthetical, a long weekday goes after a long or two-digit month and is followed by a narrow one
+  // in a parenthetical, and a narrow weekday goes after the month; the time follows after a comma (or " at ").
   function monthAfterWeekday(options) {
     return options !== undefined && options !== null && options.weekday !== undefined
-      && (options.month === "2-digit" || (options.month === "long" && options.weekday !== "long"))
+      && (options.month === "2-digit" || options.month === "narrow" || options.month === "long")
       && options.day === undefined && options.year === undefined && options.timeZoneName === undefined
       && options.dateStyle === undefined && options.timeStyle === undefined;
   }
@@ -692,9 +693,10 @@
     const month = layout(date, "toLocaleDateString", locales, builtins.assign({ __proto__: null, month: options.month }, zone));
     const weekday = layout(date, "toLocaleDateString", locales, builtins.assign({ __proto__: null, weekday: options.weekday }, zone));
     if (month === undefined || weekday === undefined) return undefined;
-    const head = options.weekday === "long"
-      ? [...month, { type: "literal", value: " " }, ...weekday]
-      : [...weekday, { type: "literal", value: " (month: " }, ...month, { type: "literal", value: ")" }];
+    const parenthesis = options.weekday === "short" || (options.weekday === "long" && options.month === "narrow");
+    const head = parenthesis
+      ? [...weekday, { type: "literal", value: " (month: " }, ...month, { type: "literal", value: ")" }]
+      : [...month, { type: "literal", value: " " }, ...weekday];
     return withTime(date, locales, options, head, ["year", "day", "weekday", "month"], options.month === "long" ? " at " : ", ");
   }
 
