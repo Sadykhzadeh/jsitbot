@@ -924,3 +924,21 @@ describe("Intl.DateTimeFormat formatRange, checked against Node", () => {
     }
   });
 });
+
+describe("Intl.DateTimeFormat resolvedOptions().timeZone for link zones, checked against Node", () => {
+  test("names a link zone by the zone Node names it by, and a canonical zone as it is", async () => {
+    const cases: Array<[string, string]> = [
+      ["US/Eastern", "America/New_York"],
+      ["asia/kolkata", "Asia/Calcutta"],
+      ["Asia/Ho_Chi_Minh", "Asia/Saigon"],
+      ["Australia/ACT", "Australia/Sydney"],
+      ["Japan", "Asia/Tokyo"],
+      ["GMT", "UTC"],
+      ["europe/berlin", "Europe/Berlin"],
+      ["Etc/GMT+5", "Etc/GMT+5"],
+    ];
+    for (const [zone, expected] of cases) {
+      expect(await value(`return new Intl.DateTimeFormat("en", { timeZone: ${JSON.stringify(zone)} }).resolvedOptions().timeZone`)).toBe(expected);
+    }
+  });
+});
