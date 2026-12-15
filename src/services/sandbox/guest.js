@@ -82,6 +82,7 @@
   const mapForEach = uncurry(Map.prototype.forEach);
   const mapGet = uncurry(Map.prototype.get);
   const mapSet = uncurry(Map.prototype.set);
+  const mapDelete = uncurry(Map.prototype.delete);
   const weakMapGet = uncurry(WeakMap.prototype.get);
   const weakMapHas = uncurry(WeakMap.prototype.has);
   const weakMapSet = uncurry(WeakMap.prototype.set);
@@ -1956,21 +1957,74 @@
   // Timers run on a virtual clock. The host calls tick() once the promise queue
   // is empty, and each call fires the earliest timer, so a sleep costs no real
   // time and a run never holds the sandbox while it waits.
+  // The timers that are waiting, as a binary heap ordered by when they are due and then by when
+  // they were set, so that a program with thousands of them costs no more than it should.
   const timers = [];
+  const timersById = new Map();
+  let timerSeq = 0;
+  // How many of the waiting timers are referenced.
+  let referencedTimers = 0;
   let timerClock = 0;
   let lastTimerId = 0;
   // The interval whose callback is running, so that it can clear itself.
   let firing = null;
 
-  function schedule(timer) {
-    let low = 0;
-    let high = timers.length;
-    while (low < high) {
-      const middle = (low + high) >>> 1;
-      if (timers[middle].at <= timer.at) low = middle + 1;
-      else high = middle;
+  function dueBefore(a, b) {
+    return a.at < b.at || (a.at === b.at && a.seq < b.seq);
+  }
+
+  function siftUp(index) {
+    const timer = timers[index];
+    while (index > 0) {
+      const parent = (index - 1) >>> 1;
+      if (!dueBefore(timer, timers[parent])) break;
+      timers[index] = timers[parent];
+      timers[index].index = index;
+      index = parent;
     }
-    arraySplice(timers, low, 0, timer);
+    timers[index] = timer;
+    timer.index = index;
+  }
+
+  function siftDown(index) {
+    const timer = timers[index];
+    const count = timers.length;
+    for (;;) {
+      let child = 2 * index + 1;
+      if (child >= count) break;
+      if (child + 1 < count && dueBefore(timers[child + 1], timers[child])) child++;
+      if (!dueBefore(timers[child], timer)) break;
+      timers[index] = timers[child];
+      timers[index].index = index;
+      index = child;
+    }
+    timers[index] = timer;
+    timer.index = index;
+  }
+
+  function schedule(timer) {
+    timer.seq = ++timerSeq;
+    timers[timers.length] = timer;
+    siftUp(timers.length - 1);
+    mapSet(timersById, timer.id, timer);
+    if (timer.ref) referencedTimers++;
+  }
+
+  // Takes a timer out of the queue, if it is in it.
+  function unschedule(timer) {
+    const index = timer.index;
+    if (index < 0) return;
+    const last = timers[timers.length - 1];
+    timers.length = timers.length - 1;
+    timer.index = -1;
+    mapDelete(timersById, timer.id);
+    if (timer.ref) referencedTimers--;
+    if (last !== timer) {
+      timers[index] = last;
+      last.index = index;
+      siftDown(index);
+      siftUp(last.index);
+    }
   }
 
   // What setTimeout and setInterval return: a Timeout, as in Node, whose methods work
@@ -1983,12 +2037,18 @@
   const timeoutMethods = {
     ref() {
       const timer = timerOf(this);
-      if (timer !== undefined) timer.ref = true;
+      if (timer !== undefined && !timer.ref) {
+        timer.ref = true;
+        if (timer.index >= 0) referencedTimers++;
+      }
       return this;
     },
     unref() {
       const timer = timerOf(this);
-      if (timer !== undefined) timer.ref = false;
+      if (timer !== undefined && timer.ref) {
+        timer.ref = false;
+        if (timer.index >= 0) referencedTimers--;
+      }
       return this;
     },
     hasRef() {
@@ -1998,12 +2058,7 @@
     refresh() {
       const timer = timerOf(this);
       if (timer !== undefined) {
-        for (let i = 0; i < timers.length; i++) {
-          if (timers[i] === timer) {
-            arraySplice(timers, i, 1);
-            break;
-          }
-        }
+        unschedule(timer);
         timer.at = timerClock + timer.wait;
         schedule(timer);
       }
@@ -2049,6 +2104,8 @@
       args,
       every: repeat ? wait : 0,
       ref: true,
+      seq: 0,
+      index: -1,
     };
     schedule(timer);
 
@@ -2070,12 +2127,8 @@
     const id = weakMapHas(timerHandles, handle) ? weakMapGet(timerHandles, handle).id : handle;
     if (firing !== null && firing.id === id) firing.every = 0;
 
-    for (let i = 0; i < timers.length; i++) {
-      if (timers[i].id === id) {
-        arraySplice(timers, i, 1);
-        return;
-      }
-    }
+    const timer = mapGet(timersById, id);
+    if (timer !== undefined) unschedule(timer);
   }
 
   function clearInterval(id) {
@@ -2097,11 +2150,10 @@
   // the timer fires (fire), since Date reads the host's clock and not one of the guest's.
   let due = null;
   function advance() {
-    let referenced = false;
-    for (let i = 0; i < timers.length && !referenced; i++) referenced = timers[i].ref;
-    if (!referenced) return -1;
+    if (referencedTimers === 0) return -1;
 
-    due = arraySplice(timers, 0, 1)[0];
+    due = timers[0];
+    unschedule(due);
     timerClock = due.at;
     return timerClock;
   }
@@ -2117,12 +2169,7 @@
     }
     if (timer.every > 0) {
       // A refresh in the callback has put the timer back already, and it must not be there twice.
-      for (let i = 0; i < timers.length; i++) {
-        if (timers[i] === timer) {
-          arraySplice(timers, i, 1);
-          break;
-        }
-      }
+      unschedule(timer);
       timer.at = timerClock + timer.every;
       schedule(timer);
     }

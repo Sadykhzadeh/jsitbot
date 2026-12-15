@@ -364,6 +364,38 @@ describe("Timeout", () => {
   });
 });
 
+describe("many timers", () => {
+  test("twenty thousand timers all fire, in order, within the time limit", async () => {
+    expect(
+      await value(`
+        const order = [];
+        for (let i = 0; i < 20000; i++) setTimeout(() => order.push(i), ((i * 7) % 13) + 1);
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        let sorted = true;
+        for (let i = 1; i < order.length; i++) {
+          const a = (order[i - 1] * 7) % 13, b = (order[i] * 7) % 13;
+          if (a > b || (a === b && order[i - 1] > order[i])) sorted = false;
+        }
+        return order.length + " " + sorted;
+      `),
+    ).toBe("20000 true");
+  });
+
+  test("twenty thousand timers can be cleared by handle and by number", async () => {
+    expect(
+      await value(`
+        let fired = 0;
+        const handles = [];
+        for (let i = 0; i < 20000; i++) handles.push(setTimeout(() => fired++, 10 + (i % 5)));
+        for (let i = 0; i < 20000; i += 2) clearTimeout(handles[i]);
+        for (let i = 1; i < 20000; i += 4) clearTimeout(+handles[i]);
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        return fired;
+      `),
+    ).toBe("5000");
+  });
+});
+
 describe("refresh inside an interval", () => {
   test("keeps one timer, so the interval still fires once a period and one clear stops it", async () => {
     expect(
