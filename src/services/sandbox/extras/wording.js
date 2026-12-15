@@ -48,6 +48,8 @@
     /\[(?:[^\]]*,)?\s*\.\.\.((?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|\d+(?:\.\d+)?|\{[^{}()'"`]*\}))\s*[,\]]/g,
     /\]\s*=\s*((?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|\d+(?:\.\d+)?|\{[^{}()'"`]*\}))(?![\w$.(\[])/g,
   ];
+  const CALL_SPREAD = /\(\s*(?:[^()]*,\s*)?\.\.\.((?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|\d+(?:\.\d+)?|\{[^{}()'"`]*\}))\s*[,)]/g;
+  const SPREAD_NEEDS_ITERATOR = "Spread syntax requires ...iterable[Symbol.iterator] to be a function";
   // An object literal without nested braces, parentheses or quotes, and a property written as key: value.
   const OBJECT_LITERAL = /^\{[^{}()'"`]*\}$/;
   const PROPERTY_KEY = /^\s*(?:[A-Za-z_$][\w$]*|\d+(?:\.\d+)?)\s*:/;
@@ -382,6 +384,15 @@
     return slice(found, 0, 1) === "{" ? literalName(found) : found;
   }
 
+  // The expression of a spread in the arguments of a call, when the line has one spread and no other.
+  function callSpreadName(error) {
+    const from = thrownFrom(error);
+    if (from === undefined || !isPlainCode(from.text) || countOf(from.text, "...") !== 1) return undefined;
+    CALL_SPREAD.lastIndex = 0;
+    const match = exec(CALL_SPREAD, from.text);
+    return match === null ? undefined : match[1];
+  }
+
   // Node names an object literal by one "(intermediate value)" for each key: value property.
   function literalName(text) {
     if (!matches(OBJECT_LITERAL, text)) return undefined;
@@ -573,6 +584,12 @@
         return undefined;
       }
       if (message === NOT_ITERABLE || indexOf(message, NOT_ITERABLE_READ) === 0) {
+        // A spread in the arguments of a call: Node says the value has no iterator, or names the value it was given.
+        const spread = callSpreadName(error);
+        if (spread !== undefined) {
+          if (message === NOT_ITERABLE) return SPREAD_NEEDS_ITERATOR;
+          return spread + " is not iterable (cannot read property " + slice(message, NOT_ITERABLE_READ.length) + ")";
+        }
         const iterated = iteratedName(error);
         if (iterated !== undefined) return iterated + " is not iterable";
         return message === NOT_ITERABLE ? undefined : slice(message, NOT_ITERABLE_READ.length) + " is not iterable";

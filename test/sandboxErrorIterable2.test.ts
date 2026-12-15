@@ -19,6 +19,12 @@ const CASES: Array<[string, string]> = [
   ["for (const a of { b: 1, c: [2, 3] }) {}", "TypeError: {(intermediate value)(intermediate value)} is not iterable"],
   ["[...{}]", "TypeError: {} is not iterable"],
   ["const [q] = { x: 1 }", "TypeError: {(intermediate value)} is not iterable"],
+  ["Math.max(...5)", "TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function"],
+  ["const n = 5; Math.max(...n)", "TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function"],
+  ["const o = {}; console.log(...o)", "TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function"],
+  ["const u = undefined; Math.max(...u)", "TypeError: u is not iterable (cannot read property undefined)"],
+  ["Math.max(...undefined)", "TypeError: undefined is not iterable (cannot read property undefined)"],
+  ["const z = null; console.log(...z)", "TypeError: z is not iterable (cannot read property null)"],
 ];
 
 describe("errors for values that are not iterable (more)", () => {
