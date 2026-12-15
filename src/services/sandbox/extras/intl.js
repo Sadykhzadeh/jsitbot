@@ -1345,6 +1345,112 @@
   builtins.defineProperty(PluralRules.prototype, builtins.symbolToStringTag, { value: "Intl.PluralRules", configurable: true });
   builtins.defineProperty(ListFormat.prototype, builtins.symbolToStringTag, { value: "Intl.ListFormat", configurable: true });
 
+  // Intl.DurationFormat for English, as Node 24 writes it: the units of a duration in the long, short,
+  // narrow or digital style. A value that is not a whole number, a duration whose values differ in sign,
+  // a duration with no unit, and the sub-second units in the digital style are refused, as their output is
+  // not written here; so are the other languages.
+  const DURATION_UNITS = [
+    ["years", "year", "yr", "yrs", "y"],
+    ["months", "month", "mth", "mths", "m"],
+    ["weeks", "week", "wk", "wks", "w"],
+    ["days", "day", "day", "days", "d"],
+    ["hours", "hour", "hr", "hr", "h"],
+    ["minutes", "minute", "min", "min", "m"],
+    ["seconds", "second", "sec", "sec", "s"],
+    ["milliseconds", "millisecond", "ms", "ms", "ms"],
+    ["microseconds", "microsecond", "\u03bcs", "\u03bcs", "\u03bcs"],
+    ["nanoseconds", "nanosecond", "ns", "ns", "ns"],
+  ];
+
+  function groupThousands(digits) {
+    let out = "";
+    for (let i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 === 0) out += ",";
+      out += digits[i];
+    }
+    return out;
+  }
+
+  function twoDigits(value) {
+    return value < 10 ? "0" + value : "" + value;
+  }
+
+  class DurationFormat {
+    #style;
+
+    constructor(locales, options) {
+      checkLocale(locales, /^en(-US)?$/i);
+      if (options === null) throw new builtins.TypeError("Intl.DurationFormat called on null or undefined");
+      const given = options === undefined ? { __proto__: null } : Object(options);
+      choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "DurationFormat");
+      this.#style = choose(given, "style", ["long", "short", "narrow", "digital"], "short", "DurationFormat");
+    }
+
+    format(duration) {
+      return this.#text(duration);
+    }
+
+    #text(duration) {
+      if (duration === undefined || duration === null) throw new builtins.TypeError("Invalid argument for Intl.DurationFormat.prototype.format()");
+      const values = [];
+      let given = false;
+      let positive = false;
+      let negative = false;
+      for (let i = 0; i < DURATION_UNITS.length; i++) {
+        const value = duration[DURATION_UNITS[i][0]];
+        if (value === undefined) {
+          values[i] = 0;
+          continue;
+        }
+        given = true;
+        if (typeof value !== "number" || value % 1 !== 0) throw new builtins.RangeError("Invalid time value");
+        values[i] = value;
+        if (value > 0) positive = true;
+        if (value < 0) negative = true;
+      }
+      if (!given) throw new builtins.RangeError("Invalid argument");
+      if (positive && negative) throw new builtins.RangeError("Invalid object: durations of different signs");
+
+      if (this.#style === "digital") return digitalText(values);
+
+      const items = [];
+      for (let i = 0; i < DURATION_UNITS.length; i++) {
+        if (values[i] === 0) continue;
+        const amount = (values[i] < 0 ? -values[i] : values[i]) + "";
+        const number = groupThousands(amount);
+        const unit = DURATION_UNITS[i];
+        if (this.#style === "narrow") items[items.length] = number + unit[4];
+        else if (this.#style === "short") items[items.length] = number + " " + (values[i] === 1 || values[i] === -1 ? unit[2] : unit[3]);
+        else items[items.length] = number + " " + (values[i] === 1 || values[i] === -1 ? unit[1] : unit[1] + "s");
+      }
+      if (items.length === 0) return "";
+      if (negative) items[0] = "-" + items[0];
+      return builtins.join(items, this.#style === "narrow" ? " " : ", ");
+    }
+  }
+
+  builtins.defineProperty(DurationFormat.prototype, builtins.symbolToStringTag, { value: "Intl.DurationFormat", configurable: true });
+
+  // The digital style: the years to the days as the short style writes them, then hours, minutes and seconds
+  // as H:MM:SS. The sub-second units and minutes or seconds of sixty or more are refused.
+  function digitalText(values) {
+    if (values[7] !== 0 || values[8] !== 0 || values[9] !== 0) throw new builtins.RangeError("Unsupported digital duration");
+    if (values[5] >= 60 || values[6] >= 60 || values[5] <= -60 || values[6] <= -60) throw new builtins.RangeError("Unsupported digital duration");
+    const parts = [];
+    for (let i = 0; i < 4; i++) {
+      if (values[i] === 0) continue;
+      const amount = values[i] < 0 ? -values[i] : values[i];
+      parts[parts.length] = amount + " " + (amount === 1 ? DURATION_UNITS[i][2] : DURATION_UNITS[i][3]);
+    }
+    const hours = values[4] < 0 ? -values[4] : values[4];
+    const minutes = values[5] < 0 ? -values[5] : values[5];
+    const seconds = values[6] < 0 ? -values[6] : values[6];
+    parts[parts.length] = hours + ":" + twoDigits(minutes) + ":" + twoDigits(seconds);
+    const negative = values[0] < 0 || values[1] < 0 || values[2] < 0 || values[3] < 0 || values[4] < 0 || values[5] < 0 || values[6] < 0;
+    if (negative) parts[0] = "-" + parts[0];
+    return builtins.join(parts, ", ");
+  }
+
   // Called without new, as the real ones may be
   function callable(Class) {
     const wrapper = function (locales, options) {
@@ -2371,13 +2477,14 @@
   define(Intl, "ListFormat", ListFormat);
   define(Intl, "RelativeTimeFormat", RelativeTimeFormat);
   define(Intl, "Segmenter", Segmenter);
+  define(Intl, "DurationFormat", requiresNew(DurationFormat, "DurationFormat"));
   define(Intl, "DisplayNames", requiresNew(DisplayNames, "DisplayNames"));
   define(Intl, "Locale", requiresNew(Locale, "Locale"));
   // An index loop, as a program can replace the iterator of an array before this module loads.
-  const localized = ["NumberFormat", "Collator", "DateTimeFormat", "PluralRules", "ListFormat", "RelativeTimeFormat", "Segmenter", "DisplayNames"];
+  const localized = ["NumberFormat", "Collator", "DateTimeFormat", "PluralRules", "ListFormat", "RelativeTimeFormat", "Segmenter", "DisplayNames", "DurationFormat"];
   for (let i = 0; i < localized.length; i++) define(Intl[localized[i]], "supportedLocalesOf", supportedLocalesFor(localized[i], Intl[localized[i]]));
   // Node counts only the arguments that must be given: none, but one for Locale.
-  const lengthNames = ["NumberFormat", "Collator", "DateTimeFormat", "PluralRules", "ListFormat", "RelativeTimeFormat", "Segmenter", "Locale"];
+  const lengthNames = ["NumberFormat", "Collator", "DateTimeFormat", "PluralRules", "ListFormat", "RelativeTimeFormat", "Segmenter", "DurationFormat", "Locale"];
   for (let i = 0; i < lengthNames.length; i++) {
     builtins.defineProperty(Intl[lengthNames[i]], "length", { value: lengthNames[i] === "Locale" ? 1 : 0, writable: false, configurable: true, enumerable: false });
   }
