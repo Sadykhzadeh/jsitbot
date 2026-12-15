@@ -229,6 +229,7 @@
 
   // The values the options of a collator take, as Node 26 reads them.
   const COLLATOR_OPTION_VALUES = {
+    localeMatcher: ["lookup", "best fit"],
     usage: ["sort", "search"],
     sensitivity: ["base", "accent", "case", "variant"],
     caseFirst: ["upper", "lower", "false"],

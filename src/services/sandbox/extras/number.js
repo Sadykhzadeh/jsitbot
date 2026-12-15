@@ -153,6 +153,7 @@
   // The values an option of a number format takes, as Node 26 reads them. Any other
   // value is refused, whatever the locale, and a currency is a code of three letters.
   const OPTION_VALUES = {
+    localeMatcher: ["lookup", "best fit"],
     style: ["decimal", "percent", "currency", "unit"],
     currencyDisplay: ["code", "symbol", "narrowSymbol", "name"],
     currencySign: ["standard", "accounting"],
@@ -169,7 +170,7 @@
   // Every option the formats read. A call copies them once, so a getter on the
   // options is called once, as Node calls it, and every read sees the same value.
   const OPTION_NAMES = [
-    "style", "currency", "currencyDisplay", "currencySign", "unit", "unitDisplay", "minimumIntegerDigits",
+    "localeMatcher", "style", "currency", "currencyDisplay", "currencySign", "unit", "unitDisplay", "minimumIntegerDigits",
     "minimumFractionDigits", "maximumFractionDigits", "minimumSignificantDigits", "maximumSignificantDigits",
     "useGrouping", "notation", "compactDisplay", "signDisplay", "roundingMode", "roundingPriority",
     "trailingZeroDisplay", "roundingIncrement",

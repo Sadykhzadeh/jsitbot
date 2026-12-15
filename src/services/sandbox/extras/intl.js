@@ -210,6 +210,7 @@
     constructor(locales, options) {
       checkNumbering(locales, options);
       const reported = localLocale(locales);
+      checkMatcher(options, "NumberFormat");
       options = snapshot(options, NUMBER_OPTION_NAMES);
       const asked = options;
       for (const name of builtins.keys(NUMBER_OPTION_VALUES)) choose(asked, name, NUMBER_OPTION_VALUES[name], undefined, "NumberFormat");
@@ -319,6 +320,7 @@
       checkLocales(locales);
       const reported = collatorLocale(locales);
       if (options === null) throw new builtins.TypeError("Intl.Collator called on null or undefined");
+      checkMatcher(options, "Collator");
       options = snapshot(options, COLLATOR_OPTION_NAMES);
       const asked = options;
       choose(asked, "usage", ["sort", "search"], undefined, "Collator");
@@ -398,6 +400,7 @@
       checkNumbering(locales, options);
       const asked = localLocale(locales);
       if (options === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
+      checkMatcher(options, "DateTimeFormat");
       let given = snapshot(options, DATE_OPTION_NAMES);
       // with nothing asked for, a date is written; toLocaleString would add the time
       if (!builtins.some(FORMAT_FIELDS, (name) => given[name] !== undefined)) {
@@ -563,6 +566,12 @@
     if (collator || builtins.indexOfIn(["419", "MX", "ZZ", "XX"], region) !== -1) return "en";
     if (builtins.indexOfIn(["GB", "AU", "CA", "IN", "DE", "JP", "NZ", "IE", "ZA", "PH"], region) !== -1) return "en-" + region;
     return "en-US";
+  }
+
+  // localeMatcher is checked the way every constructor checks it, before the options are read.
+  function checkMatcher(options, owner) {
+    if (options === undefined || options === null) return;
+    choose(Object(options), "localeMatcher", ["lookup", "best fit"], undefined, owner);
   }
 
   function choose(options, name, allowed, fallback, owner) {
@@ -768,6 +777,7 @@
       this.#locale = builtins.toLowerCase(builtins.split(tag, "-")[0]);
       if (options === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
       const given = options === undefined ? { __proto__: null } : Object(options);
+      choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "PluralRules");
       this.#type = choose(given, "type", ["cardinal", "ordinal"], "cardinal", "PluralRules");
       this.#entry = PLURAL_RULES[this.#locale][this.#type];
       this.#digits = { __proto__: null, useGrouping: false };
@@ -992,6 +1002,7 @@
       this.#patterns = LIST_PATTERNS[language];
       if (options === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
       const given = options === undefined ? { __proto__: null } : Object(options);
+      choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "ListFormat");
       this.#type = choose(given, "type", ["conjunction", "disjunction", "unit"], "conjunction", "ListFormat");
       this.#style = choose(given, "style", ["long", "short", "narrow"], "long", "ListFormat");
     }
@@ -1178,6 +1189,7 @@
       this.#locale = relativeLocale(locales);
       if (options === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
       const given = options === undefined ? { __proto__: null } : Object(options);
+      choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "RelativeTimeFormat");
       this.#style = choose(given, "style", ["long", "short", "narrow"], "long", "RelativeTimeFormat");
       this.#numeric = choose(given, "numeric", ["always", "auto"], "always", "RelativeTimeFormat");
     }
@@ -1306,6 +1318,7 @@
       this.#locale = reportedLocale(locales, false);
       if (options === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
       const asked = options === undefined ? { __proto__: null } : Object(options);
+      choose(asked, "localeMatcher", ["lookup", "best fit"], undefined, "Segmenter");
       this.#granularity = choose(asked, "granularity", ["grapheme", "word", "sentence"], "grapheme", "Segmenter");
     }
 
@@ -1805,6 +1818,7 @@
       checkLocale(locales, /^en(-[A-Za-z0-9]+)*$/i);
       this.#locale = reportedLocale(locales, false);
       const given = options === undefined ? { __proto__: null } : Object(options);
+      choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "DisplayNames");
       this.#type = choose(given, "type", ["language", "region", "currency", "script"], undefined, "DisplayNames");
       if (this.#type === undefined) throw new builtins.TypeError("invalid_argument");
       this.#style = choose(given, "style", ["long", "short", "narrow"], "long", "DisplayNames");
@@ -2322,8 +2336,10 @@
   function supportedLocalesFor(owner, Service) {
     const probe = owner === "DisplayNames" ? { type: "language" } : undefined;
     const supportedLocalesOf = {
-      supportedLocalesOf(locales) {
-        return builtins.filter(getCanonicalLocales(locales), (tag) => {
+      supportedLocalesOf(locales, options) {
+        const tags = getCanonicalLocales(locales);
+        checkMatcher(options, owner + ".supportedLocalesOf");
+        return builtins.filter(tags, (tag) => {
           const language = new Locale(tag).language;
           if (language !== "en" && builtins.indexOfIn(LOCAL_LANGUAGES, language) === -1) return false;
           try {
