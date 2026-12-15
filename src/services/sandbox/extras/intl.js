@@ -1192,6 +1192,11 @@
       const given = options === undefined ? { __proto__: null } : Object(options);
       choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "RelativeTimeFormat");
       this.#style = choose(given, "style", ["long", "short", "narrow"], "long", "RelativeTimeFormat");
+      // Node writes the short and narrow styles of the English regions other than the United States with
+      // other abbreviations and plurals, and en-ZA writes its numbers differently, so those are refused.
+      if (builtins.test(/^en-(?!US$)/, this.#locale) && (this.#style !== "long" || this.#locale === "en-ZA")) {
+        throw new builtins.RangeError("Unsupported locale: " + this.#locale);
+      }
       this.#numeric = choose(given, "numeric", ["always", "auto"], "always", "RelativeTimeFormat");
     }
 

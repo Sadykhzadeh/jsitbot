@@ -172,3 +172,23 @@ describe("Intl.RelativeTimeFormat options, checked against Node 24", () => {
     );
   });
 });
+
+describe("Intl.RelativeTimeFormat English regions, checked against Node 24", () => {
+  test("short and narrow are refused for an English region that node writes differently from en-US", async () => {
+    expect(
+      await value(`return ["en-GB", "en-AU", "en-CA", "en-NZ", "en-IE", "en-IN"].map((t) => ["short", "narrow"].map((style) => { try { new Intl.RelativeTimeFormat(t, { style }); return "answered"; } catch (e) { return e.name; } }).join("/")).join(" ")`),
+    ).toBe("RangeError/RangeError RangeError/RangeError RangeError/RangeError RangeError/RangeError RangeError/RangeError RangeError/RangeError");
+  });
+
+  test("en-ZA is refused in every style, as its long numbers are written differently", async () => {
+    expect(
+      await value(`return ["long", "short", "narrow"].map((style) => { try { new Intl.RelativeTimeFormat("en-ZA", { style }); return "answered"; } catch (e) { return e.name; } }).join(" ")`),
+    ).toBe("RangeError RangeError RangeError");
+  });
+
+  test("en-US and en-GB in the long style are still answered", async () => {
+    expect(await value(`return [new Intl.RelativeTimeFormat("en-US", { style: "short" }).format(-3, "second"), new Intl.RelativeTimeFormat("en-GB").format(2, "day")].join("|")`)).toBe(
+      "3 sec. ago|in 2 days",
+    );
+  });
+});
