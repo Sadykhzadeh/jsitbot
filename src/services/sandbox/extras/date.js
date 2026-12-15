@@ -381,12 +381,7 @@
       if (f.minute !== undefined) f.second = "numeric";
     }
     // What the engine's formats have no sensible form for
-    // An hour with seconds and no minute is written as the hour and a parenthetical second, which is
-    // only the case when nothing else is asked for.
-    if (f.second !== undefined && f.hour !== undefined && f.minute === undefined) {
-      if (f.weekday !== undefined || f.year !== undefined || f.month !== undefined || f.day !== undefined || f.timeZoneName !== undefined) return null;
-      return { f, utc, zone, cycle, glue, fallback: "second" };
-    }
+    if (f.second !== undefined && f.hour !== undefined && f.minute === undefined) return null;
     // A day with a year and no month is written as the year and a parenthetical day, for those fields alone.
     if (f.day !== undefined && f.month === undefined && f.year !== undefined) {
       if (f.year !== "numeric" || f.weekday !== undefined || f.hour !== undefined || f.minute !== undefined || f.second !== undefined || f.timeZoneName !== undefined) return null;
@@ -625,12 +620,36 @@
     }
   }
 
+  // An hour with seconds and no minute: the other fields are written as they are, and the seconds
+  // follow in a parenthetical, as ICU writes a field its patterns cannot place.
+  function secondAfterHour(options) {
+    return options !== undefined && options !== null && options.second !== undefined && options.hour !== undefined
+      && options.minute === undefined && options.timeZoneName === undefined && options.fractionalSecondDigits === undefined
+      && options.dateStyle === undefined && options.timeStyle === undefined;
+  }
+
+  function secondAfter(date, method, locales, options) {
+    const rest = builtins.assign({ __proto__: null }, options, { second: undefined });
+    const parts = layout(date, method, locales, rest);
+    if (parts === undefined || builtins.getTime(date) !== builtins.getTime(date)) return parts;
+    const seconds = layout(date, "toLocaleTimeString", locales, { __proto__: null, second: "numeric", timeZone: options.timeZone });
+    if (seconds === undefined) return undefined;
+    // A weekday joins the time with a comma when the date is only a weekday.
+    let head = parts;
+    if (parts.length > 1 && parts[0].type === "weekday" && parts[1].type === "literal" && parts[1].value === " "
+      && rest.month === undefined && rest.day === undefined && rest.year === undefined) {
+      head = [parts[0], { type: "literal", value: ", " }, ...builtins.sliceOf(parts, 2)];
+    }
+    return [...head, { type: "literal", value: " (second: " }, { type: "second", value: seconds[0].value }, { type: "literal", value: ")" }];
+  }
+
   function layout(date, method, locales, options) {
     checkLocales(locales);
     checkNumbering(locales, options);
     const tag = builtins.isArray(locales) ? locales[0] : locales;
     const form = tag === undefined || builtins.test(ENGLISH, builtins.string(tag)) ? undefined : localForm(tag);
     const dayFirst = tag !== undefined && builtins.test(DAY_FIRST_TAG, builtins.string(tag));
+    if (form === undefined && secondAfterHour(options)) return secondAfter(date, method, locales, options);
     if (tag !== undefined && form === undefined && !dayFirst && !builtins.test(ENGLISH, builtins.string(tag))) return undefined;
     if (form !== undefined && !localSupported(options)) throw new builtins.RangeError("Unsupported options for this locale");
 
@@ -674,10 +693,6 @@
         { type: "day", value: f.day === "2-digit" ? pad(c.day) : builtins.string(c.day) },
         { type: "literal", value: ")" },
       ];
-    }
-    if (fallback === "second") {
-      const hourOnly = builtins.assign({ __proto__: null }, f, { second: undefined });
-      return [...timePart(hourOnly, c, cycle, zoneText), { type: "literal", value: " (second: " }, { type: "second", value: builtins.string(c.seconds) }, { type: "literal", value: ")" }];
     }
 
     if (dayFirst) {
@@ -757,6 +772,7 @@
     // Whether a date for en-GB or en-DE with these options is written day first, which is so only
     // for the option sets checked against Node. Any other set is written as en-US.
     dayFirstWrites(locales, method, options) {
+      if (secondAfterHour(options)) options = builtins.assign({ __proto__: null }, options, { second: undefined });
       const tag = builtins.isArray(locales) ? locales[0] : locales;
       if (tag === undefined || !builtins.test(DAY_FIRST_TAG, builtins.string(tag))) return false;
       const asked = METHODS[method];

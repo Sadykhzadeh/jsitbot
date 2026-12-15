@@ -1146,6 +1146,14 @@ describe("Intl.DateTimeFormat en-US, a field the pattern cannot place, checked a
     ).toBe("12 AM (second: 0)");
   });
 
+  test("joins a weekday to the hour with a comma before the seconds, as Node does", async () => {
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", hour: "numeric", second: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`,
+      ),
+    ).toBe("Friday, 1 PM (second: 9)");
+  });
+
   test("writes the parts of seconds after an hour as Node does", async () => {
     expect(
       await value(
