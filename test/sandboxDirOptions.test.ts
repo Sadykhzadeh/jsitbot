@@ -97,6 +97,10 @@ describe("the sorted option of console.dir with a value that is not a flag or a 
 describe("the compact option of console.dir", () => {
   const Y = "y".repeat(50);
   const X = "x".repeat(20);
+  // A value of 78 characters is 80 with its quotes, which fits the line; 79 is wider and goes on the next line after its key.
+  const Q78 = "q".repeat(78);
+  const Q79 = "q".repeat(79);
+  const Q90 = "q".repeat(90);
   const CASES: Array<[string, string]> = [
     [`console.dir({ a: 1, b: 2 }, { compact: true })`, `{ a: 1, b: 2 }`],
     [`console.dir({ a: { b: { c: { d: 1 } } } }, { compact: true })`, `{ a: { b: { c: { d: 1 } } } }`],
@@ -107,6 +111,11 @@ describe("the compact option of console.dir", () => {
     [`console.dir([1, [2, [3, [4]]]], { compact: true })`, `[ 1, [ 2, [ 3, [ 4 ] ] ] ]`],
     [`console.dir(new Map([["a", "${Y}"], ["b", "${Y}"]]), { compact: true })`, `Map(2) {\n  'a' => '${Y}',\n  'b' => '${Y}' }`],
     [`console.dir(Object.assign(() => {}, { b: "${Y}", c: "${Y}" }), { compact: true })`, `{ [Function (anonymous)]\n  b: '${Y}',\n  c: '${Y}' }`],
+    [`console.dir({ a: "${Q90}" }, { compact: true })`, `{ a:\n   '${Q90}' }`],
+    [`console.dir({ a: "${Q90}", b: 1 }, { compact: true })`, `{ a:\n   '${Q90}',\n  b: 1 }`],
+    [`console.dir({ a: { deep: "${Q90}" } }, { compact: true })`, `{ a:\n   { deep:\n      '${Q90}' } }`],
+    [`console.dir({ a: "${Q78}" }, { compact: true })`, `{ a: '${Q78}' }`],
+    [`console.dir({ a: "${Q79}" }, { compact: true })`, `{ a:\n   '${Q79}' }`],
     [`console.dir(Object.assign(() => {}, { b: 1 }), { compact: true })`, `{ [Function (anonymous)] b: 1 }`],
     [`console.dir(new (class Foo { constructor() { this.a = "${Y}"; this.b = "${Y}" } })(), { compact: true })`, `Foo {\n  a: '${Y}',\n  b: '${Y}' }`],
     [`console.dir(Array.from({ length: 3 }, () => ({ x: "${Y}" })), { compact: true })`,

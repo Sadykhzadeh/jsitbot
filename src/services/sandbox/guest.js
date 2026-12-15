@@ -1070,7 +1070,15 @@
           : isIdentifier(key) ? key
           : quote(key, state);
         const value = propertyText(descriptor, depth + 1, state);
-        const part = (hidden ? "[" + label + "]" : label) + ": " + value;
+        const shownLabel = hidden ? "[" + label + "]" : label;
+        // Under compact true, Node takes a property value wider than the line to the line after its key,
+        // indented three places more than the key. Only the properties of an object do this, not an array's.
+        let part = shownLabel + ": " + value;
+        if (compactLevel === true && (indexLimit === undefined || indexLimit === false) && value.length > lineWidth) {
+          let pad = "";
+          for (let k = 0; k < 3 * (depth + 1); k++) pad += " ";
+          part = shownLabel + ":\n" + pad + value;
+        }
         parts[parts.length] = part;
         state.left -= part.length;
       }
