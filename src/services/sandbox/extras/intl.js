@@ -2317,11 +2317,27 @@
   }
 
   // Only English is built in, so the tags of the list that are English are what is supported.
-  const supportedLocalesOf = {
-    supportedLocalesOf(locales) {
-      return builtins.filter(getCanonicalLocales(locales), (tag) => new Locale(tag).language === "en");
-    },
-  }.supportedLocalesOf;
+  // The tags of a service that it answers in its own language or in English, and that it accepts, as
+  // Node lists the tags it has data for. Any other language is left out.
+  function supportedLocalesFor(owner, Service) {
+    const probe = owner === "DisplayNames" ? { type: "language" } : undefined;
+    const supportedLocalesOf = {
+      supportedLocalesOf(locales) {
+        return builtins.filter(getCanonicalLocales(locales), (tag) => {
+          const language = new Locale(tag).language;
+          if (language !== "en" && builtins.indexOfIn(LOCAL_LANGUAGES, language) === -1) return false;
+          try {
+            new Service(tag, probe);
+            return true;
+          } catch (error) {
+            return false;
+          }
+        });
+      },
+    }.supportedLocalesOf;
+    builtins.defineProperty(supportedLocalesOf, "length", { value: 1, writable: false, configurable: true, enumerable: false });
+    return supportedLocalesOf;
+  }
 
   const Intl = {};
   define(Intl, "NumberFormat", callable(NumberFormat));
@@ -2335,7 +2351,7 @@
   define(Intl, "Locale", requiresNew(Locale, "Locale"));
   // An index loop, as a program can replace the iterator of an array before this module loads.
   const localized = ["NumberFormat", "Collator", "DateTimeFormat", "PluralRules", "ListFormat", "RelativeTimeFormat", "Segmenter", "DisplayNames"];
-  for (let i = 0; i < localized.length; i++) define(Intl[localized[i]], "supportedLocalesOf", supportedLocalesOf);
+  for (let i = 0; i < localized.length; i++) define(Intl[localized[i]], "supportedLocalesOf", supportedLocalesFor(localized[i], Intl[localized[i]]));
   // Node counts only the arguments that must be given: none, but one for Locale.
   const lengthNames = ["NumberFormat", "Collator", "DateTimeFormat", "PluralRules", "ListFormat", "RelativeTimeFormat", "Segmenter", "Locale"];
   for (let i = 0; i < lengthNames.length; i++) {
