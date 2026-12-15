@@ -155,7 +155,7 @@
     return pieces;
   }
 
-  function elements(text, numeric, ignorePunctuation, order) {
+  function elements(text, numeric, ignorePunctuation, order, umlauts) {
     const weightOf = (letter) => (order === "" ? weight(letter) : alphabetWeight(order, letter));
     const list = [];
     const letters = order === "" ? builtins.from(builtins.normalize(expandCompatibility(`${text}`), "NFD")) : alphabetPieces(`${text}`, order);
@@ -182,6 +182,11 @@
         if (last && last.capital && builtins.codePointAt(letter, 0) === 0x307) {
           last.weight = alphabetWeight(order, "i");
           last.capital = false;
+          continue;
+        }
+        // In search, an umlaut on a, o or u is the letter e after it, marked as an accent.
+        if (umlauts && builtins.codePointAt(letter, 0) === 0x308 && last && last.marks.length === 0 && (last.weight === weightOf("a") || last.weight === weightOf("o") || last.weight === weightOf("u"))) {
+          builtins.push(list, { weight: weightOf("e"), marks: [1], upper: last.upper, variant: 0, capital: false });
           continue;
         }
         if (last) builtins.push(last.marks, builtins.codePointAt(letter, 0));
@@ -247,17 +252,19 @@
   const KNOWN_COUNT = 1000;
   const KNOWN_LENGTH = 64;
 
-  function parsed(text, numeric, ignorePunctuation, language) {
+  function parsed(text, numeric, ignorePunctuation, language, search) {
     const letters = AFTER_Z[language] === undefined ? "" : AFTER_Z[language];
-    const order = ORDER[language] === undefined ? "" : ORDER[language];
+    // The search collation of Russian and Ukrainian is the root one, and German search writes umlauts as e.
+    const order = search && (language === "ru" || language === "uk") ? "" : ORDER[language] === undefined ? "" : ORDER[language];
+    const umlauts = search && language === "de";
     const source = marked(text, letters);
-    if (source.length > KNOWN_LENGTH) return elements(source, numeric, ignorePunctuation, order);
+    if (source.length > KNOWN_LENGTH) return elements(source, numeric, ignorePunctuation, order, umlauts);
 
-    const key = (numeric ? "n" : "-") + (ignorePunctuation ? "p" : "-") + language + "|" + source;
+    const key = (numeric ? "n" : "-") + (ignorePunctuation ? "p" : "-") + (search ? "s" : "-") + language + "|" + source;
     let list = known.get(key);
     if (list === undefined) {
       if (known.size >= KNOWN_COUNT) known.clear();
-      list = elements(source, numeric, ignorePunctuation, order);
+      list = elements(source, numeric, ignorePunctuation, order, umlauts);
       known.set(key, list);
     }
     return list;
@@ -352,9 +359,10 @@
     const sensitivity = options != null && options.sensitivity !== undefined ? builtins.string(options.sensitivity) : "variant";
     const upperFirst = options != null && builtins.string(options.caseFirst) === "upper";
 
+    const search = options != null && options.usage === "search";
     const language = languageOf(arguments[1]);
-    const a = parsed(`${this}`, numeric, ignorePunctuation, language);
-    const b = parsed(`${that}`, numeric, ignorePunctuation, language);
+    const a = parsed(`${this}`, numeric, ignorePunctuation, language, search);
+    const b = parsed(`${that}`, numeric, ignorePunctuation, language, search);
 
     for (let i = 0; i < a.length && i < b.length; i++) {
       if (a[i].weight !== b[i].weight) return sign(a[i].weight - b[i].weight);
