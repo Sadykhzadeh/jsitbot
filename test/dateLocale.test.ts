@@ -494,7 +494,7 @@ describe("Intl.DateTimeFormat", () => {
           new Intl.DateTimeFormat("de-DE", { timeZone: "UTC" }).format(when),
         ].join(" | ");
       `),
-    ).toBe("1/5/2024 | 5.1.2024");
+    ).toBe("05/01/2024 | 5.1.2024");
   });
 
   test("has a format that works detached, and one for now when it is given nothing", async () => {

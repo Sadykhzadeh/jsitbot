@@ -484,6 +484,113 @@
     return parts;
   }
 
+  // The English dates written day first, for en-GB and en-DE, which write the same patterns in the
+  // option sets checked against Node: numbers padded as Node pads them, the day before the month,
+  // and the time on a 24-hour clock. Any other option set is refused rather than written as en-US.
+  const DAY_FIRST_TAG = /^en-(?:GB|DE)$/i;
+
+  function yearText(width, c) {
+    return width === "2-digit" ? pad(c.year % 100) : builtins.string(c.year);
+  }
+
+  // The date of a day-first English date: a month name with a day and a year, or numbers.
+  function dayFirstDate(f, c) {
+    const parts = [];
+    const add = (type, value) => {
+      parts[parts.length] = { type, value };
+    };
+    if (f.month === "long" || f.month === "short") {
+      if (f.day !== undefined) {
+        add("day", f.day === "2-digit" ? pad(c.day) : builtins.string(c.day));
+        add("literal", " ");
+      }
+      add("month", name(MONTHS[c.month], f.month));
+      if (f.year !== undefined) {
+        add("literal", " ");
+        add("year", yearText(f.year, c));
+      }
+      return parts;
+    }
+    if (f.year !== undefined && f.day !== undefined && f.month === undefined) return undefined;
+    // Node pads the day when the month is numeric too, and the month when the day is numeric,
+    // or when there is a year and no day.
+    const dayPadded = f.day === "2-digit" || (f.day === "numeric" && f.month === "numeric");
+    const monthPadded = f.month === "2-digit" || (f.month === "numeric" && (f.day === "numeric" || (f.day === undefined && f.year !== undefined)));
+    const fields = [];
+    if (f.day !== undefined) fields[fields.length] = ["day", dayPadded ? pad(c.day) : builtins.string(c.day)];
+    if (f.month !== undefined) fields[fields.length] = ["month", monthPadded ? pad(c.month + 1) : builtins.string(c.month + 1)];
+    if (f.year !== undefined) fields[fields.length] = ["year", yearText(f.year, c)];
+    builtins.forEach(fields, ([type, value], i) => {
+      if (i > 0) add("literal", "/");
+      add(type, value);
+    });
+    return parts;
+  }
+
+  // The time of a day-first English date. Node writes an hour numeric with a two-digit minute and
+  // no seconds, or with two-digit seconds, without a zero in front of it.
+  function dayFirstTime(f, c) {
+    const parts = [];
+    const add = (type, value) => {
+      parts[parts.length] = { type, value };
+    };
+    const hourPadded = !(f.hour === "numeric" && f.minute === "2-digit" && (f.second === undefined || f.second === "2-digit"));
+    const fields = [];
+    if (f.hour !== undefined) fields[fields.length] = ["hour", f.hour === "2-digit" || hourPadded ? pad(c.hours) : builtins.string(c.hours)];
+    if (f.minute !== undefined) fields[fields.length] = ["minute", f.hour !== undefined || f.second !== undefined ? pad(c.minutes) : builtins.string(c.minutes)];
+    if (f.second !== undefined) fields[fields.length] = ["second", f.minute !== undefined ? pad(c.seconds) : builtins.string(c.seconds)];
+    builtins.forEach(fields, ([type, value], i) => {
+      if (i > 0) add("literal", ":");
+      add(type, value);
+    });
+    return parts;
+  }
+
+  // A clock the day-first check runs on: the option sets are decided by the fields alone.
+  const FIXED_CLOCK = { year: 2024, month: 0, day: 5, weekday: 5, hours: 13, minutes: 7, seconds: 9, milliseconds: 0 };
+
+  // The parts of a day-first English date, from the fields f (after the styles) and the clock c.
+  function dayFirstParts(f, c, options, wanted, german) {
+    // The styles below are written into a copy, since the English fallback reads the fields as they were.
+    f = builtins.assign({ __proto__: null }, f);
+    const asked = options === undefined || options === null ? {} : options;
+    if (asked.hour12 === true || asked.hourCycle === "h11" || asked.hourCycle === "h12" || asked.hourCycle === "h24") {
+      return undefined;
+    }
+    if (f.timeZoneName !== undefined || f.fractionalSecondDigits !== undefined || f.month === "narrow" || f.weekday === "narrow") {
+      return undefined;
+    }
+    if (asked.dateStyle === "short") f.year = "numeric";
+    if (asked.timeStyle !== undefined) f.hour = "2-digit";
+    const dated = f.year !== undefined || f.month !== undefined || f.day !== undefined;
+    if (f.hour !== undefined && f.minute === undefined && f.second !== undefined) return undefined;
+    if (f.hour === undefined && (f.minute !== undefined) !== (f.second !== undefined) && (dated || f.weekday !== undefined)) {
+      return undefined;
+    }
+    const named = f.month === "long" || f.month === "short";
+    const timed = f.hour !== undefined || f.minute !== undefined || f.second !== undefined;
+    if (f.weekday !== undefined && (timed || (dated && !named) || (named && f.day === undefined))) return undefined;
+
+    const datePart = dated ? dayFirstDate(f, c) : [];
+    if (datePart === undefined) return undefined;
+    const timePart = f.hour !== undefined || f.minute !== undefined || f.second !== undefined ? dayFirstTime(f, c) : [];
+    const parts = [];
+    if (f.weekday !== undefined) {
+      parts[parts.length] = { type: "weekday", value: name(WEEKDAYS[c.weekday], f.weekday) };
+      if (datePart.length > 0) parts[parts.length] = { type: "literal", value: named && (german || f.year !== undefined) ? ", " : " " };
+    }
+    for (const part of datePart) parts[parts.length] = part;
+    if (datePart.length > 0 && timePart.length > 0) {
+      let glue = wanted;
+      if (glue === undefined) glue = named && f.month === "long" ? " at " : ", ";
+      parts[parts.length] = { type: "literal", value: glue };
+    } else if (datePart.length === 0 && f.weekday !== undefined && timePart.length > 0) {
+      parts[parts.length] = { type: "literal", value: " " };
+    }
+    for (const part of timePart) parts[parts.length] = part;
+    return parts;
+  }
+
   // What each method asks for: the fields it writes when none is given, and the
   // error messages name the method as the engine does.
   const METHODS = {
@@ -513,7 +620,8 @@
     checkNumbering(locales, options);
     const tag = builtins.isArray(locales) ? locales[0] : locales;
     const form = tag === undefined || builtins.test(ENGLISH, builtins.string(tag)) ? undefined : localForm(tag);
-    if (tag !== undefined && form === undefined && !builtins.test(ENGLISH, builtins.string(tag))) return undefined;
+    const dayFirst = tag !== undefined && builtins.test(DAY_FIRST_TAG, builtins.string(tag));
+    if (tag !== undefined && form === undefined && !dayFirst && !builtins.test(ENGLISH, builtins.string(tag))) return undefined;
     if (form !== undefined && !localSupported(options)) throw new builtins.RangeError("Unsupported options for this locale");
 
     const time = builtins.getTime(date);
@@ -549,6 +657,10 @@
     // A year before 1 is written as the year of its era, which Node writes without the era: year 0 is 1.
     if (c.year < 1) c.year = 1 - c.year;
 
+    if (dayFirst) {
+      const parts = dayFirstParts(f, c, options, wanted, builtins.test(/^en-DE$/i, builtins.string(tag)));
+      if (parts !== undefined) return parts;
+    }
     if (form !== undefined) return localParts(form, f, c, options);
     const dateParts = has(f, DATE_FIELDS) ? datePart(f, c) : [];
     const timeParts = has(f, ["hour", "minute", "second", "fractionalSecondDigits"])
@@ -618,6 +730,16 @@
     partsOf(date, method, locales, options) {
       const parts = layout(date, method, locales, options);
       return parts === undefined ? [{ type: "literal", value: engineText(date, method, locales, options) }] : parts;
+    },
+    // Whether a date for en-GB or en-DE with these options is written day first, which is so only
+    // for the option sets checked against Node. Any other set is written as en-US.
+    dayFirstWrites(locales, method, options) {
+      const tag = builtins.isArray(locales) ? locales[0] : locales;
+      if (tag === undefined || !builtins.test(DAY_FIRST_TAG, builtins.string(tag))) return false;
+      const asked = METHODS[method];
+      const resolved = resolve(options, asked.required, asked.defaults, asked.owner);
+      if (resolved === null) return false;
+      return dayFirstParts(resolved.f, FIXED_CLOCK, options, resolved.glue, builtins.test(/^en-DE$/i, builtins.string(tag))) !== undefined;
     },
     // The name of a zone as Intl spells it, which resolvedOptions reports.
     timeZoneId(zone) {

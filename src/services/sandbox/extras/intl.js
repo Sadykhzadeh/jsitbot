@@ -396,13 +396,7 @@
   class DateTimeFormat {
     constructor(locales, options) {
       checkNumbering(locales, options);
-      let reported = localLocale(locales);
-      // The English dates written here are the United States pattern, so a British tag is
-      // formatted and reported as en-US; the day-first pattern and the 24-hour clock are not written.
-      if (reported === "en-GB") {
-        reported = "en-US";
-        locales = "en-US";
-      }
+      const asked = localLocale(locales);
       if (options === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
       let given = snapshot(options, DATE_OPTION_NAMES);
       // with nothing asked for, a date is written; toLocaleString would add the time
@@ -417,6 +411,11 @@
       const method = hasDate && !hasTime ? "toLocaleDateString"
         : hasTime && !hasDate ? "toLocaleTimeString"
         : "toLocaleString";
+      // en-GB and en-DE are written day first only for the option sets checked against Node; any other
+      // set is written as en-US and reported as en-US.
+      const dayFirstRegion = builtins.test(/^en-(?:GB|DE)$/, asked);
+      const dayFirst = dayFirstRegion && host.extra("date").dayFirstWrites(locales, method, given);
+      const reported = dayFirstRegion && !dayFirst ? "en-US" : asked;
       const write = method === "toLocaleDateString" ? builtins.dateToLocaleDateString
         : method === "toLocaleTimeString" ? builtins.dateToLocaleTimeString
         : builtins.dateToLocaleString;
@@ -449,7 +448,10 @@
         const from = rangeDate(start);
         const to = rangeDate(end);
         dateRangeCheck(reported, given);
-        return dateRangeParts(partsOf(from), partsOf(to), format(from) === format(to));
+        // A range of a day-first formatter is written as en-US, as it was before those dates were day first.
+        const rangeParts = (date) => host.extra("date").partsOf(date, method, dayFirstRegion ? "en-US" : locales, given);
+        const same = builtins.join(builtins.map(rangeParts(from), (part) => part.value), "") === builtins.join(builtins.map(rangeParts(to), (part) => part.value), "");
+        return dateRangeParts(rangeParts(from), rangeParts(to), same);
       };
       define(this, "formatRangeToParts", rangeOf);
       define(this, "formatRange", (start, end) => joinedValues(rangeOf(start, end)));
@@ -457,7 +459,7 @@
         const zone = given.timeZone === undefined ? hostTimeZone : builtins.string(given.timeZone);
         const out = { locale: reported, calendar: "gregory", numberingSystem: "latn", timeZone: builtins.indexOfIn(UTC_ZONES, builtins.toLowerCase(zone)) === -1 ? host.extra("date").timeZoneId(zone) : "UTC" };
         if (given.hour !== undefined || given.timeStyle !== undefined) {
-          const cycle = given.hour12 !== undefined ? (given.hour12 ? "h12" : "h23") : given.hourCycle !== undefined ? given.hourCycle : "h12";
+          const cycle = given.hour12 !== undefined ? (given.hour12 ? "h12" : "h23") : given.hourCycle !== undefined ? given.hourCycle : dayFirst ? "h23" : "h12";
           out.hourCycle = cycle;
           out.hour12 = cycle === "h12" || cycle === "h11";
         }

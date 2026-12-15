@@ -671,7 +671,7 @@ describe("resolvedOptions locale, checked against Node 26.13", () => {
   test("DateTimeFormat names an English tag as Node does", async () => {
     expect(
       await value(`return ["en", "en-US", "EN-gb", "en-MX", "en-IN"].map((t) => new Intl.DateTimeFormat(t, { timeZone: "UTC" }).resolvedOptions().locale).join()`),
-    ).toBe("en,en-US,en-US,en,en-IN");
+    ).toBe("en,en-US,en-GB,en,en-IN");
   });
 });
 
@@ -950,16 +950,73 @@ describe("Intl.DateTimeFormat resolvedOptions().timeZone for link zones, checked
   });
 });
 
-describe("Intl.DateTimeFormat en-GB, which is formatted as en-US", () => {
-  test("reports the locale it writes dates in, and writes them as en-US does", async () => {
+describe("Intl.DateTimeFormat for en-GB and en-DE, day first, checked against Node", () => {
+  test("writes numeric, named and styled dates day first, with the 24-hour clock, as Node does", async () => {
+    const cases: Array<[string, string]> = [
+      ["return new Intl.DateTimeFormat(\"en-GB\", {timeZone: \"UTC\"}).format(Date.UTC(2024, 0, 5, 13, 7, 9))", "05/01/2024"],
+      ["return new Intl.DateTimeFormat(\"en-GB\", {timeZone: \"UTC\",dateStyle: \"medium\",timeStyle: \"short\"}).format(Date.UTC(2024, 0, 5, 9, 5, 3))", "5 Jan 2024, 09:05"],
+      ["return new Intl.DateTimeFormat(\"en-GB\", {timeZone: \"UTC\",dateStyle: \"full\"}).format(Date.UTC(2024, 0, 5, 13, 7, 9))", "Friday, 5 January 2024"],
+      ["return new Intl.DateTimeFormat(\"en-GB\", {timeZone: \"UTC\",dateStyle: \"long\",timeStyle: \"medium\"}).format(Date.UTC(2024, 0, 5, 13, 7, 9))", "5 January 2024 at 13:07:09"],
+      ["return new Intl.DateTimeFormat(\"en-GB\", {timeZone: \"UTC\",dateStyle: \"short\",timeStyle: \"short\"}).format(Date.UTC(2024, 0, 5, 13, 7, 9))", "05/01/2024, 13:07"],
+      ["return new Intl.DateTimeFormat(\"en-GB\", {timeZone: \"UTC\",year: \"numeric\",month: \"numeric\",day: \"numeric\",hour: \"numeric\",minute: \"numeric\"}).format(Date.UTC(2024, 0, 5, 9, 5, 3))", "05/01/2024, 09:05"],
+      ["return new Intl.DateTimeFormat(\"en-GB\", {timeZone: \"UTC\",month: \"long\",day: \"numeric\"}).format(Date.UTC(2024, 0, 5, 13, 7, 9))", "5 January"],
+      ["return new Intl.DateTimeFormat(\"en-GB\", {timeZone: \"UTC\",weekday: \"long\",year: \"numeric\",month: \"long\",day: \"numeric\"}).format(Date.UTC(2024, 0, 5, 13, 7, 9))", "Friday, 5 January 2024"],
+      ["return new Intl.DateTimeFormat(\"en-GB\", {timeZone: \"UTC\",hour: \"numeric\",minute: \"2-digit\"}).format(Date.UTC(2024, 0, 5, 9, 5, 3))", "9:05"],
+      ["return new Intl.DateTimeFormat(\"en-GB\", {timeZone: \"UTC\",hour: \"2-digit\",minute: \"2-digit\"}).format(Date.UTC(2024, 0, 5, 9, 5, 3))", "09:05"],
+      ["return new Intl.DateTimeFormat(\"en-GB\", {timeZone: \"UTC\",month: \"2-digit\",day: \"2-digit\",year: \"numeric\"}).format(Date.UTC(2024, 0, 5, 13, 7, 9))", "05/01/2024"],
+      ["return new Intl.DateTimeFormat(\"en-GB\", {timeZone: \"UTC\",day: \"numeric\",month: \"numeric\"}).format(Date.UTC(2024, 0, 5, 13, 7, 9))", "05/01"],
+      ["return new Intl.DateTimeFormat(\"en-GB\", {timeZone: \"UTC\",weekday: \"long\",month: \"long\",day: \"numeric\"}).format(Date.UTC(2024, 0, 5, 13, 7, 9))", "Friday 5 January"],
+      ["return new Intl.DateTimeFormat(\"en-GB\", {timeZone: \"UTC\",weekday: \"short\",year: \"numeric\",month: \"short\",day: \"numeric\"}).format(Date.UTC(2024, 0, 5, 9, 5, 3))", "Fri, 5 Jan 2024"],
+      ["return new Intl.DateTimeFormat(\"en-GB\", {timeZone: \"UTC\",hour: \"numeric\",minute: \"numeric\",second: \"numeric\"}).format(Date.UTC(2024, 0, 5, 9, 5, 3))", "09:05:03"],
+      ["return new Intl.DateTimeFormat(\"en-DE\", {timeZone: \"UTC\"}).format(Date.UTC(2024, 0, 5, 13, 7, 9))", "05/01/2024"],
+      ["return new Intl.DateTimeFormat(\"en-DE\", {timeZone: \"UTC\",dateStyle: \"medium\",timeStyle: \"short\"}).format(Date.UTC(2024, 0, 5, 9, 5, 3))", "5 Jan 2024, 09:05"],
+      ["return new Intl.DateTimeFormat(\"en-DE\", {timeZone: \"UTC\",dateStyle: \"full\"}).format(Date.UTC(2024, 0, 5, 13, 7, 9))", "Friday, 5 January 2024"],
+      ["return new Intl.DateTimeFormat(\"en-DE\", {timeZone: \"UTC\",dateStyle: \"long\",timeStyle: \"medium\"}).format(Date.UTC(2024, 0, 5, 13, 7, 9))", "5 January 2024 at 13:07:09"],
+      ["return new Intl.DateTimeFormat(\"en-DE\", {timeZone: \"UTC\",dateStyle: \"short\",timeStyle: \"short\"}).format(Date.UTC(2024, 0, 5, 13, 7, 9))", "05/01/2024, 13:07"],
+      ["return new Intl.DateTimeFormat(\"en-DE\", {timeZone: \"UTC\",year: \"numeric\",month: \"numeric\",day: \"numeric\",hour: \"numeric\",minute: \"numeric\"}).format(Date.UTC(2024, 0, 5, 9, 5, 3))", "05/01/2024, 09:05"],
+      ["return new Intl.DateTimeFormat(\"en-DE\", {timeZone: \"UTC\",month: \"long\",day: \"numeric\"}).format(Date.UTC(2024, 0, 5, 13, 7, 9))", "5 January"],
+      ["return new Intl.DateTimeFormat(\"en-DE\", {timeZone: \"UTC\",weekday: \"long\",year: \"numeric\",month: \"long\",day: \"numeric\"}).format(Date.UTC(2024, 0, 5, 13, 7, 9))", "Friday, 5 January 2024"],
+      ["return new Intl.DateTimeFormat(\"en-DE\", {timeZone: \"UTC\",hour: \"numeric\",minute: \"2-digit\"}).format(Date.UTC(2024, 0, 5, 9, 5, 3))", "9:05"],
+      ["return new Intl.DateTimeFormat(\"en-DE\", {timeZone: \"UTC\",hour: \"2-digit\",minute: \"2-digit\"}).format(Date.UTC(2024, 0, 5, 9, 5, 3))", "09:05"],
+      ["return new Intl.DateTimeFormat(\"en-DE\", {timeZone: \"UTC\",month: \"2-digit\",day: \"2-digit\",year: \"numeric\"}).format(Date.UTC(2024, 0, 5, 13, 7, 9))", "05/01/2024"],
+      ["return new Intl.DateTimeFormat(\"en-DE\", {timeZone: \"UTC\",day: \"numeric\",month: \"numeric\"}).format(Date.UTC(2024, 0, 5, 13, 7, 9))", "05/01"],
+      ["return new Intl.DateTimeFormat(\"en-DE\", {timeZone: \"UTC\",weekday: \"long\",month: \"long\",day: \"numeric\"}).format(Date.UTC(2024, 0, 5, 13, 7, 9))", "Friday, 5 January"],
+      ["return new Intl.DateTimeFormat(\"en-DE\", {timeZone: \"UTC\",weekday: \"short\",year: \"numeric\",month: \"short\",day: \"numeric\"}).format(Date.UTC(2024, 0, 5, 9, 5, 3))", "Fri, 5 Jan 2024"],
+      ["return new Intl.DateTimeFormat(\"en-DE\", {timeZone: \"UTC\",hour: \"numeric\",minute: \"numeric\",second: \"numeric\"}).format(Date.UTC(2024, 0, 5, 9, 5, 3))", "09:05:03"],
+    ];
+    for (const [call, expected] of cases) {
+      expect(await value(call)).toBe(expected);
+    }
+  });
+
+  test("names the locale and the 24-hour cycle as Node does", async () => {
+    expect(
+      await value(`const f = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", hour: "numeric" }).resolvedOptions(); return [f.locale, f.hourCycle, new Intl.DateTimeFormat("en-DE", { timeZone: "UTC" }).resolvedOptions().locale].join()`),
+    ).toBe("en-GB,h23,en-DE");
+  });
+
+  test("writes the Date methods for en-GB as Node does", async () => {
     expect(
       await value(`
-        const when = Date.UTC(2024, 0, 5, 13, 7, 9);
-        const gb = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", dateStyle: "medium" });
-        const us = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", dateStyle: "medium" });
-        return [gb.resolvedOptions().locale, gb.format(when) === us.format(when), gb.format(when)].join(" ");
+        const when = new Date(Date.UTC(2024, 0, 5, 13, 7, 9));
+        return [when.toLocaleString("en-GB", { timeZone: "UTC" }), when.toLocaleDateString("en-GB", { timeZone: "UTC" }), when.toLocaleTimeString("en-GB", { timeZone: "UTC" })].join(" | ");
       `),
-    ).toBe("en-US true Jan 5, 2024");
+    ).toBe("05/01/2024, 13:07:09 | 05/01/2024 | 13:07:09");
+  });
+
+  test("writes an option set it does not check as en-US and reports en-US, as before", async () => {
+    const cases: Array<[string, string]> = [
+      [`new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", hour: "numeric", hour12: true }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`, "1 PM"],
+      [`new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", hour: "numeric", minute: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`, "Friday 1:07 PM"],
+      [`new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", dateStyle: "full", timeStyle: "full" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`, "Friday, January 5, 2024 at 1:07:09 PM Coordinated Universal Time"],
+      [`new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", hour: "numeric", hour12: true }).resolvedOptions().locale`, "en-US"],
+      [`new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", hour: "numeric" }).resolvedOptions().hourCycle`, "h23"],
+      [`new Intl.DateTimeFormat("en-GB", { timeZone: "UTC" }).formatRange(Date.UTC(1970, 0, 1), Date.UTC(1970, 0, 4))`, "1/1/1970\u2009–\u20091/4/1970"],
+      [`new Intl.DateTimeFormat("en-GB", { timeZone: "UTC" }).resolvedOptions().locale`, "en-GB"],
+    ];
+    for (const [call, expected] of cases) {
+      expect(await value(`return ${call}`)).toBe(expected);
+    }
   });
 });
 
