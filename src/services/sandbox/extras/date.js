@@ -573,7 +573,11 @@
     // A weekday with a day and a year and no month is written as the weekday, the day and the year, and a
     // weekday with a month and a year and no day is written after the date.
     const weekdayDayYear = f.weekday !== undefined && f.day !== undefined && f.year !== undefined && f.month === undefined;
-    const weekdayMonthYear = f.weekday !== undefined && f.day === undefined && f.year !== undefined && (f.month === "numeric" || f.month === "2-digit" || f.month === "long");
+    // A weekday with a numeric or two-digit month and no year is written after the month too, and so is a
+    // short month with the weekday.
+    const weekdayMonthYear = f.weekday !== undefined && f.day === undefined && (f.year !== undefined
+      ? f.month === "numeric" || f.month === "2-digit" || f.month === "long"
+      : f.hour !== undefined && ((f.weekday === "long" && (f.month === "numeric" || f.month === "2-digit")) || f.month === "short"));
     if (f.weekday !== undefined && f.day === undefined && !weekdayMonthYear) return undefined;
     const weekdayDay = f.weekday !== undefined && f.day !== undefined && f.month === undefined && f.year === undefined;
     if (f.weekday !== undefined && ((named && f.day === undefined && !weekdayMonthYear) || (timed && !wholeDate && !weekdayDayYear && !weekdayMonthYear && !weekdayDay))) return undefined;

@@ -1371,6 +1371,14 @@ describe("Intl.DateTimeFormat en-GB, a weekday with a year and no month, or a mo
     ).toBe("Friday 5, 13:07:09 | Fri 5, 13:07:09");
   });
 
+  test("writes a numeric month with a weekday and a time after the month, as Node does", async () => {
+    expect(
+      await value(
+        `return [new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", month: "numeric", hour: "numeric", minute: "numeric", second: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9)), new Intl.DateTimeFormat("en-DE", { timeZone: "UTC", weekday: "long", month: "numeric", hour: "numeric", minute: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9)), new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", month: "short", hour: "numeric", minute: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))].join(" | ")`,
+      ),
+    ).toBe("1 Friday, 13:07:09 | 1 Friday, 13:07 | Jan Fri, 13:07");
+  });
+
   test("writes the month and the year, then the weekday, then the time", async () => {
     expect(
       await value(
