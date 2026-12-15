@@ -62,7 +62,7 @@
   // In Russian and Ukrainian, ё sorts as е with a mark; ґ and ї are letters of their own in Ukrainian only.
   const RUSSIAN = "абвгдеєжзиійклмнопрстуфхцчшщъыьэюя";
   const UKRAINIAN = "абвгґдеєжзиіїйклмнопрстуфхцчшщъыьэюя";
-  const ORDER = { __proto__: null, az: "abcçdeəfgğhxıijkqlmnoöprsştuüvyz", tr: "abcçdeəfgğhıijklmnoöpqrsştuüvwxyz", ru: RUSSIAN, uk: UKRAINIAN };
+  const ORDER = { __proto__: null, az: "abcçdeəfgğhxıijkqlmnoöprsştuüvyz", tr: "abcçdeəfgğhıijklmnoöpqrsştuüvwxyz", ru: RUSSIAN, uk: UKRAINIAN, es: "abcdefghijklmnñopqrstuvwxyz" };
   const MARK_BASE = 0xfdd0;
   const MARK_LETTER = 0x7b;
 
