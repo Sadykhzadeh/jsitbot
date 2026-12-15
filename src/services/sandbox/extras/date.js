@@ -597,7 +597,7 @@
     } else {
       if (f.weekday !== undefined) {
         parts[parts.length] = { type: "weekday", value: name(WEEKDAYS[c.weekday], f.weekday) };
-        if (datePart.length > 0) parts[parts.length] = { type: "literal", value: german || (f.year !== undefined && !weekdayDayYear) ? ", " : " " };
+        if (datePart.length > 0) parts[parts.length] = { type: "literal", value: (german && f.month !== undefined) || (f.year !== undefined && !weekdayDayYear) ? ", " : " " };
       }
       for (const part of datePart) parts[parts.length] = part;
     }
