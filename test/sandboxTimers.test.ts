@@ -364,6 +364,37 @@ describe("Timeout", () => {
   });
 });
 
+describe("this in a timer callback", () => {
+  test("is the Timeout, so a function can clear the interval it runs in", async () => {
+    expect(
+      await value(`
+        let runs = 0;
+        const handle = setInterval(function () {
+          runs++;
+          if (this === handle && runs === 3) clearInterval(this);
+        }, 5);
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        const timeout = setTimeout(function () { runs = this === timeout ? "same" : "other"; }, 1);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        return runs;
+      `),
+    ).toBe("same");
+  });
+
+  test("is the handle for arguments too, and arrow functions keep their own this", async () => {
+    expect(
+      await value(`
+        const seen = [];
+        const handle = setTimeout(function (a, b) { seen.push(this === handle, a, b); }, 1, "x", "y");
+        const outer = this;
+        setTimeout(() => seen.push(this === outer), 2);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        return seen.join();
+      `),
+    ).toBe("true,x,y,true");
+  });
+});
+
 describe("many timers", () => {
   test("twenty thousand timers all fire, in order, within the time limit", async () => {
     expect(

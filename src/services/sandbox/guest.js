@@ -2106,10 +2106,12 @@
       ref: true,
       seq: 0,
       index: -1,
+      handle: undefined,
     };
     schedule(timer);
 
     const handle = new Timeout();
+    timer.handle = handle;
     weakMapSet(timerHandles, handle, timer);
     return handle;
   }
@@ -2163,7 +2165,7 @@
     due = null;
     firing = timer;
     try {
-      timer.callback(...timer.args);
+      reflectApply(timer.callback, timer.handle, timer.args);
     } finally {
       firing = null;
     }
