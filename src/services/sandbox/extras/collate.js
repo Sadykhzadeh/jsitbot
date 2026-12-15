@@ -17,8 +17,22 @@
 
   // The order the root collation gives the ASCII punctuation and symbols.
   const PUNCTUATION = " _-,;:!?.'\"()[]{}@*/\\&#%`^+<=>|~$";
-  // Letters the engine does not take apart, with what they stand for.
-  const EXPANSIONS = { "\u00df": "ss", "\u00e6": "ae", "\u0153": "oe" };
+  // Letters the engine does not take apart, with what they stand for. The last letter of what they
+  // stand for carries the mark that tells them apart from their letters.
+  const EXPANSIONS = {
+    "\u00df": "ss", "\u00e6": "ae", "\u0153": "oe", "\u0133": "ij", "\u017f": "s",
+    "\ufb00": "ff", "\ufb01": "fi", "\ufb02": "fl", "\ufb03": "ffi", "\ufb04": "ffl", "\ufb05": "st", "\ufb06": "st",
+  };
+  // Ligatures differ from their letters only in the variant, below the accents.
+  const VARIANT = { "\ufb00": 1, "\ufb01": 1, "\ufb02": 1, "\ufb03": 1, "\ufb04": 1, "\ufb05": 1, "\ufb06": 1, "\u0133": 1 };
+  // Letters that sort as their own primary just after the letter they stand for in the root order.
+  const AFTER_LETTER = { "\u0131": "i", "\u014b": "n", "\u0138": "q", "\u00f0": "d", "\u00fe": "z", "\u0192": "f" };
+  // The order the root collation gives the accents on a letter, as the secondary weights of the
+  // combining marks; a mark that is not here sorts after all of them, by its code point.
+  const MARK_ORDER = {
+    __proto__: null, 0x301: 1, 0x300: 2, 0x306: 3, 0x302: 4, 0x30c: 5, 0x30a: 6, 0x308: 7,
+    0x30b: 8, 0x303: 9, 0x307: 10, 0x327: 11, 0x328: 12, 0x304: 13, 0x30f: 14, 0x311: 15,
+  };
   const STROKED = { "\u00f8": "o", "\u0111": "d", "\u0142": "l", "\u0127": "h" };
   const STROKE = "\u0338";
   // The letters a Nordic language sorts after z, in its order. The text has them
@@ -131,17 +145,24 @@
       const expansion = EXPANSIONS[lower];
       const marks = [];
       let base = lower;
+      let primary = weightOf(base);
+      let variant = 0;
       if (expansion) {
-        // Compared as the two letters it stands for, and after them when those are all there is.
-        builtins.push(list, { weight: weightOf(expansion[0]), marks: [], upper });
-        base = expansion[1];
-        builtins.push(marks, 1);
+        // Compared as the letters it stands for, and after them when those are all there is.
+        for (let j = 0; j < expansion.length - 1; j++) builtins.push(list, { weight: weightOf(expansion[j]), marks: [], upper });
+        base = expansion[expansion.length - 1];
+        if (VARIANT[lower]) variant = 1;
+        else builtins.push(marks, 1);
+        primary = weightOf(base);
       } else if (STROKED[lower]) {
         base = STROKED[lower];
         builtins.push(marks, builtins.codePointAt(STROKE, 0));
+        primary = weightOf(base);
+      } else if (order === "" && AFTER_LETTER[lower] !== undefined) {
+        primary = weightOf(AFTER_LETTER[lower]) + 0.5;
       }
 
-      const element = { weight: weightOf(base), marks, upper, capital: order !== "" && letter === "I" };
+      const element = { weight: primary, marks, upper, variant, capital: order !== "" && letter === "I" };
       if (ignorePunctuation && element.weight < DIGIT_GROUP * GROUP) continue;
       builtins.push(list, element);
     }
@@ -204,9 +225,13 @@
     return a.length !== b.length ? sign(a.length - b.length) : a < b ? -1 : a > b ? 1 : 0;
   }
 
+  function markRank(mark) {
+    return MARK_ORDER[mark] !== undefined ? MARK_ORDER[mark] : 0x1000 + mark;
+  }
+
   function compareMarks(a, b) {
     for (let i = 0; i < a.length && i < b.length; i++) {
-      if (a[i] !== b[i]) return sign(a[i] - b[i]);
+      if (a[i] !== b[i]) return sign(markRank(a[i]) - markRank(b[i]));
     }
     return sign(a.length - b.length);
   }
@@ -289,6 +314,12 @@
       }
     }
     if (sensitivity === "accent") return 0;
+
+    if (sensitivity === "variant") {
+      for (let i = 0; i < a.length; i++) {
+        if ((a[i].variant || 0) !== (b[i].variant || 0)) return (a[i].variant || 0) - (b[i].variant || 0);
+      }
+    }
 
     for (let i = 0; i < a.length; i++) {
       if (a[i].upper !== b[i].upper) return a[i].upper === upperFirst ? -1 : 1;
