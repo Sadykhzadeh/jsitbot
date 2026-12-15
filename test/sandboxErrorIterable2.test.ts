@@ -10,6 +10,10 @@ const CASES: Array<[string, string]> = [
   ["for (const a of undefined) {}", "TypeError: undefined is not iterable"],
   ["for (const a of null) {}", "TypeError: null is not iterable"],
   ["[...null]", "TypeError: null is not iterable"],
+  ["for (const a of 5) {}", "TypeError: 5 is not iterable"],
+  ["for (const a of 3.5) {}", "TypeError: 3.5 is not iterable"],
+  ["[...5]", "TypeError: 5 is not iterable"],
+  ["const [a] = 5", "TypeError: 5 is not iterable"],
 ];
 
 describe("errors for values that are not iterable (more)", () => {

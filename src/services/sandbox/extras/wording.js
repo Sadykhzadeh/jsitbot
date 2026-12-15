@@ -42,10 +42,11 @@
   const DESTRUCTURING = /\{[^{}]*\}\s*=(?!=)|\(\s*\{/;
   // What a line iterates: the object of a for-of loop, a spread in an array literal, and the
   // value of an array pattern in a declaration or an assignment.
+  // A name, a chain of names, or a plain number, as the expression of a loop, a spread or a pattern.
   const ITERATED = [
-    /\bfor\s*(?:await\s*)?\([^)]*?\bof\s+([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*\)/g,
-    /\[(?:[^\]]*,)?\s*\.\.\.([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*[,\]]/g,
-    /\]\s*=\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)(?![\w$.(\[])/g,
+    /\bfor\s*(?:await\s*)?\([^)]*?\bof\s+((?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|\d+(?:\.\d+)?))\s*\)/g,
+    /\[(?:[^\]]*,)?\s*\.\.\.((?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|\d+(?:\.\d+)?))\s*[,\]]/g,
+    /\]\s*=\s*((?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|\d+(?:\.\d+)?))(?![\w$.(\[])/g,
   ];
 
   function matches(pattern, text) {
