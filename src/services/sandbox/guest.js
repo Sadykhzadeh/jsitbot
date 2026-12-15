@@ -2057,7 +2057,8 @@
     },
     refresh() {
       const timer = timerOf(this);
-      if (timer !== undefined) {
+      // A timer that was cleared stays cleared, as in Node.
+      if (timer !== undefined && !timer.closed) {
         unschedule(timer);
         timer.at = timerClock + timer.wait;
         schedule(timer);
@@ -2113,6 +2114,7 @@
       seq: 0,
       index: -1,
       handle: undefined,
+      closed: false,
     };
     schedule(timer);
 
@@ -2133,10 +2135,16 @@
 
   function clearTimeout(handle) {
     const id = weakMapHas(timerHandles, handle) ? weakMapGet(timerHandles, handle).id : handle;
-    if (firing !== null && firing.id === id) firing.every = 0;
+    if (firing !== null && firing.id === id) {
+      firing.every = 0;
+      firing.closed = true;
+    }
 
     const timer = mapGet(timersById, id);
-    if (timer !== undefined) unschedule(timer);
+    if (timer !== undefined) {
+      timer.closed = true;
+      unschedule(timer);
+    }
   }
 
   function clearInterval(id) {
