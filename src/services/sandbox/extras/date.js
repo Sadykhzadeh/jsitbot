@@ -567,9 +567,9 @@
     if (f.hour !== undefined && f.minute === undefined && f.second !== undefined) return undefined;
     const named = f.month === "long" || f.month === "short";
     const timed = f.hour !== undefined || f.minute !== undefined || f.second !== undefined;
-    // A weekday with a day and a month, numeric or long, is written with the time after it; any other
+    // A weekday with a day and a month, numeric, short or long, is written with the time after it; any other
     // weekday with a time is refused.
-    const wholeDate = f.day !== undefined && f.month !== undefined && (!named || f.month === "long");
+    const wholeDate = f.day !== undefined && f.month !== undefined;
     // A weekday with a day and a year and no month is written as the weekday, the day and the year, and a
     // weekday with a month and a year and no day is written after the date.
     const weekdayDayYear = f.weekday !== undefined && f.day !== undefined && f.year !== undefined && f.month === undefined;
