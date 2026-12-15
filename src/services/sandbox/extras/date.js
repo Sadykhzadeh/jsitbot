@@ -787,7 +787,8 @@
     const form = tag === undefined || builtins.test(ENGLISH, builtins.string(tag)) ? undefined : localForm(tag);
     const dayFirst = tag !== undefined && builtins.test(DAY_FIRST_TAG, builtins.string(tag));
     const wholeDay = form === undefined && dayFirstWhole(locales, method, options);
-    if (form === undefined && !wholeDay && dayAfterYear(options)) return dayAfter(date, locales, options);
+    const secondsFirst = dayFirst && secondAfterHour(options);
+    if (form === undefined && !wholeDay && !secondsFirst && dayAfterYear(options)) return dayAfter(date, locales, options);
     if (form === undefined && !wholeDay && monthAfterWeekday(options)) return monthAfter(date, locales, options);
     if (form === undefined && secondAfterHour(options)) return secondAfter(date, method, locales, options);
     if (tag !== undefined && form === undefined && !dayFirst && !builtins.test(ENGLISH, builtins.string(tag))) return undefined;
