@@ -143,6 +143,18 @@ describe("Intl.PluralRules", () => {
     ).toBe("many,many,many,many,many,many,many,many");
   });
 
+  test("reads a whole number above 2^53 as its exact value, not the digits shown, as Node does", async () => {
+    // from node 24: 857610686664673000 is 857610686664673024 in binary, so ru few; 892405851742826800 is 892405851742826752, az ordinal one
+    expect(
+      await value(`
+        return [
+          new Intl.PluralRules("ru").select(857610686664673000),
+          new Intl.PluralRules("ru").select(892405851742826800),
+          new Intl.PluralRules("az", { type: "ordinal" }).select(892405851742826800),
+        ].join();
+      `),
+    ).toBe("few,few,one");
+  });
 });
 
 describe("Intl.PluralRules in the languages it knows besides English", () => {

@@ -2783,6 +2783,7 @@
   // reach the extras and not the engine's own methods.
   captured.localeCompare = uncurry(String.prototype.localeCompare);
   captured.numberToLocaleString = uncurry(Number.prototype.toLocaleString);
+  captured.numberToFixed = numberToFixed;
   captured.bigintToLocaleString = uncurry(BigInt.prototype.toLocaleString);
   captured.dateToLocaleString = uncurry(Date.prototype.toLocaleString);
   captured.dateToLocaleDateString = uncurry(Date.prototype.toLocaleDateString);
