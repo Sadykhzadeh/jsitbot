@@ -381,7 +381,12 @@
       if (f.minute !== undefined) f.second = "numeric";
     }
     // What the engine's formats have no sensible form for
-    if (f.second !== undefined && f.hour !== undefined && f.minute === undefined) return null;
+    // An hour with seconds and no minute is written as the hour and a parenthetical second, which is
+    // only the case when nothing else is asked for.
+    if (f.second !== undefined && f.hour !== undefined && f.minute === undefined) {
+      if (f.weekday !== undefined || f.year !== undefined || f.month !== undefined || f.day !== undefined || f.timeZoneName !== undefined) return null;
+      return { f, utc, zone, cycle, glue, fallback: "second" };
+    }
     if (f.day !== undefined && f.month === undefined && f.year !== undefined) return null;
     if (f.month === "narrow" && f.weekday !== undefined) return null;
 
@@ -630,7 +635,7 @@
     if (resolved === null) return undefined;
     if (time !== time) return [{ type: "literal", value: "Invalid Date" }];
 
-    const { f, utc, zone, cycle, glue: wanted } = resolved;
+    const { f, utc, zone, cycle, glue: wanted, fallback } = resolved;
     let zoneText = f.timeZoneName === "long" ? "Coordinated Universal Time" : "UTC";
     // A named zone is read as UTC on a date moved by its offset. The name of the
     // zone local time is in comes from the host as well.
@@ -656,6 +661,11 @@
         };
     // A year before 1 is written as the year of its era, which Node writes without the era: year 0 is 1.
     if (c.year < 1) c.year = 1 - c.year;
+
+    if (fallback === "second") {
+      const hourOnly = builtins.assign({ __proto__: null }, f, { second: undefined });
+      return [...timePart(hourOnly, c, cycle, zoneText), { type: "literal", value: " (second: " }, { type: "second", value: builtins.string(c.seconds) }, { type: "literal", value: ")" }];
+    }
 
     if (dayFirst) {
       const parts = dayFirstParts(f, c, options, wanted, builtins.test(/^en-DE$/i, builtins.string(tag)));

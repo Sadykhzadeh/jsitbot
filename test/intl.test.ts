@@ -1117,3 +1117,33 @@ describe("Intl numbering system, Latin digits only", () => {
     ).toBe("12,latn,latn");
   });
 });
+
+describe("Intl.DateTimeFormat en-US, a field the pattern cannot place, checked against Node", () => {
+  test("writes seconds after an hour with no minute as a parenthetical, as Node does", async () => {
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", hour: "numeric", second: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`,
+      ),
+    ).toBe("1 PM (second: 9)");
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", hour: "2-digit", second: "2-digit" }).format(Date.UTC(2024, 0, 5, 9, 7, 3))`,
+      ),
+    ).toBe("09 AM (second: 3)");
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", hour: "numeric", second: "2-digit" }).format(Date.UTC(2024, 0, 5, 0, 0, 0))`,
+      ),
+    ).toBe("12 AM (second: 0)");
+  });
+
+  test("writes the parts of seconds after an hour as Node does", async () => {
+    expect(
+      await value(
+        `return JSON.stringify(new Intl.DateTimeFormat("en-US", { timeZone: "UTC", hour: "numeric", second: "numeric" }).formatToParts(Date.UTC(2024, 0, 5, 13, 7, 9)))`,
+      ),
+    ).toBe(
+      `[{"type":"hour","value":"1"},{"type":"literal","value":" "},{"type":"dayPeriod","value":"PM"},{"type":"literal","value":" (second: "},{"type":"second","value":"9"},{"type":"literal","value":")"}]`,
+    );
+  });
+});
