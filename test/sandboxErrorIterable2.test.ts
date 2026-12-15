@@ -25,6 +25,11 @@ const CASES: Array<[string, string]> = [
   ["const u = undefined; Math.max(...u)", "TypeError: u is not iterable (cannot read property undefined)"],
   ["Math.max(...undefined)", "TypeError: undefined is not iterable (cannot read property undefined)"],
   ["const z = null; console.log(...z)", "TypeError: z is not iterable (cannot read property null)"],
+  ["new Map(5)", "TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator))"],
+  ["new Set(true)", "TypeError: boolean true is not iterable (cannot read property Symbol(Symbol.iterator))"],
+  ["new WeakMap(2.5)", "TypeError: number 2.5 is not iterable (cannot read property Symbol(Symbol.iterator))"],
+  ["new Set({ a: 1 })", "TypeError: object is not iterable (cannot read property Symbol(Symbol.iterator))"],
+  ["new Set(3n)", "TypeError: bigint is not iterable (cannot read property Symbol(Symbol.iterator))"],
 ];
 
 describe("errors for values that are not iterable (more)", () => {
