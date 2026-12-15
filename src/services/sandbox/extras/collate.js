@@ -26,7 +26,7 @@
   // Ligatures differ from their letters only in the variant, below the accents.
   const VARIANT = { "\ufb00": 1, "\ufb01": 1, "\ufb02": 1, "\ufb03": 1, "\ufb04": 1, "\ufb05": 1, "\ufb06": 1, "\u0133": 1 };
   // Letters that sort as their own primary just after the letter they stand for in the root order.
-  const AFTER_LETTER = { "\u0131": "i", "\u014b": "n", "\u0138": "q", "\u00f0": "d", "\u00fe": "z", "\u0192": "f" };
+  const AFTER_LETTER = { "\u0131": "i", "\u014b": "n", "\u0138": "q", "\u00f0": "d", "\u00fe": "z", "\u0192": "f", "\u0167": "t" };
   // The order the root collation gives the accents on a letter, as the secondary weights of the
   // combining marks; a mark that is not here sorts after all of them, by its code point.
   const MARK_ORDER = {
