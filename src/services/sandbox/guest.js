@@ -206,6 +206,9 @@
   // The depth of the object whose entries were started on last, which is how
   // deep what is being laid out goes (an empty object has no entries to start).
   let currentDepth = 0;
+  // The column the value being formatted starts at, as Node counts it under compact true:
+  // three more for an object's property, two more for an array item or a map or set entry.
+  let indentLevel = 0;
 
   function enter(depth) {
     const before = currentDepth;
@@ -690,7 +693,7 @@
       for (let i = 0; i < count; i++) out += (i > 0 ? ", " : "") + parts[i];
       return out + " " + close;
     }
-    const inner = spaces(depth + 1);
+    const inner = blanks(indentLevel + 2);
     out = base === "" && head.length === 1 ? head + " " : head + "\n" + inner;
     for (let i = 0; i < count; i++) out += (i > 0 ? ",\n" + inner : "") + parts[i];
     return out + " " + close;
@@ -754,7 +757,11 @@
 
   // An element of an array, read from its descriptor so that an accessor is not run.
   function elementText(array, index, depth, state) {
-    return propertyText(getOwnPropertyDescriptor(array, index), depth, state);
+    const outer = indentLevel;
+    indentLevel = outer + 2;
+    const text = propertyText(getOwnPropertyDescriptor(array, index), depth, state);
+    indentLevel = outer;
+    return text;
   }
 
   // Sorts entries by their text, as the sorted option asks. A comparator that is neither a function nor
@@ -915,11 +922,14 @@
     const before = enter(depth);
     // Entries past the room left are not read, so a large map costs no more than what is shown.
     const entries = mapEntries(map);
+    const outer = indentLevel;
+    indentLevel = outer + 2;
     for (let step = mapIteratorNext(entries); !step.done && parts.length < maxEntries && state.left > 0; step = mapIteratorNext(entries)) {
       const part = nested(step.value[0], depth + 1, state) + " => " + nested(step.value[1], depth + 1, state);
       parts[parts.length] = part;
       state.left -= part.length;
     }
+    indentLevel = outer;
     if (size > parts.length) {
       state.cut = true;
       parts[parts.length] = more(size - parts.length, "item", "items");
@@ -934,11 +944,14 @@
     const parts = [];
     const before = enter(depth);
     const values = setValues(set);
+    const outer = indentLevel;
+    indentLevel = outer + 2;
     for (let step = setIteratorNext(values); !step.done && parts.length < maxEntries && state.left > 0; step = setIteratorNext(values)) {
       const part = nested(step.value, depth + 1, state);
       parts[parts.length] = part;
       state.left -= part.length;
     }
+    indentLevel = outer;
     if (size > parts.length) {
       state.cut = true;
       parts[parts.length] = more(size - parts.length, "item", "items");
@@ -1069,15 +1082,18 @@
           : key === "__proto__" ? "['__proto__']"
           : isIdentifier(key) ? key
           : quote(key, state);
+        // An object's property is indented three places more than the object, an array's extra key two.
+        const outer = indentLevel;
+        const diff = typeof indexLimit === "number" ? 2 : 3;
+        indentLevel = outer + diff;
         const value = propertyText(descriptor, depth + 1, state);
+        indentLevel = outer;
         const shownLabel = hidden ? "[" + label + "]" : label;
         // Under compact true, Node takes a property value wider than the line to the line after its key,
         // indented three places more than the key. Only the properties of an object do this, not an array's.
         let part = shownLabel + ": " + value;
-        if (compactLevel === true && (indexLimit === undefined || indexLimit === false) && value.length > lineWidth) {
-          let pad = "";
-          for (let k = 0; k < 3 * (depth + 1); k++) pad += " ";
-          part = shownLabel + ":\n" + pad + value;
+        if (compactLevel === true && diff === 3 && value.length > lineWidth) {
+          part = shownLabel + ":\n" + blanks(outer + 3) + value;
         }
         parts[parts.length] = part;
         state.left -= part.length;
@@ -1413,12 +1429,16 @@
 
   function render(value, limit, raw) {
     const state = { left: limit, room: limit / 10, cut: false, stack: [] };
+    const outer = indentLevel;
+    indentLevel = 0;
     let text;
     try {
       text = raw && typeof value === "string" ? value : format(value, 0, state);
     } catch (ignored) {
       rethrowFailure(state);
       text = "[Unformattable value]";
+    } finally {
+      indentLevel = outer;
     }
     return { text: bound(text, limit, state), cut: state.cut };
   }

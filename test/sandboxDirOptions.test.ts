@@ -101,6 +101,8 @@ describe("the compact option of console.dir", () => {
   const Q78 = "q".repeat(78);
   const Q79 = "q".repeat(79);
   const Q90 = "q".repeat(90);
+  const X40 = "x".repeat(40);
+  const Y40 = "y".repeat(40);
   const CASES: Array<[string, string]> = [
     [`console.dir({ a: 1, b: 2 }, { compact: true })`, `{ a: 1, b: 2 }`],
     [`console.dir({ a: { b: { c: { d: 1 } } } }, { compact: true })`, `{ a: { b: { c: { d: 1 } } } }`],
@@ -116,6 +118,14 @@ describe("the compact option of console.dir", () => {
     [`console.dir({ a: { deep: "${Q90}" } }, { compact: true })`, `{ a:\n   { deep:\n      '${Q90}' } }`],
     [`console.dir({ a: "${Q78}" }, { compact: true })`, `{ a: '${Q78}' }`],
     [`console.dir({ a: "${Q79}" }, { compact: true })`, `{ a:\n   '${Q79}' }`],
+    [`console.dir([{ a: "${Q90}" }], { compact: true })`, `[ { a:\n     '${Q90}' } ]`],
+    [`console.dir({ a: [{ b: "${Q90}" }] }, { compact: true, depth: 4 })`, `{ a:\n   [ { b:\n        '${Q90}' } ] }`],
+    [`console.dir([[{ b: "${Q90}" }]], { compact: true, depth: 4 })`, `[ [ { b:\n       '${Q90}' } ] ]`],
+    [`console.dir({ a: { b: 1, c: "${X40}", d: "${Y40}" } }, { compact: true, depth: 4 })`, `{ a:\n   { b: 1,\n     c: '${X40}',\n     d: '${Y40}' } }`],
+    [`console.dir([{ b: 1, c: "${X40}", d: "${Y40}" }], { compact: true })`, `[ { b: 1,\n    c: '${X40}',\n    d: '${Y40}' } ]`],
+    [`console.dir([[1, "${X40}", "${Y40}"]], { compact: true })`, `[ [ 1,\n    '${X40}',\n    '${Y40}' ] ]`],
+    [`console.dir({ list: [{ b: "${Q90}", c: 1 }] }, { compact: true, depth: 4 })`, `{ list:\n   [ { b:\n        '${Q90}',\n       c: 1 } ] }`],
+    [`console.dir(new Map([["k", { a: "${Q90}" }]]), { compact: true })`, `Map(1) {\n  'k' => { a:\n     '${Q90}' } }`],
     [`console.dir(Object.assign(() => {}, { b: 1 }), { compact: true })`, `{ [Function (anonymous)] b: 1 }`],
     [`console.dir(new (class Foo { constructor() { this.a = "${Y}"; this.b = "${Y}" } })(), { compact: true })`, `Foo {\n  a: '${Y}',\n  b: '${Y}' }`],
     [`console.dir(Array.from({ length: 3 }, () => ({ x: "${Y}" })), { compact: true })`,
