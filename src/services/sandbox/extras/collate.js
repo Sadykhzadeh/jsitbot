@@ -116,9 +116,10 @@
   // A compatibility character, such as a fullwidth letter, a superscript or circled digit or a fraction, is
   // written as the characters it stands for, each marked as a variant of them, when those are letters,
   // digits or the fraction slash.
-  const ASCII = /^[\x00-\x7f]*$/;
+  // The characters whose compatibility form is letters, digits or the fraction slash, found in Unicode.
+  const COMPATIBILITY = /[\u00aa\u00b2-\u00b3\u00b9-\u00ba\u00bc-\u00be\u01f1-\u01f3\u02b0\u02b2-\u02b3\u02b7-\u02b8\u02e1-\u02e3\u1d2c\u1d2e\u1d30-\u1d31\u1d33-\u1d3a\u1d3c\u1d3e-\u1d43\u1d47-\u1d49\u1d4d\u1d4f-\u1d50\u1d52\u1d56-\u1d58\u1d5b\u1d62-\u1d65\u1d9c\u1da0\u1dbb\u2070-\u2071\u2074-\u2079\u207f-\u2089\u2090-\u2093\u2095-\u209c\u20a8\u2102\u210a-\u210e\u2110-\u2113\u2115-\u2116\u2119-\u211d\u2120-\u2122\u2124\u2128\u212a\u212c-\u212d\u212f-\u2131\u2133-\u2134\u2139\u213b\u2145-\u2149\u2150-\u217f\u2189\u2460-\u2473\u24b6-\u24ea\u2c7c-\u2c7d\u3250-\u325f\u32b1-\u32bf\u32cc-\u32cf\u3371-\u337a\u3380-\u3381\u3383-\u338b\u338e-\u3394\u3396-\u339a\u339c-\u33a6\u33a9-\u33ad\u33b0-\u33b1\u33b3-\u33b5\u33b7-\u33bb\u33bd-\u33bf\u33c3-\u33c5\u33c8-\u33d7\u33d9-\u33dd\u33ff\ua7f1-\ua7f4\uff10-\uff19\uff21-\uff3a\uff41-\uff5a\u{107a5}\u{1ccd6}-\u{1ccf9}\u{1d400}-\u{1d454}\u{1d456}-\u{1d49c}\u{1d49e}-\u{1d49f}\u{1d4a2}\u{1d4a5}-\u{1d4a6}\u{1d4a9}-\u{1d4ac}\u{1d4ae}-\u{1d4b9}\u{1d4bb}\u{1d4bd}-\u{1d4c3}\u{1d4c5}-\u{1d505}\u{1d507}-\u{1d50a}\u{1d50d}-\u{1d514}\u{1d516}-\u{1d51c}\u{1d51e}-\u{1d539}\u{1d53b}-\u{1d53e}\u{1d540}-\u{1d544}\u{1d546}\u{1d54a}-\u{1d550}\u{1d552}-\u{1d6a3}\u{1d7ce}-\u{1d7ff}\u{1f12b}-\u{1f12e}\u{1f130}-\u{1f14f}\u{1f16a}-\u{1f16c}\u{1f190}\u{1fbf0}-\u{1fbf9}]/u;
   function expandCompatibility(text) {
-    if (builtins.test(ASCII, text)) return text;
+    if (!builtins.test(COMPATIBILITY, text)) return text;
     let out = "";
     const chars = builtins.from(text);
     for (let i = 0; i < chars.length; i++) {
@@ -157,6 +158,7 @@
 
   function elements(text, numeric, ignorePunctuation, order, umlauts) {
     const weightOf = (letter) => (order === "" ? weight(letter) : alphabetWeight(order, letter));
+    const afterTable = order === ORDER.az ? AFTER_LETTER_AZ : AFTER_LETTER;
     const list = [];
     const letters = order === "" ? builtins.from(builtins.normalize(expandCompatibility(`${text}`), "NFD")) : alphabetPieces(`${text}`, order);
     let pendingVariant = 0;
@@ -221,8 +223,8 @@
         base = SECONDARY[lower];
         builtins.push(marks, STROKE_BASE + SECONDARY_RANK[lower]);
         primary = weightOf(base);
-      } else if (builtins.indexOf(order, lower) === -1 && (order === ORDER.az ? AFTER_LETTER_AZ : AFTER_LETTER)[lower] !== undefined) {
-        primary = weightOf((order === ORDER.az ? AFTER_LETTER_AZ : AFTER_LETTER)[lower]) + 0.5;
+      } else if (afterTable[lower] !== undefined && builtins.indexOf(order, lower) === -1) {
+        primary = weightOf(afterTable[lower]) + 0.5;
       }
 
       const element = { weight: primary, marks, upper, variant, capital: letter === "I" && builtins.indexOf(order, "ı") !== -1 };
