@@ -685,7 +685,10 @@
       // The digits as they are shown decide the category, so 1.0 is not "one".
       const shown = builtins.numberToLocaleString(builtins.abs(number), "en-US", this.#digits);
       const point = builtins.indexOf(shown, ".");
-      const whole = point === -1 ? shown : builtins.slice(shown, 0, point);
+      // A whole part with 18 zeros or more at its end is read as zero, as ICU reads it, so 1e18 is
+      // "one" in French and "other" in Spanish, the same as 0.
+      const digits = point === -1 ? shown : builtins.slice(shown, 0, point);
+      const whole = builtins.test(/0{18}$/, digits) ? "0" : digits;
       const fraction = point === -1 ? "" : builtins.slice(shown, point + 1);
       return this.#entry.rule(whole, fraction);
     }

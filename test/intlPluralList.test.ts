@@ -115,6 +115,34 @@ describe("Intl.PluralRules", () => {
       `),
     ).toBe("0 files, 1 file, 2 files");
   });
+
+  test("reads a whole number of 10^18 or more as zero in the languages whose rules read the integer part, as Node does", async () => {
+    // from node 24: fr one,one,many,many,one,one,many,many; es other,other,many,many,other,other,many,many;
+    // az ordinal many,many,other,other,many,many,other,other (1e18, 2e18, 1.5e18, 1.23e19, 1.5e20, 1e21, 1e6, 1e9)
+    expect(
+      await value(`
+        const numbers = [1e18, 2e18, 1.5e18, 1.23e19, 1.5e20, 1e21, 1000000, 1e9];
+        return [
+          numbers.map((n) => new Intl.PluralRules("fr").select(n)).join(),
+          numbers.map((n) => new Intl.PluralRules("es").select(n)).join(),
+          numbers.map((n) => new Intl.PluralRules("az", { type: "ordinal" }).select(n)).join(),
+        ].join(" | ");
+      `),
+    ).toBe(
+      "one,one,many,many,one,one,many,many | other,other,many,many,other,other,many,many | many,many,other,other,many,many,other,other",
+    );
+  });
+
+  test("gives Russian the categories of large numbers that Node gives", async () => {
+    // from node 24: ru many,many,many,many,many,many,many,many (the same numbers)
+    expect(
+      await value(`
+        const numbers = [1e18, 2e18, 1.5e18, 1.23e19, 1.5e20, 1e21, 1000000, 1e9];
+        return numbers.map((n) => new Intl.PluralRules("ru").select(n)).join();
+      `),
+    ).toBe("many,many,many,many,many,many,many,many");
+  });
+
 });
 
 describe("Intl.PluralRules in the languages it knows besides English", () => {
