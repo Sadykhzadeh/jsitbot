@@ -2034,7 +2034,7 @@
     return error;
   }
 
-  function addTimer(callback, delay, args, repeat) {
+  function addTimer(callback, delay, args, repeat, immediate) {
     if (typeof callback !== "function") {
       throw callbackError(callback);
     }
@@ -2042,7 +2042,8 @@
     const wait = delay >= 1 && delay <= MAX_TIMER_DELAY ? mathFloor(+delay) : 1;
     const timer = {
       id: ++lastTimerId,
-      at: timerClock + wait,
+      // Once the loop is running, an immediate comes before the timers that are set after it is due, as in Node.
+      at: immediate && timerClock > 0 ? timerClock : timerClock + wait,
       wait,
       callback,
       args,
@@ -2083,7 +2084,7 @@
 
   // Runs after the code that is running, like a timer of no delay.
   function setImmediate(callback, ...args) {
-    return addTimer(callback, 0, args, false);
+    return addTimer(callback, 0, args, false, true);
   }
 
   function clearImmediate(id) {

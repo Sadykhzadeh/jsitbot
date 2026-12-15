@@ -394,6 +394,45 @@ describe("setImmediate", () => {
     ).toBe("sync,immediate 12,timer");
   });
 
+  test("set inside a timer, runs before a timer of no delay set earlier in the same callback, as in Node", async () => {
+    expect(
+      await value(`
+        const seen = [];
+        setTimeout(() => {
+          setTimeout(() => seen.push("timeout"), 0);
+          setImmediate(() => seen.push("immediate"));
+        }, 10);
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        return seen.join();
+      `),
+    ).toBe("immediate,timeout");
+  });
+
+  test("set after a sleep, runs before a timer of no delay set before it", async () => {
+    expect(
+      await value(`
+        const seen = [];
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        setTimeout(() => seen.push("timeout"), 0);
+        setImmediate(() => seen.push("immediate"));
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        return seen.join();
+      `),
+    ).toBe("immediate,timeout");
+  });
+
+  test("keeps the order of a timer and an immediate set by the code itself", async () => {
+    expect(
+      await value(`
+        const seen = [];
+        setTimeout(() => seen.push("timeout"), 0);
+        setImmediate(() => seen.push("immediate"));
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        return seen.join();
+      `),
+    ).toBe("timeout,immediate");
+  });
+
   test("can be cancelled with clearImmediate", async () => {
     expect(
       await value(`
