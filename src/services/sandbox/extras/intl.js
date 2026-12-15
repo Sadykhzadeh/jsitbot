@@ -1178,6 +1178,7 @@
 
     // The errors name the method that was called, as Node does.
     #parts(value, unit, method) {
+      refuseNonNumber(value);
       const number = builtins.number(value);
       const text = builtins.string(unit);
       const name = builtins.endsWith(text, "s") ? builtins.slice(text, 0, -1) : text;
