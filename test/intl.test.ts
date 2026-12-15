@@ -1363,6 +1363,14 @@ describe("Intl.DateTimeFormat en-GB, a weekday with a year and no month, or a mo
     ).toBe("Friday 5 2024, 13:07:09");
   });
 
+  test("writes a weekday with a day and no month or year, then a comma and the time, as Node does", async () => {
+    expect(
+      await value(
+        `return [new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9)), new Intl.DateTimeFormat("en-DE", { timeZone: "UTC", weekday: "short", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))].join(" | ")`,
+      ),
+    ).toBe("Friday 5, 13:07:09 | Fri 5, 13:07:09");
+  });
+
   test("writes the month and the year, then the weekday, then the time", async () => {
     expect(
       await value(

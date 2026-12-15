@@ -575,7 +575,8 @@
     const weekdayDayYear = f.weekday !== undefined && f.day !== undefined && f.year !== undefined && f.month === undefined;
     const weekdayMonthYear = f.weekday !== undefined && f.day === undefined && f.year !== undefined && (f.month === "numeric" || f.month === "2-digit" || f.month === "long");
     if (f.weekday !== undefined && f.day === undefined && !weekdayMonthYear) return undefined;
-    if (f.weekday !== undefined && ((named && f.day === undefined && !weekdayMonthYear) || (timed && !wholeDate && !weekdayDayYear && !weekdayMonthYear))) return undefined;
+    const weekdayDay = f.weekday !== undefined && f.day !== undefined && f.month === undefined && f.year === undefined;
+    if (f.weekday !== undefined && ((named && f.day === undefined && !weekdayMonthYear) || (timed && !wholeDate && !weekdayDayYear && !weekdayMonthYear && !weekdayDay))) return undefined;
 
     let datePart;
     if (weekdayDayYear) {
