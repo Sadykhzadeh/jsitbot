@@ -44,17 +44,18 @@
   // value of an array pattern in a declaration or an assignment.
   // A name, a chain of names, a plain number, or an object literal, as the expression of a loop, a spread or a pattern.
   const ITERATED = [
-    /\bfor\s*(?:await\s*)?\([^)]*?\bof\s+((?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|\d+(?:\.\d+)?|\{[^{}()'"`]*\}))\s*\)/g,
-    /\[(?:[^\]]*,)?\s*\.\.\.((?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|\d+(?:\.\d+)?|\{[^{}()'"`]*\}))\s*[,\]]/g,
-    /\]\s*=\s*((?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|\d+(?:\.\d+)?|\{[^{}()'"`]*\}))(?![\w$.(\[])/g,
+    /\bfor\s*(?:await\s*)?\([^)]*?\bof\s+((?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|-?(?:0[xX][\da-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+|(?:\d[\d_]*(?:\.[\d_]*)?|\.\d[\d_]*)(?:[eE][+-]?\d[\d_]*)?)|\{[^{}()'"`]*\}))\s*\)/g,
+    /\[(?:[^\]]*,)?\s*\.\.\.((?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|-?(?:0[xX][\da-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+|(?:\d[\d_]*(?:\.[\d_]*)?|\.\d[\d_]*)(?:[eE][+-]?\d[\d_]*)?)|\{[^{}()'"`]*\}))\s*[,\]]/g,
+    /\]\s*=\s*((?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|-?(?:0[xX][\da-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+|(?:\d[\d_]*(?:\.[\d_]*)?|\.\d[\d_]*)(?:[eE][+-]?\d[\d_]*)?)|\{[^{}()'"`]*\}))(?![\w$.(\[])/g,
   ];
   const COLLECTION_ARGUMENT = /\bnew (?:Map|Set|WeakMap|WeakSet)\(\s*(\d+(?:\.\d+)?n?|true|false|\{[^{}()'"`]*\})\s*\)/g;
-  const CALL_SPREAD =/\(\s*(?:[^()]*,\s*)?\.\.\.((?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|\d+(?:\.\d+)?|\{[^{}()'"`]*\}))\s*[,)]/g;
+  const CALL_SPREAD =/\(\s*(?:[^()]*,\s*)?\.\.\.((?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|-?(?:0[xX][\da-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+|(?:\d[\d_]*(?:\.[\d_]*)?|\.\d[\d_]*)(?:[eE][+-]?\d[\d_]*)?)|\{[^{}()'"`]*\}))\s*[,)]/g;
   const SPREAD_NEEDS_ITERATOR = "Spread syntax requires ...iterable[Symbol.iterator] to be a function";
   // An object literal without nested braces, parentheses or quotes, and a property written as key: value.
   const OBJECT_LITERAL = /^\{[^{}()'"`]*\}$/;
   const PROPERTY_KEY = /^\s*(?:[A-Za-z_$][\w$]*|\d+(?:\.\d+)?)\s*:/;
   const BLANK = /^\s*$/;
+  const NUMBER_LITERAL = /^-?(?:0[xX][\da-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+|(?:\d[\d_]*(?:\.[\d_]*)?|\.\d[\d_]*)(?:[eE][+-]?\d[\d_]*)?)$/;
 
   function matches(pattern, text) {
     return exec(pattern, text) !== null;
@@ -382,7 +383,21 @@
       }
     }
     if (count !== 1) return undefined;
-    return slice(found, 0, 1) === "{" ? literalName(found) : found;
+    if (slice(found, 0, 1) === "{") return literalName(found);
+    return matches(NUMBER_LITERAL, found) ? numberName(found) : found;
+  }
+
+  // Node names a number literal by its value: 1.50 is 1.5, 1e3 is 1000, 0x10 is 16, and -0 is 0.
+  function numberName(text) {
+    const negative = slice(text, 0, 1) === "-";
+    const digits = negative ? slice(text, 1) : text;
+    const chars = characters(digits);
+    let plain = "";
+    for (let i = 0; i < chars.length; i++) {
+      if (chars[i] !== "_") plain += chars[i];
+    }
+    const value = +plain;
+    return String(negative ? -value : value);
   }
 
   // The argument of a Map, a Set or a weak collection that is not iterable, when the line gives it as a literal.
