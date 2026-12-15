@@ -208,6 +208,7 @@
 
   class NumberFormat {
     constructor(locales, options) {
+      if (options === null) throw new builtins.TypeError("Intl.NumberFormat called on null or undefined");
       checkNumbering(locales, options);
       const reported = localLocale(locales);
       checkMatcher(options, "NumberFormat");
@@ -399,7 +400,7 @@
     constructor(locales, options) {
       checkNumbering(locales, options);
       const asked = localLocale(locales);
-      if (options === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
+      if (options === null) throw new builtins.TypeError("Intl.DateTimeFormat called on null or undefined");
       checkMatcher(options, "DateTimeFormat");
       let given = snapshot(options, DATE_OPTION_NAMES);
       // with nothing asked for, a date is written; toLocaleString would add the time
@@ -775,7 +776,7 @@
       const tag = checkLocale(locales, /^(?:en|ru|uk|az|tr|de|fr|es)(-[A-Za-z0-9]+)*$/i);
       // Node names the language alone, whichever of its regions or variants was asked for.
       this.#locale = builtins.toLowerCase(builtins.split(tag, "-")[0]);
-      if (options === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
+      if (options === null) throw new builtins.TypeError("Intl.PluralRules called on null or undefined");
       const given = options === undefined ? { __proto__: null } : Object(options);
       choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "PluralRules");
       this.#type = choose(given, "type", ["cardinal", "ordinal"], "cardinal", "PluralRules");
@@ -1000,7 +1001,7 @@
       const language = builtins.toLowerCase(builtins.split(tag, "-")[0]);
       this.#locale = language === "en" ? reportedLocale(locales, false) : language;
       this.#patterns = LIST_PATTERNS[language];
-      if (options === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
+      if (options === null) throw new builtins.TypeError("invalid_argument");
       const given = options === undefined ? { __proto__: null } : Object(options);
       choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "ListFormat");
       this.#type = choose(given, "type", ["conjunction", "disjunction", "unit"], "conjunction", "ListFormat");
@@ -1316,7 +1317,7 @@
     constructor(locales, options) {
       checkLocales(locales);
       this.#locale = reportedLocale(locales, false);
-      if (options === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
+      if (options === null) throw new builtins.TypeError("invalid_argument");
       const asked = options === undefined ? { __proto__: null } : Object(options);
       choose(asked, "localeMatcher", ["lookup", "best fit"], undefined, "Segmenter");
       this.#granularity = choose(asked, "granularity", ["grapheme", "word", "sentence"], "grapheme", "Segmenter");
@@ -1815,6 +1816,7 @@
     #locale;
 
     constructor(locales, options) {
+      if (options === null) throw new builtins.TypeError("invalid_argument");
       checkLocale(locales, /^en(-[A-Za-z0-9]+)*$/i);
       this.#locale = reportedLocale(locales, false);
       const given = options === undefined ? { __proto__: null } : Object(options);
@@ -2338,6 +2340,7 @@
     const supportedLocalesOf = {
       supportedLocalesOf(locales, options) {
         const tags = getCanonicalLocales(locales);
+        if (options === null) throw new builtins.TypeError("Intl." + owner + ".supportedLocalesOf called on null or undefined");
         checkMatcher(options, owner + ".supportedLocalesOf");
         return builtins.filter(tags, (tag) => {
           const language = new Locale(tag).language;
