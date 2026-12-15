@@ -22,7 +22,7 @@
     } else {
       received = "Received type " + typeof value + " (" + builtins.string(value) + ")";
     }
-    return nodeError(TypeError, "ERR_INVALID_ARG_TYPE", 'The "' + name + '" argument must be ' + expected + ". " + received);
+    return nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", 'The "' + name + '" argument must be ' + expected + ". " + received);
   }
 
   function domError(message) {
@@ -75,7 +75,7 @@
   // The UTF-8 bytes of a string, as a Uint8Array.
   function encodeUtf8(input = "") {
     const text = builtins.string(input);
-    const bytes = new Uint8Array(text.length * 3);
+    const bytes = new builtins.Uint8Array(text.length * 3);
     const { written } = encode(text, bytes, bytes.length);
 
     return builtins.typedArraySlice(bytes, 0, written);
@@ -95,7 +95,7 @@
     }
 
     encodeInto(source, destination) {
-      if (!(destination instanceof Uint8Array)) {
+      if (!(destination instanceof builtins.Uint8Array)) {
         throw argumentError("dest", "an instance of Uint8Array", destination);
       }
       return encode(builtins.string(source), destination, destination.length);
@@ -103,15 +103,15 @@
   }
 
   function bytesOf(input) {
-    if (input === undefined) return new Uint8Array(0);
-    if (input instanceof ArrayBuffer || (typeof SharedArrayBuffer === "function" && input instanceof SharedArrayBuffer)) {
-      return new Uint8Array(input);
+    if (input === undefined) return new builtins.Uint8Array(0);
+    if (input instanceof builtins.ArrayBuffer || (typeof builtins.SharedArrayBuffer === "function" && input instanceof builtins.SharedArrayBuffer)) {
+      return new builtins.Uint8Array(input);
     }
-    if (ArrayBuffer.isView(input)) {
-      return new Uint8Array(input.buffer, input.byteOffset, input.byteLength);
+    if (builtins.arrayBufferIsView(input)) {
+      return new builtins.Uint8Array(input.buffer, input.byteOffset, input.byteLength);
     }
     throw nodeError(
-      TypeError,
+      builtins.TypeError,
       "ERR_INVALID_ARG_TYPE",
       'The "list" argument must be an instance of SharedArrayBuffer, ArrayBuffer or ArrayBufferView.',
     );
@@ -133,7 +133,7 @@
     }
 
     function invalid() {
-      if (fatal) throw nodeError(TypeError, "ERR_ENCODING_INVALID_ENCODED_DATA", "The encoded data was not valid for encoding " + label);
+      if (fatal) throw nodeError(builtins.TypeError, "ERR_ENCODING_INVALID_ENCODED_DATA", "The encoded data was not valid for encoding " + label);
       builtins.push(units, REPLACEMENT);
     }
 
@@ -207,7 +207,7 @@
     let rest = null;
 
     function invalid() {
-      if (fatal) throw nodeError(TypeError, "ERR_ENCODING_INVALID_ENCODED_DATA", "The encoded data was not valid for encoding " + label);
+      if (fatal) throw nodeError(builtins.TypeError, "ERR_ENCODING_INVALID_ENCODED_DATA", "The encoded data was not valid for encoding " + label);
       builtins.push(units, REPLACEMENT);
     }
 
@@ -292,7 +292,7 @@
     for (const encoding in LABELS) {
       if (builtins.indexOfIn(LABELS[encoding], name) !== -1) return encoding;
     }
-    throw nodeError(RangeError, "ERR_ENCODING_NOT_SUPPORTED", 'The "' + label + '" encoding is not supported');
+    throw nodeError(builtins.RangeError, "ERR_ENCODING_NOT_SUPPORTED", 'The "' + label + '" encoding is not supported');
   }
 
   class TextDecoder {
@@ -331,7 +331,7 @@
       let bytes = bytesOf(input);
       const stream = Boolean(options && options.stream);
       if (this.#pending) {
-        const joined = new Uint8Array(this.#pending.length + bytes.length);
+        const joined = new builtins.Uint8Array(this.#pending.length + bytes.length);
         builtins.typedArraySet(joined, this.#pending);
         builtins.typedArraySet(joined, bytes, this.#pending.length);
         bytes = joined;
@@ -384,7 +384,7 @@
   const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
   function btoa(input) {
-    if (arguments.length === 0) throw nodeError(TypeError, "ERR_MISSING_ARGS", 'The "input" argument must be specified');
+    if (arguments.length === 0) throw nodeError(builtins.TypeError, "ERR_MISSING_ARGS", 'The "input" argument must be specified');
     const text = `${input}`;
     let out = "";
 
@@ -406,7 +406,7 @@
   }
 
   function atob(input) {
-    if (arguments.length === 0) throw nodeError(TypeError, "ERR_MISSING_ARGS", 'The "input" argument must be specified');
+    if (arguments.length === 0) throw nodeError(builtins.TypeError, "ERR_MISSING_ARGS", 'The "input" argument must be specified');
     let text = builtins.replace(`${input}`, /[\t\n\f\r ]+/g, "");
     if (text.length % 4 === 0) text = builtins.replace(text, /==?$/, "");
     if (builtins.test(/[^A-Za-z0-9+/]/, text)) throw domError("Invalid character");
