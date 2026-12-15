@@ -875,6 +875,10 @@
 
   function format(date, method, locales, options) {
     if (builtins.getTime(date) !== builtins.getTime(date)) return "Invalid Date";
+    if (options === null) {
+      checkLocales(locales);
+      throw new builtins.TypeError(METHODS[method].owner + " called on null or undefined");
+    }
     const parts = layout(date, method, locales, options);
     return parts === undefined ? engineText(date, method, locales, options) : builtins.join(builtins.map(parts, (part) => part.value), "");
   }

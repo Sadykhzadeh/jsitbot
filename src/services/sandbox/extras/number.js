@@ -680,6 +680,7 @@
   function numberToLocaleString(locales, options) {
     const value = builtins.numberValueOf(this);
     checkLocales(locales);
+    if (options === null) throw new builtins.TypeError("Number.prototype.toLocaleString called on null or undefined");
     checkNumbering(locales, options);
     const read = readOnce(options);
     checkOptions(read, "Number.prototype.toLocaleString");
@@ -696,6 +697,7 @@
   function bigintToLocaleString(locales, options) {
     const value = builtins.bigintValueOf(this);
     checkLocales(locales);
+    if (options === null) throw new builtins.TypeError("BigInt.prototype.toLocaleString called on null or undefined");
     checkNumbering(locales, options);
     const read = readOnce(options);
     checkOptions(read, "BigInt.prototype.toLocaleString");
