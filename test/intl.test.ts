@@ -120,6 +120,18 @@ describe("resolvedOptions", () => {
     );
   });
 
+  test("of a date format lets hour12 decide the hour cycle, and pads a 24-hour hour", async () => {
+    expect(
+      await value(`return JSON.stringify(new Intl.DateTimeFormat("en-US", { timeZone: "UTC", hour: "numeric", hour12: true, hourCycle: "h23" }).resolvedOptions())`),
+    ).toBe(`{"locale":"en-US","calendar":"gregory","numberingSystem":"latn","timeZone":"UTC","hourCycle":"h12","hour12":true,"hour":"numeric"}`);
+    expect(
+      await value(`return JSON.stringify(new Intl.DateTimeFormat("en-US", { timeZone: "UTC", hour: "numeric", hour12: false, hourCycle: "h12" }).resolvedOptions())`),
+    ).toBe(`{"locale":"en-US","calendar":"gregory","numberingSystem":"latn","timeZone":"UTC","hourCycle":"h23","hour12":false,"hour":"2-digit"}`);
+    expect(
+      await value(`return JSON.stringify(new Intl.DateTimeFormat("en-US", { timeZone: "UTC", hour: "numeric", hourCycle: "h23" }).resolvedOptions())`),
+    ).toBe(`{"locale":"en-US","calendar":"gregory","numberingSystem":"latn","timeZone":"UTC","hourCycle":"h23","hour12":false,"hour":"2-digit"}`);
+  });
+
   test("of a number format reports the significant digits that its rounding priority uses", async () => {
     expect(await value(`return JSON.stringify(new Intl.NumberFormat("en-US", { notation: "compact" }).resolvedOptions())`)).toBe(
       `{"locale":"en-US","numberingSystem":"latn","style":"decimal","minimumIntegerDigits":1,"minimumFractionDigits":0,"maximumFractionDigits":0,"minimumSignificantDigits":1,"maximumSignificantDigits":2,"useGrouping":"min2","notation":"compact","compactDisplay":"short","signDisplay":"auto","roundingIncrement":1,"roundingMode":"halfExpand","roundingPriority":"morePrecision","trailingZeroDisplay":"auto"}`,
