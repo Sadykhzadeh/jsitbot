@@ -384,6 +384,13 @@ describe("Intl.DisplayNames, checked against Node 26.13", () => {
     expect(await value(`return new Intl.DisplayNames("en", { type: "language", fallback: "none" }).of("zxx")`)).toBe("No linguistic content");
   });
 
+  test("names a language with one known variant subtag, as Node does", async () => {
+    const tags = `["en-GB-oxendict", "de-1996", "sl-rozaj", "ca-valencia", "de-CH-1901", "sr-Latn-oxendict"]`;
+    expect(await value(`const d = new Intl.DisplayNames("en", { type: "language" }); return ${tags}.map((t) => d.of(t)).join("|")`)).toBe(
+      "British English (Oxford English Dictionary spelling)|German (German orthography of 1996)|Slovenian (Resian)|Catalan (Valencian)|Swiss High German (Traditional German orthography)|Serbian (Latin, Oxford English Dictionary spelling)",
+    );
+  });
+
   test("names a language with a region or script in both displays, as Node does", async () => {
     const tags = `["en-US", "en-IN", "pt-BR", "zh-Hant", "sr-Latn", "az-Cyrl", "es-419", "de-CH"]`;
     expect(await value(`const d = new Intl.DisplayNames("en", { type: "language" }); return ${tags}.map((t) => d.of(t)).join("|")`)).toBe(

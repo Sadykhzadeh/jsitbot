@@ -1473,6 +1473,56 @@
   };
   // A language with a script, a region or both, named as Node does: the language, then the script and region in brackets.
   // Unknown parts are written as given only when echo is set (fallback code); otherwise there is no name.
+  // Variant subtags Node names in English, as Node 26.13 names them. A variant Node does not name is left
+  // out, and a tag with one of these is named only when that is its single variant.
+  const VARIANT_NAMES = {
+    "1606nict": "Late Middle French to 1606", "1694acad": "Early Modern French",
+    "1901": "Traditional German orthography", "1959acad": "Academic",
+    "1994": "Standardized Resian orthography", "1996": "German orthography of 1996",
+    "abl1943": "Orthographic formulation of 1943", "alalc97": "ALA-LC Romanization, 1997 edition",
+    "aluku": "Aluku dialect", "ao1990": "Portuguese Language Orthographic Agreement of 1990",
+    "baku1926": "Baku", "balanka": "Balanka dialect of Anii",
+    "barla": "Barlavento dialect group of Kabuverdianu", "bohoric": "Bohori\u010d alphabet",
+    "boont": "Boontling", "colb1945": "Colb",
+    "emodeng": "Early Modern English", "fonipa": "IPA Phonetics",
+    "fonupa": "UPA Phonetics", "heploc": "ALA-LC Romanization, 1997 edition",
+    "kkcor": "Common Orthography", "kscor": "Standard Orthography",
+    "lipaw": "The Lipovaz dialect of Resian", "luna1918": "Luna",
+    "monoton": "Monotonic", "ndyuka": "Ndyuka dialect",
+    "nedis": "Natisone dialect", "njiva": "Gniva/Njiva dialect",
+    "oxendict": "Oxford English Dictionary spelling", "osojs": "Oseacco/Osojane dialect",
+    "pamaka": "Pamaka dialect", "petr1708": "Petr",
+    "pinyin": "Pinyin romanization", "polyton": "Polytonic",
+    "rozaj": "Resian", "scotland": "Scottish Standard English",
+    "scouse": "Scouse", "solba": "Stolvizza/Solbica dialect",
+    "sotav": "Sotavento dialect group of Kabuverdianu", "tarask": "Taraskievica orthography",
+    "valencia": "Valencian", "wadegile": "Wade-Giles romanization",
+  };
+
+  // The tag without its last subtag, and the name of that subtag, when the last subtag is a known variant.
+  function variantSplit(tag) {
+    const parts = builtins.split(tag, "-");
+    if (parts.length < 2) return undefined;
+    const last = parts[parts.length - 1];
+    const variant = VARIANT_NAMES[builtins.toLowerCase(last)];
+    if (variant === undefined) return undefined;
+    return { base: builtins.slice(tag, 0, tag.length - last.length - 1), variant };
+  }
+
+  // The language name with the variant in brackets, or inside the last brackets when the name has them.
+  function variantLanguageName(tag, standard, echo) {
+    const split = variantSplit(tag);
+    if (split === undefined) return undefined;
+    const lower = builtins.toLowerCase(split.base);
+    let base;
+    if (builtins.indexOf(split.base, "-") === -1) base = LANGUAGE_NAMES[lower];
+    else if (COMPOUND_LANGUAGE_NAMES[lower] !== undefined) base = COMPOUND_LANGUAGE_NAMES[lower][standard ? 1 : 0];
+    else base = compoundLanguageName(split.base, echo);
+    if (base === undefined) return undefined;
+    if (builtins.test(/\)$/, base)) return builtins.slice(base, 0, base.length - 1) + ", " + split.variant + ")";
+    return base + " (" + split.variant + ")";
+  }
+
   function compoundLanguageName(tag, echo) {
     const parts = builtins.split(tag, "-");
     if (parts.length < 2 || parts.length > 3) return undefined;
@@ -1537,7 +1587,8 @@
         if (builtins.indexOf(text, "-") === -1) {
           name = LANGUAGE_NAMES[builtins.toLowerCase(text)];
           if (name === undefined) text = builtins.toLowerCase(text);
-        } else if (COMPOUND_LANGUAGE_NAMES[builtins.toLowerCase(text)] !== undefined) name = COMPOUND_LANGUAGE_NAMES[builtins.toLowerCase(text)][this.#languageDisplay === "standard" ? 1 : 0];
+        } else if (variantSplit(text) !== undefined) name = variantLanguageName(text, this.#languageDisplay === "standard", this.#fallback === "code");
+        else if (COMPOUND_LANGUAGE_NAMES[builtins.toLowerCase(text)] !== undefined) name = COMPOUND_LANGUAGE_NAMES[builtins.toLowerCase(text)][this.#languageDisplay === "standard" ? 1 : 0];
         else name = compoundLanguageName(text, this.#fallback === "code");
       }
       if (name !== undefined) return name;
