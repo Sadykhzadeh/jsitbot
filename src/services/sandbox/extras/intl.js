@@ -1362,24 +1362,16 @@
     ["nanoseconds", "nanosecond", "ns", "ns", "ns"],
   ];
 
-  function groupThousands(digits) {
-    let out = "";
-    for (let i = 0; i < digits.length; i++) {
-      if (i > 0 && (digits.length - i) % 3 === 0) out += ",";
-      out += digits[i];
-    }
-    return out;
-  }
-
   function twoDigits(value) {
     return value < 10 ? "0" + value : "" + value;
   }
 
   class DurationFormat {
+    #locale;
     #style;
 
     constructor(locales, options) {
-      checkLocale(locales, /^en(-US)?$/i);
+      this.#locale = checkLocale(locales, /^en(-US)?$/i);
       if (options === null) throw new builtins.TypeError("Intl.DurationFormat called on null or undefined");
       const given = options === undefined ? { __proto__: null } : Object(options);
       choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "DurationFormat");
@@ -1387,11 +1379,30 @@
     }
 
     format(duration) {
-      return this.#text(duration);
+      return builtins.join(builtins.map(this.#parts(duration, "format"), (part) => part.value), "");
     }
 
-    #text(duration) {
-      if (duration === undefined || duration === null) throw new builtins.TypeError("Invalid argument for Intl.DurationFormat.prototype.format()");
+    formatToParts(duration) {
+      return this.#parts(duration, "formatToParts");
+    }
+
+    resolvedOptions() {
+      const out = { locale: this.#locale, numberingSystem: "latn", style: this.#style };
+      for (let i = 0; i < DURATION_UNITS.length; i++) {
+        const name = DURATION_UNITS[i][0];
+        if (this.#style === "digital") {
+          out[name] = i < 4 ? "short" : i < 7 ? (i === 4 ? "numeric" : "2-digit") : "numeric";
+          out[name + "Display"] = i >= 4 && i <= 6 ? "always" : "auto";
+        } else {
+          out[name] = this.#style;
+          out[name + "Display"] = "auto";
+        }
+      }
+      return out;
+    }
+
+    #parts(duration, method) {
+      if (duration === undefined || duration === null) throw new builtins.TypeError("Invalid argument for Intl.DurationFormat.prototype." + method + "()");
       const values = [];
       let given = false;
       let positive = false;
@@ -1410,45 +1421,68 @@
       }
       if (!given) throw new builtins.RangeError("Invalid argument");
       if (positive && negative) throw new builtins.RangeError("Invalid object: durations of different signs");
+      if (this.#style === "digital") return digitalParts(values, negative);
 
-      if (this.#style === "digital") return digitalText(values);
-
-      const items = [];
+      const parts = [];
+      let first = true;
       for (let i = 0; i < DURATION_UNITS.length; i++) {
         if (values[i] === 0) continue;
-        const amount = (values[i] < 0 ? -values[i] : values[i]) + "";
-        const number = groupThousands(amount);
         const unit = DURATION_UNITS[i];
-        if (this.#style === "narrow") items[items.length] = number + unit[4];
-        else if (this.#style === "short") items[items.length] = number + " " + (values[i] === 1 || values[i] === -1 ? unit[2] : unit[3]);
-        else items[items.length] = number + " " + (values[i] === 1 || values[i] === -1 ? unit[1] : unit[1] + "s");
+        if (!first) parts[parts.length] = { type: "literal", value: this.#style === "narrow" ? " " : ", " };
+        const amount = values[i] < 0 ? -values[i] : values[i];
+        if (first && negative) parts[parts.length] = { type: "minusSign", value: "-", unit: unit[1] };
+        pushDigits(parts, amount + "", unit[1]);
+        if (this.#style !== "narrow") parts[parts.length] = { type: "literal", value: " ", unit: unit[1] };
+        const plural = values[i] === 1 || values[i] === -1;
+        if (this.#style === "narrow") parts[parts.length] = { type: "unit", value: unit[4], unit: unit[1] };
+        else if (this.#style === "short") parts[parts.length] = { type: "unit", value: plural ? unit[2] : unit[3], unit: unit[1] };
+        else parts[parts.length] = { type: "unit", value: plural ? unit[1] : unit[1] + "s", unit: unit[1] };
+        first = false;
       }
-      if (items.length === 0) return "";
-      if (negative) items[0] = "-" + items[0];
-      return builtins.join(items, this.#style === "narrow" ? " " : ", ");
+      return parts;
     }
   }
 
-  builtins.defineProperty(DurationFormat.prototype, builtins.symbolToStringTag, { value: "Intl.DurationFormat", configurable: true });
+  // The digits of a number, with a group separator between each three of them, each part tagged with the unit.
+  function pushDigits(parts, digits, unit) {
+    for (let i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 === 0) parts[parts.length] = { type: "group", value: ",", unit };
+      const start = i;
+      let end = i;
+      while (end + 1 < digits.length && (digits.length - end - 1) % 3 !== 0) end++;
+      parts[parts.length] = { type: "integer", value: digits.slice(start, end + 1), unit };
+      i = end;
+    }
+  }
 
   // The digital style: the years to the days as the short style writes them, then hours, minutes and seconds
   // as H:MM:SS. The sub-second units and minutes or seconds of sixty or more are refused.
-  function digitalText(values) {
+  function digitalParts(values, negative) {
     if (values[7] !== 0 || values[8] !== 0 || values[9] !== 0) throw new builtins.RangeError("Unsupported digital duration");
     if (values[5] >= 60 || values[6] >= 60 || values[5] <= -60 || values[6] <= -60) throw new builtins.RangeError("Unsupported digital duration");
     const parts = [];
+    let first = true;
     for (let i = 0; i < 4; i++) {
       if (values[i] === 0) continue;
+      if (!first) parts[parts.length] = { type: "literal", value: ", " };
       const amount = values[i] < 0 ? -values[i] : values[i];
-      parts[parts.length] = amount + " " + (amount === 1 ? DURATION_UNITS[i][2] : DURATION_UNITS[i][3]);
+      if (first && negative) parts[parts.length] = { type: "minusSign", value: "-", unit: DURATION_UNITS[i][1] };
+      pushDigits(parts, amount + "", DURATION_UNITS[i][1]);
+      parts[parts.length] = { type: "literal", value: " ", unit: DURATION_UNITS[i][1] };
+      parts[parts.length] = { type: "unit", value: amount === 1 ? DURATION_UNITS[i][2] : DURATION_UNITS[i][3], unit: DURATION_UNITS[i][1] };
+      first = false;
     }
+    if (!first) parts[parts.length] = { type: "literal", value: ", " };
     const hours = values[4] < 0 ? -values[4] : values[4];
     const minutes = values[5] < 0 ? -values[5] : values[5];
     const seconds = values[6] < 0 ? -values[6] : values[6];
-    parts[parts.length] = hours + ":" + twoDigits(minutes) + ":" + twoDigits(seconds);
-    const negative = values[0] < 0 || values[1] < 0 || values[2] < 0 || values[3] < 0 || values[4] < 0 || values[5] < 0 || values[6] < 0;
-    if (negative) parts[0] = "-" + parts[0];
-    return builtins.join(parts, ", ");
+    if (first && negative) parts[parts.length] = { type: "minusSign", value: "-", unit: "hour" };
+    parts[parts.length] = { type: "integer", value: "" + hours, unit: "hour" };
+    parts[parts.length] = { type: "literal", value: ":" };
+    parts[parts.length] = { type: "integer", value: twoDigits(minutes), unit: "minute" };
+    parts[parts.length] = { type: "literal", value: ":" };
+    parts[parts.length] = { type: "integer", value: twoDigits(seconds), unit: "second" };
+    return parts;
   }
 
   // Called without new, as the real ones may be
