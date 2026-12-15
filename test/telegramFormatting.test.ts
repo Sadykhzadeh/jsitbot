@@ -248,6 +248,13 @@ describe("syntax error carets", () => {
     // The column is 25 in code points; the emoji before it takes two cells, so the caret is 25 cells in.
     expect(message.text).toContain(`const s = "é😀"; let z = ;\n${" ".repeat(25)}^\n`);
   });
+
+  test("counts East Asian wide characters as two cells", () => {
+    const message = formatExecutionMessage(syntaxFailure(1, 19, "SyntaxError: unexpected token in expression: ';'"), 'let s = "中文"; x = ;');
+
+    // The column is 19 in code points; 中 and 文 take two cells each, so the caret is 20 cells in.
+    expect(message.text).toContain(`let s = "中文"; x = ;\n${" ".repeat(20)}^\n`);
+  });
 });
 
 describe("cutting text that holds characters outside the BMP", () => {

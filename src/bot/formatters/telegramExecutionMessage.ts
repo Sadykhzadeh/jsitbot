@@ -98,9 +98,32 @@ function locateError(execution: SandboxExecutionFailure, code: string): string {
 /** Characters of a source line shown around a syntax error; a longer line is cut to a window around the column. */
 const CARET_WINDOW = 80;
 
+// The East Asian wide and fullwidth blocks, which a monospace font draws two cells wide.
+const WIDE_RANGES: ReadonlyArray<readonly [number, number]> = [
+  [0x1100, 0x115f],
+  [0x2e80, 0x303e],
+  [0x3041, 0x33ff],
+  [0x3400, 0x4dbf],
+  [0x4e00, 0x9fff],
+  [0xa000, 0xa4cf],
+  [0xac00, 0xd7a3],
+  [0xf900, 0xfaff],
+  [0xfe30, 0xfe4f],
+  [0xff00, 0xff60],
+  [0xffe0, 0xffe6],
+];
+
+function cellsOf(character: string): number {
+  const code = character.codePointAt(0) ?? 0;
+  if (code > 0xffff) {
+    return 2;
+  }
+  return WIDE_RANGES.some(([from, to]) => code >= from && code <= to) ? 2 : 1;
+}
+
 /**
  * The source line and a caret under the column. The engine counts the column in
- * code points, but a character outside the BMP takes two cells in a monospace
+ * code points, but a wide character, such as an emoji or a CJK ideograph, takes two cells in a monospace
  * font, so the caret is placed by cells. Tabs are kept in the caret line so it
  * lines up with the source. A long line is cut to a window around the error,
  * with "..." where it was cut, so the caret stays in view.
@@ -123,7 +146,7 @@ function caretBlock(source: string, column: number): string {
     if (character === "\t") {
       caret += "\t";
     } else {
-      caret += (character.codePointAt(0) ?? 0) > 0xffff ? "  " : " ";
+      caret += " ".repeat(cellsOf(character));
     }
   }
 
