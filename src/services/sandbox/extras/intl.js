@@ -1410,6 +1410,8 @@
     ["мікросекунда", "мікросекунди", "мікросекунд"],
     ["наносекунда", "наносекунди", "наносекунд"],
   ];
+  const AZ_LONG = ["il", "ay", "həftə", "gün", "saat", "dəqiqə", "saniyə", "millisaniyə", "mikrosaniyə", "nanosaniyə"];
+  const AZ_SHORT = ["il", "ay", "hft", "gün", "saat", "dəq", "san", "msan", "μsan", "nsan"];
   const TR_LONG = ["yıl", "ay", "hafta", "gün", "saat", "dakika", "saniye", "milisaniye", "mikrosaniye", "nanosaniye"];
   const TR_SHORT = ["yıl", "ay", "hf.", "gün", "sa.", "dk.", "sn.", "msn", "μsn", "nsn"];
   const TR_NARROW = ["y", "a", "h", "g", "s", "d", "sn", "msn", "μsn", "nsn"];
@@ -1432,6 +1434,7 @@
   // The name written after a number, for the style, the unit index and the count (unsigned).
   function unitText(style, index, count, locale) {
     const unit = DURATION_UNITS[index];
+    if (locale === "az") return style === "long" ? AZ_LONG[index] : AZ_SHORT[index];
     if (locale === "tr") {
       if (style === "long") return TR_LONG[index];
       if (style === "narrow") return index === 4 ? (count === 1 ? "sa" : "s") : TR_NARROW[index];
@@ -1460,8 +1463,8 @@
     #style;
 
     constructor(locales, options) {
-      const tag = checkLocale(locales, /^(en(-US)?|ru|uk|tr)$/i);
-      this.#locale = /^ru$/i.test(tag) ? "ru" : /^uk$/i.test(tag) ? "uk" : /^tr$/i.test(tag) ? "tr" : tag;
+      const tag = checkLocale(locales, /^(en(-US)?|ru|uk|tr|az)$/i);
+      this.#locale = /^ru$/i.test(tag) ? "ru" : /^uk$/i.test(tag) ? "uk" : /^tr$/i.test(tag) ? "tr" : /^az$/i.test(tag) ? "az" : tag;
       if (options === null) throw new builtins.TypeError("Intl.DurationFormat called on null or undefined");
       const given = options === undefined ? { __proto__: null } : Object(options);
       choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "DurationFormat");
@@ -1523,11 +1526,12 @@
         const russian = this.#locale === "ru";
         const ukrainian = this.#locale === "uk";
         const turkish = this.#locale === "tr";
-        if (!first) parts[parts.length] = { type: "literal", value: ukrainian ? (i === lastShown ? " і " : ", ") : russian || turkish || this.#style === "narrow" ? " " : ", " };
+        const azerbaijani = this.#locale === "az";
+        if (!first) parts[parts.length] = { type: "literal", value: ukrainian ? (i === lastShown ? " і " : ", ") : russian || turkish || (this.#style === "narrow" && !azerbaijani) ? " " : ", " };
         const amount = values[i] < 0 ? -values[i] : values[i];
         if (first && negative) parts[parts.length] = { type: "minusSign", value: "-", unit: unit[1] };
-        pushDigits(parts, amount + "", unit[1], russian || ukrainian ? "\u00a0" : turkish ? "." : ",");
-        if (this.#style !== "narrow" || russian || (turkish && trNarrowSpaced(i, amount))) parts[parts.length] = { type: "literal", value: " ", unit: unit[1] };
+        pushDigits(parts, amount + "", unit[1], russian || ukrainian ? "\u00a0" : turkish || azerbaijani ? "." : ",");
+        if (this.#style !== "narrow" || russian || azerbaijani || (turkish && trNarrowSpaced(i, amount))) parts[parts.length] = { type: "literal", value: " ", unit: unit[1] };
         parts[parts.length] = { type: "unit", value: unitText(this.#style, i, amount, this.#locale), unit: unit[1] };
         first = false;
       }
@@ -1553,6 +1557,7 @@
     const russian = locale === "ru";
     const ukrainian = locale === "uk";
     const turkish = locale === "tr";
+    const azerbaijani = locale === "az";
     if (values[7] !== 0 || values[8] !== 0 || values[9] !== 0) throw new builtins.RangeError("Unsupported digital duration");
     if (values[5] >= 60 || values[6] >= 60 || values[5] <= -60 || values[6] <= -60) throw new builtins.RangeError("Unsupported digital duration");
     const parts = [];
@@ -1563,7 +1568,7 @@
       if (!first) parts[parts.length] = { type: "literal", value: joiner };
       const amount = values[i] < 0 ? -values[i] : values[i];
       if (first && negative) parts[parts.length] = { type: "minusSign", value: "-", unit: DURATION_UNITS[i][1] };
-      pushDigits(parts, amount + "", DURATION_UNITS[i][1], russian || ukrainian ? "\u00a0" : turkish ? "." : ",");
+      pushDigits(parts, amount + "", DURATION_UNITS[i][1], russian || ukrainian ? "\u00a0" : turkish || azerbaijani ? "." : ",");
       parts[parts.length] = { type: "literal", value: " ", unit: DURATION_UNITS[i][1] };
       parts[parts.length] = { type: "unit", value: unitText("short", i, amount, locale), unit: DURATION_UNITS[i][1] };
       first = false;
