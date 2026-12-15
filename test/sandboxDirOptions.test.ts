@@ -56,3 +56,40 @@ describe("the sorted option of console.dir", () => {
     }
   });
 });
+
+describe("the sorted option of console.dir with a value that is not a flag or a function", () => {
+  test("throws the TypeError Node throws, once something is sorted, and leaves the next call unsorted", async () => {
+    const result = await sandbox.execute(`
+      const show = (f) => { try { console.dir(...f()); } catch (e) { console.log(e.name + " " + e.message); } };
+      show(() => [{ b: 1, a: 2 }, { sorted: 1 }]);
+      show(() => [{ b: 1, a: 2 }, { sorted: "Z" }]);
+      show(() => [{ b: 1, a: 2 }, { sorted: {} }]);
+      show(() => [{ b: 1, a: 2 }, { sorted: [1] }]);
+      show(() => [{ b: 1, a: 2 }, { sorted: Symbol("q") }]);
+      show(() => [[], { sorted: 1 }]);
+      show(() => [{}, { sorted: 1 }]);
+      show(() => ["s", { sorted: 1 }]);
+      show(() => [{ a: 1 }, { sorted: 0 }]);
+      show(() => [{ a: 1 }, { sorted: null }]);
+      show(() => [Object.assign([1], { k: 1 }), { sorted: 1 }]);
+      show(() => [Object.assign([1], { k: 1, j: 2 }), { sorted: 1 }]);
+      console.log({ b: 1, a: 2 });
+    `);
+    expect(result.logs).toEqual([
+      "TypeError The comparison function must be either a function or undefined: 1",
+      "TypeError The comparison function must be either a function or undefined: Z",
+      "TypeError The comparison function must be either a function or undefined: #<Object>",
+      "TypeError The comparison function must be either a function or undefined: [object Array]",
+      "TypeError The comparison function must be either a function or undefined: Symbol(q)",
+      "[]",
+      "{}",
+      "'s'",
+      "{ a: 1 }",
+      "{ a: 1 }",
+      "[ 1, k: 1 ]",
+      "TypeError The comparison function must be either a function or undefined: 1",
+      "{ b: 1, a: 2 }",
+    ]);
+  });
+});
+

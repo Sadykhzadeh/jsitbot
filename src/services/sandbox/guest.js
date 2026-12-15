@@ -39,6 +39,8 @@
   // The sorted option of console.dir: the entries of an object, map or set are sorted by their text.
   let sortOutput = false;
   let sortComparator;
+  // A sort refused for its comparator: the error is kept so that the call that asked for it throws it, and logs nothing.
+  let sortRefusal;
   const ARRAY = 1;
   const BASE = 2;
   const MAX_TIMER_DELAY = 2147483647;
@@ -672,7 +674,7 @@
 
   function layout(prefix, open, parts, close, depth, kind, numeric) {
     if (parts.length === 0) return prefix + open + close;
-    if (sortOutput && kind !== ARRAY) arraySort(parts, sortComparator);
+    if (sortOutput && kind !== ARRAY) sortEntries(parts);
 
     const indentation = depth * 2;
     let rows = parts;
@@ -730,11 +732,22 @@
     return propertyText(getOwnPropertyDescriptor(array, index), depth, state);
   }
 
+  // Sorts entries by their text, as the sorted option asks. A comparator that is neither a function nor
+  // undefined is refused when a sort is made, with the words V8 uses for it.
+  function sortEntries(entries) {
+    if (sortComparator !== undefined && typeof sortComparator !== "function") {
+      const shown = isArray(sortComparator) ? "[object Array]" : typeof sortComparator === "object" ? "#<" + (constructorName(sortComparator) ?? "Object") + ">" : toText(sortComparator);
+      sortRefusal = new TypeError("The comparison function must be either a function or undefined: " + shown);
+      throw sortRefusal;
+    }
+    arraySort(entries, sortComparator);
+  }
+
   // With the sorted option, the keys an array lists after its items are sorted among themselves, as Node does.
   function sortKeys(parts, from) {
     if (!sortOutput || parts.length - from < 2) return;
     const keys = arraySplice(parts, from, parts.length - from);
-    arraySort(keys, sortComparator);
+    sortEntries(keys);
     for (let i = 0; i < keys.length; i++) parts[parts.length] = keys[i];
   }
 
@@ -1651,6 +1664,7 @@
     if (groupIndent) line = indent(line);
     line = bound(line, maxLogLength, state);
     if (state.cut) logsCutShort = true;
+    if (sortRefusal !== undefined) throw sortRefusal;
     hostLog(line);
   }
 
@@ -1783,7 +1797,7 @@
       if (typeof options === "object" && options !== null) {
         if (options.sorted) {
           sorted = true;
-          comparator = typeof options.sorted === "function" ? options.sorted : undefined;
+          comparator = options.sorted === true ? undefined : options.sorted;
         }
         if (options.depth !== undefined) {
           const asked = options.depth === null ? Infinity : toNumber(options.depth);
@@ -1807,6 +1821,7 @@
     maxStringLength = stringLength;
     sortOutput = sorted;
     sortComparator = comparator;
+    sortRefusal = undefined;
     depthLimit = depth < MAX_NESTING ? depth : MAX_NESTING;
     showHidden = hidden;
     quoteStrings = true;
@@ -1817,6 +1832,7 @@
       showHidden = hiddenBefore;
       quoteStrings = false;
       [maxEntries, lineWidth, compactLevel, maxStringLength, sortOutput, sortComparator] = before;
+      sortRefusal = undefined;
     }
   }
 
