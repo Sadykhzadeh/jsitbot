@@ -1365,4 +1365,12 @@ describe("Intl.DateTimeFormat en-GB, a weekday with a year and no month, or a mo
       ),
     ).toBe("01/2024 Friday, 13:07");
   });
+
+  test("writes a long month and the year, then the weekday, then the time after at", async () => {
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", month: "long", year: "numeric", hour: "numeric", minute: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`,
+      ),
+    ).toBe("January 2024 Friday at 13:07");
+  });
 });
