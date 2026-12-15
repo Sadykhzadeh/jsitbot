@@ -307,6 +307,21 @@ describe("edited messages", () => {
     expect(harness.callsTo("sendMessage")).toHaveLength(1);
   });
 
+  test("an edit back to code that was refused for the limit runs once the limit has passed", async () => {
+    const harness = createHarness({ maxRequests: 1, rateWindowMs: 60 });
+
+    await harness.sendMessage("1", 5);
+    await harness.editMessage("6 * 7", 5);
+    expect(harness.callsTo("editMessageText")[0].payload.text).toContain("Rate limit exceeded");
+
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    await harness.editMessage("6 * 7", 5);
+
+    const edits = harness.callsTo("editMessageText");
+    expect(edits).toHaveLength(2);
+    expect(edits[1].payload.text).toContain("42");
+  });
+
   test("shows the length limit on the earlier answer", async () => {
     const harness = createHarness();
 

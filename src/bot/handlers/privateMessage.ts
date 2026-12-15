@@ -176,6 +176,8 @@ interface Answer {
   quote: boolean;
   /** The whole output as plain text, to send as a file when the answer had to leave something out. */
   document?: string;
+  /** Whether the answer says a limit stopped the code, so it is not what the code gives. */
+  refused?: boolean;
 }
 
 /** What to answer to /run without any code to run. */
@@ -250,7 +252,7 @@ export function createPrivateAnswerer(options: RunnerOptions & { replies: ReplyT
         }
         // An edit makes no new message, and the answer to the code it replaced must not stay as it is.
         const rejection = formatRejectionMessage(`Rate limit exceeded. Try again in ${Math.ceil(limit.retryAfterMs / 1000)}s.`);
-        return { text: rejection.text, parseMode: rejection.parseMode, quote: true };
+        return { text: rejection.text, parseMode: rejection.parseMode, quote: true, refused: true };
       }
       return { text: USAGE, parseMode: "MarkdownV2", quote: false };
     }
@@ -263,7 +265,7 @@ export function createPrivateAnswerer(options: RunnerOptions & { replies: ReplyT
       if (!earlier) {
         return undefined;
       }
-      return { text: outcome.message.text, parseMode: outcome.message.parseMode, quote: true };
+      return { text: outcome.message.text, parseMode: outcome.message.parseMode, quote: true, refused: true };
     }
 
     return {
@@ -271,6 +273,7 @@ export function createPrivateAnswerer(options: RunnerOptions & { replies: ReplyT
       parseMode: outcome.message.parseMode,
       quote: true,
       document: outcome.ran ? outcome.document : undefined,
+      refused: !outcome.ran && outcome.refusal !== "too-long",
     };
   }
 
@@ -338,7 +341,12 @@ export function createPrivateAnswerer(options: RunnerOptions & { replies: ReplyT
     const replyId = await deliver(api, request, answer, earlier);
     const documentId = await syncDocument(api, request.chatId, replyId, answer.document, earlier?.documentId);
 
-    replies.remember(request.chatId, request.messageId, { replyId, code: request.code, documentId });
+    // An answer that only says a limit was hit is not what the code gives, so the same code edited in later still runs.
+    replies.remember(request.chatId, request.messageId, {
+      replyId,
+      ...(answer.refused ? {} : { code: request.code }),
+      documentId,
+    });
   }
 
   async function editCode(api: Api, request: PrivateRequest): Promise<void> {

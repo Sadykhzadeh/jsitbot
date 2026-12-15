@@ -22,6 +22,8 @@ export interface ApiCall {
 export interface HarnessOptions {
   sandbox?: SandboxService;
   maxRequests?: number;
+  /** How long the request limit remembers a request, in milliseconds; ten seconds by default. */
+  rateWindowMs?: number;
   /** Handle updates concurrently, the way the real bot does. Off by default, so a test can await one update. */
   concurrency?: ConcurrencyPolicy;
   /** Sandbox time one user may use per ten seconds; unlimited by default. */
@@ -133,7 +135,7 @@ export function createHarness(options: HarnessOptions = {}) {
 
   const sandbox = options.sandbox ?? new QuickJsSandboxService();
   const rateLimiter = new SlidingWindowRateLimiter();
-  const rateLimitPolicy = { windowMs: 10_000, maxRequests: options.maxRequests ?? 1_000 };
+  const rateLimitPolicy = { windowMs: options.rateWindowMs ?? 10_000, maxRequests: options.maxRequests ?? 1_000 };
   const timeBudget = new SandboxTimeBudget();
   const timeBudgetPolicy = { windowMs: 10_000, maxMs: options.maxSandboxMs ?? 10_000_000 };
 

@@ -1,8 +1,8 @@
 export interface TrackedReply {
   /** Id of the message the bot answered with. */
   replyId: number;
-  /** The code that answer was produced from. */
-  code: string;
+  /** The code that answer was produced from; none when the answer is a refusal for a limit. */
+  code?: string;
   /** Id of the file with the whole output that was sent after the answer, when there is one. */
   documentId?: number;
 }
