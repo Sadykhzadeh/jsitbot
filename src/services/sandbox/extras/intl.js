@@ -2546,10 +2546,12 @@
         if (options === null) throw new builtins.TypeError("Intl." + owner + ".supportedLocalesOf called on null or undefined");
         checkMatcher(options, owner + ".supportedLocalesOf");
         return builtins.filter(tags, (tag) => {
-          const language = new Locale(tag).language;
+          const locale = new Locale(tag);
+          const language = locale.language;
           if (language !== "en" && builtins.indexOfIn(LOCAL_LANGUAGES, language) === -1) return false;
           try {
-            new Service(tag, probe);
+            // The extensions are not part of what a service has data for, so they are left off to ask.
+            new Service(locale.baseName, probe);
             return true;
           } catch (error) {
             return false;
