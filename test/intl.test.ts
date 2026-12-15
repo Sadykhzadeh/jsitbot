@@ -1147,3 +1147,18 @@ describe("Intl.DateTimeFormat en-US, a field the pattern cannot place, checked a
     );
   });
 });
+
+describe("Intl.DateTimeFormat en-US, a day with a year and no month, checked against Node", () => {
+  test("writes the day after the year as a parenthetical, as Node does", async () => {
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", day: "numeric", year: "numeric" }).format(Date.UTC(2024, 0, 5))`,
+      ),
+    ).toBe("2024 (day: 5)");
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", day: "2-digit", year: "numeric" }).format(Date.UTC(2024, 0, 5))`,
+      ),
+    ).toBe("2024 (day: 05)");
+  });
+});

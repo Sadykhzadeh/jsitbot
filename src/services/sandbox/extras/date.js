@@ -387,7 +387,11 @@
       if (f.weekday !== undefined || f.year !== undefined || f.month !== undefined || f.day !== undefined || f.timeZoneName !== undefined) return null;
       return { f, utc, zone, cycle, glue, fallback: "second" };
     }
-    if (f.day !== undefined && f.month === undefined && f.year !== undefined) return null;
+    // A day with a year and no month is written as the year and a parenthetical day, for those fields alone.
+    if (f.day !== undefined && f.month === undefined && f.year !== undefined) {
+      if (f.year !== "numeric" || f.weekday !== undefined || f.hour !== undefined || f.minute !== undefined || f.second !== undefined || f.timeZoneName !== undefined) return null;
+      return { f, utc, zone, cycle, glue, fallback: "day" };
+    }
     if (f.month === "narrow" && f.weekday !== undefined) return null;
 
     return { f, utc, zone, cycle, glue };
@@ -662,6 +666,14 @@
     // A year before 1 is written as the year of its era, which Node writes without the era: year 0 is 1.
     if (c.year < 1) c.year = 1 - c.year;
 
+    if (fallback === "day") {
+      return [
+        { type: "year", value: builtins.string(c.year) },
+        { type: "literal", value: " (day: " },
+        { type: "day", value: f.day === "2-digit" ? pad(c.day) : builtins.string(c.day) },
+        { type: "literal", value: ")" },
+      ];
+    }
     if (fallback === "second") {
       const hourOnly = builtins.assign({ __proto__: null }, f, { second: undefined });
       return [...timePart(hourOnly, c, cycle, zoneText), { type: "literal", value: " (second: " }, { type: "second", value: builtins.string(c.seconds) }, { type: "literal", value: ")" }];
