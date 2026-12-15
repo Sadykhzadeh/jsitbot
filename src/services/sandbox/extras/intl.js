@@ -1497,6 +1497,10 @@
     "scouse": "Scouse", "solba": "Stolvizza/Solbica dialect",
     "sotav": "Sotavento dialect group of Kabuverdianu", "tarask": "Taraskievica orthography",
     "valencia": "Valencian", "wadegile": "Wade-Giles romanization",
+    "hepburn": "Hepburn romanization", "dajnko": "Dajnko alphabet",
+    "unifon": "Unifon phonetic alphabet", "ijekavsk": "Serbian with Ijekavian pronunciation",
+    "ekavsk": "Serbian with Ekavian pronunciation", "biske": "San Giorgio/Bila dialect",
+    "metelko": "Metelko alphabet",
   };
 
   // The tag without its last subtag, and the name of that subtag, when the last subtag is a known variant.

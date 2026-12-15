@@ -391,6 +391,13 @@ describe("Intl.DisplayNames, checked against Node 26.13", () => {
     );
   });
 
+  test("names a region or script with a variant the way Node does in the standard display", async () => {
+    const tags = `["ja-JP-hepburn", "sr-Latn-ekavsk", "de-CH-1901"]`;
+    expect(await value(`const d = new Intl.DisplayNames("en", { type: "language", languageDisplay: "standard" }); return ${tags}.map((t) => d.of(t)).join("|")`)).toBe(
+      "Japanese (Japan, Hepburn romanization)|Serbian (Latin, Serbian with Ekavian pronunciation)|German (Switzerland, Traditional German orthography)",
+    );
+  });
+
   test("names a language with a region or script in both displays, as Node does", async () => {
     const tags = `["en-US", "en-IN", "pt-BR", "zh-Hant", "sr-Latn", "az-Cyrl", "es-419", "de-CH"]`;
     expect(await value(`const d = new Intl.DisplayNames("en", { type: "language" }); return ${tags}.map((t) => d.of(t)).join("|")`)).toBe(
