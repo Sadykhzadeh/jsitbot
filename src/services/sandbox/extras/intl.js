@@ -1398,6 +1398,21 @@
   const RU_SHORT = ["г.", "мес.", "нед.", "дн.", "ч", "мин", "с", "мс", "мкс", "нс"];
   const RU_NARROW = ["г.", "м.", "н.", "д.", "ч", "мин", "с", "мс", "мкс", "нс"];
 
+  const UK_LONG = [
+    ["рік", "роки", "років"],
+    ["місяць", "місяці", "місяців"],
+    ["тиждень", "тижні", "тижнів"],
+    ["день", "дні", "днів"],
+    ["година", "години", "годин"],
+    ["хвилина", "хвилини", "хвилин"],
+    ["секунда", "секунди", "секунд"],
+    ["мілісекунда", "мілісекунди", "мілісекунд"],
+    ["мікросекунда", "мікросекунди", "мікросекунд"],
+    ["наносекунда", "наносекунди", "наносекунд"],
+  ];
+  const UK_SHORT = ["р.", "міс.", "тиж.", "дн.", "год", "хв", "с", "мс", "мкс", "нс"];
+  const UK_NARROW = ["р", "м", "т", "д", "г", "х", "с", "мс", "мкс", "нс"];
+
   // The Russian form of a count: one, few or many, by its last digits.
   function russianForm(count) {
     const ones = count % 10;
@@ -1408,9 +1423,13 @@
   }
 
   // The name written after a number, for the style, the unit index and the count (unsigned).
-  function unitText(style, index, count, russian) {
+  function unitText(style, index, count, locale) {
     const unit = DURATION_UNITS[index];
-    if (russian) {
+    if (locale === "uk") {
+      if (style === "long") return UK_LONG[index][russianForm(count)];
+      return style === "narrow" ? UK_NARROW[index] : UK_SHORT[index];
+    }
+    if (locale === "ru") {
       if (style === "long") return RU_LONG[index][russianForm(count)];
       if (index === 0 && russianForm(count) === 2) return "л.";
       return style === "narrow" ? RU_NARROW[index] : RU_SHORT[index];
@@ -1429,8 +1448,8 @@
     #style;
 
     constructor(locales, options) {
-      const tag = checkLocale(locales, /^(en(-US)?|ru)$/i);
-      this.#locale = /^ru$/i.test(tag) ? "ru" : tag;
+      const tag = checkLocale(locales, /^(en(-US)?|ru|uk)$/i);
+      this.#locale = /^ru$/i.test(tag) ? "ru" : /^uk$/i.test(tag) ? "uk" : tag;
       if (options === null) throw new builtins.TypeError("Intl.DurationFormat called on null or undefined");
       const given = options === undefined ? { __proto__: null } : Object(options);
       choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "DurationFormat");
@@ -1480,20 +1499,23 @@
       }
       if (!given) throw new builtins.RangeError("Invalid argument");
       if (positive && negative) throw new builtins.RangeError("Invalid object: durations of different signs");
-      if (this.#style === "digital") return digitalParts(values, negative, this.#locale === "ru");
+      if (this.#style === "digital") return digitalParts(values, negative, this.#locale);
 
       const parts = [];
       let first = true;
+      let lastShown = -1;
+      for (let i = 0; i < DURATION_UNITS.length; i++) if (values[i] !== 0) lastShown = i;
       for (let i = 0; i < DURATION_UNITS.length; i++) {
         if (values[i] === 0) continue;
         const unit = DURATION_UNITS[i];
         const russian = this.#locale === "ru";
-        if (!first) parts[parts.length] = { type: "literal", value: russian || this.#style === "narrow" ? " " : ", " };
+        const ukrainian = this.#locale === "uk";
+        if (!first) parts[parts.length] = { type: "literal", value: ukrainian ? (i === lastShown ? " і " : ", ") : russian || this.#style === "narrow" ? " " : ", " };
         const amount = values[i] < 0 ? -values[i] : values[i];
         if (first && negative) parts[parts.length] = { type: "minusSign", value: "-", unit: unit[1] };
-        pushDigits(parts, amount + "", unit[1], russian);
+        pushDigits(parts, amount + "", unit[1], russian || ukrainian);
         if (this.#style !== "narrow" || russian) parts[parts.length] = { type: "literal", value: " ", unit: unit[1] };
-        parts[parts.length] = { type: "unit", value: unitText(this.#style, i, amount, russian), unit: unit[1] };
+        parts[parts.length] = { type: "unit", value: unitText(this.#style, i, amount, this.#locale), unit: unit[1] };
         first = false;
       }
       return parts;
@@ -1514,7 +1536,9 @@
 
   // The digital style: the years to the days as the short style writes them, then hours, minutes and seconds
   // as H:MM:SS. The sub-second units and minutes or seconds of sixty or more are refused.
-  function digitalParts(values, negative, russian) {
+  function digitalParts(values, negative, locale) {
+    const russian = locale === "ru";
+    const ukrainian = locale === "uk";
     if (values[7] !== 0 || values[8] !== 0 || values[9] !== 0) throw new builtins.RangeError("Unsupported digital duration");
     if (values[5] >= 60 || values[6] >= 60 || values[5] <= -60 || values[6] <= -60) throw new builtins.RangeError("Unsupported digital duration");
     const parts = [];
@@ -1525,12 +1549,12 @@
       if (!first) parts[parts.length] = { type: "literal", value: joiner };
       const amount = values[i] < 0 ? -values[i] : values[i];
       if (first && negative) parts[parts.length] = { type: "minusSign", value: "-", unit: DURATION_UNITS[i][1] };
-      pushDigits(parts, amount + "", DURATION_UNITS[i][1], russian);
+      pushDigits(parts, amount + "", DURATION_UNITS[i][1], russian || ukrainian);
       parts[parts.length] = { type: "literal", value: " ", unit: DURATION_UNITS[i][1] };
-      parts[parts.length] = { type: "unit", value: unitText("short", i, amount, russian), unit: DURATION_UNITS[i][1] };
+      parts[parts.length] = { type: "unit", value: unitText("short", i, amount, locale), unit: DURATION_UNITS[i][1] };
       first = false;
     }
-    if (!first) parts[parts.length] = { type: "literal", value: joiner };
+    if (!first) parts[parts.length] = { type: "literal", value: ukrainian ? " і " : joiner };
     const hours = values[4] < 0 ? -values[4] : values[4];
     const minutes = values[5] < 0 ? -values[5] : values[5];
     const seconds = values[6] < 0 ? -values[6] : values[6];
