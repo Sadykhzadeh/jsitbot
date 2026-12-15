@@ -567,10 +567,10 @@
     if (f.hour !== undefined && f.minute === undefined && f.second !== undefined) return undefined;
     const named = f.month === "long" || f.month === "short";
     const timed = f.hour !== undefined || f.minute !== undefined || f.second !== undefined;
-    // A weekday with a numeric day, month and year is written with the time after it; any other
+    // A weekday with a day and a month, numeric or long, is written with the time after it; any other
     // weekday with a time is refused.
-    const numericDate = !named && f.day !== undefined && f.month !== undefined;
-    if (f.weekday !== undefined && ((named && f.day === undefined) || (timed && !numericDate))) return undefined;
+    const wholeDate = f.day !== undefined && f.month !== undefined && (!named || f.month === "long");
+    if (f.weekday !== undefined && ((named && f.day === undefined) || (timed && !wholeDate))) return undefined;
 
     const datePart = dated ? dayFirstDate(f, c) : [];
     if (datePart === undefined) return undefined;
