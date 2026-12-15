@@ -25,6 +25,13 @@ describe("Number.prototype.toLocaleString", () => {
     expect(await value(`return new Intl.NumberFormat("en-u-ca-buddhist").format(1234.5)`)).toBe("1,234.5");
   });
 
+  test("refuses a numbering system other than Latin digits, as NumberFormat does", async () => {
+    expect(await value(`return (5).toLocaleString("en", { numberingSystem: "arab" })`)).toBe("error: RangeError: Unsupported numberingSystem: arab");
+    expect(await value(`return (5).toLocaleString("en-u-nu-arab")`)).toBe("error: RangeError: Unsupported numberingSystem: arab");
+    expect(await value(`return (5n).toLocaleString("en-u-nu-hanidec")`)).toBe("error: RangeError: Unsupported numberingSystem: hanidec");
+    expect(await value(`return (5).toLocaleString("en", { numberingSystem: "latn" })`)).toBe("5");
+  });
+
   test("rounds on the digits the number is written with, half away from zero", async () => {
     expect(await value(`return (1.005).toLocaleString("en-US", { maximumFractionDigits: 2 })`)).toBe("1.01");
     expect(await value(`return (2.5).toLocaleString("en-US", { maximumFractionDigits: 0 })`)).toBe("3");

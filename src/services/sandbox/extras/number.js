@@ -662,9 +662,24 @@
     return copy;
   }
 
+  // The numbering system is Latin digits only: one named by an option or by the -u-nu- keyword is refused.
+  function checkNumbering(locales, options) {
+    const tag = builtins.isArray(locales) ? locales[0] : locales;
+    const parts = tag === undefined ? [] : builtins.split(builtins.toLowerCase(builtins.string(tag)), "-");
+    const at = builtins.indexOfIn(parts, "nu");
+    const named = [at === -1 ? undefined : parts[at + 1]];
+    if (options !== undefined && options !== null && options.numberingSystem !== undefined) {
+      named[named.length] = builtins.toLowerCase(builtins.string(options.numberingSystem));
+    }
+    for (let i = 0; i < named.length; i++) {
+      if (named[i] !== undefined && named[i] !== "latn") throw new builtins.RangeError("Unsupported numberingSystem: " + named[i]);
+    }
+  }
+
   function numberToLocaleString(locales, options) {
     const value = builtins.numberValueOf(this);
     checkLocales(locales);
+    checkNumbering(locales, options);
     const read = readOnce(options);
     checkOptions(read, "Number.prototype.toLocaleString");
     const form = localForm(locales);
@@ -680,6 +695,7 @@
   function bigintToLocaleString(locales, options) {
     const value = builtins.bigintValueOf(this);
     checkLocales(locales);
+    checkNumbering(locales, options);
     const read = readOnce(options);
     checkOptions(read, "BigInt.prototype.toLocaleString");
     const form = localForm(locales);
