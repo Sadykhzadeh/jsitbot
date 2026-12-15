@@ -243,8 +243,14 @@ export function createPrivateAnswerer(options: RunnerOptions & { replies: ReplyT
   async function answerFor(request: PrivateRequest, earlier: TrackedReply | undefined): Promise<Answer | undefined> {
     if (request.code.trim() === "") {
       // Nothing to run, but a reply costs the chat a message all the same.
-      if (!options.rateLimiter.consume(rateKey(request.userId), options.rateLimitPolicy).allowed) {
-        return undefined;
+      const limit = options.rateLimiter.consume(rateKey(request.userId), options.rateLimitPolicy);
+      if (!limit.allowed) {
+        if (!earlier) {
+          return undefined;
+        }
+        // An edit makes no new message, and the answer to the code it replaced must not stay as it is.
+        const rejection = formatRejectionMessage(`Rate limit exceeded. Try again in ${Math.ceil(limit.retryAfterMs / 1000)}s.`);
+        return { text: rejection.text, parseMode: rejection.parseMode, quote: true };
       }
       return { text: USAGE, parseMode: "MarkdownV2", quote: false };
     }
