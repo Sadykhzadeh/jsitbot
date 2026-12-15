@@ -1087,17 +1087,41 @@
     return out;
   }
 
-  // English is reported as reportedLocale has it. Another language is reported as it was asked for, with
-  // its script and region in the case Node writes them, and the language alone when the tag has more in it.
+  // English is reported as reportedLocale has it. Another language is reported as Node writes it: the script
+  // stays only for Azerbaijani's Latin script, and the region only where the script was not given or, for
+  // Azerbaijani, is AZ; of the Unicode extension only the numbering system is kept.
   function relativeLocale(locales) {
     const tag = builtins.isArray(locales) ? locales[0] : locales;
     if (tag === undefined || builtins.toLowerCase(builtins.split(builtins.string(tag), "-")[0]) === "en") return reportedLocale(locales, false);
-    const text = builtins.string(tag);
-    const found = builtins.exec(/^([a-z]{2,3})(?:-([a-z]{4}))?(?:-([a-z]{2}|[0-9]{3}))?$/i, text);
-    if (found === null) return builtins.toLowerCase(builtins.split(text, "-")[0]);
-    const script = found[2] === undefined ? "" : "-" + builtins.toUpperCase(builtins.slice(found[2], 0, 1)) + builtins.toLowerCase(builtins.slice(found[2], 1));
-    const region = found[3] === undefined ? "" : "-" + builtins.toUpperCase(found[3]);
-    return builtins.toLowerCase(found[1]) + script + region;
+    const parts = builtins.split(builtins.string(tag), "-");
+    const lower = builtins.map(parts, (part) => builtins.toLowerCase(part));
+    const language = lower[0];
+    let at = 1;
+    let script = "";
+    if (at < parts.length && parts[at].length === 4) {
+      script = builtins.toUpperCase(builtins.slice(parts[at], 0, 1)) + builtins.toLowerCase(builtins.slice(parts[at], 1));
+      at++;
+    }
+    let region = "";
+    if (at < parts.length && (parts[at].length === 2 || (parts[at].length === 3 && builtins.test(/^[0-9]+$/, parts[at])))) {
+      region = builtins.toUpperCase(parts[at]);
+    }
+    if (language === "az") {
+      if (script !== "Latn") script = "";
+      if (region !== "AZ") region = "";
+    } else if (script !== "") {
+      script = "";
+      region = "";
+    }
+    let numbering = "";
+    for (let k = 1; k < lower.length && numbering === ""; k++) {
+      if (lower[k] === "u") {
+        for (let j = k + 1; j + 1 < lower.length && lower[j].length > 1; j++) {
+          if (lower[j] === "nu") numbering = lower[j + 1];
+        }
+      }
+    }
+    return language + (script === "" ? "" : "-" + script) + (region === "" ? "" : "-" + region) + (numbering === "" ? "" : "-u-nu-" + numbering);
   }
 
   class RelativeTimeFormat {
@@ -1107,7 +1131,8 @@
 
     constructor(locales, options) {
       checkNumbering(locales, options);
-      checkLocale(locales, /^(?:en|ru|uk|az|tr|de|fr|es)(-[A-Za-z0-9]+)*$/i);
+      // Azerbaijani in Cyrillic has phrases of its own in Node, which are not here, so that script is refused.
+      checkLocale(locales, /^(?:en|ru|uk|tr|de|fr|es|az(?!-cyrl))(-[A-Za-z0-9]+)*$/i);
       this.#locale = relativeLocale(locales);
       if (options === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
       const given = options === undefined ? { __proto__: null } : Object(options);

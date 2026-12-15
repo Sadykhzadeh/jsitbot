@@ -6,7 +6,7 @@ import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
 const sandbox = new QuickJsSandboxService();
 
-// Every expected value is what node 24 answers. The fixture has, for each language, style,
+// Every expected value is what node 24 answers for the same call. The fixture has, for each language, style,
 // numeric option and unit, the text of nine values (in the order of VALUES) and the parts of 2.
 const fixture = JSON.parse(readFileSync(new URL("./fixtures/intlRelativeTimeNode24.json", import.meta.url), "utf8")) as Record<string, { texts: string[]; parts: string[][] }>;
 const VALUES = ["-2", "-1", "-0", "0", "1", "2", "5", "21", "1.5"];
@@ -31,6 +31,9 @@ JSON.stringify(found);
   return result.ok ? result.result : `error: ${result.error}`;
 }
 
+// The locale each tag reports, as node 24 reports it for the same call.
+const LOCALES: Array<[string, string]> = [["ru","ru"],["ru-RU","ru-RU"],["ru-ru","ru-RU"],["RU","ru"],["ru-Cyrl","ru"],["ru-Latn","ru"],["ru-Cyrl-RU","ru"],["ru-RU-u-nu-latn","ru-RU-u-nu-latn"],["ru-Cyrl-BY","ru"],["uk","uk"],["uk-UA","uk-UA"],["uk-Cyrl","uk"],["uk-Cyrl-UA","uk"],["uk-UA-u-nu-latn","uk-UA-u-nu-latn"],["uk-Cyrl-UA-u-nu-latn","uk-u-nu-latn"],["az","az"],["az-AZ","az-AZ"],["az-Latn","az-Latn"],["az-Latn-AZ","az-Latn-AZ"],["az-latn-az","az-Latn-AZ"],["az-Latn-TR","az-Latn"],["az-TR","az"],["az-Arab","az"],["az-Latn-AZ-u-nu-latn","az-Latn-AZ-u-nu-latn"],["az-Latn-u-nu-latn","az-Latn-u-nu-latn"],["az-u-nu-latn","az-u-nu-latn"],["tr","tr"],["tr-TR","tr-TR"],["tr-Latn","tr"],["tr-Latn-TR","tr"],["tr-Latn-TR-u-nu-latn","tr-u-nu-latn"],["tr-TR-u-nu-latn","tr-TR-u-nu-latn"],["tr-u-nu-latn","tr-u-nu-latn"],["de","de"],["de-DE","de-DE"],["de-AT","de-AT"],["de-CH","de-CH"],["de-Latn-DE","de"],["de-u-ca-gregory","de"],["de-u-nu-latn-x-y","de-u-nu-latn"],["fr","fr"],["fr-FR","fr-FR"],["fr-CA","fr-CA"],["fr-CA-u-nu-latn","fr-CA-u-nu-latn"],["fr-Latn-FR","fr"],["fr-Latn-CA","fr"],["fr-u-nu-latn","fr-u-nu-latn"],["fr-u-ca-buddhist-nu-latn","fr-u-nu-latn"],["fr-u-nu-latn-x-foo","fr-u-nu-latn"],["fr-u-kn-nu-latn","fr-u-nu-latn"],["fr-u-ca-gregory-kn","fr"],["es","es"],["es-ES","es-ES"],["es-MX","es-MX"],["es-419","es-419"],["es-MX-u-nu-latn","es-MX-u-nu-latn"],["es-Latn-MX-u-nu-latn","es-u-nu-latn"],["es-Latn-419","es"],["es-u-nu-latn-ca-gregory","es-u-nu-latn"]];
+
 describe("Intl.RelativeTimeFormat in the other supported languages", () => {
   for (const language of ["ru", "uk", "az", "tr", "de", "fr", "es"]) {
     test(`${language} matches node 24 for every unit, style and numeric option, and formatToParts`, async () => {
@@ -38,10 +41,15 @@ describe("Intl.RelativeTimeFormat in the other supported languages", () => {
     });
   }
 
-  test("reports the locale as it was asked for, with the script and region written as node writes them", async () => {
-    const code = `JSON.stringify(["es", "es-MX", "ru-RU", "az-Cyrl-AZ", "az-latn", "fr-u-ca-buddhist"].map((tag) => new Intl.RelativeTimeFormat(tag).resolvedOptions().locale))`;
+  test("reports the locale as node does, keeping or dropping the script, region and numbering extension as it does", async () => {
+    const code = `JSON.stringify(${JSON.stringify(LOCALES.map(([tag]) => tag))}.map((tag) => new Intl.RelativeTimeFormat(tag).resolvedOptions().locale))`;
     const result = await sandbox.execute(code);
-    expect(result.ok ? result.result : result.error).toBe(JSON.stringify(["es", "es-MX", "ru-RU", "az-Cyrl-AZ", "az-Latn", "fr"]));
+    expect(result.ok ? result.result : result.error).toBe(JSON.stringify(LOCALES.map(([, locale]) => locale)));
+  });
+
+  test("refuses Azerbaijani in Cyrillic, which has phrases of its own in node", async () => {
+    const result = await sandbox.execute(`new Intl.RelativeTimeFormat("az-Cyrl")`);
+    expect(result.ok ? "answered" : result.error).toContain("RangeError");
   });
 
   test("still refuses a language it has no phrases for", async () => {
