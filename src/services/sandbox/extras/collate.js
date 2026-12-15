@@ -62,6 +62,9 @@
   // In Russian and Ukrainian, ё sorts as е with a mark; ґ and ї are letters of their own in Ukrainian only.
   const RUSSIAN = "абвгдеєжзиійклмнопрстуфхцчшщъыьэюя";
   const UKRAINIAN = "абвгґдеєжзиіїйклмнопрстуфхцчшщъыьэюя";
+  // The primary letters of the Cyrillic root order, as node gives them: the letters outside the Russian and
+  // Ukrainian alphabets sit where node puts them, and the letters with a mark sort with their base letter.
+  const ROOT_CYRILLIC = "абвгдђеєжзѕиіїйјклљмнњопрстћуфхцчџшщъыьэюя";
   const ORDER = { __proto__: null, az: "abcçdeəfgğhxıijkqlmnoöprsştuüvyz", tr: "abcçdeəfgğhıijklmnoöpqrsştuüvwxyz", ru: RUSSIAN, uk: UKRAINIAN, es: "abcdefghijklmnñopqrstuvwxyz" };
   const MARK_BASE = 0xfdd0;
   const MARK_LETTER = 0x7b;
@@ -84,7 +87,7 @@
     if ((code >= 97 && code <= 122) || (code >= 65 && code <= 90)) return LETTER_GROUP * GROUP + code;
     // Cyrillic letters sort in the root order of the Ukrainian alphabet, after Latin and Greek, as node does.
     if (code >= 0x400 && code <= 0x4ff) {
-      const place = builtins.indexOf(UKRAINIAN, builtins.toLowerCase(letter));
+      const place = builtins.indexOf(ROOT_CYRILLIC, builtins.toLowerCase(letter));
       if (place !== -1) return LETTER_GROUP * GROUP + 0x400 + place;
     }
     const index = builtins.indexOf(PUNCTUATION, letter);
@@ -141,12 +144,31 @@
     return out;
   }
 
+  // The pieces of text in the root order: decomposed, except that й is a letter of its own in Cyrillic.
+  function rootPieces(text) {
+    const source = expandCompatibility(text);
+    if (builtins.indexOf(source, "\u0439") === -1 && builtins.indexOf(source, "\u0419") === -1) return builtins.from(builtins.normalize(source, "NFD"));
+    const pieces = [];
+    const chars = builtins.from(source);
+    for (let i = 0; i < chars.length; i++) {
+      if (chars[i] === "\u0439" || chars[i] === "\u0419") {
+        builtins.push(pieces, chars[i]);
+      } else {
+        const parts = builtins.from(builtins.normalize(chars[i], "NFD"));
+        for (let j = 0; j < parts.length; j++) builtins.push(pieces, parts[j]);
+      }
+    }
+    return pieces;
+  }
+
   function alphabetPieces(text, order) {
     const pieces = [];
     const chars = builtins.from(builtins.normalize(expandCompatibility(text), "NFC"));
     for (let i = 0; i < chars.length; i++) {
       const lower = builtins.toLowerCase(chars[i]);
       if (lower.length === 1 && builtins.indexOf(order, lower) !== -1) {
+        builtins.push(pieces, chars[i]);
+      } else if (chars[i] === "\u0439" || chars[i] === "\u0419") {
         builtins.push(pieces, chars[i]);
       } else {
         const parts = builtins.from(builtins.normalize(chars[i], "NFD"));
@@ -160,7 +182,7 @@
     const weightOf = (letter) => (order === "" ? weight(letter) : alphabetWeight(order, letter));
     const afterTable = order === ORDER.az ? AFTER_LETTER_AZ : AFTER_LETTER;
     const list = [];
-    const letters = order === "" ? builtins.from(builtins.normalize(expandCompatibility(`${text}`), "NFD")) : alphabetPieces(`${text}`, order);
+    const letters = order === "" ? rootPieces(`${text}`) : alphabetPieces(`${text}`, order);
     let pendingVariant = 0;
 
     for (let i = 0; i < letters.length; i++) {
