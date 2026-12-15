@@ -234,6 +234,8 @@
     caseFirst: ["upper", "lower", "false"],
   };
 
+  const COLLATION_TYPE = /^[a-z\d]{3,8}$/i;
+
   function checkCollatorOptions(options) {
     if (options === null) throw new builtins.TypeError("String.prototype.localeCompare called on null or undefined");
     if (options === undefined) return;
@@ -242,6 +244,11 @@
       if (value !== undefined && builtins.indexOfIn(COLLATOR_OPTION_VALUES[name], builtins.string(value)) === -1) {
         throw new builtins.RangeError("Value " + builtins.string(value) + " out of range for String.prototype.localeCompare options property " + name);
       }
+    }
+    // A collation is a type of 3 to 8 letters and digits; any other text is refused, and a type the
+    // sandbox does not sort by is taken as the default.
+    if (options.collation !== undefined && !builtins.test(COLLATION_TYPE, builtins.string(options.collation))) {
+      throw new builtins.RangeError("Invalid collation : " + builtins.string(options.collation));
     }
   }
 

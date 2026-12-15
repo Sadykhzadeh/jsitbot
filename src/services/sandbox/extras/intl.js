@@ -267,7 +267,7 @@
     }
   }
 
-  const COLLATOR_OPTION_NAMES = ["usage", "sensitivity", "ignorePunctuation", "numeric", "caseFirst"];
+  const COLLATOR_OPTION_NAMES = ["usage", "sensitivity", "ignorePunctuation", "numeric", "caseFirst", "collation"];
 
   class Collator {
     constructor(locales, options) {
@@ -279,6 +279,8 @@
       choose(asked, "usage", ["sort", "search"], undefined, "Collator");
       choose(asked, "sensitivity", ["base", "accent", "case", "variant"], undefined, "Collator");
       choose(asked, "caseFirst", ["upper", "lower", "false"], undefined, "Collator");
+      // the collation is checked now, as localeCompare checks it when it is given
+      builtins.localeCompare("", "", locales, options);
       const compare = (a, b) => builtins.localeCompare(builtins.string(a), builtins.string(b), locales, options);
       define(this, "compare", compare);
       define(this, "resolvedOptions", () => {

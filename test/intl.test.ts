@@ -273,6 +273,10 @@ describe("Intl.Collator options, checked against Node 26.13", () => {
       [`new Intl.Collator("en", { usage: "bogus" })`, "RangeError: Value bogus out of range for Intl.Collator options property usage"],
       [`new Intl.Collator("en", { caseFirst: "bogus" })`, "RangeError: Value bogus out of range for Intl.Collator options property caseFirst"],
       [`new Intl.Collator("en", null)`, "TypeError: Intl.Collator called on null or undefined"],
+      [`new Intl.Collator("en", { collation: "phonebook" })`, "RangeError: Invalid collation : phonebook"],
+      [`new Intl.Collator("en", { collation: "a-b" })`, "RangeError: Invalid collation : a-b"],
+      [`new Intl.Collator("en", { collation: "ab" })`, "RangeError: Invalid collation : ab"],
+      [`"a".localeCompare("b", "en", { collation: "phonebook" })`, "RangeError: Invalid collation : phonebook"],
       [`"a".localeCompare("b", "en", { sensitivity: "bogus" })`, "RangeError: Value bogus out of range for String.prototype.localeCompare options property sensitivity"],
       [`"a".localeCompare("b", "en", null)`, "TypeError: String.prototype.localeCompare called on null or undefined"],
     ];
