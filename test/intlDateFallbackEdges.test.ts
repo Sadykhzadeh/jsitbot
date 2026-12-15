@@ -49,3 +49,12 @@ describe("Intl.DateTimeFormat en-US, a weekday with a month and no day or year, 
     expect(await value(fmt(`weekday: "long", month: "2-digit"`))).toBe("01 Friday");
   });
 });
+
+describe("Intl.DateTimeFormat en-US, a weekday with an hour and no minute, checked against Node", () => {
+  test("a 24-hour hour follows the weekday after a comma, a 12-hour hour after a space", async () => {
+    expect(await value(fmt(`weekday: "short", hour: "numeric", hour12: false`))).toBe("Fri, 13");
+    expect(await value(fmt(`weekday: "long", hour: "2-digit", hour12: false`))).toBe("Friday, 13");
+    expect(await value(fmt(`weekday: "short", hour: "numeric", hour12: true`))).toBe("Fri 1 PM");
+    expect(await value(fmt(`weekday: "short", hour: "numeric", hour12: false, minute: "numeric"`))).toBe("Fri 13:07");
+  });
+});

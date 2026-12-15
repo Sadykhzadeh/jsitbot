@@ -789,7 +789,11 @@
     let glue = wanted;
     if (glue === undefined) {
       if (f.month === "long") glue = " at ";
-      else if (f.month === undefined && f.day === undefined && f.year === undefined && f.hour !== undefined && f.timeZoneName === undefined) glue = " ";
+      else if (f.month === undefined && f.day === undefined && f.year === undefined && f.hour !== undefined && f.timeZoneName === undefined) {
+        // An hour alone on a 24-hour clock follows a weekday after a comma, as Node writes it.
+        const hourOnly24 = f.minute === undefined && f.second === undefined && (cycle === "h23" || cycle === "h24");
+        glue = hourOnly24 ? ", " : " ";
+      }
       else glue = ", ";
     }
     return [...dateParts, { type: "literal", value: glue }, ...timeParts];
