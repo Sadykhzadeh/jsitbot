@@ -729,7 +729,26 @@
     return dayFirstParts(resolved.f, FIXED_CLOCK, options, resolved.glue, builtins.test(/^en-DE$/i, builtins.string(tag))) !== undefined;
   }
 
+  // Adjacent literal parts are written as one, as ICU writes them.
+  function mergeLiterals(parts) {
+    const out = [];
+    for (let i = 0; i < parts.length; i++) {
+      const last = out[out.length - 1];
+      if (last !== undefined && last.type === "literal" && parts[i].type === "literal") {
+        out[out.length - 1] = { type: "literal", value: last.value + parts[i].value };
+      } else {
+        out[out.length] = parts[i];
+      }
+    }
+    return out;
+  }
+
   function layout(date, method, locales, options) {
+    const parts = layoutParts(date, method, locales, options);
+    return parts === undefined ? undefined : mergeLiterals(parts);
+  }
+
+  function layoutParts(date, method, locales, options) {
     checkLocales(locales);
     checkNumbering(locales, options);
     const tag = builtins.isArray(locales) ? locales[0] : locales;

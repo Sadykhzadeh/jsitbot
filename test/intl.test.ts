@@ -1263,3 +1263,15 @@ describe("Intl.DateTimeFormat en-US, a month with a weekday and no day, checked 
     ).toBe("Fri (month: January) at 9");
   });
 });
+
+describe("Intl.DateTimeFormat formatToParts en-US, adjacent literals written as one, checked against Node", () => {
+  test("writes a parenthetical second after a 24-hour hour as one literal, as Node does", async () => {
+    expect(
+      await value(
+        `return JSON.stringify(new Intl.DateTimeFormat("en-US", { timeZone: "UTC", hour: "numeric", hour12: false, second: "numeric" }).formatToParts(Date.UTC(2024, 0, 5, 13, 7, 9)))`,
+      ),
+    ).toBe(
+      `[{"type":"hour","value":"13"},{"type":"literal","value":" (second: "},{"type":"second","value":"9"},{"type":"literal","value":")"}]`,
+    );
+  });
+});
