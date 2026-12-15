@@ -1060,6 +1060,46 @@
     }
   }
 
+  // The words and the amounts of a language other than English, from relativetime.js. The number is
+  // written as NumberFormat writes it in that language, and the phrase is chosen by its plural category.
+  function localRelativeParts(language, style, numeric, name, number) {
+    const table = host.extra("relativetime")[language][style][name];
+    const key = number === 0 ? "0" : String(number);
+    if (numeric === "auto" && builtins.hasOwn(table.auto, key)) {
+      return [{ type: "literal", value: table.auto[key] }];
+    }
+
+    const past = number < 0 || builtins.is(number, -0);
+    const magnitude = builtins.abs(number);
+    const form = LOCAL_SEPARATORS[language];
+    const plain = builtins.numberToLocaleString(magnitude, "en-US", { useGrouping: false });
+    const point = builtins.indexOf(plain, ".");
+    const category = PLURAL_RULES[language].cardinal.rule(point === -1 ? plain : builtins.slice(plain, 0, point), point === -1 ? "" : builtins.slice(plain, point + 1));
+    const template = past ? table.past[category] : table.future[category];
+    const at = builtins.indexOf(template, "{0}");
+    const grouping = form.minimumGrouping ? { useGrouping: "min2" } : {};
+    const english = builtins.numberToLocaleString(magnitude, "en-US", grouping);
+    const amount = builtins.map(localParts(english, form), (part) => (part.type === "literal" ? part : { type: part.type, value: part.value, unit: name }));
+    const out = [];
+    if (at > 0) builtins.push(out, { type: "literal", value: builtins.slice(template, 0, at) });
+    for (const part of amount) builtins.push(out, part);
+    if (at + 3 < template.length) builtins.push(out, { type: "literal", value: builtins.slice(template, at + 3) });
+    return out;
+  }
+
+  // English is reported as reportedLocale has it. Another language is reported as it was asked for, with
+  // its script and region in the case Node writes them, and the language alone when the tag has more in it.
+  function relativeLocale(locales) {
+    const tag = builtins.isArray(locales) ? locales[0] : locales;
+    if (tag === undefined || builtins.toLowerCase(builtins.split(builtins.string(tag), "-")[0]) === "en") return reportedLocale(locales, false);
+    const text = builtins.string(tag);
+    const found = builtins.exec(/^([a-z]{2,3})(?:-([a-z]{4}))?(?:-([a-z]{2}|[0-9]{3}))?$/i, text);
+    if (found === null) return builtins.toLowerCase(builtins.split(text, "-")[0]);
+    const script = found[2] === undefined ? "" : "-" + builtins.toUpperCase(builtins.slice(found[2], 0, 1)) + builtins.toLowerCase(builtins.slice(found[2], 1));
+    const region = found[3] === undefined ? "" : "-" + builtins.toUpperCase(found[3]);
+    return builtins.toLowerCase(found[1]) + script + region;
+  }
+
   class RelativeTimeFormat {
     #locale;
     #style;
@@ -1067,8 +1107,8 @@
 
     constructor(locales, options) {
       checkNumbering(locales, options);
-      checkLocale(locales, /^en(-[A-Za-z0-9]+)*$/i);
-      this.#locale = reportedLocale(locales, false);
+      checkLocale(locales, /^(?:en|ru|uk|az|tr|de|fr|es)(-[A-Za-z0-9]+)*$/i);
+      this.#locale = relativeLocale(locales);
       if (options === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
       const given = options === undefined ? { __proto__: null } : Object(options);
       this.#style = choose(given, "style", ["long", "short", "narrow"], "long", "RelativeTimeFormat");
@@ -1094,6 +1134,9 @@
       if (!builtins.numberIsFinite(number)) {
         throw new builtins.RangeError("Value need to be finite number for Intl.RelativeTimeFormat.prototype." + method + "()");
       }
+
+      const language = builtins.toLowerCase(builtins.split(this.#locale, "-")[0]);
+      if (language !== "en") return localRelativeParts(language, this.#style, this.#numeric, name, number);
 
       const style = this.#style;
       const word = (text) => [{ type: "literal", value: text }];

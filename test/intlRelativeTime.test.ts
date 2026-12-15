@@ -113,7 +113,7 @@ describe("Intl.RelativeTimeFormat", () => {
     expect(await value(`new Intl.RelativeTimeFormat("en", { style: "x" })`)).toBe(
       "error: RangeError: Value x out of range for Intl.RelativeTimeFormat options property style",
     );
-    expect(await value(`new Intl.RelativeTimeFormat("de")`)).toContain("RangeError");
+    expect(await value(`new Intl.RelativeTimeFormat("ja")`)).toContain("RangeError");
   });
 
   test("tells its options, and is named like the others", async () => {

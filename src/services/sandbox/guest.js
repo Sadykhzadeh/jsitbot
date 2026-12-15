@@ -2871,6 +2871,7 @@
   lazyGlobals("url", ["URL", "URLSearchParams"]);
   lazyGlobals("crypto", ["crypto"]);
   lazyGlobals("intl", ["Intl"]);
+  lazyGlobals("relativetime", []);
   lazyGlobals("events", ["DOMException", "Event", "CustomEvent", "EventTarget", "AbortController", "AbortSignal"]);
   lazyGlobals("weakref", ["WeakRef"]);
   lazyGlobals("bigint", ["BigInt"], true);
