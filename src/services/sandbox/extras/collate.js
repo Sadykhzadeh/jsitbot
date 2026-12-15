@@ -35,10 +35,11 @@
     __proto__: null, 0x301: 10, 0x300: 20, 0x306: 30, 0x302: 40, 0x30c: 50, 0x30a: 60, 0x308: 70,
     0x30b: 80, 0x303: 90, 0x307: 100, 0x327: 110, 0x328: 120, 0x304: 130, 0x30f: 140, 0x311: 150,
   };
-  // A stroked letter sorts among the accents of its letter at the place node gives it, which is not
-  // one rule for every letter; the places are written here as their values in MARK_ORDER.
-  const STROKED = { "\u00f8": "o", "\u0111": "d", "\u0142": "l", "\u0127": "h", "\u00f0": "d" };
-  const STROKE_PLACE = { "\u00f8": 105, "\u0111": 55, "\u0142": 115, "\u0127": 55, "\u00f0": 0x1400 };
+  // A letter that node sorts as its base letter with one secondary difference, such as a stroke or a
+  // grave that canonical decomposition does not split, sorts among the accents of that base at the place
+  // node gives it. The places are written here as their values in MARK_ORDER, except where noted.
+  const SECONDARY = { "\u00f8": "o", "\u0111": "d", "\u0142": "l", "\u0127": "h", "\u00f0": "d", "\u0491": "\u0433" };
+  const SECONDARY_RANK = { "\u00f8": 105, "\u0111": 55, "\u0142": 115, "\u0127": 55, "\u00f0": 0x1400, "\u0491": 20 };
   // Places above the code points, so a stroke rank never meets a combining mark.
   const STROKE_BASE = 0x110000;
   // Marks and compatibility characters are kept apart in the text by noncharacters.
@@ -58,7 +59,10 @@
   // of Azerbaijani are in its own order, with x and ı between h and i, and the letters it has of its
   // own inside; Turkish has ı between h and i and the same letters inside as Azerbaijani. A letter
   // that is not in the list sorts after all of them, as w does in Azerbaijani.
-  const ORDER = { __proto__: null, az: "abcçdeəfgğhxıijkqlmnoöprsştuüvyz", tr: "abcçdeəfgğhıijklmnoöpqrsştuüvwxyz" };
+  // In Russian and Ukrainian, ё sorts as е with a mark; ґ and ї are letters of their own in Ukrainian only.
+  const RUSSIAN = "абвгдеєжзиійклмнопрстуфхцчшщъыьэюя";
+  const UKRAINIAN = "абвгґдеєжзиіїйклмнопрстуфхцчшщъыьэюя";
+  const ORDER = { __proto__: null, az: "abcçdeəfgğhxıijkqlmnoöprsştuüvyz", tr: "abcçdeəfgğhıijklmnoöpqrsştuüvwxyz", ru: RUSSIAN, uk: UKRAINIAN };
   const MARK_BASE = 0xfdd0;
   const MARK_LETTER = 0x7b;
 
@@ -114,7 +118,7 @@
     const chars = builtins.from(text);
     for (let i = 0; i < chars.length; i++) {
       const lower = builtins.toLowerCase(chars[i]);
-      if (EXPANSIONS[lower] !== undefined || STROKED[lower] !== undefined || AFTER_LETTER[lower] !== undefined) {
+      if (EXPANSIONS[lower] !== undefined || SECONDARY[lower] !== undefined || AFTER_LETTER[lower] !== undefined) {
         out += chars[i];
         continue;
       }
@@ -189,7 +193,7 @@
         continue;
       }
 
-      const lower = order !== "" && letter === "I" ? "ı" : builtins.toLowerCase(letter);
+      const lower = letter === "I" && builtins.indexOf(order, "ı") !== -1 ? "ı" : builtins.toLowerCase(letter);
       const upper = lower !== letter;
       const expansion = EXPANSIONS[lower];
       const marks = [];
@@ -203,15 +207,15 @@
         if (VARIANT[lower]) variant = 1;
         else builtins.push(marks, 1);
         primary = weightOf(base);
-      } else if (STROKED[lower]) {
-        base = STROKED[lower];
-        builtins.push(marks, STROKE_BASE + STROKE_PLACE[lower]);
+      } else if (SECONDARY[lower] && builtins.indexOf(order, lower) === -1) {
+        base = SECONDARY[lower];
+        builtins.push(marks, STROKE_BASE + SECONDARY_RANK[lower]);
         primary = weightOf(base);
       } else if (builtins.indexOf(order, lower) === -1 && (order === ORDER.az ? AFTER_LETTER_AZ : AFTER_LETTER)[lower] !== undefined) {
         primary = weightOf((order === ORDER.az ? AFTER_LETTER_AZ : AFTER_LETTER)[lower]) + 0.5;
       }
 
-      const element = { weight: primary, marks, upper, variant, capital: order !== "" && letter === "I" };
+      const element = { weight: primary, marks, upper, variant, capital: letter === "I" && builtins.indexOf(order, "ı") !== -1 };
       if (ignorePunctuation && element.weight < DIGIT_GROUP * GROUP) continue;
       builtins.push(list, element);
     }
