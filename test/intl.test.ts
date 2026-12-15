@@ -1179,3 +1179,26 @@ describe("Intl.DateTimeFormat en-US, a day with a year and no month, checked aga
     ).toBe("2024 (day: 05)");
   });
 });
+
+describe("Intl.DateTimeFormat en-US, a day with a numeric year and a weekday or a time, checked against Node", () => {
+  test("writes the day and the time after a numeric year as Node does", async () => {
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", day: "numeric", year: "numeric", hour: "numeric", second: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`,
+      ),
+    ).toBe("2024 (day: 5), 1 PM (second: 9)");
+  });
+
+  test("writes a day, a weekday and a year, with the day kept at its width, as Node does", async () => {
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", day: "2-digit", year: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`,
+      ),
+    ).toBe("05 Friday 2024");
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`,
+      ),
+    ).toBe("5 Fri 2024, 1:07 PM");
+  });
+});

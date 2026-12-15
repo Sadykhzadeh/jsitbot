@@ -382,11 +382,7 @@
     }
     // What the engine's formats have no sensible form for
     if (f.second !== undefined && f.hour !== undefined && f.minute === undefined) return null;
-    // A day with a year and no month is written as the year and a parenthetical day, for those fields alone.
-    if (f.day !== undefined && f.month === undefined && f.year !== undefined) {
-      if (f.year !== "numeric" || f.weekday !== undefined || f.hour !== undefined || f.minute !== undefined || f.second !== undefined || f.timeZoneName !== undefined) return null;
-      return { f, utc, zone, cycle, glue, fallback: "day" };
-    }
+    if (f.day !== undefined && f.month === undefined && f.year !== undefined) return null;
     if (f.month === "narrow" && f.weekday !== undefined) return null;
 
     return { f, utc, zone, cycle, glue };
@@ -643,12 +639,60 @@
     return [...head, { type: "literal", value: " (second: " }, { type: "second", value: seconds[0].value }, { type: "literal", value: ")" }];
   }
 
+  // A numeric year with a day and no month: ICU writes the year and then the day in a parenthetical,
+  // or with a weekday the day, the weekday and the year, and the time after a comma.
+  function dayAfterYear(options) {
+    return options !== undefined && options !== null && options.day !== undefined && options.year === "numeric"
+      && options.month === undefined && options.timeZoneName === undefined
+      && options.dateStyle === undefined && options.timeStyle === undefined;
+  }
+
+  function dayAfter(date, locales, options) {
+    const zone = { __proto__: null, timeZone: options.timeZone };
+    const day = layout(date, "toLocaleDateString", locales, builtins.assign({ __proto__: null, day: options.day }, zone));
+    const year = layout(date, "toLocaleDateString", locales, builtins.assign({ __proto__: null, year: "numeric" }, zone));
+    if (day === undefined || year === undefined) return undefined;
+    let head;
+    if (options.weekday === undefined) {
+      head = [...year, { type: "literal", value: " (day: " }, ...day, { type: "literal", value: ")" }];
+    } else {
+      const weekday = layout(date, "toLocaleDateString", locales, builtins.assign({ __proto__: null, weekday: options.weekday }, zone));
+      if (weekday === undefined) return undefined;
+      head = [...day, { type: "literal", value: " " }, ...weekday, { type: "literal", value: " " }, ...year];
+    }
+    if (builtins.getTime(date) !== builtins.getTime(date)) return head;
+    const rest = builtins.assign({ __proto__: null }, options, { year: undefined, day: undefined, weekday: undefined });
+    const hasTime = rest.hour !== undefined || rest.minute !== undefined || rest.second !== undefined;
+    const time = hasTime ? layout(date, "toLocaleTimeString", locales, rest) : [];
+    if (time === undefined) return undefined;
+    const tail = hasTime ? [{ type: "literal", value: ", " }, ...time] : [];
+    return [...head, ...tail];
+  }
+
+  // Whether a date with these options is written day first: the time part alone decides it when a
+  // year and a day are written as a parenthetical, and the seconds after an hour are left out.
+  function dayFirstWritesOf(locales, method, options) {
+    if (dayAfterYear(options)) {
+      const rest = builtins.assign({ __proto__: null }, options, { year: undefined, day: undefined, weekday: undefined });
+      if (rest.hour === undefined && rest.minute === undefined && rest.second === undefined) return false;
+      return dayFirstWritesOf(locales, "toLocaleTimeString", rest);
+    }
+    if (secondAfterHour(options)) options = builtins.assign({ __proto__: null }, options, { second: undefined });
+    const tag = builtins.isArray(locales) ? locales[0] : locales;
+    if (tag === undefined || !builtins.test(DAY_FIRST_TAG, builtins.string(tag))) return false;
+    const asked = METHODS[method];
+    const resolved = resolve(options, asked.required, asked.defaults, asked.owner);
+    if (resolved === null) return false;
+    return dayFirstParts(resolved.f, FIXED_CLOCK, options, resolved.glue, builtins.test(/^en-DE$/i, builtins.string(tag))) !== undefined;
+  }
+
   function layout(date, method, locales, options) {
     checkLocales(locales);
     checkNumbering(locales, options);
     const tag = builtins.isArray(locales) ? locales[0] : locales;
     const form = tag === undefined || builtins.test(ENGLISH, builtins.string(tag)) ? undefined : localForm(tag);
     const dayFirst = tag !== undefined && builtins.test(DAY_FIRST_TAG, builtins.string(tag));
+    if (form === undefined && dayAfterYear(options)) return dayAfter(date, locales, options);
     if (form === undefined && secondAfterHour(options)) return secondAfter(date, method, locales, options);
     if (tag !== undefined && form === undefined && !dayFirst && !builtins.test(ENGLISH, builtins.string(tag))) return undefined;
     if (form !== undefined && !localSupported(options)) throw new builtins.RangeError("Unsupported options for this locale");
@@ -659,7 +703,7 @@
     if (resolved === null) return undefined;
     if (time !== time) return [{ type: "literal", value: "Invalid Date" }];
 
-    const { f, utc, zone, cycle, glue: wanted, fallback } = resolved;
+    const { f, utc, zone, cycle, glue: wanted } = resolved;
     let zoneText = f.timeZoneName === "long" ? "Coordinated Universal Time" : "UTC";
     // A named zone is read as UTC on a date moved by its offset. The name of the
     // zone local time is in comes from the host as well.
@@ -686,14 +730,6 @@
     // A year before 1 is written as the year of its era, which Node writes without the era: year 0 is 1.
     if (c.year < 1) c.year = 1 - c.year;
 
-    if (fallback === "day") {
-      return [
-        { type: "year", value: builtins.string(c.year) },
-        { type: "literal", value: " (day: " },
-        { type: "day", value: f.day === "2-digit" ? pad(c.day) : builtins.string(c.day) },
-        { type: "literal", value: ")" },
-      ];
-    }
 
     if (dayFirst) {
       const parts = dayFirstParts(f, c, options, wanted, builtins.test(/^en-DE$/i, builtins.string(tag)));
@@ -772,13 +808,7 @@
     // Whether a date for en-GB or en-DE with these options is written day first, which is so only
     // for the option sets checked against Node. Any other set is written as en-US.
     dayFirstWrites(locales, method, options) {
-      if (secondAfterHour(options)) options = builtins.assign({ __proto__: null }, options, { second: undefined });
-      const tag = builtins.isArray(locales) ? locales[0] : locales;
-      if (tag === undefined || !builtins.test(DAY_FIRST_TAG, builtins.string(tag))) return false;
-      const asked = METHODS[method];
-      const resolved = resolve(options, asked.required, asked.defaults, asked.owner);
-      if (resolved === null) return false;
-      return dayFirstParts(resolved.f, FIXED_CLOCK, options, resolved.glue, builtins.test(/^en-DE$/i, builtins.string(tag))) !== undefined;
+      return dayFirstWritesOf(locales, method, options);
     },
     // The name of a zone as Intl spells it, which resolvedOptions reports.
     timeZoneId(zone) {
