@@ -164,3 +164,11 @@ describe("Intl.RelativeTimeFormat.formatToParts, checked against Node 26.13", ()
     ).toBe("true,true");
   });
 });
+
+describe("Intl.RelativeTimeFormat options, checked against Node 24", () => {
+  test("null options are refused with the constructor message node gives", async () => {
+    expect(await value(`try { new Intl.RelativeTimeFormat("de", null); return "answered"; } catch (e) { return e.name + ": " + e.message; }`)).toBe(
+      "TypeError: Intl.RelativeTimeFormat called on null or undefined",
+    );
+  });
+});

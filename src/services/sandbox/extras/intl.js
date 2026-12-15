@@ -1187,7 +1187,7 @@
       // Azerbaijani in Cyrillic has phrases of its own in Node, which are not here, so that script is refused.
       checkLocale(locales, /^(?:en|ru|uk|tr|de|fr|es|az(?!-cyrl))(-[A-Za-z0-9]+)*$/i);
       this.#locale = relativeLocale(locales);
-      if (options === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
+      if (options === null) throw new builtins.TypeError("Intl.RelativeTimeFormat called on null or undefined");
       const given = options === undefined ? { __proto__: null } : Object(options);
       choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "RelativeTimeFormat");
       this.#style = choose(given, "style", ["long", "short", "narrow"], "long", "RelativeTimeFormat");
