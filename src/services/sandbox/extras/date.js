@@ -569,7 +569,7 @@
     const timed = f.hour !== undefined || f.minute !== undefined || f.second !== undefined;
     // A weekday with a numeric day, month and year is written with the time after it; any other
     // weekday with a time is refused.
-    const numericDate = !named && f.day !== undefined && f.month !== undefined && f.year !== undefined;
+    const numericDate = !named && f.day !== undefined && f.month !== undefined;
     if (f.weekday !== undefined && ((named && f.day === undefined) || (timed && !numericDate))) return undefined;
 
     const datePart = dated ? dayFirstDate(f, c) : [];

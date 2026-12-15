@@ -1305,3 +1305,13 @@ describe("Intl.DateTimeFormat en-GB, a minute or a second after a day-first date
     ).toBe("05/01/2024, 9");
   });
 });
+
+describe("Intl.DateTimeFormat en-GB, a weekday with a day and a month and no year, checked against Node", () => {
+  test("writes the weekday and the day-first date with a space, then the time after a comma", async () => {
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "numeric", hour: "numeric", minute: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`,
+      ),
+    ).toBe("Friday 05/01, 13:07");
+  });
+});
