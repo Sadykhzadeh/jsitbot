@@ -165,8 +165,50 @@
     "trailingZeroDisplay", "roundingIncrement",
   ];
 
+  // formatRange and formatRangeToParts. Node joins the two ends with an en dash and puts the parts of
+  // each end on its own side; the ends are spaced from the dash where a sign, a symbol or a suffix
+  // stands by them, and a range whose ends format alike is "~" and the text once. Only English is
+  // written here, in the styles and options the rules above were checked for.
+  const RANGE_SPACED_TYPES = ["currency", "percentSign", "minusSign", "plusSign", "compact", "exponentSeparator", "exponentInteger", "exponentMinusSign"];
+
+  function rangeEndCheck(value, which) {
+    if (value === undefined) throw new builtins.TypeError("Invalid " + which + " : undefined");
+    if (typeof value !== "bigint" && builtins.numberIsNaN(builtins.number(value))) throw new builtins.RangeError("Invalid " + which + " : " + builtins.string(value));
+  }
+
+  function sideParts(parts, source) {
+    return builtins.map(parts, (part) => builtins.assign({ __proto__: null }, part, { source }));
+  }
+
+  function rangeParts(start, end, spaced, alike) {
+    if (alike) return sideParts([{ type: "approximatelySign", value: "~" }, ...sideParts(start, "shared")], "shared");
+    const dash = { type: "literal", value: spaced ? " – " : "–", source: "shared" };
+    return [...sideParts(start, "startRange"), dash, ...sideParts(end, "endRange")];
+  }
+
+  function numberRangeParts(start, end, partsOf, format, layout, reported) {
+    rangeEndCheck(start, "start");
+    rangeEndCheck(end, "end");
+    if (builtins.toLowerCase(builtins.split(reported, "-")[0]) !== "en") {
+      throw new builtins.RangeError("Intl.NumberFormat.prototype.formatRange is not written for this locale");
+    }
+    if (layout.style === "unit" || layout.currencyDisplay === "code" || layout.currencyDisplay === "name" || layout.currencySign === "accounting" || layout.compactDisplay === "long") {
+      throw new builtins.RangeError("Intl.NumberFormat.prototype.formatRange is not written for these options");
+    }
+    const from = partsOf(start);
+    const to = partsOf(end);
+    // Node spaces the dash by the start alone: 0–-0 but -0 – 0.
+    const spaced = builtins.some(from, (part) => builtins.indexOfIn(RANGE_SPACED_TYPES, part.type) !== -1);
+    return rangeParts(from, to, spaced, format(start) === format(end));
+  }
+
+  function joinedValues(parts) {
+    return builtins.join(builtins.map(parts, (part) => part.value), "");
+  }
+
   class NumberFormat {
     constructor(locales, options) {
+
       const reported = localLocale(locales);
       options = snapshot(options, NUMBER_OPTION_NAMES);
       const asked = options;
@@ -191,9 +233,9 @@
           : builtins.numberToLocaleString(builtins.number(value), locales, withOptions);
       const format = (value) => formatWith(value, options);
       define(this, "format", format);
-      const layout = snapshot(options, ["style", "notation", "currencyDisplay"]);
+      const layout = snapshot(options, ["style", "notation", "currencyDisplay", "currencySign", "compactDisplay"]);
       const bareOptions = builtins.assign({ __proto__: null }, options, { style: undefined, unit: undefined, unitDisplay: undefined });
-      define(this, "formatToParts", (value) => {
+      const partsOf = (value) => {
         const text = format(value);
         if (builtins.indexOfIn(LOCAL_LANGUAGES, builtins.toLowerCase(builtins.split(reported, "-")[0])) !== -1) {
           const form = LOCAL_SEPARATORS[builtins.toLowerCase(builtins.split(reported, "-")[0])];
@@ -211,7 +253,10 @@
           return parts;
         }
         return numberParts(text);
-      });
+      };
+      define(this, "formatToParts", partsOf);
+      define(this, "formatRangeToParts", (start, end) => numberRangeParts(start, end, partsOf, format, layout, reported));
+      define(this, "formatRange", (start, end) => joinedValues(numberRangeParts(start, end, partsOf, format, layout, reported)));
       define(this, "resolvedOptions", () => {
         const asked = snapshot(options, [
           "style", "currency", "currencyDisplay", "currencySign", "unit", "unitDisplay", "minimumIntegerDigits",
@@ -318,8 +363,39 @@
     "localeMatcher", "formatMatcher",
   ];
 
+  // The dates of a range: a missing or an invalid one is refused as formatToParts refuses it.
+  function rangeDate(date) {
+    if (date === undefined) throw new builtins.TypeError("Invalid time value");
+    const when = new Date(builtins.number(date));
+    if (builtins.getTime(when) !== builtins.getTime(when)) throw new builtins.RangeError("Invalid time value");
+    return when;
+  }
+
+  // The options a range is written for: English, no time, numeric month and day, and a weekday only by itself.
+  const DATE_RANGE_REFUSED = ["dateStyle", "timeStyle", "hour", "minute", "second", "fractionalSecondDigits", "dayPeriod", "era", "timeZoneName"];
+
+  function dateRangeCheck(reported, given) {
+    if (builtins.toLowerCase(builtins.split(reported, "-")[0]) !== "en") {
+      throw new builtins.RangeError("Intl.DateTimeFormat.prototype.formatRange is not written for this locale");
+    }
+    const month = given.month;
+    const refused = builtins.some(DATE_RANGE_REFUSED, (name) => given[name] !== undefined)
+      || (month !== undefined && month !== "numeric")
+      || (given.day !== undefined && given.day !== "numeric")
+      || (given.weekday !== undefined && (month !== undefined || given.day !== undefined || given.year !== undefined));
+    if (refused) throw new builtins.RangeError("Intl.DateTimeFormat.prototype.formatRange is not written for these options");
+  }
+
+  // Two dates with the same text are one date; otherwise the two ends are joined with a spaced dash.
+  function dateRangeParts(start, end, alike) {
+    if (alike) return sideParts(start, "shared");
+    const dash = { type: "literal", value: "\u2009–\u2009", source: "shared" };
+    return [...sideParts(start, "startRange"), dash, ...sideParts(end, "endRange")];
+  }
+
   class DateTimeFormat {
     constructor(locales, options) {
+
       const reported = localLocale(locales);
       if (options === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
       let given = snapshot(options, DATE_OPTION_NAMES);
@@ -355,11 +431,22 @@
         return write(when, locales, given);
       };
       define(this, "format", format);
-      define(this, "formatToParts", (date) => {
+      const partsOf = (date) => {
         const when = new Date(date === undefined ? builtins.dateNow() : builtins.number(date));
         if (builtins.getTime(when) !== builtins.getTime(when)) throw new builtins.RangeError("Invalid time value");
         return host.extra("date").partsOf(when, method, locales, given);
-      });
+      };
+      define(this, "formatToParts", partsOf);
+      // A range is written for English dates with numeric months and no time, and only the fields
+      // Node joins with the plain dash; the other options and languages are refused.
+      const rangeOf = (start, end) => {
+        const from = rangeDate(start);
+        const to = rangeDate(end);
+        dateRangeCheck(reported, given);
+        return dateRangeParts(partsOf(from), partsOf(to), format(from) === format(to));
+      };
+      define(this, "formatRangeToParts", rangeOf);
+      define(this, "formatRange", (start, end) => joinedValues(rangeOf(start, end)));
       define(this, "resolvedOptions", () => {
         const zone = given.timeZone === undefined ? hostTimeZone : builtins.string(given.timeZone);
         const out = { locale: reported, calendar: "gregory", numberingSystem: "latn", timeZone: builtins.indexOfIn(UTC_ZONES, builtins.toLowerCase(zone)) === -1 ? host.extra("date").timeZoneId(zone) : "UTC" };

@@ -833,3 +833,94 @@ describe("Intl.Locale keyword options, checked against Node", () => {
     }
   });
 });
+
+describe("Intl.NumberFormat formatRange, checked against Node", () => {
+  test("joins the two ends with an en dash, with spaces where a sign, a symbol or a suffix stands in them", async () => {
+    const cases: Array<[string, string]> = [
+      [`new Intl.NumberFormat("en").formatRange(1, 5)`, "1–5"],
+      [`new Intl.NumberFormat("en").formatRange(5, 1)`, "5–1"],
+      [`new Intl.NumberFormat("en").formatRange(1000, 2000)`, "1,000–2,000"],
+      [`new Intl.NumberFormat("en").formatRange(1.5, 2.5)`, "1.5–2.5"],
+      [`new Intl.NumberFormat("en").formatRange(-5, 5)`, "-5 – 5"],
+      [`new Intl.NumberFormat("en").formatRange(1, 1)`, "~1"],
+      [`new Intl.NumberFormat("en", { style: "percent" }).formatRange(0.2, 0.5)`, "20% – 50%"],
+      [`new Intl.NumberFormat("en", { style: "currency", currency: "USD" }).formatRange(3, 5)`, "$3.00 – $5.00"],
+      [`new Intl.NumberFormat("en", { style: "currency", currency: "USD" }).formatRange(3, 3)`, "~$3.00"],
+      [`new Intl.NumberFormat("en", { notation: "compact" }).formatRange(1000, 5000)`, "1K – 5K"],
+      [`new Intl.NumberFormat("en", { notation: "compact" }).formatRange(1000, 1000)`, "~1K"],
+      [`new Intl.NumberFormat("en", { notation: "scientific" }).formatRange(1000, 5000)`, "1E3 – 5E3"],
+      [`new Intl.NumberFormat("en", { minimumFractionDigits: 2 }).formatRange(1, 2.5)`, "1.00–2.50"],
+      [`new Intl.NumberFormat("en", { maximumSignificantDigits: 2 }).formatRange(1234, 5678)`, "1,200–5,700"],
+      [`new Intl.NumberFormat("en").formatRange("1", 5n)`, "1–5"],
+    ];
+    for (const [call, expected] of cases) {
+      expect(await value(`return ${call}`)).toBe(expected);
+    }
+  });
+
+  test("gives the parts with the side each one belongs to", async () => {
+    expect(
+      await value(`return new Intl.NumberFormat("en").formatRangeToParts(1, 5).map((p) => p.type + ":" + p.value + ":" + p.source).join("|")`),
+    ).toBe("integer:1:startRange|literal:–:shared|integer:5:endRange");
+    expect(
+      await value(`return new Intl.NumberFormat("en").formatRangeToParts(1, 1).map((p) => p.type + ":" + p.value + ":" + p.source).join("|")`),
+    ).toBe("approximatelySign:~:shared|integer:1:shared");
+  });
+
+  test("refuses an end that is not a number as Node does, and a language it does not write", async () => {
+    const cases: Array<[string, string]> = [
+      [`new Intl.NumberFormat("en").formatRange(undefined, 5)`, "TypeError: Invalid start : undefined"],
+      [`new Intl.NumberFormat("en").formatRange(1, "x")`, "RangeError: Invalid end : x"],
+      [`new Intl.NumberFormat("en").formatRange(NaN, 5)`, "RangeError: Invalid start : NaN"],
+      [`new Intl.NumberFormat("de").formatRange(1, 5)`, "RangeError: Intl.NumberFormat.prototype.formatRange is not written for this locale"],
+      [`new Intl.NumberFormat("en", { style: "unit", unit: "kilometer" }).formatRange(3, 5)`, "RangeError: Intl.NumberFormat.prototype.formatRange is not written for these options"],
+      [`new Intl.NumberFormat("en", { style: "currency", currency: "USD", currencySign: "accounting" }).formatRange(3, 5)`, "RangeError: Intl.NumberFormat.prototype.formatRange is not written for these options"],
+      [`new Intl.NumberFormat("en", { notation: "compact", compactDisplay: "long" }).formatRange(1000, 5000)`, "RangeError: Intl.NumberFormat.prototype.formatRange is not written for these options"],
+
+    ];
+    for (const [call, expected] of cases) {
+      expect(await value(`try { ${call}; return "ok" } catch (e) { return e.name + ": " + e.message }`)).toBe(expected);
+    }
+  });
+});
+
+describe("Intl.DateTimeFormat formatRange, checked against Node", () => {
+  const dates = `const a = new Date(Date.UTC(1970, 0, 1)), b = new Date(Date.UTC(1970, 0, 4));`;
+
+  test("writes a range of plain numeric dates and years, and one date where the two ends format the same", async () => {
+    const cases: Array<[string, string]> = [
+      [`new Intl.DateTimeFormat("en", { timeZone: "UTC" }).formatRange(a, b)`, "1/1/1970\u2009–\u20091/4/1970"],
+      [`new Intl.DateTimeFormat("en", { timeZone: "UTC" }).formatRange(a, new Date(Date.UTC(1970, 0, 1, 5)))`, "1/1/1970"],
+      [`new Intl.DateTimeFormat("en", { timeZone: "UTC", month: "numeric", day: "numeric" }).formatRange(a, b)`, "1/1\u2009–\u20091/4"],
+      [`new Intl.DateTimeFormat("en", { timeZone: "UTC", year: "numeric", month: "numeric" }).formatRange(a, new Date(Date.UTC(1970, 3, 4)))`, "1/1970\u2009–\u20094/1970"],
+      [`new Intl.DateTimeFormat("en", { timeZone: "UTC", day: "numeric" }).formatRange(a, b)`, "1\u2009–\u20094"],
+      [`new Intl.DateTimeFormat("en", { timeZone: "UTC", year: "numeric" }).formatRange(a, new Date(Date.UTC(1972, 0, 4)))`, "1970\u2009–\u20091972"],
+    ];
+    for (const [call, expected] of cases) {
+      expect(await value(`${dates} return ${call}`)).toBe(expected);
+    }
+  });
+
+  test("gives the parts with the side each one belongs to", async () => {
+    expect(
+      await value(`${dates} return new Intl.DateTimeFormat("en", { timeZone: "UTC" }).formatRangeToParts(a, b).map((p) => p.type + ":" + p.value + ":" + p.source).join("|")`),
+    ).toBe(
+      "month:1:startRange|literal:/:startRange|day:1:startRange|literal:/:startRange|year:1970:startRange|literal:\u2009–\u2009:shared|month:1:endRange|literal:/:endRange|day:4:endRange|literal:/:endRange|year:1970:endRange",
+    );
+  });
+
+  test("refuses the options and the languages whose ranges Node collapses or writes differently", async () => {
+    const cases: Array<[string, string]> = [
+      [`new Intl.DateTimeFormat("en", { timeZone: "UTC", dateStyle: "medium" }).formatRange(a, b)`, "RangeError: Intl.DateTimeFormat.prototype.formatRange is not written for these options"],
+      [`new Intl.DateTimeFormat("en", { timeZone: "UTC", hour: "numeric" }).formatRange(a, b)`, "RangeError: Intl.DateTimeFormat.prototype.formatRange is not written for these options"],
+      [`new Intl.DateTimeFormat("en", { timeZone: "UTC", month: "short", day: "numeric" }).formatRange(a, b)`, "RangeError: Intl.DateTimeFormat.prototype.formatRange is not written for these options"],
+      [`new Intl.DateTimeFormat("en", { timeZone: "UTC", year: "numeric", month: "2-digit", day: "2-digit" }).formatRange(a, b)`, "RangeError: Intl.DateTimeFormat.prototype.formatRange is not written for these options"],
+      [`new Intl.DateTimeFormat("ru", { timeZone: "UTC" }).formatRange(a, b)`, "RangeError: Intl.DateTimeFormat.prototype.formatRange is not written for this locale"],
+      [`new Intl.DateTimeFormat("en", { timeZone: "UTC" }).formatRange(undefined, b)`, "TypeError: Invalid time value"],
+      [`new Intl.DateTimeFormat("en", { timeZone: "UTC" }).formatRange(new Date(NaN), b)`, "RangeError: Invalid time value"],
+    ];
+    for (const [call, expected] of cases) {
+      expect(await value(`${dates} try { ${call}; return "ok" } catch (e) { return e.name + ": " + e.message }`)).toBe(expected);
+    }
+  });
+});
