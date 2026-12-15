@@ -36,6 +36,9 @@
   let lineWidth = LINE_WIDTH;
   let compactLevel = COMPACT;
   let maxStringLength = -1;
+  // The sorted option of console.dir: the entries of an object, map or set are sorted by their text.
+  let sortOutput = false;
+  let sortComparator;
   const ARRAY = 1;
   const BASE = 2;
   const MAX_TIMER_DELAY = 2147483647;
@@ -59,6 +62,7 @@
   const mathMax = Math.max;
 
   const arraySplice = uncurry(Array.prototype.splice);
+  const arraySort = uncurry(Array.prototype.sort);
   const objectToString = uncurry(Object.prototype.toString);
   const hasOwn = uncurry(Object.prototype.hasOwnProperty);
   const isEnumerable = uncurry(Object.prototype.propertyIsEnumerable);
@@ -668,6 +672,7 @@
 
   function layout(prefix, open, parts, close, depth, kind, numeric) {
     if (parts.length === 0) return prefix + open + close;
+    if (sortOutput && kind !== ARRAY) arraySort(parts, sortComparator);
 
     const indentation = depth * 2;
     let rows = parts;
@@ -725,6 +730,14 @@
     return propertyText(getOwnPropertyDescriptor(array, index), depth, state);
   }
 
+  // With the sorted option, the keys an array lists after its items are sorted among themselves, as Node does.
+  function sortKeys(parts, from) {
+    if (!sortOutput || parts.length - from < 2) return;
+    const keys = arraySplice(parts, from, parts.length - from);
+    arraySort(keys, sortComparator);
+    for (let i = 0; i < keys.length; i++) parts[parts.length] = keys[i];
+  }
+
   function formatArray(array, depth, state) {
     const parts = [];
     const length = array.length;
@@ -756,9 +769,11 @@
       state.cut = true;
       parts[parts.length] = more(length - index, "item", "items");
     }
+    const items = parts.length;
     // Listing the own keys of an array makes one key for each item, so the
     // properties added to a long one are not shown, as for a typed array.
     if (length <= MAX_TYPED_KEYS) addProperties(array, parts, depth, state, length, false, true);
+    sortKeys(parts, items);
     if (parts.length === 0) currentDepth = before;
 
     let numeric = true;
@@ -799,9 +814,11 @@
         state.left -= hidden[i].length;
       }
     }
+    const items = parts.length;
     // Listing the own keys of a typed array makes one key for each item, so
     // the properties added to a long one are not shown.
     if (length <= MAX_TYPED_KEYS) addProperties(array, parts, depth, state, length, false, true);
+    sortKeys(parts, items);
     if (parts.length === 0) currentDepth = before;
     let numeric = true;
     for (let i = 0; numeric && i < parts.length; i++) {
@@ -1760,8 +1777,14 @@
     let width = LINE_WIDTH;
     let compact = COMPACT;
     let stringLength = -1;
+    let sorted = false;
+    let comparator;
     try {
       if (typeof options === "object" && options !== null) {
+        if (options.sorted) {
+          sorted = true;
+          comparator = typeof options.sorted === "function" ? options.sorted : undefined;
+        }
         if (options.depth !== undefined) {
           const asked = options.depth === null ? Infinity : toNumber(options.depth);
           depth = asked === asked ? asked : Infinity;
@@ -1777,11 +1800,13 @@
     } catch (ignored) {}
 
     const hiddenBefore = showHidden;
-    const before = [maxEntries, lineWidth, compactLevel, maxStringLength];
+    const before = [maxEntries, lineWidth, compactLevel, maxStringLength, sortOutput, sortComparator];
     maxEntries = entries;
     lineWidth = width;
     compactLevel = compact;
     maxStringLength = stringLength;
+    sortOutput = sorted;
+    sortComparator = comparator;
     depthLimit = depth < MAX_NESTING ? depth : MAX_NESTING;
     showHidden = hidden;
     quoteStrings = true;
@@ -1791,7 +1816,7 @@
       depthLimit = MAX_DEPTH;
       showHidden = hiddenBefore;
       quoteStrings = false;
-      [maxEntries, lineWidth, compactLevel, maxStringLength] = before;
+      [maxEntries, lineWidth, compactLevel, maxStringLength, sortOutput, sortComparator] = before;
     }
   }
 

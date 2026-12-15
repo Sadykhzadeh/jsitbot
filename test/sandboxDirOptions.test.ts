@@ -30,3 +30,29 @@ describe("the options of console.dir that set a limit", () => {
     expect(result.logs[1]).toBe("[ 1, 2, 3 ] { s: 'abc' } { a: { b: 1 } }");
   });
 });
+
+// What Node 24.22 printed for each program. Node 26 was not available to run them on.
+const SORTED_CASES: Array<[string, string[]]> = [
+  [`console.dir({ b: 1, a: { d: 1, c: 2 } }, { sorted: true })`, ["{ a: { c: 2, d: 1 }, b: 1 }"]],
+  [`console.dir(new Map([["b", 1], ["a", 2]]), { sorted: true })`, ["Map(2) { 'a' => 2, 'b' => 1 }"]],
+  [`console.dir(new Set([3, 1, 2]), { sorted: true })`, ["Set(3) { 1, 2, 3 }"]],
+  [`console.dir(Object.assign([3, 1], { z: 1, a: 2 }), { sorted: true })`, ["[ 3, 1, a: 2, z: 1 ]"]],
+  [`console.dir(Object.assign([3, 1], { z: 1, a: 2 }))`, ["[ 3, 1, z: 1, a: 2 ]"]],
+  [`console.dir({ b: 1, a: 2, [Symbol("s")]: 0, 10: 1, 9: 2 }, { sorted: true })`, ["{ '10': 1, '9': 2, Symbol(s): 0, a: 2, b: 1 }"]],
+  [`console.dir(new Map([[2, 1], [1, 2]]), { sorted: true, maxArrayLength: 1 })`, ["Map(2) { ... 1 more item, 2 => 1 }"]],
+  [`console.dir(new Set(["b", "a", "c"]), { sorted: true, maxArrayLength: 2 })`, ["Set(3) { 'a', 'b', ... 1 more item }"]],
+  [`console.dir(Object.assign(() => {}, { z: 1, a: 2 }), { sorted: true })`, ["[Function (anonymous)] { a: 2, z: 1 }"]],
+  [`console.dir({ z: { y: 1, x: 2 }, a: [{ q: 1, p: 2 }] }, { sorted: true })`, ["{ a: [ { p: 2, q: 1 } ], z: { x: 2, y: 1 } }"]],
+  [`console.dir({ b: 1, a: 2 }, { sorted: false })`, ["{ b: 1, a: 2 }"]],
+  [`console.dir({ b: 1, a: 2 }, { sorted: (x, y) => (x < y ? 1 : -1) })`, ["{ b: 1, a: 2 }"]],
+  [`console.dir({ b: 1, a: 2 }, { sorted: true }); console.log({ b: 1, a: 2 })`, ["{ a: 2, b: 1 }", "{ b: 1, a: 2 }"]],
+];
+
+describe("the sorted option of console.dir", () => {
+  test("sorts the entries of objects, maps and sets as Node does, and the keys of an array after its items", async () => {
+    for (const [code, expected] of SORTED_CASES) {
+      const result = await sandbox.execute(code);
+      expect(result.logs, code).toEqual(expected);
+    }
+  });
+});
