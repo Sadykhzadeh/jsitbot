@@ -1235,3 +1235,31 @@ describe("Intl.DateTimeFormat en-US, a two-digit year with a day or a weekday, c
     ).toBe("5 Friday 24, 1:07 PM");
   });
 });
+
+describe("Intl.DateTimeFormat en-US, a month with a weekday and no day, checked against Node", () => {
+  test("writes the weekday and the month in a parenthetical, and a long weekday after the month", async () => {
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "2-digit" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`,
+      ),
+    ).toBe("Fri (month: 01)");
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "2-digit" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`,
+      ),
+    ).toBe("01 Friday");
+  });
+
+  test("joins a long month to the time with at, as Node does", async () => {
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "long", hour: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`,
+      ),
+    ).toBe("Fri (month: January) at 1 PM");
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "long", second: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`,
+      ),
+    ).toBe("Fri (month: January) at 9");
+  });
+});

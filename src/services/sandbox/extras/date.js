@@ -666,20 +666,46 @@
     } else {
       head = [...day, space, ...year];
     }
+    return withTime(date, locales, options, head, ["year", "day", "weekday"], ", ");
+  }
+
+  // A two-digit month with a weekday and no day or year: a long weekday goes after the month, and
+  // any other weekday is followed by the month in a parenthetical; the time follows after a comma.
+  function monthAfterWeekday(options) {
+    return options !== undefined && options !== null && options.weekday !== undefined
+      && (options.month === "2-digit" || (options.month === "long" && options.weekday !== "long"))
+      && options.day === undefined && options.year === undefined && options.timeZoneName === undefined
+      && options.dateStyle === undefined && options.timeStyle === undefined;
+  }
+
+  function monthAfter(date, locales, options) {
+    const zone = { __proto__: null, timeZone: options.timeZone };
+    const month = layout(date, "toLocaleDateString", locales, builtins.assign({ __proto__: null, month: options.month }, zone));
+    const weekday = layout(date, "toLocaleDateString", locales, builtins.assign({ __proto__: null, weekday: options.weekday }, zone));
+    if (month === undefined || weekday === undefined) return undefined;
+    const head = options.weekday === "long"
+      ? [...month, { type: "literal", value: " " }, ...weekday]
+      : [...weekday, { type: "literal", value: " (month: " }, ...month, { type: "literal", value: ")" }];
+    return withTime(date, locales, options, head, ["year", "day", "weekday", "month"], options.month === "long" ? " at " : ", ");
+  }
+
+  // The time fields of options, written after the glue after the date head.
+  function withTime(date, locales, options, head, dateFields, glue) {
     if (builtins.getTime(date) !== builtins.getTime(date)) return head;
-    const rest = builtins.assign({ __proto__: null }, options, { year: undefined, day: undefined, weekday: undefined });
+    const rest = builtins.assign({ __proto__: null }, options);
+    for (const name of dateFields) rest[name] = undefined;
     const hasTime = rest.hour !== undefined || rest.minute !== undefined || rest.second !== undefined;
     const time = hasTime ? layout(date, "toLocaleTimeString", locales, rest) : [];
     if (time === undefined) return undefined;
-    const tail = hasTime ? [{ type: "literal", value: ", " }, ...time] : [];
+    const tail = hasTime ? [{ type: "literal", value: glue }, ...time] : [];
     return [...head, ...tail];
   }
 
   // Whether a date with these options is written day first: the time part alone decides it when a
   // year and a day are written as a parenthetical, and the seconds after an hour are left out.
   function dayFirstWritesOf(locales, method, options) {
-    if (dayAfterYear(options)) {
-      const rest = builtins.assign({ __proto__: null }, options, { year: undefined, day: undefined, weekday: undefined });
+    if (dayAfterYear(options) || monthAfterWeekday(options)) {
+      const rest = builtins.assign({ __proto__: null }, options, { year: undefined, day: undefined, weekday: undefined, month: undefined });
       if (rest.hour === undefined && rest.minute === undefined && rest.second === undefined) return false;
       return dayFirstWritesOf(locales, "toLocaleTimeString", rest);
     }
@@ -699,6 +725,7 @@
     const form = tag === undefined || builtins.test(ENGLISH, builtins.string(tag)) ? undefined : localForm(tag);
     const dayFirst = tag !== undefined && builtins.test(DAY_FIRST_TAG, builtins.string(tag));
     if (form === undefined && dayAfterYear(options)) return dayAfter(date, locales, options);
+    if (form === undefined && monthAfterWeekday(options)) return monthAfter(date, locales, options);
     if (form === undefined && secondAfterHour(options)) return secondAfter(date, method, locales, options);
     if (tag !== undefined && form === undefined && !dayFirst && !builtins.test(ENGLISH, builtins.string(tag))) return undefined;
     if (form !== undefined && !localSupported(options)) throw new builtins.RangeError("Unsupported options for this locale");
