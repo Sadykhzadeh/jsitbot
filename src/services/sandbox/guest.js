@@ -2115,6 +2115,13 @@
       firing = null;
     }
     if (timer.every > 0) {
+      // A refresh in the callback has put the timer back already, and it must not be there twice.
+      for (let i = 0; i < timers.length; i++) {
+        if (timers[i] === timer) {
+          arraySplice(timers, i, 1);
+          break;
+        }
+      }
       timer.at = timerClock + timer.every;
       schedule(timer);
     }

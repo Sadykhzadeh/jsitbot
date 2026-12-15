@@ -364,6 +364,22 @@ describe("Timeout", () => {
   });
 });
 
+describe("refresh inside an interval", () => {
+  test("keeps one timer, so the interval still fires once a period and one clear stops it", async () => {
+    expect(
+      await value(`
+        let fired = 0;
+        const handle = setInterval(() => { fired++; handle.refresh(); }, 5);
+        await new Promise((resolve) => setTimeout(resolve, 22));
+        clearInterval(handle);
+        const atClear = fired;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        return [atClear, fired].join();
+      `),
+    ).toBe("4,4");
+  });
+});
+
 describe("setImmediate", () => {
   test("runs its callback with the arguments after the code, and before a timer of 5 ms", async () => {
     expect(
