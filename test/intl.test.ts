@@ -1041,3 +1041,22 @@ describe("Intl.PluralRules errors for a value that is not a number, checked agai
     }
   });
 });
+
+describe("Intl numbering system, Latin digits only", () => {
+  test("refuses another numbering system named by an option or by the tag, and accepts latn", async () => {
+    const cases: Array<[string, string]> = [
+      [`new Intl.NumberFormat("en", { numberingSystem: "arab" })`, "RangeError: Unsupported numberingSystem: arab"],
+      [`new Intl.NumberFormat("en-u-nu-arab")`, "RangeError: Unsupported numberingSystem: arab"],
+      [`new Intl.DateTimeFormat("en", { numberingSystem: "arab", timeZone: "UTC" })`, "RangeError: Unsupported numberingSystem: arab"],
+      [`new Intl.DateTimeFormat("en-u-nu-arab", { timeZone: "UTC" })`, "RangeError: Unsupported numberingSystem: arab"],
+      [`new Intl.RelativeTimeFormat("en", { numberingSystem: "arab" })`, "RangeError: Unsupported numberingSystem: arab"],
+      [`new Date(0).toLocaleString("en", { numberingSystem: "arab", timeZone: "UTC" })`, "RangeError: Unsupported numberingSystem: arab"],
+    ];
+    for (const [call, expected] of cases) {
+      expect(await value(`try { return String(${call}) } catch (e) { return e.name + ": " + e.message }`)).toBe(expected);
+    }
+    expect(
+      await value(`return [new Intl.NumberFormat("en", { numberingSystem: "latn" }).format(12), new Intl.NumberFormat("en-u-nu-latn").resolvedOptions().numberingSystem, new Intl.RelativeTimeFormat("en").resolvedOptions().numberingSystem].join()`),
+    ).toBe("12,latn,latn");
+  });
+});

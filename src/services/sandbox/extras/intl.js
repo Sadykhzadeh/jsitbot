@@ -208,7 +208,7 @@
 
   class NumberFormat {
     constructor(locales, options) {
-
+      checkNumbering(locales, options);
       const reported = localLocale(locales);
       options = snapshot(options, NUMBER_OPTION_NAMES);
       const asked = options;
@@ -395,6 +395,7 @@
 
   class DateTimeFormat {
     constructor(locales, options) {
+      checkNumbering(locales, options);
       let reported = localLocale(locales);
       // The English dates written here are the United States pattern, so a British tag is
       // formatted and reported as en-US; the day-first pattern and the 24-hour clock are not written.
@@ -1042,12 +1043,28 @@
   const WORDS = { "-1": "last", 0: "this", 1: "next" };
   const DAY_WORDS = { "-1": "yesterday", 0: "today", 1: "tomorrow" };
 
+  // The numbering system is Latin digits only. A numbering system named by an option or by the -u-nu-
+  // keyword of the tag is refused, rather than written in Latin digits under its own name.
+  function checkNumbering(locales, options) {
+    const tag = builtins.isArray(locales) ? locales[0] : locales;
+    const parts = tag === undefined ? [] : builtins.split(builtins.toLowerCase(builtins.string(tag)), "-");
+    const at = builtins.indexOfIn(parts, "nu");
+    const named = [at === -1 ? undefined : parts[at + 1]];
+    if (options !== undefined && options !== null && options.numberingSystem !== undefined) {
+      named[named.length] = builtins.toLowerCase(builtins.string(options.numberingSystem));
+    }
+    for (let i = 0; i < named.length; i++) {
+      if (named[i] !== undefined && named[i] !== "latn") throw new builtins.RangeError("Unsupported numberingSystem: " + named[i]);
+    }
+  }
+
   class RelativeTimeFormat {
     #locale;
     #style;
     #numeric;
 
     constructor(locales, options) {
+      checkNumbering(locales, options);
       checkLocale(locales, /^en(-[A-Za-z0-9]+)*$/i);
       this.#locale = reportedLocale(locales, false);
       if (options === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
