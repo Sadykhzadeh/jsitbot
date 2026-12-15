@@ -523,8 +523,9 @@
     if (f.year !== undefined && f.day !== undefined && f.month === undefined) return undefined;
     // Node pads the day when the month is numeric too, and the month when the day is numeric,
     // or when there is a year and no day.
-    const dayPadded = f.day === "2-digit" || (f.day === "numeric" && f.month === "numeric");
-    const monthPadded = f.month === "2-digit" || (f.month === "numeric" && (f.day === "numeric" || (f.day === undefined && f.year !== undefined)));
+    const weekdayPadded = f.weekday !== undefined && f.day !== undefined && f.month !== undefined;
+    const dayPadded = f.day === "2-digit" || weekdayPadded || (f.day === "numeric" && f.month === "numeric");
+    const monthPadded = f.month === "2-digit" || weekdayPadded || (f.month === "numeric" && (f.day === "numeric" || (f.day === undefined && f.year !== undefined)));
     const fields = [];
     if (f.day !== undefined) fields[fields.length] = ["day", dayPadded ? pad(c.day) : builtins.string(c.day)];
     if (f.month !== undefined) fields[fields.length] = ["month", monthPadded ? pad(c.month + 1) : builtins.string(c.month + 1)];
@@ -578,7 +579,7 @@
     }
     const named = f.month === "long" || f.month === "short";
     const timed = f.hour !== undefined || f.minute !== undefined || f.second !== undefined;
-    if (f.weekday !== undefined && (timed || (dated && !named) || (named && f.day === undefined))) return undefined;
+    if (f.weekday !== undefined && (timed || (named && f.day === undefined))) return undefined;
 
     const datePart = dated ? dayFirstDate(f, c) : [];
     if (datePart === undefined) return undefined;
@@ -586,7 +587,7 @@
     const parts = [];
     if (f.weekday !== undefined) {
       parts[parts.length] = { type: "weekday", value: name(WEEKDAYS[c.weekday], f.weekday) };
-      if (datePart.length > 0) parts[parts.length] = { type: "literal", value: named && (german || f.year !== undefined) ? ", " : " " };
+      if (datePart.length > 0) parts[parts.length] = { type: "literal", value: german || f.year !== undefined ? ", " : " " };
     }
     for (const part of datePart) parts[parts.length] = part;
     if (datePart.length > 0 && timePart.length > 0) {

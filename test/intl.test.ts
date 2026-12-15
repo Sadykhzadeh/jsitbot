@@ -984,6 +984,15 @@ describe("Intl.DateTimeFormat for en-GB and en-DE, day first, checked against No
       ["return new Intl.DateTimeFormat(\"en-DE\", {timeZone: \"UTC\",weekday: \"short\",year: \"numeric\",month: \"short\",day: \"numeric\"}).format(Date.UTC(2024, 0, 5, 9, 5, 3))", "Fri, 5 Jan 2024"],
       ["return new Intl.DateTimeFormat(\"en-DE\", {timeZone: \"UTC\",hour: \"numeric\",minute: \"numeric\",second: \"numeric\"}).format(Date.UTC(2024, 0, 5, 9, 5, 3))", "09:05:03"],
     ];
+    const weekdays: Array<[string, string]> = [
+      ["return new Intl.DateTimeFormat(\"en-GB\", {timeZone: \"UTC\",weekday: \"short\",month: \"numeric\",day: \"numeric\"}).format(Date.UTC(2024, 0, 5, 13, 7, 9))", "Fri 05/01"],
+      ["return new Intl.DateTimeFormat(\"en-DE\", {timeZone: \"UTC\",weekday: \"long\",month: \"numeric\",day: \"numeric\"}).format(Date.UTC(2024, 0, 5, 13, 7, 9))", "Friday, 05/01"],
+      ["return new Intl.DateTimeFormat(\"en-GB\", {timeZone: \"UTC\",weekday: \"short\",month: \"2-digit\",day: \"numeric\"}).format(Date.UTC(2024, 0, 5, 13, 7, 9))", "Fri 05/01"],
+      ["return new Intl.DateTimeFormat(\"en-GB\", {timeZone: \"UTC\",weekday: \"short\",year: \"numeric\",month: \"numeric\",day: \"numeric\"}).format(Date.UTC(2024, 0, 5, 13, 7, 9))", "Fri, 05/01/2024"],
+    ];
+    for (const [call, expected] of weekdays) {
+      expect(await value(call)).toBe(expected);
+    }
     for (const [call, expected] of cases) {
       expect(await value(call)).toBe(expected);
     }
