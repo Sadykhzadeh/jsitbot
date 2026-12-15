@@ -1182,11 +1182,11 @@
       const number = builtins.number(value);
       const text = builtins.string(unit);
       const name = builtins.endsWith(text, "s") ? builtins.slice(text, 0, -1) : text;
-      if (!builtins.hasOwn(UNIT_NAMES.long, name)) {
-        throw new builtins.RangeError("Invalid unit argument for Intl.RelativeTimeFormat.prototype." + method + "() '" + text + "'");
-      }
       if (!builtins.numberIsFinite(number)) {
         throw new builtins.RangeError("Value need to be finite number for Intl.RelativeTimeFormat.prototype." + method + "()");
+      }
+      if (!builtins.hasOwn(UNIT_NAMES.long, name)) {
+        throw new builtins.RangeError("Invalid unit argument for Intl.RelativeTimeFormat.prototype." + method + "() '" + text + "'");
       }
 
       const language = builtins.toLowerCase(builtins.split(this.#locale, "-")[0]);

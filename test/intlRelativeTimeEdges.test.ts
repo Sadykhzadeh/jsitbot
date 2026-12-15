@@ -29,4 +29,19 @@ describe("Intl.RelativeTimeFormat values that are not numbers, checked against N
       "error: TypeError: Cannot convert a Symbol value to a number",
     );
   });
+
+  test("a value that is not finite is refused before the unit is read", async () => {
+    expect(await value(`return new Intl.RelativeTimeFormat("en").format(NaN, "foo")`)).toBe(
+      "error: RangeError: Value need to be finite number for Intl.RelativeTimeFormat.prototype.format()",
+    );
+    expect(await value(`return new Intl.RelativeTimeFormat("en").format(Infinity, "days")`)).toBe(
+      "error: RangeError: Value need to be finite number for Intl.RelativeTimeFormat.prototype.format()",
+    );
+    expect(await value(`return new Intl.RelativeTimeFormat("en").format()`)).toBe(
+      "error: RangeError: Value need to be finite number for Intl.RelativeTimeFormat.prototype.format()",
+    );
+    expect(await value(`return new Intl.RelativeTimeFormat("en").format(1, "foo")`)).toBe(
+      "error: RangeError: Invalid unit argument for Intl.RelativeTimeFormat.prototype.format() 'foo'",
+    );
+  });
 });
