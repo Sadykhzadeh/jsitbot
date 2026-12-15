@@ -1113,6 +1113,24 @@
     return out;
   }
 
+  // The English regions whose short and narrow phrases are written as en-US writes them, and those
+  // whose numbers have a comma for the decimal point, in the long style as in the others.
+  const SHORT_AS_US_REGIONS = ["US", "419", "MX", "PH", "AE", "AS", "GU", "MH", "MP", "PR", "UM", "VI", "JP"];
+  const COMMA_REGIONS = ["DE", "ZA", "AT", "CH", "DK", "FI", "NL", "SE", "SI"];
+
+  // The region of the English tag that was asked for, or an empty text when it names none.
+  function askedRegion(locales) {
+    const tag = builtins.isArray(locales) ? locales[0] : locales;
+    if (tag === undefined) return "";
+    const parts = builtins.split(builtins.string(tag), "-");
+    let at = 1;
+    if (at < parts.length && parts[at].length === 4) at++;
+    if (at < parts.length && (parts[at].length === 2 || (parts[at].length === 3 && builtins.test(/^[0-9]+$/, parts[at])))) {
+      return builtins.toUpperCase(parts[at]);
+    }
+    return "";
+  }
+
   // The regions whose phrases and number separators node writes as the language's own. Any other region
   // of these languages is refused, as NumberFormat refuses it.
   const SAME_REGIONS = {
@@ -1192,10 +1210,13 @@
       const given = options === undefined ? { __proto__: null } : Object(options);
       choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "RelativeTimeFormat");
       this.#style = choose(given, "style", ["long", "short", "narrow"], "long", "RelativeTimeFormat");
-      // Node writes the short and narrow styles of the English regions other than the United States with
-      // other abbreviations and plurals, and en-ZA writes its numbers differently, so those are refused.
-      if (builtins.test(/^en-(?!US$)/, this.#locale) && (this.#style !== "long" || this.#locale === "en-ZA")) {
-        throw new builtins.RangeError("Unsupported locale: " + this.#locale);
+      // Node writes the short and narrow styles of most English regions with other abbreviations and plurals,
+      // and the long style of the regions that write a comma for the decimal point with other numbers, so a
+      // region that was asked for is refused unless it is written as en-US is.
+      const region = this.#locale === "en" || builtins.test(/^en-/, this.#locale) ? askedRegion(locales) : "";
+      if (region !== "") {
+        const asUs = this.#style === "long" ? builtins.indexOfIn(COMMA_REGIONS, region) === -1 : builtins.indexOfIn(SHORT_AS_US_REGIONS, region) !== -1;
+        if (!asUs) throw new builtins.RangeError("Unsupported locale: " + region);
       }
       this.#numeric = choose(given, "numeric", ["always", "auto"], "always", "RelativeTimeFormat");
     }
