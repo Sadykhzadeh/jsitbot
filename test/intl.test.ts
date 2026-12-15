@@ -1356,6 +1356,11 @@ describe("Intl.DateTimeFormat en-GB, a weekday with a year and no month, or a mo
         `return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`,
       ),
     ).toBe("Friday 5 2024, 13:07");
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-DE", { timeZone: "UTC", weekday: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "numeric", second: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`,
+      ),
+    ).toBe("Friday 5 2024, 13:07:09");
   });
 
   test("writes the month and the year, then the weekday, then the time", async () => {
