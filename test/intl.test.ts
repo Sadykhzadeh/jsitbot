@@ -1330,3 +1330,21 @@ describe("Intl.DateTimeFormat en-GB and en-DE, a weekday with a long month and a
     ).toBe("Friday, 5 January 2024 at 13:07");
   });
 });
+
+describe("Intl.DateTimeFormat en-GB, a weekday with a year and no month, or a month and year, checked against Node", () => {
+  test("writes the weekday, the day and the year, then the time", async () => {
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`,
+      ),
+    ).toBe("Friday 5 2024, 13:07");
+  });
+
+  test("writes the month and the year, then the weekday, then the time", async () => {
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", month: "numeric", year: "numeric", hour: "numeric", minute: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`,
+      ),
+    ).toBe("01/2024 Friday, 13:07");
+  });
+});

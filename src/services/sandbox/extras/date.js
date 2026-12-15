@@ -382,7 +382,7 @@
     }
     // What the engine's formats have no sensible form for
     if (f.second !== undefined && f.hour !== undefined && f.minute === undefined) return null;
-    if (f.day !== undefined && f.month === undefined && f.year !== undefined) return null;
+    if (f.day !== undefined && f.month === undefined && f.year !== undefined && f.weekday === undefined) return null;
     if (f.month === "narrow" && f.weekday !== undefined) return null;
 
     return { f, utc, zone, cycle, glue };
@@ -570,17 +570,37 @@
     // A weekday with a day and a month, numeric or long, is written with the time after it; any other
     // weekday with a time is refused.
     const wholeDate = f.day !== undefined && f.month !== undefined && (!named || f.month === "long");
-    if (f.weekday !== undefined && ((named && f.day === undefined) || (timed && !wholeDate))) return undefined;
+    // A weekday with a day and a year and no month is written as the weekday, the day and the year, and a
+    // weekday with a month and a year and no day is written after the date.
+    const weekdayDayYear = f.weekday !== undefined && f.day !== undefined && f.year !== undefined && f.month === undefined;
+    const weekdayMonthYear = f.weekday !== undefined && f.day === undefined && f.year !== undefined && (f.month === "numeric" || f.month === "2-digit");
+    if (f.weekday !== undefined && f.day === undefined && !weekdayMonthYear) return undefined;
+    if (f.weekday !== undefined && ((named && f.day === undefined) || (timed && !wholeDate && !weekdayDayYear && !weekdayMonthYear))) return undefined;
 
-    const datePart = dated ? dayFirstDate(f, c) : [];
+    let datePart;
+    if (weekdayDayYear) {
+      datePart = [
+        { type: "day", value: f.day === "2-digit" ? pad(c.day) : builtins.string(c.day) },
+        { type: "literal", value: " " },
+        { type: "year", value: yearText(f.year, c) },
+      ];
+    } else {
+      datePart = dated ? dayFirstDate(f, c) : [];
+    }
     if (datePart === undefined) return undefined;
     const timePart = f.hour !== undefined || f.minute !== undefined || f.second !== undefined ? dayFirstTime(f, c) : [];
     const parts = [];
-    if (f.weekday !== undefined) {
+    if (weekdayMonthYear) {
+      for (const part of datePart) parts[parts.length] = part;
+      parts[parts.length] = { type: "literal", value: " " };
       parts[parts.length] = { type: "weekday", value: name(WEEKDAYS[c.weekday], f.weekday) };
-      if (datePart.length > 0) parts[parts.length] = { type: "literal", value: german || f.year !== undefined ? ", " : " " };
+    } else {
+      if (f.weekday !== undefined) {
+        parts[parts.length] = { type: "weekday", value: name(WEEKDAYS[c.weekday], f.weekday) };
+        if (datePart.length > 0) parts[parts.length] = { type: "literal", value: german || (f.year !== undefined && !weekdayDayYear) ? ", " : " " };
+      }
+      for (const part of datePart) parts[parts.length] = part;
     }
-    for (const part of datePart) parts[parts.length] = part;
     if (datePart.length > 0 && timePart.length > 0) {
       let glue = wanted;
       if (glue === undefined) glue = named && f.month === "long" ? " at " : ", ";
@@ -721,6 +741,11 @@
       return dayFirstWritesOf(locales, "toLocaleTimeString", rest);
     }
     if (secondAfterHour(options)) options = builtins.assign({ __proto__: null }, options, { second: undefined });
+    return dayFirstWhole(locales, method, options);
+  }
+
+  // Whether day first writes a date with these options whole, at a fixed clock.
+  function dayFirstWhole(locales, method, options) {
     const tag = builtins.isArray(locales) ? locales[0] : locales;
     if (tag === undefined || !builtins.test(DAY_FIRST_TAG, builtins.string(tag))) return false;
     const asked = METHODS[method];
@@ -754,8 +779,9 @@
     const tag = builtins.isArray(locales) ? locales[0] : locales;
     const form = tag === undefined || builtins.test(ENGLISH, builtins.string(tag)) ? undefined : localForm(tag);
     const dayFirst = tag !== undefined && builtins.test(DAY_FIRST_TAG, builtins.string(tag));
-    if (form === undefined && dayAfterYear(options)) return dayAfter(date, locales, options);
-    if (form === undefined && monthAfterWeekday(options)) return monthAfter(date, locales, options);
+    const wholeDay = form === undefined && dayFirstWhole(locales, method, options);
+    if (form === undefined && !wholeDay && dayAfterYear(options)) return dayAfter(date, locales, options);
+    if (form === undefined && !wholeDay && monthAfterWeekday(options)) return monthAfter(date, locales, options);
     if (form === undefined && secondAfterHour(options)) return secondAfter(date, method, locales, options);
     if (tag !== undefined && form === undefined && !dayFirst && !builtins.test(ENGLISH, builtins.string(tag))) return undefined;
     if (form !== undefined && !localSupported(options)) throw new builtins.RangeError("Unsupported options for this locale");
