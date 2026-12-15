@@ -1410,6 +1410,13 @@
     ["мікросекунда", "мікросекунди", "мікросекунд"],
     ["наносекунда", "наносекунди", "наносекунд"],
   ];
+  const TR_LONG = ["yıl", "ay", "hafta", "gün", "saat", "dakika", "saniye", "milisaniye", "mikrosaniye", "nanosaniye"];
+  const TR_SHORT = ["yıl", "ay", "hf.", "gün", "sa.", "dk.", "sn.", "msn", "μsn", "nsn"];
+  const TR_NARROW = ["y", "a", "h", "g", "s", "d", "sn", "msn", "μsn", "nsn"];
+  // Turkish narrow writes a space before the hour in the singular and before the micro- and nanoseconds.
+  function trNarrowSpaced(index, count) {
+    return index === 4 ? count === 1 : index >= 8;
+  }
   const UK_SHORT = ["р.", "міс.", "тиж.", "дн.", "год", "хв", "с", "мс", "мкс", "нс"];
   const UK_NARROW = ["р", "м", "т", "д", "г", "х", "с", "мс", "мкс", "нс"];
 
@@ -1425,6 +1432,11 @@
   // The name written after a number, for the style, the unit index and the count (unsigned).
   function unitText(style, index, count, locale) {
     const unit = DURATION_UNITS[index];
+    if (locale === "tr") {
+      if (style === "long") return TR_LONG[index];
+      if (style === "narrow") return index === 4 ? (count === 1 ? "sa" : "s") : TR_NARROW[index];
+      return TR_SHORT[index];
+    }
     if (locale === "uk") {
       if (style === "long") return UK_LONG[index][russianForm(count)];
       return style === "narrow" ? UK_NARROW[index] : UK_SHORT[index];
@@ -1448,8 +1460,8 @@
     #style;
 
     constructor(locales, options) {
-      const tag = checkLocale(locales, /^(en(-US)?|ru|uk)$/i);
-      this.#locale = /^ru$/i.test(tag) ? "ru" : /^uk$/i.test(tag) ? "uk" : tag;
+      const tag = checkLocale(locales, /^(en(-US)?|ru|uk|tr)$/i);
+      this.#locale = /^ru$/i.test(tag) ? "ru" : /^uk$/i.test(tag) ? "uk" : /^tr$/i.test(tag) ? "tr" : tag;
       if (options === null) throw new builtins.TypeError("Intl.DurationFormat called on null or undefined");
       const given = options === undefined ? { __proto__: null } : Object(options);
       choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "DurationFormat");
@@ -1510,11 +1522,12 @@
         const unit = DURATION_UNITS[i];
         const russian = this.#locale === "ru";
         const ukrainian = this.#locale === "uk";
-        if (!first) parts[parts.length] = { type: "literal", value: ukrainian ? (i === lastShown ? " і " : ", ") : russian || this.#style === "narrow" ? " " : ", " };
+        const turkish = this.#locale === "tr";
+        if (!first) parts[parts.length] = { type: "literal", value: ukrainian ? (i === lastShown ? " і " : ", ") : russian || turkish || this.#style === "narrow" ? " " : ", " };
         const amount = values[i] < 0 ? -values[i] : values[i];
         if (first && negative) parts[parts.length] = { type: "minusSign", value: "-", unit: unit[1] };
-        pushDigits(parts, amount + "", unit[1], russian || ukrainian);
-        if (this.#style !== "narrow" || russian) parts[parts.length] = { type: "literal", value: " ", unit: unit[1] };
+        pushDigits(parts, amount + "", unit[1], russian || ukrainian ? "\u00a0" : turkish ? "." : ",");
+        if (this.#style !== "narrow" || russian || (turkish && trNarrowSpaced(i, amount))) parts[parts.length] = { type: "literal", value: " ", unit: unit[1] };
         parts[parts.length] = { type: "unit", value: unitText(this.#style, i, amount, this.#locale), unit: unit[1] };
         first = false;
       }
@@ -1523,9 +1536,9 @@
   }
 
   // The digits of a number, with a group separator between each three of them, each part tagged with the unit.
-  function pushDigits(parts, digits, unit, russian) {
+  function pushDigits(parts, digits, unit, group) {
     for (let i = 0; i < digits.length; i++) {
-      if (i > 0 && (digits.length - i) % 3 === 0) parts[parts.length] = { type: "group", value: russian ? "\u00a0" : ",", unit };
+      if (i > 0 && (digits.length - i) % 3 === 0) parts[parts.length] = { type: "group", value: group, unit };
       const start = i;
       let end = i;
       while (end + 1 < digits.length && (digits.length - end - 1) % 3 !== 0) end++;
@@ -1539,17 +1552,18 @@
   function digitalParts(values, negative, locale) {
     const russian = locale === "ru";
     const ukrainian = locale === "uk";
+    const turkish = locale === "tr";
     if (values[7] !== 0 || values[8] !== 0 || values[9] !== 0) throw new builtins.RangeError("Unsupported digital duration");
     if (values[5] >= 60 || values[6] >= 60 || values[5] <= -60 || values[6] <= -60) throw new builtins.RangeError("Unsupported digital duration");
     const parts = [];
     let first = true;
-    const joiner = russian ? " " : ", ";
+    const joiner = russian || turkish ? " " : ", ";
     for (let i = 0; i < 4; i++) {
       if (values[i] === 0) continue;
       if (!first) parts[parts.length] = { type: "literal", value: joiner };
       const amount = values[i] < 0 ? -values[i] : values[i];
       if (first && negative) parts[parts.length] = { type: "minusSign", value: "-", unit: DURATION_UNITS[i][1] };
-      pushDigits(parts, amount + "", DURATION_UNITS[i][1], russian || ukrainian);
+      pushDigits(parts, amount + "", DURATION_UNITS[i][1], russian || ukrainian ? "\u00a0" : turkish ? "." : ",");
       parts[parts.length] = { type: "literal", value: " ", unit: DURATION_UNITS[i][1] };
       parts[parts.length] = { type: "unit", value: unitText("short", i, amount, locale), unit: DURATION_UNITS[i][1] };
       first = false;
