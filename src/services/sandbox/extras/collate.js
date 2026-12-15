@@ -30,11 +30,17 @@
   // The order the root collation gives the accents on a letter, as the secondary weights of the
   // combining marks; a mark that is not here sorts after all of them, by its code point.
   const MARK_ORDER = {
-    __proto__: null, 0x301: 1, 0x300: 2, 0x306: 3, 0x302: 4, 0x30c: 5, 0x30a: 6, 0x308: 7,
-    0x30b: 8, 0x303: 9, 0x307: 10, 0x327: 11, 0x328: 12, 0x304: 13, 0x30f: 14, 0x311: 15,
+    __proto__: null, 0x301: 10, 0x300: 20, 0x306: 30, 0x302: 40, 0x30c: 50, 0x30a: 60, 0x308: 70,
+    0x30b: 80, 0x303: 90, 0x307: 100, 0x327: 110, 0x328: 120, 0x304: 130, 0x30f: 140, 0x311: 150,
   };
+  // A stroked letter sorts among the accents of its letter at the place node gives it, which is not
+  // one rule for every letter; the places are written here as their values in MARK_ORDER.
   const STROKED = { "\u00f8": "o", "\u0111": "d", "\u0142": "l", "\u0127": "h" };
-  const STROKE = "\u0338";
+  const STROKE_PLACE = { "\u00f8": 105, "\u0111": 55, "\u0142": 115, "\u0127": 55 };
+  const STROKE_BASE = 0x2000;
+  // Marks and compatibility characters are kept apart in the text by noncharacters.
+  const VARIANT_PREFIX = "\ufdf0";
+  const COMPATIBLE = /^[0-9A-Za-z\u2044]+$/;
   // The letters a Nordic language sorts after z, in its order. The text has them
   // replaced by noncharacters first, so that they are not taken apart into a
   // letter and an accent; the upper case one of each pair is the odd code point.
@@ -156,7 +162,7 @@
         primary = weightOf(base);
       } else if (STROKED[lower]) {
         base = STROKED[lower];
-        builtins.push(marks, builtins.codePointAt(STROKE, 0));
+        builtins.push(marks, STROKE_BASE + STROKE_PLACE[lower]);
         primary = weightOf(base);
       } else if (order === "" && AFTER_LETTER[lower] !== undefined) {
         primary = weightOf(AFTER_LETTER[lower]) + 0.5;
@@ -226,6 +232,7 @@
   }
 
   function markRank(mark) {
+    if (mark >= STROKE_BASE && mark < STROKE_BASE + 0x1000) return mark - STROKE_BASE;
     return MARK_ORDER[mark] !== undefined ? MARK_ORDER[mark] : 0x1000 + mark;
   }
 
