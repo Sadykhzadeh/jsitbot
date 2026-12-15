@@ -671,7 +671,7 @@ describe("resolvedOptions locale, checked against Node 26.13", () => {
   test("DateTimeFormat names an English tag as Node does", async () => {
     expect(
       await value(`return ["en", "en-US", "EN-gb", "en-MX", "en-IN"].map((t) => new Intl.DateTimeFormat(t, { timeZone: "UTC" }).resolvedOptions().locale).join()`),
-    ).toBe("en,en-US,en-GB,en,en-IN");
+    ).toBe("en,en-US,en-US,en,en-IN");
   });
 });
 
@@ -940,5 +940,18 @@ describe("Intl.DateTimeFormat resolvedOptions().timeZone for link zones, checked
     for (const [zone, expected] of cases) {
       expect(await value(`return new Intl.DateTimeFormat("en", { timeZone: ${JSON.stringify(zone)} }).resolvedOptions().timeZone`)).toBe(expected);
     }
+  });
+});
+
+describe("Intl.DateTimeFormat en-GB, which is formatted as en-US", () => {
+  test("reports the locale it writes dates in, and writes them as en-US does", async () => {
+    expect(
+      await value(`
+        const when = Date.UTC(2024, 0, 5, 13, 7, 9);
+        const gb = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", dateStyle: "medium" });
+        const us = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", dateStyle: "medium" });
+        return [gb.resolvedOptions().locale, gb.format(when) === us.format(when), gb.format(when)].join(" ");
+      `),
+    ).toBe("en-US true Jan 5, 2024");
   });
 });

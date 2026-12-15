@@ -395,8 +395,13 @@
 
   class DateTimeFormat {
     constructor(locales, options) {
-
-      const reported = localLocale(locales);
+      let reported = localLocale(locales);
+      // The English dates written here are the United States pattern, so a British tag is
+      // formatted and reported as en-US; the day-first pattern and the 24-hour clock are not written.
+      if (reported === "en-GB") {
+        reported = "en-US";
+        locales = "en-US";
+      }
       if (options === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
       let given = snapshot(options, DATE_OPTION_NAMES);
       // with nothing asked for, a date is written; toLocaleString would add the time
