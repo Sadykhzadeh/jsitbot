@@ -639,26 +639,32 @@
     return [...head, { type: "literal", value: " (second: " }, { type: "second", value: seconds[0].value }, { type: "literal", value: ")" }];
   }
 
-  // A numeric year with a day and no month: ICU writes the year and then the day in a parenthetical,
-  // or with a weekday the day, the weekday and the year, and the time after a comma.
+  // A year with a day or a weekday and no month, which ICU writes without the month: a numeric year
+  // with a day gives the year and then the day in a parenthetical, a two-digit year is written with
+  // the day and the weekday around it.
   function dayAfterYear(options) {
-    return options !== undefined && options !== null && options.day !== undefined && options.year === "numeric"
-      && options.month === undefined && options.timeZoneName === undefined
-      && options.dateStyle === undefined && options.timeStyle === undefined;
+    return options !== undefined && options !== null && options.month === undefined && options.timeZoneName === undefined
+      && options.dateStyle === undefined && options.timeStyle === undefined
+      && (options.year === "numeric" ? options.day !== undefined
+        : options.year === "2-digit" && (options.day !== undefined || options.weekday !== undefined));
   }
 
   function dayAfter(date, locales, options) {
     const zone = { __proto__: null, timeZone: options.timeZone };
-    const day = layout(date, "toLocaleDateString", locales, builtins.assign({ __proto__: null, day: options.day }, zone));
-    const year = layout(date, "toLocaleDateString", locales, builtins.assign({ __proto__: null, year: "numeric" }, zone));
-    if (day === undefined || year === undefined) return undefined;
+    const year = layout(date, "toLocaleDateString", locales, builtins.assign({ __proto__: null, year: options.year }, zone));
+    const day = options.day === undefined ? [] : layout(date, "toLocaleDateString", locales, builtins.assign({ __proto__: null, day: options.day }, zone));
+    const weekday = options.weekday === undefined ? [] : layout(date, "toLocaleDateString", locales, builtins.assign({ __proto__: null, weekday: options.weekday }, zone));
+    if (year === undefined || day === undefined || weekday === undefined) return undefined;
+    const space = { type: "literal", value: " " };
     let head;
-    if (options.weekday === undefined) {
+    if (options.day === undefined) {
+      head = options.weekday === "long" ? [...year, space, ...weekday] : [...weekday, space, ...year];
+    } else if (options.weekday !== undefined) {
+      head = [...day, space, ...weekday, space, ...year];
+    } else if (options.year === "numeric" || options.day === "2-digit") {
       head = [...year, { type: "literal", value: " (day: " }, ...day, { type: "literal", value: ")" }];
     } else {
-      const weekday = layout(date, "toLocaleDateString", locales, builtins.assign({ __proto__: null, weekday: options.weekday }, zone));
-      if (weekday === undefined) return undefined;
-      head = [...day, { type: "literal", value: " " }, ...weekday, { type: "literal", value: " " }, ...year];
+      head = [...day, space, ...year];
     }
     if (builtins.getTime(date) !== builtins.getTime(date)) return head;
     const rest = builtins.assign({ __proto__: null }, options, { year: undefined, day: undefined, weekday: undefined });

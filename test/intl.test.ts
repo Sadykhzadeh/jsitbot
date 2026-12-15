@@ -1202,3 +1202,36 @@ describe("Intl.DateTimeFormat en-US, a day with a numeric year and a weekday or 
     ).toBe("5 Fri 2024, 1:07 PM");
   });
 });
+
+describe("Intl.DateTimeFormat en-US, a two-digit year with a day or a weekday, checked against Node", () => {
+  test("writes the day and the year, and the day in a parenthetical when it is two-digit, as Node does", async () => {
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", day: "numeric", year: "2-digit" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`,
+      ),
+    ).toBe("5 24");
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", day: "2-digit", year: "2-digit" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`,
+      ),
+    ).toBe("24 (day: 05)");
+  });
+
+  test("writes a weekday with a two-digit year as Node does, the long weekday after the year", async () => {
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", year: "2-digit" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`,
+      ),
+    ).toBe("24 Friday");
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", year: "2-digit", hour: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`,
+      ),
+    ).toBe("Fri 24, 1 PM");
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", day: "numeric", year: "2-digit", hour: "numeric", minute: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`,
+      ),
+    ).toBe("5 Friday 24, 1:07 PM");
+  });
+});
