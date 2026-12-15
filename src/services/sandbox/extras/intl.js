@@ -439,7 +439,7 @@
       const partsOf = (date) => {
         const when = new Date(date === undefined ? builtins.dateNow() : builtins.number(date));
         if (builtins.getTime(when) !== builtins.getTime(when)) throw new builtins.RangeError("Invalid time value");
-        return host.extra("date").partsOf(when, method, locales, given);
+        return joinLiterals(host.extra("date").partsOf(when, method, locales, given));
       };
       define(this, "formatToParts", partsOf);
       // A range is written for English dates with numeric months and no time, and only the fields
@@ -478,6 +478,20 @@
   const LANGUAGE_TAG = /^(?:[a-z]{2,3}|[a-z]{5,8})(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?(?:-(?:[a-z\d]{5,8}|\d[a-z\d]{3}))*(?:-[\da-wy-z](?:-[a-z\d]{2,8})+)*(?:-x(?:-[a-z\d]{1,8})+)?$/i;
   // A language id with no extension or private-use part, which DisplayNames accepts; Node refuses the rest.
   const LANGUAGE_ID = /^(?:[a-z]{2,3}|[a-z]{5,8})(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?(?:-(?:[a-z\d]{5,8}|\d[a-z\d]{3}))*$/i;
+
+  // Adjacent literal parts are one part, as the formatter writes them.
+  function joinLiterals(parts) {
+    const out = [];
+    for (let i = 0; i < parts.length; i++) {
+      const last = out[out.length - 1];
+      if (parts[i].type === "literal" && last !== undefined && last.type === "literal") {
+        out[out.length - 1] = { type: "literal", value: last.value + parts[i].value };
+      } else {
+        out[out.length] = parts[i];
+      }
+    }
+    return out;
+  }
 
   function checkLocales(locales) {
     const tags = builtins.isArray(locales) ? locales : [locales];

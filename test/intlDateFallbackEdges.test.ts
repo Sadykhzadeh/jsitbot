@@ -58,3 +58,11 @@ describe("Intl.DateTimeFormat en-US, a weekday with an hour and no minute, check
     expect(await value(fmt(`weekday: "short", hour: "numeric", hour12: false, minute: "numeric"`))).toBe("Fri 13:07");
   });
 });
+
+describe("Intl.DateTimeFormat formatToParts, adjacent literals joined as Node joins them", () => {
+  test("a parenthetical and the glue after it are one literal part", async () => {
+    expect(await value(`return JSON.stringify(new Intl.DateTimeFormat("en-US", { timeZone: "UTC", year: "numeric", day: "numeric", minute: "numeric" }).formatToParts(${AT}))`)).toBe(
+      `[{"type":"year","value":"2024"},{"type":"literal","value":" (day: "},{"type":"day","value":"5"},{"type":"literal","value":"), "},{"type":"minute","value":"7"}]`,
+    );
+  });
+});
