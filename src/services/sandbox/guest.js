@@ -2077,6 +2077,12 @@
     Object.defineProperty(Timeout.prototype, name, { value: timeoutMethods[name], writable: true, configurable: true, enumerable: false });
   }
 
+  // What setImmediate returns: like a Timeout, but with no refresh or close.
+  function Immediate() {}
+  for (const name of ["ref", "unref", "hasRef"]) {
+    Object.defineProperty(Immediate.prototype, name, { value: timeoutMethods[name], writable: true, configurable: true, enumerable: false });
+  }
+
   // The error Node throws for a callback that is not a function, with its message and code.
   function callbackError(value) {
     let received;
@@ -2110,7 +2116,7 @@
     };
     schedule(timer);
 
-    const handle = new Timeout();
+    const handle = immediate ? new Immediate() : new Timeout();
     timer.handle = handle;
     weakMapSet(timerHandles, handle, timer);
     return handle;

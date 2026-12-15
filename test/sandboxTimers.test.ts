@@ -496,6 +496,33 @@ describe("setImmediate", () => {
     ).toBe("timeout,immediate");
   });
 
+  test("returns an Immediate with ref, unref and hasRef only, as Node does", async () => {
+    expect(
+      await value(`
+        const handle = setImmediate(() => {});
+        const names = Object.getOwnPropertyNames(Object.getPrototypeOf(handle)).join();
+        return [handle.constructor.name, names, typeof handle.refresh, typeof handle.close, handle.hasRef(), handle.unref().hasRef(), handle.ref().hasRef()].join("|");
+      `),
+    ).toBe("Immediate|constructor,ref,unref,hasRef|undefined|undefined|true|false|true");
+  });
+
+  test("gives its callback the Immediate as this", async () => {
+    expect(
+      await value(`
+        let same = false;
+        const handle = setImmediate(function () { same = this === handle; });
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        return same;
+      `),
+    ).toBe("true");
+  });
+
+  test("an unreferenced immediate does not keep the run going", async () => {
+    const result = await sandbox.execute(`const log = []; setImmediate(() => console.log("late")).unref(); console.log("now")`);
+
+    expect(result.logs).toEqual(["now"]);
+  });
+
   test("can be cancelled with clearImmediate", async () => {
     expect(
       await value(`
