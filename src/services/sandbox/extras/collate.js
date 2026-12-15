@@ -188,8 +188,9 @@
     for (let i = 0; i < letters.length; i++) {
       const letter = letters[i];
       const last = list[list.length - 1];
-      if (letter.length === 1 && builtins.indexOf(VARIANT_PREFIXES, letter) !== -1) {
-        pendingVariant = builtins.codePointAt(letter, 0) - 0xfdf0 + 1;
+      const prefix = builtins.codePointAt(letter, 0);
+      if (prefix >= 0xfdf0 && prefix <= 0xfdf2) {
+        pendingVariant = prefix - 0xfdf0 + 1;
         continue;
       }
       const variantHere = pendingVariant;
@@ -276,6 +277,8 @@
   const KNOWN_COUNT = 1000;
   const KNOWN_LENGTH = 64;
 
+  // The start of the cache key for each combination of the numeric, ignorePunctuation and search options.
+  const FLAG_KEYS = ["--", "n-", "-p", "np", "--s", "n-s", "-ps", "nps"];
   function parsed(text, numeric, ignorePunctuation, language, search) {
     const letters = AFTER_Z[language] === undefined ? "" : AFTER_Z[language];
     // The search collation of Russian and Ukrainian is the root one, and German search writes umlauts as e.
@@ -284,7 +287,7 @@
     const source = marked(text, letters);
     if (source.length > KNOWN_LENGTH) return elements(source, numeric, ignorePunctuation, order, umlauts);
 
-    const key = (numeric ? "n" : "-") + (ignorePunctuation ? "p" : "-") + (search ? "s" : "-") + language + "|" + source;
+    const key = FLAG_KEYS[(numeric ? 1 : 0) + (ignorePunctuation ? 2 : 0) + (search ? 4 : 0)] + language + "|" + source;
     let list = known.get(key);
     if (list === undefined) {
       if (known.size >= KNOWN_COUNT) known.clear();
