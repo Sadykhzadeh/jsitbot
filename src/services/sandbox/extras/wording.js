@@ -42,12 +42,16 @@
   const DESTRUCTURING = /\{[^{}]*\}\s*=(?!=)|\(\s*\{/;
   // What a line iterates: the object of a for-of loop, a spread in an array literal, and the
   // value of an array pattern in a declaration or an assignment.
-  // A name, a chain of names, or a plain number, as the expression of a loop, a spread or a pattern.
+  // A name, a chain of names, a plain number, or an object literal, as the expression of a loop, a spread or a pattern.
   const ITERATED = [
-    /\bfor\s*(?:await\s*)?\([^)]*?\bof\s+((?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|\d+(?:\.\d+)?))\s*\)/g,
-    /\[(?:[^\]]*,)?\s*\.\.\.((?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|\d+(?:\.\d+)?))\s*[,\]]/g,
-    /\]\s*=\s*((?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|\d+(?:\.\d+)?))(?![\w$.(\[])/g,
+    /\bfor\s*(?:await\s*)?\([^)]*?\bof\s+((?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|\d+(?:\.\d+)?|\{[^{}()'"`]*\}))\s*\)/g,
+    /\[(?:[^\]]*,)?\s*\.\.\.((?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|\d+(?:\.\d+)?|\{[^{}()'"`]*\}))\s*[,\]]/g,
+    /\]\s*=\s*((?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|\d+(?:\.\d+)?|\{[^{}()'"`]*\}))(?![\w$.(\[])/g,
   ];
+  // An object literal without nested braces, parentheses or quotes, and a property written as key: value.
+  const OBJECT_LITERAL = /^\{[^{}()'"`]*\}$/;
+  const PROPERTY_KEY = /^\s*(?:[A-Za-z_$][\w$]*|\d+(?:\.\d+)?)\s*:/;
+  const BLANK = /^\s*$/;
 
   function matches(pattern, text) {
     return exec(pattern, text) !== null;
@@ -374,7 +378,32 @@
         found = match[1];
       }
     }
-    return count === 1 ? found : undefined;
+    if (count !== 1) return undefined;
+    return slice(found, 0, 1) === "{" ? literalName(found) : found;
+  }
+
+  // Node names an object literal by one "(intermediate value)" for each key: value property.
+  function literalName(text) {
+    if (!matches(OBJECT_LITERAL, text)) return undefined;
+    const chars = characters(slice(text, 1, text.length - 1));
+    let names = "";
+    let piece = "";
+    let depth = 0;
+    for (let i = 0; i <= chars.length; i++) {
+      const c = i < chars.length ? chars[i] : ",";
+      if (c === "[") depth++;
+      else if (c === "]") depth--;
+      if (c === "," && depth === 0) {
+        if (!matches(BLANK, piece)) {
+          if (!matches(PROPERTY_KEY, piece)) return undefined;
+          names += "(intermediate value)";
+        }
+        piece = "";
+      } else {
+        piece += c;
+      }
+    }
+    return "{" + names + "}";
   }
 
   // The name of the one property a line assigns to, as in o.x = 1, or undefined when the line assigns to more than one or to none.

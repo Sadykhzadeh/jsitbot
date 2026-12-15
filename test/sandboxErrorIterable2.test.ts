@@ -14,6 +14,11 @@ const CASES: Array<[string, string]> = [
   ["for (const a of 3.5) {}", "TypeError: 3.5 is not iterable"],
   ["[...5]", "TypeError: 5 is not iterable"],
   ["const [a] = 5", "TypeError: 5 is not iterable"],
+  ["for (const a of {}) {}", "TypeError: {} is not iterable"],
+  ["for (const a of { b: 1 }) {}", "TypeError: {(intermediate value)} is not iterable"],
+  ["for (const a of { b: 1, c: [2, 3] }) {}", "TypeError: {(intermediate value)(intermediate value)} is not iterable"],
+  ["[...{}]", "TypeError: {} is not iterable"],
+  ["const [q] = { x: 1 }", "TypeError: {(intermediate value)} is not iterable"],
 ];
 
 describe("errors for values that are not iterable (more)", () => {
