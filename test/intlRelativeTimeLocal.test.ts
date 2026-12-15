@@ -32,7 +32,7 @@ JSON.stringify(found);
 }
 
 // The locale each tag reports, as node 24 reports it for the same call.
-const LOCALES: Array<[string, string]> = [["ru","ru"],["ru-RU","ru-RU"],["ru-ru","ru-RU"],["RU","ru"],["ru-Cyrl","ru"],["ru-Latn","ru"],["ru-Cyrl-RU","ru"],["ru-RU-u-nu-latn","ru-RU-u-nu-latn"],["ru-Cyrl-BY","ru"],["uk","uk"],["uk-UA","uk-UA"],["uk-Cyrl","uk"],["uk-Cyrl-UA","uk"],["uk-UA-u-nu-latn","uk-UA-u-nu-latn"],["uk-Cyrl-UA-u-nu-latn","uk-u-nu-latn"],["az","az"],["az-AZ","az-AZ"],["az-Latn","az-Latn"],["az-Latn-AZ","az-Latn-AZ"],["az-latn-az","az-Latn-AZ"],["az-Latn-TR","az-Latn"],["az-TR","az"],["az-Arab","az"],["az-Latn-AZ-u-nu-latn","az-Latn-AZ-u-nu-latn"],["az-Latn-u-nu-latn","az-Latn-u-nu-latn"],["az-u-nu-latn","az-u-nu-latn"],["tr","tr"],["tr-TR","tr-TR"],["tr-Latn","tr"],["tr-Latn-TR","tr"],["tr-Latn-TR-u-nu-latn","tr-u-nu-latn"],["tr-TR-u-nu-latn","tr-TR-u-nu-latn"],["tr-u-nu-latn","tr-u-nu-latn"],["de","de"],["de-DE","de-DE"],["de-AT","de-AT"],["de-CH","de-CH"],["de-Latn-DE","de"],["de-u-ca-gregory","de"],["de-u-nu-latn-x-y","de-u-nu-latn"],["fr","fr"],["fr-FR","fr-FR"],["fr-CA","fr-CA"],["fr-CA-u-nu-latn","fr-CA-u-nu-latn"],["fr-Latn-FR","fr"],["fr-Latn-CA","fr"],["fr-u-nu-latn","fr-u-nu-latn"],["fr-u-ca-buddhist-nu-latn","fr-u-nu-latn"],["fr-u-nu-latn-x-foo","fr-u-nu-latn"],["fr-u-kn-nu-latn","fr-u-nu-latn"],["fr-u-ca-gregory-kn","fr"],["es","es"],["es-ES","es-ES"],["es-MX","es-MX"],["es-419","es-419"],["es-MX-u-nu-latn","es-MX-u-nu-latn"],["es-Latn-MX-u-nu-latn","es-u-nu-latn"],["es-Latn-419","es"],["es-u-nu-latn-ca-gregory","es-u-nu-latn"]];
+const LOCALES: Array<[string, string]> = [["ru","ru"],["ru-RU","ru-RU"],["ru-ru","ru-RU"],["RU","ru"],["ru-Cyrl","ru"],["ru-Latn","ru"],["ru-Cyrl-RU","ru"],["ru-RU-u-nu-latn","ru-RU-u-nu-latn"],["ru-Cyrl-BY","ru"],["ru-AZ","ru"],["tr-DE","tr"],["ru-RU","ru-RU"],["de-LU","de-LU"],["fr-MC","fr-MC"],["uk","uk"],["uk-UA","uk-UA"],["uk-Cyrl","uk"],["uk-Cyrl-UA","uk"],["uk-UA-u-nu-latn","uk-UA-u-nu-latn"],["uk-Cyrl-UA-u-nu-latn","uk-u-nu-latn"],["az","az"],["az-AZ","az-AZ"],["az-Latn","az-Latn"],["az-Latn-AZ","az-Latn-AZ"],["az-latn-az","az-Latn-AZ"],["az-Latn-TR","az-Latn"],["az-TR","az"],["az-Arab","az"],["az-Latn-AZ-u-nu-latn","az-Latn-AZ-u-nu-latn"],["az-Latn-u-nu-latn","az-Latn-u-nu-latn"],["az-u-nu-latn","az-u-nu-latn"],["tr","tr"],["tr-TR","tr-TR"],["tr-Latn","tr"],["tr-Latn-TR","tr"],["tr-Latn-TR-u-nu-latn","tr-u-nu-latn"],["tr-TR-u-nu-latn","tr-TR-u-nu-latn"],["tr-u-nu-latn","tr-u-nu-latn"],["de","de"],["de-DE","de-DE"],["de-Latn-DE","de"],["de-u-ca-gregory","de"],["de-u-nu-latn-x-y","de-u-nu-latn"],["fr","fr"],["fr-FR","fr-FR"],["fr-Latn-FR","fr"],["fr-Latn-CA","fr"],["fr-u-nu-latn","fr-u-nu-latn"],["fr-u-ca-buddhist-nu-latn","fr-u-nu-latn"],["fr-u-nu-latn-x-foo","fr-u-nu-latn"],["fr-u-kn-nu-latn","fr-u-nu-latn"],["fr-u-ca-gregory-kn","fr"],["es","es"],["es-ES","es-ES"],["es-Latn-MX-u-nu-latn","es-u-nu-latn"],["es-Latn-419","es"],["es-u-nu-latn-ca-gregory","es-u-nu-latn"]];
 
 describe("Intl.RelativeTimeFormat in the other supported languages", () => {
   for (const language of ["ru", "uk", "az", "tr", "de", "fr", "es"]) {
@@ -50,6 +50,15 @@ describe("Intl.RelativeTimeFormat in the other supported languages", () => {
   test("refuses Azerbaijani in Cyrillic, which has phrases of its own in node", async () => {
     const result = await sandbox.execute(`new Intl.RelativeTimeFormat("az-Cyrl")`);
     expect(result.ok ? "answered" : result.error).toContain("RangeError");
+  });
+
+  // Regions whose phrases or number separators node writes differently from the language's own.
+  test("refuses a region whose phrases or number separators differ from the language's in node", async () => {
+    const tags = ["de-AT", "de-CH", "de-LI", "fr-CA", "fr-CH", "fr-LU", "es-MX", "es-419", "es-AR", "es-US", "ru-UA", "az-Cyrl-AZ"];
+    for (const tag of tags) {
+      const result = await sandbox.execute(`new Intl.RelativeTimeFormat("${tag}")`);
+      expect(result.ok ? "answered " + tag : result.error, tag).toContain("RangeError");
+    }
   });
 
   test("still refuses a language it has no phrases for", async () => {

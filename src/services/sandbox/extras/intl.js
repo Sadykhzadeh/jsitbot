@@ -1087,6 +1087,30 @@
     return out;
   }
 
+  // The regions whose phrases and number separators node writes as the language's own. Any other region
+  // of these languages is refused, as NumberFormat refuses it.
+  const SAME_REGIONS = {
+    __proto__: null,
+    ru: ["RU", "BY", "KZ", "AZ"],
+    uk: ["UA"],
+    az: ["AZ", "TR", "RU", "IR"],
+    tr: ["TR", "CY", "DE"],
+    de: ["DE", "BE", "LU"],
+    fr: ["FR", "BE", "MC"],
+    es: ["ES"],
+  };
+  // Of those, the regions node shows in the locale it reports: the others are accepted and dropped from it.
+  const SHOWN_REGIONS = {
+    __proto__: null,
+    ru: ["RU", "BY", "KZ"],
+    uk: ["UA"],
+    az: ["AZ"],
+    tr: ["TR", "CY"],
+    de: ["DE", "BE", "LU"],
+    fr: ["FR", "BE", "MC"],
+    es: ["ES"],
+  };
+
   // English is reported as reportedLocale has it. Another language is reported as Node writes it: the script
   // stays only for Azerbaijani's Latin script, and the region only where the script was not given or, for
   // Azerbaijani, is AZ; of the Unicode extension only the numbering system is kept.
@@ -1113,6 +1137,10 @@
       script = "";
       region = "";
     }
+    if (region !== "" && builtins.indexOfIn(SAME_REGIONS[language], region) === -1) {
+      throw new builtins.RangeError("Incorrect locale information provided");
+    }
+    if (region !== "" && builtins.indexOfIn(SHOWN_REGIONS[language], region) === -1) region = "";
     let numbering = "";
     for (let k = 1; k < lower.length && numbering === ""; k++) {
       if (lower[k] === "u") {
