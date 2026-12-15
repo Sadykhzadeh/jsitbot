@@ -1026,3 +1026,18 @@ describe("Intl.Locale likely subtags and information, checked against Node", () 
     );
   });
 });
+
+describe("Intl.PluralRules errors for a value that is not a number, checked against Node", () => {
+  test("names a BigInt and a Symbol as Node does, in select and selectRange", async () => {
+    const cases: Array<[string, string]> = [
+      [`new Intl.PluralRules("en").select(1n)`, "TypeError: Cannot convert a BigInt value to a number"],
+      [`new Intl.PluralRules("en", { type: "ordinal" }).select(2n)`, "TypeError: Cannot convert a BigInt value to a number"],
+      [`new Intl.PluralRules("en").selectRange(1n, 2n)`, "TypeError: Cannot convert a BigInt value to a number"],
+      [`new Intl.PluralRules("en").selectRange(1, 2n)`, "TypeError: Cannot convert a BigInt value to a number"],
+      [`new Intl.PluralRules("en").select(Symbol())`, "TypeError: Cannot convert a Symbol value to a number"],
+    ];
+    for (const [call, expected] of cases) {
+      expect(await value(`try { return String(${call}) } catch (e) { return e.name + ": " + e.message }`)).toBe(expected);
+    }
+  });
+});

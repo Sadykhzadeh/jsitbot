@@ -561,7 +561,14 @@
   // The end of a range of numbers, which is refused when it is not one, as Node names it.
   function rangeEnd(value, which) {
     if (value === undefined) throw new builtins.TypeError("Invalid " + which + " : undefined");
+    refuseNonNumber(value);
     if (builtins.numberIsNaN(+value)) throw new builtins.RangeError("Invalid " + which + " : NaN");
+  }
+
+  // A BigInt or a Symbol is not converted to a number, and Node names the type rather than the operator.
+  function refuseNonNumber(value) {
+    if (typeof value === "bigint") throw new builtins.TypeError("Cannot convert a BigInt value to a number");
+    if (typeof value === "symbol") throw new builtins.TypeError("Cannot convert a Symbol value to a number");
   }
 
   // The plural rules as CLDR gives them. A rule gets the integer part of the number as it
@@ -771,6 +778,7 @@
     }
 
     #category(value) {
+      refuseNonNumber(value);
       const number = +value;
       if (!builtins.numberIsFinite(number)) return "other";
 
