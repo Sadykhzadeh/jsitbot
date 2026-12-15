@@ -39,7 +39,13 @@
   const STROKE_PLACE = { "\u00f8": 105, "\u0111": 55, "\u0142": 115, "\u0127": 55 };
   const STROKE_BASE = 0x2000;
   // Marks and compatibility characters are kept apart in the text by noncharacters.
+  // The kind of a compatibility form, which sorts fullwidth, then circled, then the rest: the prefixes
+  // are \ufdf0 for fullwidth, \ufdf1 for circled and \ufdf2 for the rest.
   const VARIANT_PREFIX = "\ufdf0";
+  const VARIANT_PREFIXES = "\ufdf0\ufdf1\ufdf2";
+  // The variant of a compatibility form, lower and upper: fullwidth, then circled, then the rest, as node
+  // orders them, with the upper case of each kind after the lower case of the kinds before it.
+  const VARIANT_RANK = [[2, 4], [3, 5], [6, 7]];
   const COMPATIBLE = /^[0-9A-Za-z\u2044]+$/;
   // The letters a Nordic language sorts after z, in its order. The text has them
   // replaced by noncharacters first, so that they are not taken apart into a
@@ -95,9 +101,36 @@
   // With numeric, a run of digits is one element that has its number in `digits`.
   // The pieces of a text in an alphabet: a letter of the order stays whole, as o with a diaeresis is
   // not o and a mark there, and anything else is taken apart as it is in the root order.
+  // A compatibility character, such as a fullwidth letter, a superscript or circled digit or a fraction, is
+  // written as the characters it stands for, each marked as a variant of them, when those are letters,
+  // digits or the fraction slash.
+  const ASCII = /^[\x00-\x7f]*$/;
+  function expandCompatibility(text) {
+    if (builtins.test(ASCII, text)) return text;
+    let out = "";
+    const chars = builtins.from(text);
+    for (let i = 0; i < chars.length; i++) {
+      const lower = builtins.toLowerCase(chars[i]);
+      if (EXPANSIONS[lower] !== undefined || STROKED[lower] !== undefined || AFTER_LETTER[lower] !== undefined) {
+        out += chars[i];
+        continue;
+      }
+      const expansion = builtins.normalize(chars[i], "NFKD");
+      if (expansion !== chars[i] && builtins.test(COMPATIBLE, expansion)) {
+        const code = builtins.codePointAt(chars[i], 0);
+        const kind = code >= 0xff01 && code <= 0xff5e ? VARIANT_PREFIX : code >= 0x2460 && code <= 0x24ff ? "\ufdf1" : "\ufdf2";
+        const parts = builtins.from(expansion);
+        for (let j = 0; j < parts.length; j++) out += kind + parts[j];
+      } else {
+        out += chars[i];
+      }
+    }
+    return out;
+  }
+
   function alphabetPieces(text, order) {
     const pieces = [];
-    const chars = builtins.from(builtins.normalize(text, "NFC"));
+    const chars = builtins.from(builtins.normalize(expandCompatibility(text), "NFC"));
     for (let i = 0; i < chars.length; i++) {
       const lower = builtins.toLowerCase(chars[i]);
       if (lower.length === 1 && builtins.indexOf(order, lower) !== -1) {
@@ -113,11 +146,18 @@
   function elements(text, numeric, ignorePunctuation, order) {
     const weightOf = (letter) => (order === "" ? weight(letter) : alphabetWeight(order, letter));
     const list = [];
-    const letters = order === "" ? builtins.from(builtins.normalize(`${text}`, "NFD")) : alphabetPieces(`${text}`, order);
+    const letters = order === "" ? builtins.from(builtins.normalize(expandCompatibility(`${text}`), "NFD")) : alphabetPieces(`${text}`, order);
+    let pendingVariant = 0;
 
     for (let i = 0; i < letters.length; i++) {
       const letter = letters[i];
       const last = list[list.length - 1];
+      if (letter.length === 1 && builtins.indexOf(VARIANT_PREFIXES, letter) !== -1) {
+        pendingVariant = builtins.codePointAt(letter, 0) - 0xfdf0 + 1;
+        continue;
+      }
+      const variantHere = pendingVariant;
+      pendingVariant = 0;
 
       const code = builtins.codePointAt(letter, 0);
       if (code >= MARK_BASE && code < MARK_BASE + 6) {
@@ -152,7 +192,7 @@
       const marks = [];
       let base = lower;
       let primary = weightOf(base);
-      let variant = 0;
+      let variant = variantHere === 0 ? 0 : VARIANT_RANK[variantHere - 1][upper ? 1 : 0];
       if (expansion) {
         // Compared as the letters it stands for, and after them when those are all there is.
         for (let j = 0; j < expansion.length - 1; j++) builtins.push(list, { weight: weightOf(expansion[j]), marks: [], upper });
@@ -324,7 +364,7 @@
 
     if (sensitivity === "variant") {
       for (let i = 0; i < a.length; i++) {
-        if ((a[i].variant || 0) !== (b[i].variant || 0)) return (a[i].variant || 0) - (b[i].variant || 0);
+        if ((a[i].variant || 0) !== (b[i].variant || 0)) return sign((a[i].variant || 0) - (b[i].variant || 0));
       }
     }
 
