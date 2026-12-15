@@ -19,6 +19,12 @@ describe("Number.prototype.toLocaleString", () => {
     expect(await value(`return (1e21).toLocaleString()`)).toBe("1,000,000,000,000,000,000,000");
   });
 
+  test("groups thousands in English when the tag has a Unicode extension", async () => {
+    expect(await value(`return (1234.5).toLocaleString("en-u-kn-false")`)).toBe("1,234.5");
+    expect(await value(`return (1234.5).toLocaleString("en-US-u-nu-latn")`)).toBe("1,234.5");
+    expect(await value(`return new Intl.NumberFormat("en-u-ca-buddhist").format(1234.5)`)).toBe("1,234.5");
+  });
+
   test("rounds on the digits the number is written with, half away from zero", async () => {
     expect(await value(`return (1.005).toLocaleString("en-US", { maximumFractionDigits: 2 })`)).toBe("1.01");
     expect(await value(`return (2.5).toLocaleString("en-US", { maximumFractionDigits: 0 })`)).toBe("3");

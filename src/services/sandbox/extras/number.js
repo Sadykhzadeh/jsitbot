@@ -575,7 +575,8 @@
 
   function handled(locales, options) {
     const tag = builtins.isArray(locales) ? locales[0] : locales;
-    if (tag !== undefined && !builtins.test(ENGLISH, builtins.string(tag))) return false;
+    // A Unicode extension (-u-) only names keywords, so the language and region decide the digits.
+    if (tag !== undefined && !builtins.test(ENGLISH, builtins.replace(builtins.string(tag), /-u-.*$/i, ""))) return false;
     if (options === undefined || options === null) return true;
     const notation = options.notation;
     if (notation !== undefined && notation !== "standard" && notation !== "compact" && notation !== "scientific" && notation !== "engineering") return false;
