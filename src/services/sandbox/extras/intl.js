@@ -1806,6 +1806,38 @@
     return [...rest.slice(0, at), "u", ...keywords, ...rest.slice(at)];
   }
 
+  // The languages whose likely subtags, calendars and text direction are written: the seven and English,
+  // with the script and region Node adds to each when the tag has none.
+  const LIKELY_LANGUAGES = [
+    ["en", "Latn", "US", ["gregory"]],
+    ["ru", "Cyrl", "RU", ["gregory"]],
+    ["uk", "Cyrl", "UA", ["gregory"]],
+    ["az", "Latn", "AZ", ["gregory", "islamic-civil", "islamic-tbla"]],
+    ["tr", "Latn", "TR", ["gregory", "islamic-civil", "islamic-tbla"]],
+    ["de", "Latn", "DE", ["gregory"]],
+    ["fr", "Latn", "FR", ["gregory"]],
+    ["es", "Latn", "ES", ["gregory"]],
+  ];
+  // The regions whose week starts on Sunday, and the time zones of the regions with a short list.
+  const SUNDAY_REGIONS = ["US", "CA", "MX", "JP", "IN", "BR", "IL", "SA"];
+  const REGION_ZONES = [
+    ["GB", ["Europe/London"]],
+    ["DE", ["Europe/Berlin", "Europe/Busingen"]],
+    ["FR", ["Europe/Paris"]],
+    ["TR", ["Europe/Istanbul"]],
+    ["AZ", ["Asia/Baku"]],
+    ["CH", ["Europe/Zurich"]],
+    ["UA", ["Europe/Kiev", "Europe/Simferopol"]],
+    ["ES", ["Africa/Ceuta", "Atlantic/Canary", "Europe/Madrid"]],
+  ];
+
+  function likelyRow(language) {
+    for (const row of LIKELY_LANGUAGES) {
+      if (row[0] === language) return row;
+    }
+    throw new builtins.RangeError("Intl.Locale is not written for this language");
+  }
+
   class Locale {
     #language;
     #script;
@@ -1914,11 +1946,60 @@
       return builtins.join(this.#baseParts(), "-");
     }
 
+    maximize() {
+      const row = likelyRow(this.#language);
+      return this.#withSubtags(this.#script !== undefined ? this.#script : row[1], this.#region !== undefined ? this.#region : row[2]);
+    }
+
+    minimize() {
+      const row = likelyRow(this.#language);
+      return this.#withSubtags(this.#script === row[1] ? undefined : this.#script, this.#region === row[2] ? undefined : this.#region);
+    }
+
+    getWeekInfo() {
+      const row = likelyRow(this.#language);
+      const region = this.#region !== undefined ? this.#region : row[2];
+      return { firstDay: builtins.indexOfIn(SUNDAY_REGIONS, region) === -1 ? 1 : 7, weekend: [6, 7] };
+    }
+
+    get weekInfo() {
+      return this.getWeekInfo();
+    }
+
+    getTextInfo() {
+      likelyRow(this.#language);
+      return { direction: "ltr" };
+    }
+
+    get textInfo() {
+      return this.getTextInfo();
+    }
+
+    getCalendars() {
+      return builtins.sliceOf(likelyRow(this.#language)[3], 0);
+    }
+
+    getTimeZones() {
+      if (this.#region === undefined) return undefined;
+      for (const row of REGION_ZONES) {
+        if (row[0] === this.#region) return builtins.sliceOf(row[1], 0);
+      }
+      throw new builtins.RangeError("Intl.Locale.prototype.getTimeZones is not written for this region");
+    }
+
     toString() {
       return builtins.join(builtins.concat(this.#baseParts(), this.#rest), "-");
     }
 
+    #withSubtags(script, region) {
+      const parts = [this.#language];
+      if (script !== undefined) builtins.push(parts, script);
+      if (region !== undefined) builtins.push(parts, region);
+      return new Locale(builtins.join(builtins.concat(parts, this.#variants, this.#rest), "-"));
+    }
+
     #baseParts() {
+
       const parts = [this.#language];
       if (this.#script !== undefined) builtins.push(parts, this.#script);
       if (this.#region !== undefined) builtins.push(parts, this.#region);

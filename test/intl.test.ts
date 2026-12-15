@@ -955,3 +955,67 @@ describe("Intl.DateTimeFormat en-GB, which is formatted as en-US", () => {
     ).toBe("en-US true Jan 5, 2024");
   });
 });
+
+describe("Intl.Locale likely subtags and information, checked against Node", () => {
+  test("maximizes and minimizes the seven languages and English as Node does", async () => {
+    const cases: Array<[string, string]> = [
+      [`new Intl.Locale("en").maximize().toString()`, "en-Latn-US"],
+      [`new Intl.Locale("en-GB").maximize().toString()`, "en-Latn-GB"],
+      [`new Intl.Locale("ru").maximize().toString()`, "ru-Cyrl-RU"],
+      [`new Intl.Locale("uk-UA").maximize().toString()`, "uk-Cyrl-UA"],
+      [`new Intl.Locale("az").maximize().toString()`, "az-Latn-AZ"],
+      [`new Intl.Locale("az-Cyrl").maximize().toString()`, "az-Cyrl-AZ"],
+      [`new Intl.Locale("tr").maximize().toString()`, "tr-Latn-TR"],
+      [`new Intl.Locale("de-CH").maximize().toString()`, "de-Latn-CH"],
+      [`new Intl.Locale("fr-CA").maximize().toString()`, "fr-Latn-CA"],
+      [`new Intl.Locale("es-419").maximize().toString()`, "es-Latn-419"],
+      [`new Intl.Locale("en-GB-u-ca-buddhist").maximize().toString()`, "en-Latn-GB-u-ca-buddhist"],
+      [`new Intl.Locale("en-Latn-US").minimize().toString()`, "en"],
+      [`new Intl.Locale("en-Latn-GB").minimize().toString()`, "en-GB"],
+      [`new Intl.Locale("de-Latn-DE").minimize().toString()`, "de"],
+      [`new Intl.Locale("az-Cyrl-AZ").minimize().toString()`, "az-Cyrl"],
+      [`new Intl.Locale("es-419").minimize().toString()`, "es-419"],
+      [`new Intl.Locale("fr-Latn-CA").minimize().toString()`, "fr-CA"],
+      [`new Intl.Locale("ru-RU-u-nu-arab").minimize().toString()`, "ru-u-nu-arab"],
+    ];
+    for (const [call, expected] of cases) {
+      expect(await value(`return ${call}`)).toBe(expected);
+    }
+  });
+
+  test("refuses maximize and minimize for a language it has no likely subtags for", async () => {
+    expect(await value(`try { new Intl.Locale("zh").maximize(); return "ok" } catch (e) { return e.name + ": " + e.message }`)).toBe(
+      "RangeError: Intl.Locale is not written for this language",
+    );
+  });
+
+  test("gives the week, the text direction and the calendars of the languages as Node does", async () => {
+    const cases: Array<[string, string]> = [
+      [`JSON.stringify(new Intl.Locale("en").getWeekInfo())`, '{"firstDay":7,"weekend":[6,7]}'],
+      [`JSON.stringify(new Intl.Locale("en-GB").weekInfo)`, '{"firstDay":1,"weekend":[6,7]}'],
+      [`JSON.stringify(new Intl.Locale("fr-CA").getWeekInfo())`, '{"firstDay":7,"weekend":[6,7]}'],
+      [`JSON.stringify(new Intl.Locale("es-MX").getWeekInfo())`, '{"firstDay":7,"weekend":[6,7]}'],
+      [`JSON.stringify(new Intl.Locale("en-ZZ").getWeekInfo())`, '{"firstDay":1,"weekend":[6,7]}'],
+      [`JSON.stringify(new Intl.Locale("az-AZ").getWeekInfo())`, '{"firstDay":1,"weekend":[6,7]}'],
+      [`JSON.stringify(new Intl.Locale("ru").textInfo)`, '{"direction":"ltr"}'],
+      [`JSON.stringify(new Intl.Locale("de").getTextInfo())`, '{"direction":"ltr"}'],
+      [`JSON.stringify(new Intl.Locale("en").getCalendars())`, '["gregory"]'],
+      [`JSON.stringify(new Intl.Locale("az-AZ").getCalendars())`, '["gregory","islamic-civil","islamic-tbla"]'],
+      [`JSON.stringify(new Intl.Locale("tr").getCalendars())`, '["gregory","islamic-civil","islamic-tbla"]'],
+    ];
+    for (const [call, expected] of cases) {
+      expect(await value(`return ${call}`)).toBe(expected);
+    }
+  });
+
+  test("gives the time zones of a region with a short list, nothing without a region, and refuses a long list", async () => {
+    expect(await value(`return JSON.stringify(new Intl.Locale("en-GB").getTimeZones())`)).toBe('["Europe/London"]');
+    expect(await value(`return JSON.stringify(new Intl.Locale("es-ES").getTimeZones())`)).toBe(
+      '["Africa/Ceuta","Atlantic/Canary","Europe/Madrid"]',
+    );
+    expect(await value(`return String(new Intl.Locale("en").getTimeZones())`)).toBe("undefined");
+    expect(await value(`try { new Intl.Locale("en-US").getTimeZones(); return "ok" } catch (e) { return e.name + ": " + e.message }`)).toBe(
+      "RangeError: Intl.Locale.prototype.getTimeZones is not written for this region",
+    );
+  });
+});
