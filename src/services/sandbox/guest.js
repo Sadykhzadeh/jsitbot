@@ -672,9 +672,34 @@
     return index === undefined ? "" : "<ref *" + index + "> ";
   }
 
+  // compact: true, as Node lays out: on one line while the entries fit in the line width, otherwise one
+  // entry to a line, the first one after the opening brace when nothing stands in front of the brace.
+  function layoutCompact(prefix, open, parts, close, depth, kind) {
+    const count = parts.length;
+    let total = count;
+    let fits = count + count <= lineWidth;
+    for (let i = 0; fits && i < count; i++) {
+      total += parts[i].length;
+      if (total > lineWidth) fits = false;
+    }
+    const base = kind === BASE ? stringSlice(prefix, 0, prefix.length - 1) : "";
+    const head = kind === BASE ? (base === "" ? open : open + " " + base) : prefix + open;
+    let out;
+    if (fits) {
+      out = head + " ";
+      for (let i = 0; i < count; i++) out += (i > 0 ? ", " : "") + parts[i];
+      return out + " " + close;
+    }
+    const inner = spaces(depth + 1);
+    out = base === "" && head.length === 1 ? head + " " : head + "\n" + inner;
+    for (let i = 0; i < count; i++) out += (i > 0 ? ",\n" + inner : "") + parts[i];
+    return out + " " + close;
+  }
+
   function layout(prefix, open, parts, close, depth, kind, numeric) {
     if (parts.length === 0) return prefix + open + close;
     if (sortOutput && kind !== ARRAY) sortEntries(parts);
+    if (compactLevel === true) return layoutCompact(prefix, open, parts, close, depth, kind);
 
     const indentation = depth * 2;
     let rows = parts;
@@ -1808,6 +1833,7 @@
         width = limitOf(options.breakLength, LINE_WIDTH);
         if (options.compact === false) compact = 0;
         else if (typeof options.compact === "number") compact = options.compact;
+        else if (options.compact === true) compact = true;
         if (options.maxStringLength === null) stringLength = -1;
         else if (options.maxStringLength !== undefined) stringLength = limitOf(options.maxStringLength, -1);
       }

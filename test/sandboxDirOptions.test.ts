@@ -93,3 +93,38 @@ describe("the sorted option of console.dir with a value that is not a flag or a 
   });
 });
 
+// What Node 24.22 printed for each call, with the depth set to 3 as the sandbox shows it. Node 26 was not available to run them on.
+describe("the compact option of console.dir", () => {
+  const Y = "y".repeat(50);
+  const X = "x".repeat(20);
+  const CASES: Array<[string, string]> = [
+    [`console.dir({ a: 1, b: 2 }, { compact: true })`, `{ a: 1, b: 2 }`],
+    [`console.dir({ a: { b: { c: { d: 1 } } } }, { compact: true })`, `{ a: { b: { c: { d: 1 } } } }`],
+    [`console.dir({ alpha: "${X}", beta: [1, 2, 3], gamma: { delta: 1, epsilon: "yy" }, zeta: null }, { compact: true })`,
+      `{ alpha: '${X}',\n  beta: [ 1, 2, 3 ],\n  gamma: { delta: 1, epsilon: 'yy' },\n  zeta: null }`],
+    [`console.dir(Array.from({ length: 30 }, (_, i) => i), { compact: true })`, `[ ${Array.from({ length: 30 }, (_, i) => i).join(", ")} ]`],
+    [`console.dir(Array.from({ length: 10 }, (_, i) => "s" + i), { compact: true })`, `[ 's0', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9' ]`],
+    [`console.dir([1, [2, [3, [4]]]], { compact: true })`, `[ 1, [ 2, [ 3, [ 4 ] ] ] ]`],
+    [`console.dir(new Map([["a", "${Y}"], ["b", "${Y}"]]), { compact: true })`, `Map(2) {\n  'a' => '${Y}',\n  'b' => '${Y}' }`],
+    [`console.dir(Object.assign(() => {}, { b: "${Y}", c: "${Y}" }), { compact: true })`, `{ [Function (anonymous)]\n  b: '${Y}',\n  c: '${Y}' }`],
+    [`console.dir(Object.assign(() => {}, { b: 1 }), { compact: true })`, `{ [Function (anonymous)] b: 1 }`],
+    [`console.dir(new (class Foo { constructor() { this.a = "${Y}"; this.b = "${Y}" } })(), { compact: true })`, `Foo {\n  a: '${Y}',\n  b: '${Y}' }`],
+    [`console.dir(Array.from({ length: 3 }, () => ({ x: "${Y}" })), { compact: true })`,
+      `[ { x: '${Y}' },\n  { x: '${Y}' },\n  { x: '${Y}' } ]`],
+    [`console.dir([["${Y}", "${Y}"]], { compact: true })`, `[ [ '${Y}',\n    '${Y}' ] ]`],
+    [`console.dir(new Set([1, { a: 2 }]), { compact: true })`, `Set(2) { 1, { a: 2 } }`],
+    [`console.dir({ alpha: "${"x".repeat(70)}", b: 1 }, { compact: true })`, `{ alpha: '${"x".repeat(70)}',\n  b: 1 }`],
+    [`console.dir({ a: { b: { c: { d: 1 } } } }, { compact: 2 })`, `{\n  a: {\n    b: { c: { d: 1 } }\n  }\n}`],
+    [`console.dir({ a: { b: { c: { d: 1 } } } }, { compact: 4 })`, `{ a: { b: { c: { d: 1 } } } }`],
+    [`console.dir(Array.from({ length: 10 }, (_, i) => i), { compact: 1 })`, `[\n  0, 1, 2, 3,\n  4, 5, 6, 7,\n  8, 9\n]`],
+    [`console.dir(Array.from({ length: 10 }, (_, i) => i), { compact: 3 })`, `[\n  0, 1, 2, 3, 4,\n  5, 6, 7, 8, 9\n]`],
+    [`console.dir({ a: 1, b: { c: 2 } }, { compact: 0 })`, `{\n  a: 1,\n  b: {\n    c: 2\n  }\n}`],
+  ];
+
+  test("lays out the entries as Node does for compact: true and for the numeric levels", async () => {
+    for (const [code, expected] of CASES) {
+      const result = await sandbox.execute(code);
+      expect(result.logs, code).toEqual([expected]);
+    }
+  });
+});
