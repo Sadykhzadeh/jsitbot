@@ -110,6 +110,12 @@ export function createHarness(options: HarnessOptions = {}) {
         },
       } as any;
     }
+    if (method === "sendDocument") {
+      return {
+        ok: true,
+        result: { message_id: nextMessageId++, date: 0, chat: { id: body.chat_id, type: "private" }, document: {} },
+      } as any;
+    }
     if (method === "editMessageText") {
       return {
         ok: true,

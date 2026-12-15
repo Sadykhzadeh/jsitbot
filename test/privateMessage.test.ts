@@ -99,6 +99,19 @@ describe("edited messages", () => {
     expect(first.payload.text).toContain("*Result*");
   });
 
+  test("an edit that shortens the output deletes the file that held the earlier output", async () => {
+    const harness = createHarness();
+
+    await harness.sendMessage("for (let i = 0; i < 3; i++) console.log(String(i).repeat(1500)); 'done'", 5);
+    const [file] = harness.callsTo("sendDocument");
+    expect(file.payload.reply_parameters.message_id).toBe(1_000);
+
+    await harness.editMessage("1 + 1", 5);
+
+    const deletions = harness.callsTo("deleteMessage");
+    expect(deletions.map((call) => call.payload.message_id)).toEqual([1_001]);
+  });
+
   test("an edit that turns the message into another command deletes the earlier answer", async () => {
     const harness = createHarness();
 
