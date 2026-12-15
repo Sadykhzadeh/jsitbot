@@ -1290,3 +1290,18 @@ describe("Intl.DateTimeFormat en-GB and en-DE, a weekday with a numeric date and
     ).toBe("Friday, 05/01/2024, 13:07");
   });
 });
+
+describe("Intl.DateTimeFormat en-GB, a minute or a second after a day-first date, checked against Node", () => {
+  test("writes the minute or the second unpadded after the date, as Node does", async () => {
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "numeric", year: "numeric", minute: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`,
+      ),
+    ).toBe("05/01/2024, 7");
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "numeric", year: "numeric", second: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`,
+      ),
+    ).toBe("05/01/2024, 9");
+  });
+});

@@ -565,9 +565,6 @@
     if (asked.timeStyle !== undefined) f.hour = "2-digit";
     const dated = f.year !== undefined || f.month !== undefined || f.day !== undefined;
     if (f.hour !== undefined && f.minute === undefined && f.second !== undefined) return undefined;
-    if (f.hour === undefined && (f.minute !== undefined) !== (f.second !== undefined) && (dated || f.weekday !== undefined)) {
-      return undefined;
-    }
     const named = f.month === "long" || f.month === "short";
     const timed = f.hour !== undefined || f.minute !== undefined || f.second !== undefined;
     // A weekday with a numeric day, month and year is written with the time after it; any other
