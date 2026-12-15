@@ -1275,3 +1275,18 @@ describe("Intl.DateTimeFormat formatToParts en-US, adjacent literals written as 
     );
   });
 });
+
+describe("Intl.DateTimeFormat en-GB and en-DE, a weekday with a numeric date and a time, checked against Node", () => {
+  test("writes the weekday, the numeric date day first and the 24-hour time, as Node does", async () => {
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "numeric", year: "numeric", hour: "numeric", minute: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`,
+      ),
+    ).toBe("Friday, 05/01/2024, 13:07");
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-DE", { timeZone: "UTC", weekday: "long", day: "numeric", month: "numeric", year: "numeric", hour: "numeric", minute: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`,
+      ),
+    ).toBe("Friday, 05/01/2024, 13:07");
+  });
+});
