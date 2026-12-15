@@ -1786,7 +1786,7 @@
         throw new builtins.RangeError("Value " + text + " out of range for locale options property caseFirst");
       }
       if (!builtins.test(UNICODE_TYPE, text)) throw new builtins.RangeError("Incorrect locale information provided");
-      builtins.push(parts, key, ...builtins.split(text, "-"));
+      builtins.push(parts, key, ...builtins.split(builtins.toLowerCase(text), "-"));
     }
     return parts;
   }

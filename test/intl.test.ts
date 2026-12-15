@@ -809,6 +809,13 @@ describe("Intl.Locale keyword options, checked against Node", () => {
     }
   });
 
+  test("lowercases the keyword values, as the Unicode extension does", async () => {
+    expect(await value(`return new Intl.Locale("en", { calendar: "Buddhist" }).toString()`)).toBe("en-u-ca-buddhist");
+    expect(await value(`return new Intl.Locale("en", { numberingSystem: "Arab" }).toString()`)).toBe("en-u-nu-arab");
+    expect(await value(`return new Intl.Locale("en", { collation: "PhoneBk" }).toString()`)).toBe("en-u-co-phonebk");
+    expect(await value(`return new Intl.Locale("en", { numberingSystem: "Arab" }).numberingSystem`)).toBe("arab");
+  });
+
   test("reads the keyword back from the option or the tag", async () => {
     expect(await value(`return new Intl.Locale("en-US", { calendar: "buddhist" }).calendar`)).toBe("buddhist");
     expect(await value(`return new Intl.Locale("en-US-u-ca-buddhist").calendar`)).toBe("buddhist");
