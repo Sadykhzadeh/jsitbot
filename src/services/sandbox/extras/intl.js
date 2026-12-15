@@ -1669,6 +1669,51 @@
     return ["u", ...builtins.sort([...new Set(attributes)]), ...builtins.flatMap(unique, ([key, values]) => [key, ...values])];
   }
 
+  // The Unicode keyword each option of Intl.Locale sets.
+  const LOCALE_KEYWORDS = [
+    ["calendar", "ca"], ["collation", "co"], ["hourCycle", "hc"], ["caseFirst", "kf"], ["numeric", "kn"], ["numberingSystem", "nu"],
+  ];
+  const UNICODE_TYPE = /^[a-z\d]{3,8}(?:-[a-z\d]{3,8})*$/i;
+
+  // The subtags of the keywords the options give, in the order of LOCALE_KEYWORDS. numeric is the
+  // keyword alone when it is true and kn-false when it is false.
+  function localeKeywords(given) {
+    const parts = [];
+    for (const [option, key] of LOCALE_KEYWORDS) {
+      if (given[option] === undefined) continue;
+      if (option === "numeric") {
+        builtins.push(parts, key);
+        if (!given.numeric) builtins.push(parts, "false");
+        continue;
+      }
+      const text = builtins.string(given[option]);
+      if (option === "hourCycle" && builtins.indexOfIn(["h11", "h12", "h23", "h24"], text) === -1) {
+        throw new builtins.RangeError("Value " + text + " out of range for locale options property hourCycle");
+      }
+      if (option === "caseFirst" && builtins.indexOfIn(["upper", "lower", "false"], text) === -1) {
+        throw new builtins.RangeError("Value " + text + " out of range for locale options property caseFirst");
+      }
+      if (!builtins.test(UNICODE_TYPE, text)) throw new builtins.RangeError("Incorrect locale information provided");
+      builtins.push(parts, key, ...builtins.split(text, "-"));
+    }
+    return parts;
+  }
+
+  // The extension parts of a tag with the keywords of the options put before its own keywords, so
+  // the options win: unicodeExtension keeps the first of two keywords with the same key.
+  function withLocaleKeywords(rest, keywords) {
+    if (keywords.length === 0) return rest;
+    const u = builtins.indexOfIn(rest, "u");
+    if (u !== -1) {
+      let at = u + 1;
+      while (at < rest.length && rest[at].length > 2) at++;
+      return [...rest.slice(0, at), ...keywords, ...rest.slice(at)];
+    }
+    let at = 0;
+    while (at < rest.length && !(rest[at].length === 1 && rest[at] > "u")) at++;
+    return [...rest.slice(0, at), "u", ...keywords, ...rest.slice(at)];
+  }
+
   class Locale {
     #language;
     #script;
@@ -1704,7 +1749,7 @@
       this.#script = script;
       this.#region = region;
       this.#variants = builtins.sort(variants);
-      this.#rest = canonicalExtensions(rest);
+      this.#rest = canonicalExtensions(withLocaleKeywords(rest, localeKeywords(given)));
       if (given.language !== undefined) {
         const language = builtins.toLowerCase(builtins.string(given.language));
         if (!builtins.test(/^(?:[a-z]{2,3}|[a-z]{5,8})$/, language)) throw new builtins.RangeError("Incorrect locale information provided");
@@ -1730,6 +1775,47 @@
 
     get region() {
       return this.#region;
+    }
+
+    get calendar() {
+      return this.#keyword("ca");
+    }
+
+    get collation() {
+      return this.#keyword("co");
+    }
+
+    get hourCycle() {
+      return this.#keyword("hc");
+    }
+
+    get caseFirst() {
+      return this.#keyword("kf");
+    }
+
+    get numberingSystem() {
+      return this.#keyword("nu");
+    }
+
+    get numeric() {
+      const value = this.#keyword("kn");
+      return value !== undefined && value !== "false";
+    }
+
+    // The subtags of a keyword of the Unicode extension, joined, or undefined when the tag has no such keyword.
+    #keyword(key) {
+      const parts = this.#rest;
+      const u = builtins.indexOfIn(parts, "u");
+      if (u === -1) return undefined;
+      let at = u + 1;
+      while (at < parts.length && parts[at].length > 2) at++;
+      for (; at < parts.length && parts[at].length !== 1; at++) {
+        if (parts[at] !== key) continue;
+        const values = [];
+        for (let next = at + 1; next < parts.length && parts[next].length > 2; next++) builtins.push(values, parts[next]);
+        return builtins.join(values, "-");
+      }
+      return undefined;
     }
 
     get baseName() {

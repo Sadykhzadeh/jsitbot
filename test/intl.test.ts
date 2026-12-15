@@ -788,3 +788,48 @@ describe("NumberFormat in the seven languages with their own separators, checked
     expect(await value(`(1234).toLocaleString("fr", { notation: "compact" })`)).toMatch(/^error: RangeError/);
   });
 });
+
+describe("Intl.Locale keyword options, checked against Node", () => {
+  test("writes the options as Unicode keywords, which win over the tag's own", async () => {
+    const cases: Array<[string, string]> = [
+      [`new Intl.Locale("en-US", { calendar: "buddhist" }).toString()`, "en-US-u-ca-buddhist"],
+      [`new Intl.Locale("en-US", { hourCycle: "h23" }).toString()`, "en-US-u-hc-h23"],
+      [`new Intl.Locale("en-US", { numeric: true }).toString()`, "en-US-u-kn"],
+      [`new Intl.Locale("en-US", { numeric: false }).toString()`, "en-US-u-kn-false"],
+      [`new Intl.Locale("en-US", { numberingSystem: "arab" }).toString()`, "en-US-u-nu-arab"],
+      [`new Intl.Locale("en-US", { caseFirst: "upper" }).toString()`, "en-US-u-kf-upper"],
+      [`new Intl.Locale("en-US", { collation: "phonebk" }).toString()`, "en-US-u-co-phonebk"],
+      [`new Intl.Locale("en-US", { region: "GB", calendar: "islamic" }).toString()`, "en-GB-u-ca-islamic"],
+      [`new Intl.Locale("en-US-u-ca-buddhist", { calendar: "japanese" }).toString()`, "en-US-u-ca-japanese"],
+      [`new Intl.Locale("en-US", { numeric: true, hourCycle: "h12", calendar: "buddhist" }).toString()`, "en-US-u-ca-buddhist-hc-h12-kn"],
+      [`new Intl.Locale("en-US", { calendar: "bogus" }).toString()`, "en-US-u-ca-bogus"],
+    ];
+    for (const [call, expected] of cases) {
+      expect(await value(`return ${call}`)).toBe(expected);
+    }
+  });
+
+  test("reads the keyword back from the option or the tag", async () => {
+    expect(await value(`return new Intl.Locale("en-US", { calendar: "buddhist" }).calendar`)).toBe("buddhist");
+    expect(await value(`return new Intl.Locale("en-US-u-ca-buddhist").calendar`)).toBe("buddhist");
+    expect(await value(`return new Intl.Locale("en-US", { hourCycle: "h23" }).hourCycle`)).toBe("h23");
+    expect(await value(`return String(new Intl.Locale("en-US").hourCycle)`)).toBe("undefined");
+    expect(await value(`return new Intl.Locale("en-US", { numeric: true }).numeric`)).toBe("true");
+    expect(await value(`return new Intl.Locale("en-US-u-kn-false").numeric`)).toBe("false");
+    expect(await value(`return new Intl.Locale("en-US-u-kn").numeric`)).toBe("true");
+    expect(await value(`return new Intl.Locale("en-US").numeric`)).toBe("false");
+    expect(await value(`return new Intl.Locale("en-US", { numberingSystem: "arab" }).numberingSystem`)).toBe("arab");
+    expect(await value(`return new Intl.Locale("en-US", { caseFirst: "upper" }).caseFirst`)).toBe("upper");
+    expect(await value(`return new Intl.Locale("en-US", { collation: "phonebk" }).collation`)).toBe("phonebk");
+  });
+
+  test("refuses a value Node refuses", async () => {
+    const cases: Array<[string, string]> = [
+      [`new Intl.Locale("en-US", { hourCycle: "bogus" })`, "RangeError: Value bogus out of range for locale options property hourCycle"],
+      [`new Intl.Locale("en-US", { calendar: "b-c" })`, "RangeError: Incorrect locale information provided"],
+    ];
+    for (const [call, expected] of cases) {
+      expect(await value(`try { ${call}; return "ok" } catch (e) { return e.name + ": " + e.message }`)).toBe(expected);
+    }
+  });
+});
