@@ -409,14 +409,17 @@
     }
     if (sensitivity === "accent") return 0;
 
-    if (sensitivity === "variant") {
-      for (let i = 0; i < a.length; i++) {
-        if ((a[i].variant || 0) !== (b[i].variant || 0)) return sign((a[i].variant || 0) - (b[i].variant || 0));
-      }
-    }
-
+    // Position by position, a capital comes after a small letter and its fullwidth, circled and ligature
+    // forms, which are told apart among themselves only when both are of one case; the other compatibility
+    // forms come after every case.
     for (let i = 0; i < a.length; i++) {
+      const variantA = sensitivity === "variant" ? a[i].variant || 0 : 0;
+      const variantB = sensitivity === "variant" ? b[i].variant || 0 : 0;
+      if (variantA >= VARIANT_RANK[2][0] || variantB >= VARIANT_RANK[2][0]) {
+        if (variantA !== variantB) return sign(variantA - variantB);
+      }
       if (a[i].upper !== b[i].upper) return a[i].upper === upperFirst ? -1 : 1;
+      if (variantA !== variantB) return sign(variantA - variantB);
     }
     return 0;
   }
