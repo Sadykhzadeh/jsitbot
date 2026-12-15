@@ -1362,6 +1362,43 @@
     ["nanoseconds", "nanosecond", "ns", "ns", "ns"],
   ];
 
+  const RU_LONG = [
+    ["год", "года", "лет"],
+    ["месяц", "месяца", "месяцев"],
+    ["неделя", "недели", "недель"],
+    ["день", "дня", "дней"],
+    ["час", "часа", "часов"],
+    ["минута", "минуты", "минут"],
+    ["секунда", "секунды", "секунд"],
+    ["миллисекунда", "миллисекунды", "миллисекунд"],
+    ["микросекунда", "микросекунды", "микросекунд"],
+    ["наносекунда", "наносекунды", "наносекунд"],
+  ];
+  const RU_SHORT = ["г.", "мес.", "нед.", "дн.", "ч", "мин", "с", "мс", "мкс", "нс"];
+  const RU_NARROW = ["г.", "м.", "н.", "д.", "ч", "мин", "с", "мс", "мкс", "нс"];
+
+  // The Russian form of a count: one, few or many, by its last digits.
+  function russianForm(count) {
+    const ones = count % 10;
+    const tens = count % 100;
+    if (ones === 1 && tens !== 11) return 0;
+    if (ones >= 2 && ones <= 4 && (tens < 12 || tens > 14)) return 1;
+    return 2;
+  }
+
+  // The name written after a number, for the style, the unit index and the count (unsigned).
+  function unitText(style, index, count, russian) {
+    const unit = DURATION_UNITS[index];
+    if (russian) {
+      if (style === "long") return RU_LONG[index][russianForm(count)];
+      if (index === 0 && russianForm(count) === 2) return "л.";
+      return style === "narrow" ? RU_NARROW[index] : RU_SHORT[index];
+    }
+    if (style === "narrow") return unit[4];
+    if (style === "short") return count === 1 ? unit[2] : unit[3];
+    return count === 1 ? unit[1] : unit[1] + "s";
+  }
+
   function twoDigits(value) {
     return value < 10 ? "0" + value : "" + value;
   }
@@ -1371,7 +1408,8 @@
     #style;
 
     constructor(locales, options) {
-      this.#locale = checkLocale(locales, /^en(-US)?$/i);
+      const tag = checkLocale(locales, /^(en(-US)?|ru)$/i);
+      this.#locale = /^ru$/i.test(tag) ? "ru" : tag;
       if (options === null) throw new builtins.TypeError("Intl.DurationFormat called on null or undefined");
       const given = options === undefined ? { __proto__: null } : Object(options);
       choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "DurationFormat");
@@ -1421,22 +1459,20 @@
       }
       if (!given) throw new builtins.RangeError("Invalid argument");
       if (positive && negative) throw new builtins.RangeError("Invalid object: durations of different signs");
-      if (this.#style === "digital") return digitalParts(values, negative);
+      if (this.#style === "digital") return digitalParts(values, negative, this.#locale === "ru");
 
       const parts = [];
       let first = true;
       for (let i = 0; i < DURATION_UNITS.length; i++) {
         if (values[i] === 0) continue;
         const unit = DURATION_UNITS[i];
-        if (!first) parts[parts.length] = { type: "literal", value: this.#style === "narrow" ? " " : ", " };
+        const russian = this.#locale === "ru";
+        if (!first) parts[parts.length] = { type: "literal", value: russian || this.#style === "narrow" ? " " : ", " };
         const amount = values[i] < 0 ? -values[i] : values[i];
         if (first && negative) parts[parts.length] = { type: "minusSign", value: "-", unit: unit[1] };
-        pushDigits(parts, amount + "", unit[1]);
-        if (this.#style !== "narrow") parts[parts.length] = { type: "literal", value: " ", unit: unit[1] };
-        const plural = values[i] === 1 || values[i] === -1;
-        if (this.#style === "narrow") parts[parts.length] = { type: "unit", value: unit[4], unit: unit[1] };
-        else if (this.#style === "short") parts[parts.length] = { type: "unit", value: plural ? unit[2] : unit[3], unit: unit[1] };
-        else parts[parts.length] = { type: "unit", value: plural ? unit[1] : unit[1] + "s", unit: unit[1] };
+        pushDigits(parts, amount + "", unit[1], russian);
+        if (this.#style !== "narrow" || russian) parts[parts.length] = { type: "literal", value: " ", unit: unit[1] };
+        parts[parts.length] = { type: "unit", value: unitText(this.#style, i, amount, russian), unit: unit[1] };
         first = false;
       }
       return parts;
@@ -1444,9 +1480,9 @@
   }
 
   // The digits of a number, with a group separator between each three of them, each part tagged with the unit.
-  function pushDigits(parts, digits, unit) {
+  function pushDigits(parts, digits, unit, russian) {
     for (let i = 0; i < digits.length; i++) {
-      if (i > 0 && (digits.length - i) % 3 === 0) parts[parts.length] = { type: "group", value: ",", unit };
+      if (i > 0 && (digits.length - i) % 3 === 0) parts[parts.length] = { type: "group", value: russian ? "\u00a0" : ",", unit };
       const start = i;
       let end = i;
       while (end + 1 < digits.length && (digits.length - end - 1) % 3 !== 0) end++;
@@ -1457,22 +1493,23 @@
 
   // The digital style: the years to the days as the short style writes them, then hours, minutes and seconds
   // as H:MM:SS. The sub-second units and minutes or seconds of sixty or more are refused.
-  function digitalParts(values, negative) {
+  function digitalParts(values, negative, russian) {
     if (values[7] !== 0 || values[8] !== 0 || values[9] !== 0) throw new builtins.RangeError("Unsupported digital duration");
     if (values[5] >= 60 || values[6] >= 60 || values[5] <= -60 || values[6] <= -60) throw new builtins.RangeError("Unsupported digital duration");
     const parts = [];
     let first = true;
+    const joiner = russian ? " " : ", ";
     for (let i = 0; i < 4; i++) {
       if (values[i] === 0) continue;
-      if (!first) parts[parts.length] = { type: "literal", value: ", " };
+      if (!first) parts[parts.length] = { type: "literal", value: joiner };
       const amount = values[i] < 0 ? -values[i] : values[i];
       if (first && negative) parts[parts.length] = { type: "minusSign", value: "-", unit: DURATION_UNITS[i][1] };
-      pushDigits(parts, amount + "", DURATION_UNITS[i][1]);
+      pushDigits(parts, amount + "", DURATION_UNITS[i][1], russian);
       parts[parts.length] = { type: "literal", value: " ", unit: DURATION_UNITS[i][1] };
-      parts[parts.length] = { type: "unit", value: amount === 1 ? DURATION_UNITS[i][2] : DURATION_UNITS[i][3], unit: DURATION_UNITS[i][1] };
+      parts[parts.length] = { type: "unit", value: unitText("short", i, amount, russian), unit: DURATION_UNITS[i][1] };
       first = false;
     }
-    if (!first) parts[parts.length] = { type: "literal", value: ", " };
+    if (!first) parts[parts.length] = { type: "literal", value: joiner };
     const hours = values[4] < 0 ? -values[4] : values[4];
     const minutes = values[5] < 0 ? -values[5] : values[5];
     const seconds = values[6] < 0 ? -values[6] : values[6];
