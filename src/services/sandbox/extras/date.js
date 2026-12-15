@@ -657,8 +657,10 @@
       head = [parts[0], { type: "literal", value: ", " }, ...builtins.sliceOf(parts, 2)];
     }
     // A two-digit hour on a 24-hour clock comes after the seconds, in a parenthetical, as Node writes it.
+    const dayFirstLocale = builtins.test(DAY_FIRST_TAG, builtins.string(builtins.isArray(locales) ? locales[0] : locales));
+    const clockIsDefault = options.hour12 === undefined && options.hourCycle === undefined && dayFirstLocale;
     const hourLast = options.hour === "2-digit" && options.second === "numeric"
-      && (options.hour12 === false || options.hourCycle === "h23" || options.hourCycle === "h24");
+      && (options.hour12 === false || options.hourCycle === "h23" || options.hourCycle === "h24" || clockIsDefault);
     if (hourLast && parts[parts.length - 1].type === "hour") {
       const hour = layout(date, "toLocaleTimeString", locales, { __proto__: null, hour: "2-digit", hour12: false, timeZone: options.timeZone });
       if (hour === undefined) return undefined;

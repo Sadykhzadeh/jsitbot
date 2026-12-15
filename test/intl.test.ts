@@ -1154,6 +1154,24 @@ describe("Intl.DateTimeFormat en-US, a field the pattern cannot place, checked a
     ).toBe("Friday, 1 PM (second: 9)");
   });
 
+  test("writes a two-digit hour on the default en-GB and en-DE clock after the seconds, as Node does", async () => {
+    expect(
+      await value(
+        `return [new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", hour: "2-digit", second: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9)), new Intl.DateTimeFormat("en-DE", { timeZone: "UTC", hour: "2-digit", second: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))].join(" | ")`,
+      ),
+    ).toBe("9 (hour: 13) | 9 (hour: 13)");
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", hour: "numeric", second: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`,
+      ),
+    ).toBe("13 (second: 9)");
+    expect(
+      await value(
+        `return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "numeric", hour: "2-digit", second: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`,
+      ),
+    ).toBe("Friday 05/01, 9 (hour: 13)");
+  });
+
   test("writes the parts of seconds after an hour as Node does", async () => {
     expect(
       await value(
