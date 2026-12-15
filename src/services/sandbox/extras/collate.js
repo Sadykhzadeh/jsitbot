@@ -82,6 +82,11 @@
   function weight(letter) {
     const code = builtins.codePointAt(letter, 0);
     if ((code >= 97 && code <= 122) || (code >= 65 && code <= 90)) return LETTER_GROUP * GROUP + code;
+    // Cyrillic letters sort in the root order of the Ukrainian alphabet, after Latin and Greek, as node does.
+    if (code >= 0x400 && code <= 0x4ff) {
+      const place = builtins.indexOf(UKRAINIAN, builtins.toLowerCase(letter));
+      if (place !== -1) return LETTER_GROUP * GROUP + 0x400 + place;
+    }
     const index = builtins.indexOf(PUNCTUATION, letter);
     if (index >= 0) return (index === 0 ? WHITE_SPACE : PUNCTUATION_GROUP) * GROUP + index;
     if (code >= 48 && code <= 57) return DIGIT_GROUP * GROUP + code;
