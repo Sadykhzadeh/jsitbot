@@ -2704,11 +2704,16 @@
   // first time the method is called.
   function lazyMethod(module, owner, name) {
     const original = owner[name];
-    let exported;
+    let everything;
+    // The extra is evaluated once, and what it exports besides the method is handed to the other extras.
+    const load = () => {
+      if (everything === undefined) everything = evalExtra(module)(original, owner, zoneInfo, captured);
+      return everything;
+    };
+    if (loaders[module] === undefined) loaders[module] = load;
     const stub = {
       [name]() {
-        if (exported === undefined) exported = evalExtra(module)(original, owner, zoneInfo, captured)[name];
-        return reflectApply(exported, this, arguments);
+        return reflectApply(load()[name], this, arguments);
       },
     }[name];
     defineProperty(stub, "length", { value: original.length, configurable: true });

@@ -316,10 +316,17 @@
   // in the order Node reads them
   const COLLATOR_OPTION_NAMES = ["usage", "localeMatcher", "collation", "numeric", "caseFirst", "sensitivity", "ignorePunctuation"];
 
+  // The keywords of the tag that the collator kept, which the options asked for did not change, written after the locale.
+  function collatorExtension(keywords, asked) {
+    let text = "";
+    if (keywords.kf !== undefined && (asked.caseFirst === undefined || builtins.string(asked.caseFirst) === keywords.kf)) text += "-kf-" + keywords.kf;
+    if (keywords.kn !== undefined && (asked.numeric === undefined || Boolean(asked.numeric) === keywords.kn)) text += keywords.kn ? "-kn" : "-kn-false";
+    return text === "" ? "" : "-u" + text;
+  }
+
   class Collator {
     constructor(locales, options) {
       checkLocales(locales);
-      const reported = collatorLocale(locales);
       if (options === null) throw new builtins.TypeError("Intl.Collator called on null or undefined");
       options = snapshot(options, COLLATOR_OPTION_NAMES);
       checkMatcher(options, "Collator");
@@ -329,18 +336,20 @@
       choose(asked, "caseFirst", ["upper", "lower", "false"], undefined, "Collator");
       // the collation is checked now, as localeCompare checks it when it is given
       builtins.localeCompare("", "", locales, options);
+      const keywords = host.extra("collate").keywordsOf(locales);
+      const reported = collatorLocale(locales);
       const compare = (a, b) => builtins.localeCompare(builtins.string(a), builtins.string(b), locales, options);
       define(this, "compare", compare);
       define(this, "resolvedOptions", () => {
         const asked = snapshot(options, COLLATOR_OPTION_NAMES);
         return {
-          locale: reported,
+          locale: reported + collatorExtension(keywords, asked),
           usage: asked.usage === undefined ? "sort" : asked.usage,
           sensitivity: asked.sensitivity === undefined ? "variant" : asked.sensitivity,
           ignorePunctuation: asked.ignorePunctuation === undefined ? false : Boolean(asked.ignorePunctuation),
           collation: "default",
-          numeric: asked.numeric === undefined ? false : Boolean(asked.numeric),
-          caseFirst: asked.caseFirst === undefined ? "false" : builtins.string(asked.caseFirst),
+          numeric: asked.numeric === undefined ? keywords.kn === true : Boolean(asked.numeric),
+          caseFirst: asked.caseFirst === undefined ? (keywords.kf === undefined ? "false" : keywords.kf) : builtins.string(asked.caseFirst),
         };
       });
     }
@@ -552,17 +561,21 @@
   // The locale a Collator reports for the languages whose sorting the sandbox follows
   // (the alphabets of collate.js): the language alone, as Node reports it, with the region of de-AT and fr-CA.
   function collatorLocale(locales) {
-    const tag = builtins.isArray(locales) ? locales[0] : locales;
+    const first = builtins.isArray(locales) ? locales[0] : locales;
+    // the extensions are written after the locale by the collator, and the private use is not written
+    const parts = first === undefined ? [] : builtins.split(builtins.string(first), "-");
+    let end = 1;
+    while (end < parts.length && parts[end].length !== 1) end++;
+    const tag = first === undefined ? undefined : builtins.join(builtins.sliceOf(parts, 0, end), "-");
     if (tag !== undefined) {
-      const parts = builtins.split(builtins.string(tag), "-");
       const language = builtins.toLowerCase(parts[0]);
       if (builtins.indexOfIn(COLLATED_LANGUAGES, language) !== -1) {
         // de-AT and fr-CA have collation data of their own, so Node keeps their region.
-        const region = parts.length > 1 ? builtins.toUpperCase(parts[1]) : "";
+        const region = end > 1 ? builtins.toUpperCase(parts[1]) : "";
         return (language === "de" && region === "AT") || (language === "fr" && region === "CA") ? language + "-" + region : language;
       }
     }
-    return reportedLocale(locales, true);
+    return reportedLocale(tag, true);
   }
 
   function reportedLocale(locales, collator) {

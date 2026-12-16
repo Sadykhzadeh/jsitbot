@@ -309,6 +309,45 @@
     return lastLanguage;
   }
 
+  // The collation keywords of the first tag: kn (numeric), kf (case first) and co (collation), the first of
+  // each kept, and a value the keyword does not take left out, as Node leaves it out. A collation that orders
+  // differently from the default is refused, as it is not written here.
+  // The emoji and European ordering rules are in every language; the phone book order is German's, and the traditional order Spanish, Swedish and Finnish.
+  const COLLATIONS_REFUSED = { emoji: "", eor: "", phonebk: "de", trad: "es sv fi" };
+  let lastKeywordTag;
+  let lastKeywords;
+
+  function keywordsOf(locales) {
+    const tag = builtins.isArray(locales) ? locales[0] : locales;
+    if (tag === undefined) return {};
+    if (tag === lastKeywordTag) return lastKeywords;
+    const parts = builtins.split(builtins.toLowerCase(builtins.string(tag)), "-");
+    const found = {};
+    let at = 1;
+    while (at < parts.length && parts[at].length !== 1) at++;
+    // the extension starts at the singleton u, and the next singleton ends it
+    while (at < parts.length && parts[at] !== "u") at = parts[at] === "x" ? parts.length : at + 1;
+    for (at++; at < parts.length && parts[at].length !== 1; at++) {
+      if (parts[at].length !== 2) continue;
+      const key = parts[at];
+      let value = "";
+      while (at + 1 < parts.length && parts[at + 1].length > 2) value += (value === "" ? "" : "-") + parts[++at];
+      if (builtins.hasOwn(found, key)) continue;
+      found[key] = value;
+    }
+    const out = {};
+    if (found.kn === "" || found.kn === "true") out.kn = true;
+    else if (found.kn === "false") out.kn = false;
+    if (found.kf === "upper" || found.kf === "lower" || found.kf === "false") out.kf = found.kf;
+    if (found.co !== undefined && builtins.hasOwn(COLLATIONS_REFUSED, found.co)
+      && (COLLATIONS_REFUSED[found.co] === "" || builtins.indexOfIn(builtins.split(COLLATIONS_REFUSED[found.co], " "), parts[0]) !== -1)) {
+      throw new builtins.RangeError("Unsupported collation: " + found.co);
+    }
+    lastKeywordTag = tag;
+    lastKeywords = out;
+    return out;
+  }
+
   function sign(difference) {
     return difference < 0 ? -1 : difference > 0 ? 1 : 0;
   }
@@ -395,10 +434,12 @@
     checkLocales(arguments[1]);
     const options = readOnce(arguments[2]);
     checkCollatorOptions(options);
-    const numeric = options != null && !!options.numeric;
+    const keywords = keywordsOf(arguments[1]);
+    const numeric = options != null && options.numeric !== undefined ? !!options.numeric : keywords.kn === true;
     const ignorePunctuation = options != null && !!options.ignorePunctuation;
     const sensitivity = options != null && options.sensitivity !== undefined ? builtins.string(options.sensitivity) : "variant";
-    const upperFirst = options != null && builtins.string(options.caseFirst) === "upper";
+    const caseFirst = options != null && options.caseFirst !== undefined ? builtins.string(options.caseFirst) : keywords.kf;
+    const upperFirst = caseFirst === "upper";
 
     const search = options != null && options.usage === "search";
     const language = languageOf(arguments[1]);
@@ -438,5 +479,5 @@
     return 0;
   }
 
-  return { localeCompare };
+  return { localeCompare, keywordsOf };
 })
