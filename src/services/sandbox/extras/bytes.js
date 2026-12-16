@@ -28,9 +28,27 @@
     return array.buffer.detached;
   }
 
+  // How V8 names a receiver it refuses: a primitive as itself, a function by its source,
+  // an array, date, regular expression or object without a class as its tag, and any other
+  // object as #<Class>. A typed array of another kind reads undefined there.
+  function receiverText(value) {
+    if (typeof value === "function") return builtins.functionText(value);
+    if (typeof value !== "object" || value === null) return builtins.string(value);
+    if (builtins.typedArrayName(value) !== undefined) return "undefined";
+    const name = builtins.constructorName(value);
+    if (name === null || builtins.isArray(value) || builtins.hasSlots(value, "[object Date]") || builtins.hasSlots(value, "[object RegExp]")) {
+      try {
+        return builtins.tag(value);
+      } catch (ignored) {
+        return "[object Object]";
+      }
+    }
+    return "#<" + name + ">";
+  }
+
   function checkReceiver(array, method) {
     if (!builtins.hasSlots(array, "[object Uint8Array]")) {
-      throw typeError("Method Uint8Array.prototype." + method + " called on incompatible receiver " + builtins.tag(array));
+      throw typeError("Method Uint8Array.prototype." + method + " called on incompatible receiver " + receiverText(array));
     }
     if (isDetached(array)) {
       throw typeError("Cannot perform Uint8Array.prototype." + method + " on a detached or out-of-bounds ArrayBuffer");

@@ -2731,6 +2731,8 @@
     arrayFrom: Array.from.bind(Array),
     from: toCharacters,
     functionText: functionToString,
+    constructorName,
+    numberValueOf,
     hasSlots: hasSlotsOf,
     typedArrayName: typedArrayNameOf,
     isInstance: (value, Class) => isPrototypeOfObject(Class.prototype, value),

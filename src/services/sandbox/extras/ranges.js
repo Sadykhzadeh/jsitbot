@@ -9,7 +9,13 @@
   "use strict";
 
   function isNumber(value) {
-    return typeof value === "number" || builtins.tag(value) === "[object Number]";
+    if (typeof value === "number") return true;
+    try {
+      builtins.numberValueOf(value);
+      return true;
+    } catch (ignored) {
+      return false;
+    }
   }
 
   // ToIntegerOrInfinity: NaN is 0, and an infinity stays infinite. A BigInt or a symbol is
