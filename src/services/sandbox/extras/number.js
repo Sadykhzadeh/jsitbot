@@ -569,6 +569,13 @@
     return (style === undefined || style === "decimal" || style === "percent") && (notation === undefined || notation === "standard");
   }
 
+  // Options these languages do not write are refused, but only once Node would have accepted them: a
+  // currency style without a currency or a digit option out of range is the error Node gives.
+  function refuseLocalOptions(options) {
+    format(false, 0, options);
+    throw new builtins.RangeError("Unsupported options for this locale");
+  }
+
   function localize(text, form) {
     if (text === "NaN") return form.nan;
     return builtins.join(builtins.map(builtins.split(text, ""), (c) => (c === "," ? form.group : c === "." ? "," : c)), "");
@@ -686,7 +693,7 @@
     checkOptions(read, "Number.prototype.toLocaleString");
     const form = localForm(locales);
     if (form !== undefined) {
-      if (!localHandled(read)) throw new builtins.RangeError("Unsupported options for this locale");
+      if (!localHandled(read)) refuseLocalOptions(read);
       return format(value < 0 || builtins.is(value, -0), builtins.abs(value), read, form);
     }
     if (!handled(locales, read)) return builtins.apply(original, value, [locales, options]);
@@ -703,7 +710,7 @@
     checkOptions(read, "BigInt.prototype.toLocaleString");
     const form = localForm(locales);
     if (form !== undefined) {
-      if (!localHandled(read)) throw new builtins.RangeError("Unsupported options for this locale");
+      if (!localHandled(read)) refuseLocalOptions(read);
       return format(value < 0n, value < 0n ? -value : value, read, form);
     }
     if (!handled(locales, read)) return builtins.apply(original, value, [locales, options]);
