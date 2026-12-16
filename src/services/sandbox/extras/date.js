@@ -628,7 +628,8 @@
     // The styles below are written into a copy, since the English fallback reads the fields as they were.
     f = builtins.assign({ __proto__: null }, f);
     const asked = options === undefined || options === null ? {} : options;
-    if (asked.hour12 === true || asked.hourCycle === "h11" || asked.hourCycle === "h12" || asked.hourCycle === "h24") {
+    // a clock that is asked for is not written here, but without an hour there is no clock
+    if ((f.hour !== undefined || asked.timeStyle !== undefined) && (asked.hour12 === true || asked.hourCycle === "h11" || asked.hourCycle === "h12" || asked.hourCycle === "h24")) {
       return undefined;
     }
     if (f.timeZoneName !== undefined || f.month === "narrow" || f.weekday === "narrow") {
