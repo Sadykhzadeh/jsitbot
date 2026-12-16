@@ -444,11 +444,13 @@
       throw new builtins.TypeError("String.prototype.localeCompare called on null or undefined");
     }
 
-    checkLocales(arguments[1]);
-    const options = readOnce(arguments[2]);
+    // an argument that was not passed is not read from the prototype
+    const locales = arguments.length > 1 ? arguments[1] : undefined;
+    checkLocales(locales);
+    const options = readOnce(arguments.length > 2 ? arguments[2] : undefined);
     checkCollatorOptions(options);
-    const keywords = keywordsOf(arguments[1]);
-    if (options != null && options.collation !== undefined) refuseCollation(builtins.string(options.collation), languageOf(arguments[1]));
+    const keywords = keywordsOf(locales);
+    if (options != null && options.collation !== undefined) refuseCollation(builtins.string(options.collation), languageOf(locales));
     const numeric = options != null && options.numeric !== undefined ? !!options.numeric : keywords.kn === true;
     const ignorePunctuation = options != null && !!options.ignorePunctuation;
     const sensitivity = options != null && options.sensitivity !== undefined ? builtins.string(options.sensitivity) : "variant";
@@ -456,7 +458,7 @@
     const upperFirst = caseFirst === "upper";
 
     const search = options != null && options.usage === "search";
-    const language = languageOf(arguments[1]);
+    const language = languageOf(locales);
     const a = parsed(`${this}`, numeric, ignorePunctuation, language, search);
     const b = parsed(`${that}`, numeric, ignorePunctuation, language, search);
 
