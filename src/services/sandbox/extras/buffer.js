@@ -274,7 +274,7 @@
   function alloc(size, fill, encoding) {
     checkSize(size);
     const out = asBuffer(new builtins.Uint8Array(size));
-    if (fill === undefined) return out;
+    if (fill === undefined || size === 0) return out;
     return out.fill(fill, 0, size, encoding);
   }
 
@@ -747,6 +747,10 @@
         } else if (endArgument !== undefined) {
           end = checkPosition(endArgument, "end", 0, this.length);
         }
+      }
+      if (typeof value === "string") {
+        if (encoding != null && typeof encoding !== "string") throw argumentError("encoding", "must be of type string", encoding);
+        encodingOf(encoding);
       }
       if (offset >= end) return this;
       if (typeof value === "string") {
