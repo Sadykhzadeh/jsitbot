@@ -1265,7 +1265,9 @@
 
     set pathname(value) {
       if (this.#record.opaque) return;
-      this.#update({ path: pathOf(withoutBreaks(value), isSpecial(this.#record.scheme)) });
+      const special = isSpecial(this.#record.scheme);
+      const text = withoutBreaks(value);
+      this.#update({ path: text === "" && !special && this.#record.host === null ? "/" : pathOf(text, special) });
     }
 
     get search() {

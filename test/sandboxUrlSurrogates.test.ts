@@ -54,3 +54,19 @@ describe("URL host names with ignored characters", () => {
     expect(await value('const u = new URL("http://a.com"); u.host = "\\uFEFF"; u.hostname = "\\u00AD"; u.href')).toBe("http://a.com/");
   }, 30_000);
 });
+
+// Node 26.13: a pathname set to nothing on a URL that has no host is still "/".
+describe("URL pathname set to an empty string without a host", () => {
+  const cases: Array<[string, string]> = [
+    ['const u = new URL("foo:/bar"); u.pathname = ""; u.href', "foo:/"],
+    ['const u = new URL("foo:/bar"); u.pathname = "\\t"; u.href', "foo:/"],
+    ['const u = new URL("foo://h/bar"); u.pathname = ""; u.href', "foo://h"],
+    ['const u = new URL("foo:/bar?q#f"); u.pathname = ""; u.href', "foo:/?q#f"],
+  ];
+
+  for (const [code, expected] of cases) {
+    test(code, async () => {
+      expect(await value(code)).toBe(expected);
+    }, 30_000);
+  }
+});
