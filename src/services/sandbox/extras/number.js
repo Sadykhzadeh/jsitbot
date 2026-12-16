@@ -199,8 +199,8 @@
     const parts = builtins.split(builtins.string(value), "e");
     const written = builtins.split(parts[0], ".");
     const whole = written[0];
-    let digits = whole + (written[1] || "");
-    let point = whole.length + (builtins.number(parts[1]) || 0) + shift;
+    let digits = whole + (written.length > 1 ? written[1] : "");
+    let point = whole.length + (parts.length > 1 ? builtins.number(parts[1]) || 0 : 0) + shift;
 
     if (point < 0) {
       digits = builtins.repeat("0", -point) + digits;
