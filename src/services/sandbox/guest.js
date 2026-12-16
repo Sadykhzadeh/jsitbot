@@ -2698,6 +2698,7 @@
     isArray,
     arrayFrom: Array.from.bind(Array),
     from: toCharacters,
+    functionText: functionToString,
     isInstance: (value, Class) => isPrototypeOfObject(Class.prototype, value),
     regExpSource: regExpSourceOf,
     regExpFlags: regExpFlagsOf,

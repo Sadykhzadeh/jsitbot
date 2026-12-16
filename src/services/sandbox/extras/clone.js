@@ -84,7 +84,7 @@
         if (typeof source === "symbol") throw cloneError(builtins.string(source));
         return source;
       }
-      if (typeof source === "function") throw cloneError(builtins.string(source));
+      if (typeof source === "function") throw cloneError(builtins.functionText(source));
       if (builtins.mapHas(seen, source)) return builtins.mapGet(seen, source);
       if (host.isProxy(source)) throw cloneError(builtins.isArray(source) ? "[object Array]" : "#<Object>");
 
