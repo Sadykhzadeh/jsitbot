@@ -406,7 +406,8 @@
   // taken out, so `class A extends (B) {}` and `class A extends f() {}` are functions.
   const classHeadRegExp = /^(\s+[^(]*?)\s*{/;
   const commentRegExp = /(\/\/.*?\n)|(\/\*(.|\n)*?\*\/)/g;
-  const regExpTest = uncurry(RegExp.prototype.test);
+  // test calls whatever exec the program left on RegExp.prototype, so it is exec itself that is called here.
+  const regExpTest = (pattern, text) => regExpExec(pattern, text) !== null;
   const stringReplace = uncurry(String.prototype.replace);
 
   function isClassSource(source) {

@@ -103,6 +103,19 @@ describe("tampering with built-ins", () => {
     expect(result.ok ? result.result : result.error).toBe("true|2|f.txt|false|1|true");
   });
 
+  test("replacing RegExp.prototype.exec or test changes nothing the runtime matches with its own patterns", async () => {
+    const result = await sandbox.execute(`
+      RegExp.prototype.exec = () => null;
+      RegExp.prototype.test = () => false;
+      console.log(new URL("http://a.b/c?d=1").href, atob("YWJj"));
+      class A {}
+      return [new A(), "x y z".split(" ").length].join("|");
+    `);
+
+    expect(result.logs).toEqual(["http://a.b/c?d=1 abc"]);
+    expect(result.ok ? result.result : result.error).toBe("[object Object]|3");
+  });
+
   test("formatters read no option from Object.prototype when none is given", async () => {
     expect(await value(`
       Object.prototype.style = "unit";
