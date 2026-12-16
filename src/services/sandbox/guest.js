@@ -237,6 +237,9 @@
   // The column the value being formatted starts at, as Node counts it under compact true:
   // three more for an object's property, two more for an array item or a map or set entry.
   let indentLevel = 0;
+  // Node's own count of the indentation, two more for every level whatever the kind, which
+  // decides where a long string with line breaks is cut into lines.
+  let stringIndent = 0;
 
   function enter(depth) {
     const before = currentDepth;
@@ -322,6 +325,22 @@
       if (!(letter || (digit && i > 0))) return false;
     }
     return true;
+  }
+
+  // A string wider than the line is cut after each line break into quoted lines joined with +,
+  // as Node writes it, unless compact is true. Text that is cut short anyway is left whole.
+  function quoteLong(text, state) {
+    if (compactLevel === true || text.length > 1000 || (maxStringLength >= 0 && text.length > maxStringLength)) return quote(text, state);
+    const join = " +\n" + blanks(stringIndent + 2);
+    let out = "";
+    let from = 0;
+    for (;;) {
+      const at = stringIndexOf(text, "\n", from);
+      const end = at === -1 || at === text.length - 1 ? text.length : at + 1;
+      out += (from === 0 ? "" : join) + quote(stringSlice(text, from, end), state);
+      if (end === text.length) return out;
+      from = end;
+    }
   }
 
   function quote(text, state) {
@@ -807,7 +826,9 @@
   function elementText(array, index, depth, state) {
     const outer = indentLevel;
     indentLevel = outer + 2;
+    stringIndent += 2;
     const text = propertyText(getOwnPropertyDescriptor(array, index), depth, state);
+    stringIndent -= 2;
     indentLevel = outer;
     return text;
   }
@@ -972,11 +993,13 @@
     const entries = mapEntries(map);
     const outer = indentLevel;
     indentLevel = outer + 2;
+    stringIndent += 2;
     for (let step = mapIteratorNext(entries); !step.done && parts.length < maxEntries && state.left > 0; step = mapIteratorNext(entries)) {
       const part = nested(step.value[0], depth + 1, state) + " => " + nested(step.value[1], depth + 1, state);
       parts[parts.length] = part;
       state.left -= part.length;
     }
+    stringIndent -= 2;
     indentLevel = outer;
     if (size > parts.length) {
       state.cut = true;
@@ -994,11 +1017,13 @@
     const values = setValues(set);
     const outer = indentLevel;
     indentLevel = outer + 2;
+    stringIndent += 2;
     for (let step = setIteratorNext(values); !step.done && parts.length < maxEntries && state.left > 0; step = setIteratorNext(values)) {
       const part = nested(step.value, depth + 1, state);
       parts[parts.length] = part;
       state.left -= part.length;
     }
+    stringIndent -= 2;
     indentLevel = outer;
     if (size > parts.length) {
       state.cut = true;
@@ -1134,7 +1159,9 @@
         const outer = indentLevel;
         const diff = typeof indexLimit === "number" ? 2 : 3;
         indentLevel = outer + diff;
+        stringIndent += 2;
         const value = propertyText(descriptor, depth + 1, state);
+        stringIndent -= 2;
         indentLevel = outer;
         const shownLabel = hidden ? "[" + label + "]" : label;
         // Under compact true, Node takes a property value wider than the line to the line after its key,
@@ -1444,7 +1471,7 @@
   function format(value, depth, state) {
     if (depth === 0) state.circular = undefined;
     switch (typeof value) {
-      case "string": return quote(value, state);
+      case "string": return value.length > 16 && value.length > lineWidth - stringIndent - 4 ? quoteLong(value, state) : quote(value, state);
       case "number": return formatNumber(value);
       case "bigint": return bigintToString(value) + "n";
       case "boolean": return value ? "true" : "false";
@@ -1491,7 +1518,9 @@
   function render(value, limit, raw) {
     const state = { left: limit, room: limit / 10, cut: false, stack: [] };
     const outer = indentLevel;
+    const outerString = stringIndent;
     indentLevel = 0;
+    stringIndent = 0;
     let text;
     try {
       text = raw && typeof value === "string" ? value : format(value, 0, state);
@@ -1500,6 +1529,7 @@
       text = "[Unformattable value]";
     } finally {
       indentLevel = outer;
+      stringIndent = outerString;
     }
     return { text: bound(text, limit, state), cut: state.cut };
   }
