@@ -149,6 +149,32 @@ describe("tampering with built-ins", () => {
     expect(result.ok ? result.result : result.error).toBe("1,2|a,b");
   });
 
+  test("replacing the globals the runtime is written with before an extra is first used changes nothing it does", async () => {
+    const result = await sandbox.execute(`
+      Math = undefined;
+      Number = undefined;
+      BigInt = undefined;
+      Array = undefined;
+      Object = undefined;
+      Map = undefined;
+      Set = undefined;
+      Error = undefined;
+      Uint8Array = undefined;
+      Int32Array = undefined;
+      return [
+        new TextEncoder().encode("é").length,
+        btoa("a"),
+        (12n ** 3n).toString(),
+        structuredClone({ a: [1] }).a[0],
+        new Date(0).toLocaleDateString("en-US", { timeZone: "UTC" }),
+        Buffer.from("hi").toString("hex"),
+        typeof Array,
+      ].join("|");
+    `);
+
+    expect(result.ok ? result.result : result.error).toBe("2|YQ==|1728|1|1/1/1970|6869|undefined");
+  });
+
   test("formatters read no option from Object.prototype when none is given", async () => {
     expect(await value(`
       Object.prototype.style = "unit";

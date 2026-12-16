@@ -59,6 +59,7 @@
   const symbolIterator = Symbol.iterator;
   const symbolAsyncIterator = Symbol.asyncIterator;
   const toObject = Object;
+  const NativeArray = Array;
   const MAX_SAFE_INTEGER = Number.MAX_SAFE_INTEGER;
   const nativeGetOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
   // A descriptor is made fresh for each call, so it can lose its prototype: a get, set or value
@@ -482,7 +483,7 @@
   // that cannot be anything else are changed.
   let nodeWordingOf;
   function nodeWording(name, message) {
-    if (nodeWordingOf === undefined) nodeWordingOf = indirectEval(loadExtra("nodewording"))(startsWith, endsWith, stringSlice);
+    if (nodeWordingOf === undefined) nodeWordingOf = evalExtra("nodewording")(startsWith, endsWith, stringSlice);
     return nodeWordingOf(name, message);
   }
 
@@ -573,7 +574,7 @@
       return stringIndexOf(firstFrame(error), "(native)") === -1 ? "Cannot mix BigInt and other types, use explicit conversions" : "Cannot convert a BigInt value to a number";
     }
     if (name === "TypeError" && (message === "not a function" || message === " is not a constructor" || message === "not a constructor" || endsWith(message, " is not a constructor") || message === "value is not iterable" || startsWith(message, "cannot read property 'Symbol.iterator' of ") || message === "cannot convert to object" || endsWith(message, "' is read-only") || (startsWith(message, "private class field '") && endsWith(message, "' does not exist")) || message === "invalid brand on object" || message === "object is not extensible" || message === "no setter for property")) {
-      if (codeWording === undefined) codeWording = indirectEval(loadExtra("wording"))(registerInspector, [seed0, seed1, seed2, seed3], { where: whereOf, source: () => sourceText, indexOf: stringIndexOf, slice: stringSlice, exec: regExpExec, characters: toCharacters });
+      if (codeWording === undefined) codeWording = evalExtra("wording")(registerInspector, [seed0, seed1, seed2, seed3], { where: whereOf, source: () => sourceText, indexOf: stringIndexOf, slice: stringSlice, exec: regExpExec, characters: toCharacters });
       const named = codeWording(error, message);
       if (named !== undefined) return named;
     }
@@ -1782,7 +1783,7 @@
   let tableOf;
   function table(data, only) {
     if (tableOf === undefined) {
-      tableOf = indirectEval(loadExtra("table"))({
+      tableOf = evalExtra("table")({
         render, write, getKeys, objectToString, isArray, toText, hasOwn, numberToString, mapForEach, setForEach,
         columns, cut: () => { logsCutShort = true; },
       });
@@ -1799,7 +1800,7 @@
     for (let i = 0; i < text.length; i++) {
       const code = stringCharCodeAt(text, i);
       if (code >= 0x300) {
-        if (measure === undefined) measure = indirectEval(loadExtra("width"))();
+        if (measure === undefined) measure = evalExtra("width")();
         return measure(text);
       }
       if (code >= 0x20 && (code < 0x7f || code > 0x9f)) width++;
@@ -2322,6 +2323,14 @@
   // name, when the program first reads one of them. Assigning to the global
   // replaces it as it would any other.
   const indirectEval = eval;
+  // The extras are evaluated by the first call that needs them, after the program may have replaced the globals
+  // they read, so each is evaluated with these names bound to the values they had before the program ran.
+  const SHADOWED = ["Array", "Object", "Math", "Number", "BigInt", "String", "Symbol", "Boolean", "Map", "Set", "WeakMap", "WeakSet", "Promise", "Proxy", "Reflect", "JSON", "RegExp", "Date", "Error", "TypeError", "RangeError", "SyntaxError", "ReferenceError", "ArrayBuffer", "DataView", "Uint8Array", "Int8Array", "Uint16Array", "Int16Array", "Uint32Array", "Int32Array", "Float32Array", "Float64Array", "BigInt64Array", "BigUint64Array", "parseInt", "parseFloat", "isNaN", "isFinite"];
+  const SHADOWED_NAMES = SHADOWED.join(",");
+  const SHADOWED_VALUES = SHADOWED.map((name) => globalThis[name]);
+  function evalExtra(name) {
+    return reflectApply(indirectEval("(function (" + SHADOWED_NAMES + ") { return (" + loadExtra(name) + "\n); })"), undefined, SHADOWED_VALUES);
+  }
   const nativeDefineProperty = Object.defineProperty;
   const objectCreate = Object.create;
   const DESCRIPTOR_FIELDS = ["value", "writable", "get", "set", "enumerable", "configurable"];
@@ -2375,7 +2384,7 @@
     const length = array.length;
     const from = ownIndex(start, length, 0);
     const to = ownIndex(end, length, length);
-    const out = new Array(to > from ? to - from : 0);
+    const out = new NativeArray(to > from ? to - from : 0);
     for (let i = from; i < to; i++) {
       if (i in array) out[i - from] = array[i];
     }
@@ -2383,7 +2392,7 @@
   }
   function ownMap(array, callback, thisArg) {
     const length = array.length;
-    const out = new Array(length);
+    const out = new NativeArray(length);
     for (let i = 0; i < length; i++) {
       if (i in array) out[i] = reflectApply(callback, thisArg, [array[i], i, array]);
     }
@@ -2634,7 +2643,7 @@
 
     function load() {
       if (exported === undefined) {
-        exported = indirectEval(loadExtra(module))(registerInspector, [seed0, seed1, seed2, seed3], hostFunctions, captured);
+        exported = evalExtra(module)(registerInspector, [seed0, seed1, seed2, seed3], hostFunctions, captured);
         if (builtIns) markBuiltIns(exported);
       }
       return exported;
@@ -2667,7 +2676,7 @@
 
     function load() {
       if (exported === undefined) {
-        exported = indirectEval(loadExtra(module))(registerInspector, [seed0, seed1, seed2, seed3], hostFunctions, captured);
+        exported = evalExtra(module)(registerInspector, [seed0, seed1, seed2, seed3], hostFunctions, captured);
         for (let i = 0; i < entries.length; i++) {
           const [owner, name] = entries[i];
           markBuiltIn(exported[name], false);
@@ -2698,7 +2707,7 @@
     let exported;
     const stub = {
       [name]() {
-        if (exported === undefined) exported = indirectEval(loadExtra(module))(original, owner, zoneInfo, captured)[name];
+        if (exported === undefined) exported = evalExtra(module)(original, owner, zoneInfo, captured)[name];
         return reflectApply(exported, this, arguments);
       },
     }[name];
@@ -2857,7 +2866,7 @@
   };
   let dateExtra;
   function loadDate() {
-    if (dateExtra === undefined) dateExtra = indirectEval(loadExtra("date"))(engineDate, zoneInfo, captured);
+    if (dateExtra === undefined) dateExtra = evalExtra("date")(engineDate, zoneInfo, captured);
     return dateExtra;
   }
   loaders.date = loadDate;
@@ -2891,7 +2900,7 @@
         return reflectApply(engineStringify, this, arguments);
       } catch (error) {
         if (error instanceof TypeError && error.message === "circular reference") {
-          if (circular === undefined) circular = indirectEval(loadExtra("circular"))();
+          if (circular === undefined) circular = evalExtra("circular")();
           let text = null;
           try {
             text = circular.describe(value);
