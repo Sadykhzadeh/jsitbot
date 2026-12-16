@@ -371,6 +371,20 @@
     }
   }
 
+  // The options in the order Node reads them, read once; every later look is at the copy.
+  const READ_ORDER = ["usage", "localeMatcher", "collation", "numeric", "caseFirst", "sensitivity", "ignorePunctuation"];
+
+  function readOnce(options) {
+    if (options === undefined || options === null) return options;
+    const read = Object(options);
+    const copy = { __proto__: null };
+    for (let i = 0; i < READ_ORDER.length; i++) {
+      const value = read[READ_ORDER[i]];
+      if (value !== undefined) copy[READ_ORDER[i]] = value;
+    }
+    return copy;
+  }
+
   function localeCompare(that) {
     // The runtime is strict, so a function called on null or undefined gets that
     // as its receiver, not the global object.
@@ -379,7 +393,7 @@
     }
 
     checkLocales(arguments[1]);
-    const options = arguments[2];
+    const options = readOnce(arguments[2]);
     checkCollatorOptions(options);
     const numeric = options != null && !!options.numeric;
     const ignorePunctuation = options != null && !!options.ignorePunctuation;

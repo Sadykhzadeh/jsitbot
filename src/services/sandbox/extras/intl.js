@@ -313,15 +313,16 @@
     }
   }
 
-  const COLLATOR_OPTION_NAMES = ["usage", "sensitivity", "ignorePunctuation", "numeric", "caseFirst", "collation"];
+  // in the order Node reads them
+  const COLLATOR_OPTION_NAMES = ["usage", "localeMatcher", "collation", "numeric", "caseFirst", "sensitivity", "ignorePunctuation"];
 
   class Collator {
     constructor(locales, options) {
       checkLocales(locales);
       const reported = collatorLocale(locales);
       if (options === null) throw new builtins.TypeError("Intl.Collator called on null or undefined");
-      checkMatcher(options, "Collator");
       options = snapshot(options, COLLATOR_OPTION_NAMES);
+      checkMatcher(options, "Collator");
       const asked = options;
       choose(asked, "usage", ["sort", "search"], undefined, "Collator");
       choose(asked, "sensitivity", ["base", "accent", "case", "variant"], undefined, "Collator");
