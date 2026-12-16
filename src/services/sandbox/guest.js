@@ -2579,6 +2579,12 @@
     return removed;
   }
 
+  // The date fields the extras read, by the name of the Date method that reads them.
+  const dateFields = { __proto__: null };
+  for (const name of ["getUTCFullYear", "getUTCMonth", "getUTCDate", "getUTCDay", "getUTCHours", "getUTCMinutes", "getUTCSeconds", "getUTCMilliseconds", "getFullYear", "getMonth", "getDate", "getDay", "getHours", "getMinutes", "getSeconds", "getMilliseconds"]) {
+    dateFields[name] = uncurry(Date.prototype[name]);
+  }
+
   // Built-ins the extras use, captured before any program ran. An extra is
   // evaluated the first time the program touches it, by which point the program
   // may have replaced the prototypes these come from, so each extra reads them
@@ -2720,6 +2726,9 @@
     Date,
     dateNow: Date.now,
     getTime: uncurry(Date.prototype.getTime),
+    dateField: dateFields,
+    dateSetFullYear: uncurry(Date.prototype.setFullYear),
+    dateSetHours: uncurry(Date.prototype.setHours),
     RegExp,
     ArrayBuffer,
     arrayBufferIsView: ArrayBuffer.isView,

@@ -861,12 +861,12 @@
     }
     const c = utc || zone !== undefined
       ? {
-          year: moved.getUTCFullYear(), month: moved.getUTCMonth(), day: moved.getUTCDate(), weekday: moved.getUTCDay(),
-          hours: moved.getUTCHours(), minutes: moved.getUTCMinutes(), seconds: moved.getUTCSeconds(), milliseconds: moved.getUTCMilliseconds(),
+          year: builtins.dateField.getUTCFullYear(moved), month: builtins.dateField.getUTCMonth(moved), day: builtins.dateField.getUTCDate(moved), weekday: builtins.dateField.getUTCDay(moved),
+          hours: builtins.dateField.getUTCHours(moved), minutes: builtins.dateField.getUTCMinutes(moved), seconds: builtins.dateField.getUTCSeconds(moved), milliseconds: builtins.dateField.getUTCMilliseconds(moved),
         }
       : {
-          year: date.getFullYear(), month: date.getMonth(), day: date.getDate(), weekday: date.getDay(),
-          hours: date.getHours(), minutes: date.getMinutes(), seconds: date.getSeconds(), milliseconds: date.getMilliseconds(),
+          year: builtins.dateField.getFullYear(date), month: builtins.dateField.getMonth(date), day: builtins.dateField.getDate(date), weekday: builtins.dateField.getDay(date),
+          hours: builtins.dateField.getHours(date), minutes: builtins.dateField.getMinutes(date), seconds: builtins.dateField.getSeconds(date), milliseconds: builtins.dateField.getMilliseconds(date),
         };
     // A year before 1 is written as the year of its era, which Node writes without the era: year 0 is 1.
     if (c.year < 1) c.year = 1 - c.year;
@@ -930,8 +930,8 @@
     const bar = builtins.indexOf(info, "|");
     const moved = new builtins.Date(time + builtins.number(bar === -1 ? info : builtins.slice(info, 0, bar)));
     const local = new builtins.Date(0);
-    local.setFullYear(moved.getUTCFullYear(), moved.getUTCMonth(), moved.getUTCDate());
-    local.setHours(moved.getUTCHours(), moved.getUTCMinutes(), moved.getUTCSeconds(), moved.getUTCMilliseconds());
+    builtins.dateSetFullYear(local, builtins.dateField.getUTCFullYear(moved), builtins.dateField.getUTCMonth(moved), builtins.dateField.getUTCDate(moved));
+    builtins.dateSetHours(local, builtins.dateField.getUTCHours(moved), builtins.dateField.getUTCMinutes(moved), builtins.dateField.getUTCSeconds(moved), builtins.dateField.getUTCMilliseconds(moved));
     return local;
   }
 

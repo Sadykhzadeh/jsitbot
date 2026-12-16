@@ -252,6 +252,31 @@ describe("tampering with built-ins", () => {
     expect(result.ok ? result.result : result.error).toBe("http://a.b/c%20d?x=1&y=%41#f%20g|A|abc|hi|3");
   });
 
+  test("replacing the getters and setters of Date.prototype changes nothing the date formatting reads", async () => {
+    const result = await sandbox.execute(`
+      const when = new Date(Date.UTC(2024, 0, 15, 10, 30, 5));
+      const before = [
+        when.toLocaleDateString("en-US", { timeZone: "UTC" }),
+        when.toLocaleTimeString("en-US", { timeZone: "UTC" }),
+        when.toLocaleString("en-US", { timeZone: "Asia/Baku" }),
+        when.toLocaleString("en-GB"),
+      ];
+      const fail = () => { throw new Error("replaced"); };
+      for (const name of Object.getOwnPropertyNames(Date.prototype)) {
+        if (/^(get|set)(UTC)?(FullYear|Month|Date|Day|Hours|Minutes|Seconds|Milliseconds)$/.test(name)) Date.prototype[name] = fail;
+      }
+      const after = [
+        when.toLocaleDateString("en-US", { timeZone: "UTC" }),
+        when.toLocaleTimeString("en-US", { timeZone: "UTC" }),
+        when.toLocaleString("en-US", { timeZone: "Asia/Baku" }),
+        when.toLocaleString("en-GB"),
+      ];
+      return before.join("|") === after.join("|") ? "same" : after.join("|");
+    `);
+
+    expect(result.ok ? result.result : result.error).toBe("same");
+  });
+
   test("formatters read no option from Object.prototype when none is given", async () => {
     expect(await value(`
       Object.prototype.style = "unit";
