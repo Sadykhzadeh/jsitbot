@@ -29,3 +29,11 @@ describe("Buffer fill with an undefined offset", () => {
     }, 30_000);
   }
 });
+
+describe("Buffer fill with an empty view", () => {
+  for (const view of ["new Uint8Array(0)", "new Uint16Array(0)", "Buffer.alloc(0)"]) {
+    test(view, async () => {
+      expect(await value(`Buffer.alloc(4, 7).fill(${view})`)).toBe("TypeError ERR_INVALID_ARG_VALUE");
+    }, 30_000);
+  }
+});

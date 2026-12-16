@@ -766,6 +766,9 @@
       }
       if (builtins.arrayBufferIsView(value)) {
         const pattern = new builtins.Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+        if (pattern.length === 0) {
+          throw nodeError(builtins.TypeError, "ERR_INVALID_ARG_VALUE", "The argument 'value' is invalid. Received an empty view");
+        }
         for (let i = offset; i < end && pattern.length > 0; i++) this[i] = pattern[(i - offset) % pattern.length];
         return this;
       }
