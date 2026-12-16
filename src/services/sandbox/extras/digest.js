@@ -7,19 +7,28 @@
 // first 64 bits of the fractional parts of the cube roots and square roots of
 // the first primes, which is how the standard defines them, and SHA-256 uses
 // the first 32 bits of the same numbers.
-(function () {
+(function (register, seed, host, builtins) {
   "use strict";
 
   const MASK = (1n << 64n) - 1n;
 
   const primes = [];
   for (let n = 2; primes.length < 80; n++) {
-    if (primes.every((p) => n % p !== 0)) primes.push(n);
+    let prime = true;
+    for (let i = 0; i < primes.length; i++) {
+      if (n % primes[i] === 0) {
+        prime = false;
+        break;
+      }
+    }
+    if (prime) primes[primes.length] = n;
   }
 
   // The largest whole number whose power of `degree` is at most n.
   function root(n, degree) {
-    let x = 1n << BigInt(Math.ceil(n.toString(2).length / Number(degree)));
+    let bits = 0;
+    for (let rest = n; rest > 0n; rest >>= 1n) bits++;
+    let x = 1n << BigInt(builtins.ceil(bits / Number(degree)));
     for (;;) {
       const y = ((degree - 1n) * x + n / x ** (degree - 1n)) / degree;
       if (y >= x) return x;
@@ -32,8 +41,8 @@
     return root(BigInt(prime) << (64n * degree), degree) & MASK;
   }
 
-  const K = primes.map((prime) => fraction(prime, 3n));
-  const H = primes.slice(0, 16).map((prime) => fraction(prime, 2n));
+  const K = builtins.map(primes, (prime) => fraction(prime, 3n));
+  const H = builtins.map(builtins.sliceOf(primes, 0, 16), (prime) => fraction(prime, 2n));
 
   function sha1(bytes) {
     const words = padded(bytes, 64, 8);
@@ -80,12 +89,12 @@
     return serialize(h, 4);
   }
 
-  const K256 = K.slice(0, 64).map((k) => Number(k >> 32n) | 0);
-  const H256 = H.slice(0, 8).map((h) => Number(h >> 32n) | 0);
+  const K256 = builtins.map(builtins.sliceOf(K, 0, 64), (k) => Number(k >> 32n) | 0);
+  const H256 = builtins.map(builtins.sliceOf(H, 0, 8), (h) => Number(h >> 32n) | 0);
 
   function sha256(bytes) {
     const words = padded(bytes, 64, 8);
-    const h = H256.slice();
+    const h = builtins.sliceOf(H256);
     const w = new Int32Array(64);
 
     for (let at = 0; at < words.length; at += 16) {
@@ -127,7 +136,7 @@
 
   function sha512(bytes, start, size) {
     const words = padded(bytes, 128, 16);
-    const h = start.slice();
+    const h = builtins.sliceOf(start);
     const w = new Array(80);
 
     for (let at = 0; at < words.length; at += 32) {
@@ -165,15 +174,17 @@
     for (let i = 0; i < 8; i++) {
       for (let j = 0; j < 8; j++) out[i * 8 + j] = Number((h[i] >> BigInt(56 - 8 * j)) & 255n);
     }
-    return out.slice(0, size);
+    const result = new Uint8Array(size);
+    for (let i = 0; i < size; i++) result[i] = out[i];
+    return result;
   }
 
   // The bytes and the 1 bit, the zeros and the length in bits, as big-endian
   // 32-bit words, in blocks of `block` bytes whose last `field` bytes hold the length.
   function padded(bytes, block, field) {
-    const total = Math.ceil((bytes.length + 1 + field) / block) * block;
+    const total = builtins.ceil((bytes.length + 1 + field) / block) * block;
     const buffer = new Uint8Array(total);
-    buffer.set(bytes);
+    builtins.typedArraySet(buffer, bytes);
     buffer[bytes.length] = 0x80;
     const bits = BigInt(bytes.length) * 8n;
     for (let i = 0; i < 8; i++) buffer[total - 1 - i] = Number((bits >> BigInt(8 * i)) & 255n);
@@ -196,8 +207,8 @@
   const algorithms = {
     "SHA-1": sha1,
     "SHA-256": sha256,
-    "SHA-384": (bytes) => sha512(bytes, H.slice(8, 16), 48),
-    "SHA-512": (bytes) => sha512(bytes, H.slice(0, 8), 64),
+    "SHA-384": (bytes) => sha512(bytes, builtins.sliceOf(H, 8, 16), 48),
+    "SHA-512": (bytes) => sha512(bytes, builtins.sliceOf(H, 0, 8), 64),
   };
 
   return function digest(name, bytes) {

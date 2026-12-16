@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
+import { createHash } from "node:crypto";
+
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
 const sandbox = new QuickJsSandboxService();
@@ -182,6 +184,31 @@ describe("tampering with built-ins", () => {
       const hash = new Uint8Array(await crypto.subtle.digest("sha-256", new TextEncoder().encode("a")));
       return hash[0] + "," + hash.length;
     `)).toBe("202,32");
+  });
+
+  test("replacing array, typed array and BigInt methods before the first hash does not change the hashes", async () => {
+    const sums = ["SHA-1", "SHA-256", "SHA-384", "SHA-512"].map((name) =>
+      createHash(name.replace("-", "").toLowerCase()).update("abc").digest("hex").slice(0, 16),
+    );
+
+    expect(await value(`
+      Array.prototype.slice = () => [];
+      Array.prototype.map = () => [];
+      Array.prototype.every = () => true;
+      Array.prototype.push = () => 0;
+      Uint8Array.prototype.slice = () => new Uint8Array(0);
+      Uint8Array.prototype.set = () => {};
+      BigInt.prototype.toString = () => "0";
+      Math.ceil = () => 1;
+      const out = [];
+      for (const name of ["SHA-1", "SHA-256", "SHA-384", "SHA-512"]) {
+        const bytes = new Uint8Array(await crypto.subtle.digest(name, new TextEncoder().encode("abc")));
+        let hex = "";
+        for (let i = 0; i < 8; i++) hex += (bytes[i] < 16 ? "0" : "") + bytes[i].toString(16);
+        out[out.length] = hex;
+      }
+      return out.join(",");
+    `)).toBe(sums.join(","));
   });
 
   test("formatters read no option from Object.prototype when none is given", async () => {
