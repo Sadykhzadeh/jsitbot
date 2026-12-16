@@ -1,0 +1,85 @@
+import { describe, expect, test } from "bun:test";
+
+import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
+
+const sandbox = new QuickJsSandboxService({ maxResultLength: 100_000 });
+
+// A line is what Node 26.13 gives for a collator made with the collation option, or "refused" where the collation
+// orders differently in that language and the sandbox does not write it.
+describe("the collation option of Intl.Collator and localeCompare, checked against Node 26.13", () => {
+  test("refuses the collations that order differently instead of sorting by the default, and ignores the others", async () => {
+    const result = await sandbox.execute("const o=[];\nfor (const l of [\"en\",\"de\",\"es\",\"ru\",\"tr\"]) for (const c of [undefined,\"phonebk\",\"trad\",\"emoji\",\"eor\",\"standard\",\"search\",\"default\",\"foo\",\"PHONEBK\",\"abcd\",\"big5han\",\"unihan\",\"ducet\"]) {\n let r; try{ const x=new Intl.Collator(l,c===undefined?{}:{collation:c}); const ro=x.resolvedOptions(); r=ro.locale+\" \"+ro.collation+\" \"+[\"a10\",\"a2\",\"A\",\"ä\",\"ae\",\"b\"].sort(x.compare).join(\",\")+\" \"+\"ä\".localeCompare(\"af\",l,c===undefined?{}:{collation:c})}catch(e){r=e.name+\": \"+e.message}\n o.push(l+\" \"+c+\" => \"+(/Unsupported collation/.test(r)?\"refused\":r));\n}\nreturn o.join(\"\\n\");\n");
+    expect(result.ok ? result.result.split("\n") : result.error).toEqual([
+      "en undefined => en default A,ä,a10,a2,ae,b -1",
+      "en phonebk => en default A,ä,a10,a2,ae,b -1",
+      "en trad => en default A,ä,a10,a2,ae,b -1",
+      "en emoji => refused",
+      "en eor => refused",
+      "en standard => en default A,ä,a10,a2,ae,b -1",
+      "en search => en default A,ä,a10,a2,ae,b -1",
+      "en default => en default A,ä,a10,a2,ae,b -1",
+      "en foo => en default A,ä,a10,a2,ae,b -1",
+      "en PHONEBK => en default A,ä,a10,a2,ae,b -1",
+      "en abcd => en default A,ä,a10,a2,ae,b -1",
+      "en big5han => en default A,ä,a10,a2,ae,b -1",
+      "en unihan => en default A,ä,a10,a2,ae,b -1",
+      "en ducet => en default A,ä,a10,a2,ae,b -1",
+      "de undefined => de default A,ä,a10,a2,ae,b -1",
+      "de phonebk => refused",
+      "de trad => de default A,ä,a10,a2,ae,b -1",
+      "de emoji => refused",
+      "de eor => refused",
+      "de standard => de default A,ä,a10,a2,ae,b -1",
+      "de search => de default A,ä,a10,a2,ae,b -1",
+      "de default => de default A,ä,a10,a2,ae,b -1",
+      "de foo => de default A,ä,a10,a2,ae,b -1",
+      "de PHONEBK => refused",
+      "de abcd => de default A,ä,a10,a2,ae,b -1",
+      "de big5han => de default A,ä,a10,a2,ae,b -1",
+      "de unihan => de default A,ä,a10,a2,ae,b -1",
+      "de ducet => de default A,ä,a10,a2,ae,b -1",
+      "es undefined => es default A,ä,a10,a2,ae,b -1",
+      "es phonebk => es default A,ä,a10,a2,ae,b -1",
+      "es trad => refused",
+      "es emoji => refused",
+      "es eor => refused",
+      "es standard => es default A,ä,a10,a2,ae,b -1",
+      "es search => es default A,ä,a10,a2,ae,b -1",
+      "es default => es default A,ä,a10,a2,ae,b -1",
+      "es foo => es default A,ä,a10,a2,ae,b -1",
+      "es PHONEBK => es default A,ä,a10,a2,ae,b -1",
+      "es abcd => es default A,ä,a10,a2,ae,b -1",
+      "es big5han => es default A,ä,a10,a2,ae,b -1",
+      "es unihan => es default A,ä,a10,a2,ae,b -1",
+      "es ducet => es default A,ä,a10,a2,ae,b -1",
+      "ru undefined => ru default A,ä,a10,a2,ae,b -1",
+      "ru phonebk => ru default A,ä,a10,a2,ae,b -1",
+      "ru trad => ru default A,ä,a10,a2,ae,b -1",
+      "ru emoji => refused",
+      "ru eor => refused",
+      "ru standard => ru default A,ä,a10,a2,ae,b -1",
+      "ru search => ru default A,ä,a10,a2,ae,b -1",
+      "ru default => ru default A,ä,a10,a2,ae,b -1",
+      "ru foo => ru default A,ä,a10,a2,ae,b -1",
+      "ru PHONEBK => ru default A,ä,a10,a2,ae,b -1",
+      "ru abcd => ru default A,ä,a10,a2,ae,b -1",
+      "ru big5han => ru default A,ä,a10,a2,ae,b -1",
+      "ru unihan => ru default A,ä,a10,a2,ae,b -1",
+      "ru ducet => ru default A,ä,a10,a2,ae,b -1",
+      "tr undefined => tr default A,ä,a10,a2,ae,b -1",
+      "tr phonebk => tr default A,ä,a10,a2,ae,b -1",
+      "tr trad => tr default A,ä,a10,a2,ae,b -1",
+      "tr emoji => refused",
+      "tr eor => refused",
+      "tr standard => tr default A,ä,a10,a2,ae,b -1",
+      "tr search => tr default A,ä,a10,a2,ae,b -1",
+      "tr default => tr default A,ä,a10,a2,ae,b -1",
+      "tr foo => tr default A,ä,a10,a2,ae,b -1",
+      "tr PHONEBK => tr default A,ä,a10,a2,ae,b -1",
+      "tr abcd => tr default A,ä,a10,a2,ae,b -1",
+      "tr big5han => tr default A,ä,a10,a2,ae,b -1",
+      "tr unihan => tr default A,ä,a10,a2,ae,b -1",
+      "tr ducet => tr default A,ä,a10,a2,ae,b -1"
+    ]);
+  });
+});

@@ -317,6 +317,14 @@
   let lastKeywordTag;
   let lastKeywords;
 
+  function refuseCollation(collation, language) {
+    const name = builtins.toLowerCase(collation);
+    if (builtins.hasOwn(COLLATIONS_REFUSED, name)
+      && (COLLATIONS_REFUSED[name] === "" || builtins.indexOfIn(builtins.split(COLLATIONS_REFUSED[name], " "), language) !== -1)) {
+      throw new builtins.RangeError("Unsupported collation: " + name);
+    }
+  }
+
   function keywordsOf(locales) {
     const tag = builtins.isArray(locales) ? locales[0] : locales;
     if (tag === undefined) return {};
@@ -339,10 +347,7 @@
     if (found.kn === "" || found.kn === "true") out.kn = true;
     else if (found.kn === "false") out.kn = false;
     if (found.kf === "upper" || found.kf === "lower" || found.kf === "false") out.kf = found.kf;
-    if (found.co !== undefined && builtins.hasOwn(COLLATIONS_REFUSED, found.co)
-      && (COLLATIONS_REFUSED[found.co] === "" || builtins.indexOfIn(builtins.split(COLLATIONS_REFUSED[found.co], " "), parts[0]) !== -1)) {
-      throw new builtins.RangeError("Unsupported collation: " + found.co);
-    }
+    if (found.co !== undefined) refuseCollation(found.co, parts[0]);
     lastKeywordTag = tag;
     lastKeywords = out;
     return out;
@@ -435,6 +440,7 @@
     const options = readOnce(arguments[2]);
     checkCollatorOptions(options);
     const keywords = keywordsOf(arguments[1]);
+    if (options != null && options.collation !== undefined) refuseCollation(builtins.string(options.collation), languageOf(arguments[1]));
     const numeric = options != null && options.numeric !== undefined ? !!options.numeric : keywords.kn === true;
     const ignorePunctuation = options != null && !!options.ignorePunctuation;
     const sensitivity = options != null && options.sensitivity !== undefined ? builtins.string(options.sensitivity) : "variant";
