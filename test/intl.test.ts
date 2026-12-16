@@ -1440,3 +1440,15 @@ describe("Intl.DateTimeFormat en-GB and en-DE, a weekday with a time and no date
     ).toBe("Tue 3:07 PM");
   });
 });
+
+describe("Intl.DateTimeFormat en-GB and en-DE, a short weekday with a numeric month and an hour, checked against Node", () => {
+  test("writes the month, the weekday and the hour on a 24-hour clock", async () => {
+    for (const locale of ["en-GB", "en-DE"]) {
+      expect(
+        await value(
+          `return new Date(Date.UTC(2024, 10, 5, 3, 7, 9)).toLocaleString("${locale}", { timeZone: "UTC", weekday: "short", month: "numeric", hour: "numeric" })`,
+        ),
+      ).toBe("11 Tue, 03");
+    }
+  });
+});
