@@ -98,7 +98,7 @@ describe("code files sent in a private chat", () => {
       },
     });
 
-    await harness.sendFile("big.js", 6_001, 7);
+    await harness.sendFile("big.js", 6_004, 7);
 
     expect(read).toBe(0);
     const replies = harness.callsTo("sendMessage");
@@ -115,6 +115,24 @@ describe("code files sent in a private chat", () => {
     const text = harness.callsTo("sendMessage")[0].payload.text;
     expect(text).toContain("is not defined");
     expect(text).not.toContain("exceeds");
+  });
+
+  test("runs a file with a UTF-8 byte order mark whose 2000 characters take the full byte limit", async () => {
+    let allowed = 0;
+    const bytes = Uint8Array.from([0xef, 0xbb, 0xbf, ...encode("\u4E2D".repeat(2_000))]);
+    const harness = createHarness({
+      readFile: async (_api, _fileId, maxBytes) => {
+        allowed = maxBytes;
+        return bytes;
+      },
+    });
+
+    await harness.sendFile("wide.js", bytes.length);
+
+    const text = harness.callsTo("sendMessage")[0].payload.text;
+    expect(text).toContain("is not defined");
+    expect(text).not.toContain("exceeds");
+    expect(allowed).toBeGreaterThanOrEqual(bytes.length);
   });
 
   test("refuses code that is over the limit once it is read", async () => {

@@ -23,8 +23,9 @@ interface PrivateMessageHandlerOptions extends RunnerOptions, CodeFileOptions {
 // Files a chat may send as code: JavaScript and TypeScript sources.
 const CODE_FILE_NAME = /\.[mc]?[jt]s$/i;
 // UTF-8 takes at most three bytes for one UTF-16 unit, so a file this big holds
-// no more code than the code length limit allows.
+// no more code than the code length limit allows. A UTF-8 byte order mark adds three bytes to that.
 const MAX_BYTES_PER_CHARACTER = 3;
+const BYTE_ORDER_MARK_BYTES = 3;
 // A download that has not finished this long is given up, so a stalled
 // connection cannot hold an update's place in the queue for good.
 const DOWNLOAD_TIMEOUT_MS = 10_000;
@@ -141,7 +142,7 @@ export async function readCodeFile(
 ): Promise<{ code: string } | { refusal: string }> {
   const tooLarge = `File exceeds the ${options.maxCodeLength}-character limit.`;
 
-  const maxBytes = options.maxCodeLength * MAX_BYTES_PER_CHARACTER;
+  const maxBytes = options.maxCodeLength * MAX_BYTES_PER_CHARACTER + BYTE_ORDER_MARK_BYTES;
   // Telegram gives the size before the file is downloaded, so a big one is refused without being read.
   // A file without a size is downloaded, and the download stops at the limit all the same.
   if ((document.file_size ?? 0) > maxBytes) {

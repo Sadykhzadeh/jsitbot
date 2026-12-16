@@ -279,7 +279,7 @@ describe("running code in a group", () => {
       },
     });
 
-    await chat.say("/run", { replyTo: { document: { ...CODE_FILE, file_size: 6_001 } } });
+    await chat.say("/run", { replyTo: { document: { ...CODE_FILE, file_size: 6_004 } } });
 
     expect(read).toBe(0);
     expect(chat.sent()[0].text).toContain("File exceeds the 2000-character limit.");
