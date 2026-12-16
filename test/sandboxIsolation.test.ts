@@ -135,6 +135,20 @@ describe("tampering with built-ins", () => {
     expect(result.ok ? result.result : result.error).toBe("?d=1&d=3|1,3|kept");
   });
 
+  test("replacing Symbol, Math, Object or Number does not change what Array.fromAsync reads", async () => {
+    const result = await sandbox.execute(`
+      Symbol = () => 1;
+      Math.trunc = () => 5;
+      Math.min = () => 0;
+      Object = () => ({});
+      Number = {};
+      async function* numbers() { yield 1; yield 2; }
+      return [(await Array.fromAsync(numbers())).join(), (await Array.fromAsync({ length: 2, 0: "a", 1: "b" })).join()].join("|");
+    `);
+
+    expect(result.ok ? result.result : result.error).toBe("1,2|a,b");
+  });
+
   test("formatters read no option from Object.prototype when none is given", async () => {
     expect(await value(`
       Object.prototype.style = "unit";

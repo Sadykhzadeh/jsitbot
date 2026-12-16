@@ -53,6 +53,13 @@
   const getOwnPropertySymbols = Object.getOwnPropertySymbols;
   const setPrototypeOf = Object.setPrototypeOf;
   const nativeDefineOwn = Object.defineProperty;
+  // The well-known symbols and the few globals the runtime reads while a program runs, as they were before it did.
+  const symbolToStringTag = Symbol.toStringTag;
+  const symbolToPrimitive = Symbol.toPrimitive;
+  const symbolIterator = Symbol.iterator;
+  const symbolAsyncIterator = Symbol.asyncIterator;
+  const toObject = Object;
+  const MAX_SAFE_INTEGER = Number.MAX_SAFE_INTEGER;
   const nativeGetOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
   // A descriptor is made fresh for each call, so it can lose its prototype: a get, set or value
   // the program put on Object.prototype is then not read as one of the property.
@@ -1208,8 +1215,8 @@
   // program made it an own enumerable property, which is shown as a property.
   function tagOf(value) {
     try {
-      const tag = value[Symbol.toStringTag];
-      if (typeof tag !== "string" || isEnumerable(value, Symbol.toStringTag)) return "";
+      const tag = value[symbolToStringTag];
+      if (typeof tag !== "string" || isEnumerable(value, symbolToStringTag)) return "";
       return tag;
     } catch (ignored) {
       return "";
@@ -1590,7 +1597,7 @@
   // Symbol.toPrimitive (Node's rule).
   function hasBuiltInToString(value) {
     try {
-      if (typeof value[Symbol.toPrimitive] === "function" && programDefined(value, Symbol.toPrimitive)) return false;
+      if (typeof value[symbolToPrimitive] === "function" && programDefined(value, symbolToPrimitive)) return false;
       return typeof value.toString !== "function" || !programDefined(value, "toString");
     } catch (ignored) {
       return true;
@@ -2510,8 +2517,8 @@
     symbolAsyncDispose: undefined,
     string: String,
     boolean: Boolean,
-    symbolIterator: Symbol.iterator,
-    symbolToStringTag: Symbol.toStringTag,
+    symbolIterator,
+    symbolToStringTag,
     RangeError,
     TypeError,
     Error,
@@ -2577,7 +2584,7 @@
   // say nothing, as it does for the engine's own Math and JSON.
   function cloneKind(value) {
     const tag = objectToString(value);
-    if (!programDefined(value, Symbol.toStringTag)) return kindOf(value, tag);
+    if (!programDefined(value, symbolToStringTag)) return kindOf(value, tag);
     if (isArray(value)) return "[object Array]";
     const tags = ["[object Map]", "[object Set]", "[object Date]", "[object RegExp]", "[object Number]", "[object String]", "[object Boolean]", "[object BigInt]", "[object ArrayBuffer]", "[object SharedArrayBuffer]", "[object DataView]"];
     for (let i = 0; i < tags.length; i++) {
@@ -2769,7 +2776,7 @@
 
         const result = [];
         let k = 0;
-        if (items[Symbol.asyncIterator] != null || items[Symbol.iterator] != null) {
+        if (items[symbolAsyncIterator] != null || items[symbolIterator] != null) {
           for await (const item of items) {
             result[k] = mapfn === undefined ? item : await reflectApply(mapfn, thisArg, [item, k]);
             k++;
@@ -2777,8 +2784,9 @@
           return result;
         }
 
-        const source = Object(items);
-        const length = Math.min(Math.max(Math.trunc(+source.length) || 0, 0), Number.MAX_SAFE_INTEGER);
+        const source = toObject(items);
+        const count = mathTrunc(+source.length) || 0;
+        const length = count < 0 ? 0 : count > MAX_SAFE_INTEGER ? MAX_SAFE_INTEGER : count;
         for (; k < length; k++) {
           const item = await source[k];
           result[k] = mapfn === undefined ? item : await reflectApply(mapfn, thisArg, [item, k]);
