@@ -521,6 +521,14 @@
     if (f.second !== undefined) {
       fields[fields.length] = ["second", f.minute !== undefined ? pad(c.seconds) : builtins.string(c.seconds)];
     }
+    if (f.fractionalSecondDigits === 1 && f.second === "2-digit" && fields.length === 1 && f.timeZoneName === undefined) {
+      // a fraction of one digit with two-digit seconds stands in for them, which follow in a parenthetical
+      add("fractionalSecond", builtins.slice(builtins.string(c.milliseconds + 1000), 1, 2));
+      add("literal", " (second: ");
+      add("second", fields[0][1]);
+      add("literal", ")");
+      return parts;
+    }
     builtins.forEach(fields, (field, i) => {
       if (i > 0) add("literal", ":");
       add(field[0], field[1]);
