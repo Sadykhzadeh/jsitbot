@@ -636,8 +636,8 @@
     // A weekday with a numeric or two-digit month and no year is written after the month too, and so is a
     // short month with the weekday.
     const weekdayMonthYear = f.weekday !== undefined && f.day === undefined && (f.year !== undefined
-      ? f.month === "numeric" || f.month === "2-digit" || f.month === "long" || f.month === "short"
-      : f.hour !== undefined && ((f.weekday === "long" && (f.month === "numeric" || f.month === "2-digit")) || (f.weekday === "short" && f.month === "numeric") || f.month === "short"));
+      ? (f.month === undefined && f.year === "numeric") || f.month === "numeric" || f.month === "2-digit" || f.month === "long" || f.month === "short"
+      : f.month === "short" || (f.hour !== undefined && ((f.weekday === "long" && (f.month === "numeric" || f.month === "2-digit")) || (f.weekday === "short" && f.month === "numeric"))));
     // A weekday with a time and no date is written with the time after it: a space before hour and minute,
     // a comma before any other time.
     const weekdayTime = f.weekday !== undefined && !dated && timed;
