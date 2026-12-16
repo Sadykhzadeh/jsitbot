@@ -825,6 +825,7 @@
   class PluralRules {
     #type;
     #locale;
+    #reported;
     #entry;
     #digits;
     #shown;
@@ -852,6 +853,8 @@
       const tag = checkLocale(locales, /^(?:en|ru|uk|az|tr|de|fr|es)(-[A-Za-z0-9]+)*$/i);
       // Node names the language alone, whichever of its regions or variants was asked for.
       this.#locale = builtins.toLowerCase(builtins.split(tag, "-")[0]);
+      // Without a language Node reports its default locale, en-US.
+      this.#reported = (builtins.isArray(locales) ? locales[0] : locales) === undefined ? "en-US" : this.#locale;
       this.#entry = PLURAL_RULES[this.#locale][this.#type];
       // the integer digits only pad the number, and the category is decided by the number itself
       this.#shown = builtins.assign({ __proto__: null }, this.#digits, { minimumIntegerDigits: undefined });
@@ -894,7 +897,7 @@
 
     resolvedOptions() {
       const digits = this.#digits;
-      const out = { locale: this.#locale, type: this.#type, notation: "standard", minimumIntegerDigits: digits.minimumIntegerDigits === undefined ? 1 : builtins.number(digits.minimumIntegerDigits) };
+      const out = { locale: this.#reported, type: this.#type, notation: "standard", minimumIntegerDigits: digits.minimumIntegerDigits === undefined ? 1 : builtins.number(digits.minimumIntegerDigits) };
       const priority = digits.roundingPriority === undefined ? "auto" : digits.roundingPriority;
       const bySignificant = digits.minimumSignificantDigits !== undefined || digits.maximumSignificantDigits !== undefined;
       // Node lists the significant digits alone when they are asked for or when a rounding priority is, and the fraction digits otherwise.
