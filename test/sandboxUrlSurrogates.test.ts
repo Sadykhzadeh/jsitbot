@@ -91,3 +91,23 @@ describe("URL opaque path with a space before the query or fragment", () => {
     }, 30_000);
   }
 });
+
+// Node 26.13: the pathname setter of a file URL writes a drive letter with a colon and does not
+// let a dot segment take it off.
+describe("file URL pathname with a drive letter", () => {
+  const cases: Array<[string, string]> = [
+    ["c|", "file:///c:"],
+    ["/c|/x", "file:///c:/x"],
+    ["\\\\c|\\\\x", "file:///c:/x"],
+    ["/./c|/x", "file:///c:/x"],
+    ["/a/c|", "file:///a/c|"],
+    ["C:/..", "file:///C:/"],
+    ["/C|/../..", "file:///C:/"],
+  ];
+
+  for (const [pathname, expected] of cases) {
+    test(pathname, async () => {
+      expect(await value(`const u = new URL("file:///d/e"); u.pathname = "${pathname}"; u.href`)).toBe(expected);
+    }, 30_000);
+  }
+});

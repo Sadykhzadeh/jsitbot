@@ -382,7 +382,7 @@
   }
 
   // The path a pathname setter gives a URL, serialised as the parser keeps it.
-  function pathOf(text, special) {
+  function pathOf(text, special, scheme) {
     const body = builtins.replace(text, /[\t\n\r]/g, "");
     if (!special && body === "") return "";
     const parts = builtins.split(special ? builtins.replace(body, /\\/g, "/") : body, "/");
@@ -391,12 +391,13 @@
     builtins.forEach(parts, (part, index) => {
       const last = index === parts.length - 1;
       if (isDoubleDot(part)) {
-        builtins.pop(segments);
+        if (!(scheme === "file" && segments.length === 1 && isNormalizedDriveLetter(segments[0]))) builtins.pop(segments);
         if (last) builtins.push(segments, "");
       } else if (isSingleDot(part)) {
         if (last) builtins.push(segments, "");
       } else {
-        builtins.push(segments, pct(part, PATH_SET));
+        const drive = scheme === "file" && segments.length === 0 && isWindowsDriveLetter(part);
+        builtins.push(segments, drive ? part[0] + ":" : pct(part, PATH_SET));
       }
     });
     return builtins.join(builtins.map(segments, (segment) => "/" + segment), "");
@@ -1269,7 +1270,7 @@
       if (this.#record.opaque) return;
       const special = isSpecial(this.#record.scheme);
       const text = withoutBreaks(value);
-      this.#update({ path: text === "" && !special && this.#record.host === null ? "/" : pathOf(text, special) });
+      this.#update({ path: text === "" && !special && this.#record.host === null ? "/" : pathOf(text, special, this.#record.scheme) });
     }
 
     get search() {
