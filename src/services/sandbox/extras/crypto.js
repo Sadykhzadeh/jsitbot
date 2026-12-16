@@ -80,8 +80,8 @@
   class SubtleCrypto {
     digest(algorithm, data) {
       return new Promise((resolve) => {
-        const name = builtins.string(algorithm !== null && typeof algorithm === "object" ? algorithm.name : algorithm).toUpperCase();
-        if (["SHA-1", "SHA-256", "SHA-384", "SHA-512"].indexOf(name) === -1) {
+        const name = builtins.toUpperCase(builtins.string(algorithm !== null && typeof algorithm === "object" ? algorithm.name : algorithm));
+        if (builtins.indexOfIn(["SHA-1", "SHA-256", "SHA-384", "SHA-512"], name) === -1) {
           throw new (host.extra("events").DOMException)("Unrecognized algorithm name", "NotSupportedError");
         }
 

@@ -175,6 +175,15 @@ describe("tampering with built-ins", () => {
     expect(result.ok ? result.result : result.error).toBe("2|YQ==|1728|1|1/1/1970|6869|undefined");
   });
 
+  test("replacing String.prototype.toUpperCase or Array.prototype.indexOf does not change which hash crypto.subtle.digest accepts", async () => {
+    expect(await value(`
+      String.prototype.toUpperCase = () => "U";
+      Array.prototype.indexOf = () => -1;
+      const hash = new Uint8Array(await crypto.subtle.digest("sha-256", new TextEncoder().encode("a")));
+      return hash[0] + "," + hash.length;
+    `)).toBe("202,32");
+  });
+
   test("formatters read no option from Object.prototype when none is given", async () => {
     expect(await value(`
       Object.prototype.style = "unit";
