@@ -462,16 +462,21 @@
       define(this, "resolvedOptions", () => {
         const zone = given.timeZone === undefined ? hostTimeZone : builtins.string(given.timeZone);
         const out = { locale: reported, calendar: "gregory", numberingSystem: "latn", timeZone: builtins.indexOfIn(UTC_ZONES, builtins.toLowerCase(zone)) === -1 ? host.extra("date").timeZoneId(zone) : "UTC" };
+        const local = builtins.indexOfIn(LOCAL_LANGUAGES, builtins.toLowerCase(builtins.split(asked, "-")[0])) !== -1;
         if (given.hour !== undefined || given.timeStyle !== undefined) {
-          const cycle = given.hour12 !== undefined ? (given.hour12 ? "h12" : "h23") : given.hourCycle !== undefined ? given.hourCycle : dayFirst ? "h23" : "h12";
+          const cycle = given.hour12 !== undefined ? (given.hour12 ? "h12" : "h23") : given.hourCycle !== undefined ? given.hourCycle : dayFirst || local ? "h23" : "h12";
           out.hourCycle = cycle;
           out.hour12 = cycle === "h12" || cycle === "h11";
         }
         for (const name of RESOLVED_FIELDS) {
           if (given[name] !== undefined) out[name] = given[name];
         }
+        // The minute and the second are two digits when they follow an hour or a minute, and one otherwise, whichever width was asked for.
+        if (out.minute !== undefined) out.minute = out.hour !== undefined || out.second !== undefined ? "2-digit" : "numeric";
+        if (out.second !== undefined) out.second = out.minute !== undefined ? "2-digit" : "numeric";
         // A 24-hour hour is written with two digits, as Node reports it.
-        if (out.hour === "numeric" && (out.hourCycle === "h23" || out.hourCycle === "h24")) out.hour = "2-digit";
+        // These languages write an hour of one digit before a minute that was asked for with two.
+        if (out.hour === "numeric" && (out.hourCycle === "h23" || out.hourCycle === "h24") && !(local && given.minute === "2-digit")) out.hour = "2-digit";
         return out;
       });
     }
