@@ -484,6 +484,15 @@
           if (name === "second" && given.second === undefined && given.minute !== undefined && given.fractionalSecondDigits !== undefined) out.second = "numeric";
           if (given[name] !== undefined) out[name] = name === "fractionalSecondDigits" ? builtins.floor(builtins.number(given[name])) : given[name];
         }
+        // The month and the day of a numeric date are reported with the width they are written in.
+        if (local && (out.month === "numeric" || out.month === "2-digit" || out.day === "numeric" || out.day === "2-digit")) {
+          const sample = joinLiterals(host.extra("date").partsOf(new Date(1709640000000), method, locales, given));
+          for (const part of sample) {
+            if ((part.type === "month" || part.type === "day") && out[part.type] !== undefined && builtins.test(/^\d+$/, part.value)) {
+              out[part.type] = part.value.length === 2 ? "2-digit" : "numeric";
+            }
+          }
+        }
         // The minute and the second are two digits when they follow an hour or a minute, and one otherwise, whichever width was asked for.
         if (out.minute !== undefined) out.minute = out.hour !== undefined || out.second !== undefined ? "2-digit" : "numeric";
         if (out.second !== undefined) out.second = out.minute !== undefined ? "2-digit" : "numeric";
