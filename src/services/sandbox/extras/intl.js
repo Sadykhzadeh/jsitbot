@@ -539,13 +539,19 @@
         // These languages write an hour of one digit before a minute that was asked for with two.
         if (out.hour === "numeric" && (out.hourCycle === "h23" || out.hourCycle === "h24") && !((local || (dayFirst && (given.second === undefined || given.second === "2-digit"))) && given.minute === "2-digit")) out.hour = "2-digit";
         // Node's nearest pattern for a short weekday with a two-digit or long month has an hour and a minute
-        if (dayFirst && given.weekday === "short" && (given.month === "2-digit" || given.month === "long") && given.day === undefined && given.year === undefined
+        if (given.weekday === "short" && (given.month === "2-digit" || given.month === "long") && given.day === undefined && given.year === undefined
           && given.dateStyle === undefined && given.timeStyle === undefined) {
           if (given.hour === undefined && given.minute === undefined && given.second === undefined) {
             out.hour = "numeric";
             out.minute = "numeric";
           } else if (given.hour !== undefined && given.minute === undefined && given.second === undefined) {
             out.minute = "numeric";
+          } else if (given.minute === undefined && given.second !== undefined) {
+            const second = out.second;
+            delete out.second;
+            out.hour = "numeric";
+            out.minute = "numeric";
+            out.second = second;
           } else if (given.hour === undefined && given.minute !== undefined) {
             const minute = out.minute;
             const second = out.second;
@@ -554,6 +560,12 @@
             out.hour = "numeric";
             out.minute = minute;
             if (second !== undefined) out.second = second;
+          }
+          // the fraction is reported last
+          if (out.fractionalSecondDigits !== undefined) {
+            const digits = out.fractionalSecondDigits;
+            delete out.fractionalSecondDigits;
+            out.fractionalSecondDigits = digits;
           }
         }
         return out;
