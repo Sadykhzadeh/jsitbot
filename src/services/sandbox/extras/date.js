@@ -823,10 +823,14 @@
     if (form === undefined && !wholeDay && monthAfterWeekday(options)) return monthAfter(date, locales, options);
     if (form === undefined && secondAfterHour(options)) return secondAfter(date, method, locales, options);
     if (tag !== undefined && form === undefined && !dayFirst && !builtins.test(ENGLISH, builtins.string(tag))) return undefined;
-    if (form !== undefined && !localSupported(options)) throw new builtins.RangeError("Unsupported options for this locale");
+    const asked = METHODS[method];
+    if (form !== undefined && !localSupported(options)) {
+      // Options Node refuses are refused as Node refuses them, before these languages' lack of the rest is.
+      resolve(options, asked.required, asked.defaults, asked.owner);
+      throw new builtins.RangeError("Unsupported options for this locale");
+    }
 
     const time = builtins.getTime(date);
-    const asked = METHODS[method];
     const resolved = resolve(options, asked.required, asked.defaults, asked.owner);
     if (resolved === null) return undefined;
     if (time !== time) return [{ type: "literal", value: "Invalid Date" }];
