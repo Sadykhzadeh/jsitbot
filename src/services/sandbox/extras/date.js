@@ -775,7 +775,7 @@
     const rest = builtins.assign({ __proto__: null }, options);
     for (const name of dateFields) rest[name] = undefined;
     // A time method writes the time whatever fields were asked for.
-    const hasTime = method === "toLocaleTimeString" || rest.hour !== undefined || rest.minute !== undefined || rest.second !== undefined;
+    const hasTime = method === "toLocaleTimeString" || rest.hour !== undefined || rest.minute !== undefined || rest.second !== undefined || rest.fractionalSecondDigits !== undefined;
     const time = hasTime ? layout(date, "toLocaleTimeString", locales, rest) : [];
     if (time === undefined) return undefined;
     const tail = hasTime ? [{ type: "literal", value: glue }, ...time] : [];
