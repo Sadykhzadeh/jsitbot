@@ -1482,9 +1482,55 @@
     return value < 10 ? "0" + value : "" + value;
   }
 
+  // The style and display of each unit for a style alone, and the base each unit's own style is read against.
+  const DURATION_STYLES = [["long", "short", "narrow"], ["long", "short", "narrow"], ["long", "short", "narrow"], ["long", "short", "narrow"],
+    ["long", "short", "narrow", "numeric", "2-digit"], ["long", "short", "narrow", "numeric", "2-digit"], ["long", "short", "narrow", "numeric", "2-digit"],
+    ["long", "short", "narrow", "numeric"], ["long", "short", "narrow", "numeric"], ["long", "short", "narrow", "numeric"]];
+
+  // The style and display of the ten units, resolved as Node resolves them: each unit's own option is read, then its
+  // display, in the order of the table, and a numeric unit makes those after it numeric.
+  function durationUnits(given, style) {
+    const units = [];
+    let previous = "";
+    for (let i = 0; i < DURATION_UNITS.length; i++) {
+      const name = DURATION_UNITS[i][0];
+      let unitStyle = choose(given, name, DURATION_STYLES[i], undefined, "DurationFormat");
+      let displayDefault = "always";
+      if (unitStyle === undefined) {
+        if (style === "digital") {
+          if (i < 4 || i > 6) displayDefault = "auto";
+          unitStyle = i < 4 ? "short" : "numeric";
+        } else if (previous === "fractional" || previous === "numeric" || previous === "2-digit") {
+          if (i !== 5 && i !== 6) displayDefault = "auto";
+          unitStyle = "numeric";
+        } else {
+          displayDefault = "auto";
+          unitStyle = style;
+        }
+      }
+      if (unitStyle === "numeric" && i > 6) {
+        unitStyle = "fractional";
+        displayDefault = "auto";
+      }
+      const display = choose(given, name + "Display", ["auto", "always"], displayDefault, "DurationFormat");
+      if (display === "always" && unitStyle === "fractional") throw new builtins.RangeError("Invalid object : #<Object>");
+      if (previous === "fractional" && unitStyle !== "fractional") throw new builtins.RangeError("Invalid object : #<Object>");
+      if ((previous === "numeric" || previous === "2-digit") && unitStyle !== "fractional" && unitStyle !== "numeric" && unitStyle !== "2-digit") {
+        throw new builtins.RangeError("Invalid object : #<Object>");
+      }
+      if ((i === 5 || i === 6) && (previous === "numeric" || previous === "2-digit")) unitStyle = "2-digit";
+      units[i] = { style: unitStyle, display };
+      if (i >= 4) previous = unitStyle;
+    }
+    return units;
+  }
+
   class DurationFormat {
     #locale;
     #style;
+    #units;
+    #plain;
+    #fractionalDigits;
 
     constructor(locales, options) {
       const tag = checkLocale(locales, /^(en(-US)?|ru|uk|tr|az)$/i);
@@ -1492,7 +1538,20 @@
       if (options === null) throw new builtins.TypeError("Intl.DurationFormat called on null or undefined");
       const given = options === undefined ? { __proto__: null } : Object(options);
       choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "DurationFormat");
+      checkNumbering(locales, given);
       this.#style = choose(given, "style", ["long", "short", "narrow", "digital"], "short", "DurationFormat");
+      this.#units = durationUnits(given, this.#style);
+      const digits = given.fractionalDigits;
+      if (digits !== undefined) {
+        const number = builtins.number(digits);
+        if (!(number >= 0 && number <= 9)) throw new builtins.RangeError("fractionalDigits value is out of range.");
+        this.#fractionalDigits = builtins.floor(number);
+      }
+      // Whether every unit is what the style alone gives it, which is all that is written here.
+      const plain = durationUnits({ __proto__: null }, this.#style);
+      let same = true;
+      for (let i = 0; i < plain.length; i++) if (plain[i].style !== this.#units[i].style || plain[i].display !== this.#units[i].display) same = false;
+      this.#plain = same;
     }
 
     format(duration) {
@@ -1507,18 +1566,15 @@
       const out = { locale: this.#locale, numberingSystem: "latn", style: this.#style };
       for (let i = 0; i < DURATION_UNITS.length; i++) {
         const name = DURATION_UNITS[i][0];
-        if (this.#style === "digital") {
-          out[name] = i < 4 ? "short" : i < 7 ? (i === 4 ? "numeric" : "2-digit") : "numeric";
-          out[name + "Display"] = i >= 4 && i <= 6 ? "always" : "auto";
-        } else {
-          out[name] = this.#style;
-          out[name + "Display"] = "auto";
-        }
+        out[name] = this.#units[i].style === "fractional" ? "numeric" : this.#units[i].style;
+        out[name + "Display"] = this.#units[i].display;
       }
+      if (this.#fractionalDigits !== undefined) out.fractionalDigits = this.#fractionalDigits;
       return out;
     }
 
     #parts(duration, method) {
+      if (!this.#plain) throw new builtins.RangeError("Unsupported options for this locale");
       if (duration === undefined || duration === null) throw new builtins.TypeError("Invalid argument for Intl.DurationFormat.prototype." + method + "()");
       const values = [];
       let given = false;
