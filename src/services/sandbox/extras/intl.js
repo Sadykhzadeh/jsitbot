@@ -2345,12 +2345,54 @@
     return base + " (" + builtins.join(names, ", ") + ")";
   }
 
+  // The names of the fields of a date, by style, in the order of FIELD_KEYS. The regions listed write them as
+  // en-US does or as en-GB does; the other regions are refused.
+  const FIELD_KEYS = ["era", "year", "quarter", "month", "weekOfYear", "weekday", "day", "dayPeriod", "hour", "minute", "second", "timeZoneName"];
+  const FIELD_REGIONS_US = ["", "US", "JP", "PH", "MX", "419", "XX", "ZZ"];
+  const FIELD_REGIONS_GB = ["GB", "AU", "IN", "IE", "NZ", "ZA", "DE"];
+  const FIELD_NAMES = {
+    __proto__: null,
+    us: {
+      long: ["era", "year", "quarter", "month", "week", "day of the week", "day", "AM/PM", "hour", "minute", "second", "time zone"],
+      short: ["era", "yr.", "qtr.", "mo.", "wk.", "day of wk.", "day", "AM/PM", "hr.", "min.", "sec.", "zone"],
+      narrow: ["era", "yr", "qtr", "mo", "wk", "day of wk.", "day", "AM/PM", "hr", "min", "sec", "zone"],
+    },
+    gb: {
+      long: ["era", "year", "quarter", "month", "week", "day of the week", "day", "am/pm", "hour", "minute", "second", "time zone"],
+      short: ["era", "yr", "qtr", "mo", "wk", "day of wk", "day", "am/pm", "hr", "min", "sec", "zone"],
+      narrow: ["era", "yr", "qtr", "mo", "wk", "day of wk", "day", "am/pm", "hr", "min", "sec", "zone"],
+    },
+  };
+  const CALENDAR_NAMES = {
+    __proto__: null,
+    gregory: "Gregorian Calendar",
+    buddhist: "Buddhist Calendar",
+    chinese: "Chinese Calendar",
+    coptic: "Coptic Calendar",
+    dangi: "Dangi Calendar",
+    ethioaa: "Ethiopic Amete Alem Calendar",
+    "ethiopic-amete-alem": "Ethiopic Amete Alem Calendar",
+    ethiopic: "Ethiopic Calendar",
+    hebrew: "Hebrew Calendar",
+    indian: "Indian National Calendar",
+    islamic: "Hijri Calendar",
+    "islamic-civil": "Hijri Calendar (tabular, civil epoch)",
+    "islamic-rgsa": "Hijri Calendar (Saudi Arabia, sighting)",
+    "islamic-tbla": "Hijri Calendar (tabular, astronomical epoch)",
+    "islamic-umalqura": "Hijri Calendar (Umm al-Qura)",
+    iso8601: "Gregorian Calendar (ISO 8601 Weeks)",
+    japanese: "Japanese Calendar",
+    persian: "Persian Calendar",
+    roc: "Minguo Calendar",
+  };
+
   class DisplayNames {
     #type;
     #style;
     #fallback;
     #languageDisplay;
     #locale;
+    #fields;
 
     constructor(locales, options) {
       checkLocales(locales);
@@ -2358,19 +2400,33 @@
       const given = options === undefined ? { __proto__: null } : Object(options);
       choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "DisplayNames");
       this.#style = choose(given, "style", ["long", "short", "narrow"], "long", "DisplayNames");
-      this.#type = choose(given, "type", ["language", "region", "currency", "script"], undefined, "DisplayNames");
+      this.#type = choose(given, "type", ["language", "region", "currency", "script", "calendar", "dateTimeField"], undefined, "DisplayNames");
       if (this.#type === undefined) throw new builtins.TypeError("invalid_argument");
       this.#fallback = choose(given, "fallback", ["code", "none"], "code", "DisplayNames");
       this.#languageDisplay = choose(given, "languageDisplay", ["dialect", "standard"], "dialect", "DisplayNames");
       // the names are English, so another language is refused once the options are known to be right
       checkLocale(locales, /^en(-[A-Za-z0-9]+)*$/i);
       this.#locale = reportedLocale(locales, false);
+      if (this.#type === "dateTimeField") {
+        const region = askedRegion(locales);
+        if (builtins.indexOfIn(FIELD_REGIONS_US, region) !== -1) this.#fields = FIELD_NAMES.us;
+        else if (builtins.indexOfIn(FIELD_REGIONS_GB, region) !== -1) this.#fields = FIELD_NAMES.gb;
+        else throw new builtins.RangeError("Incorrect locale information provided");
+      }
     }
 
     of(code) {
       let text = builtins.string(code);
       let name;
-      if (this.#type === "region") {
+      if (this.#type === "dateTimeField") {
+        const at = builtins.indexOfIn(FIELD_KEYS, text);
+        if (at === -1) throw new builtins.RangeError("invalid_argument");
+        return this.#fields[this.#style][at];
+      }
+      if (this.#type === "calendar") {
+        if (!builtins.test(/^[a-z0-9]{3,8}(?:-[a-z0-9]{3,8})*$/i, text)) throw new builtins.RangeError("invalid_argument");
+        name = CALENDAR_NAMES[text];
+      } else if (this.#type === "region") {
         if (!builtins.test(/^(?:[a-z]{2}|\d{3})$/i, text)) throw new builtins.RangeError("invalid_argument");
         if (this.#style !== "long" && SHORT_REGION_NAMES[text] !== undefined) name = SHORT_REGION_NAMES[text];
         else name = REGION_NAMES[text];
