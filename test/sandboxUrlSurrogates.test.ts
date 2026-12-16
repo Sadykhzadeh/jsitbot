@@ -28,3 +28,29 @@ describe("URL setters given a lone surrogate", () => {
     }, 30_000);
   }
 });
+
+// The characters the host-name mapping of Node 26.13 drops, and the host a name made only of them gives.
+describe("URL host names with ignored characters", () => {
+  const cases: Array<[string, string]> = [
+    ["http://a\\u00ADb/", "http://ab/"],
+    ["http://a\\uFEFF.com/", "http://a.com/"],
+    ["http://a\\u200Bb.c/", "http://ab.c/"],
+    ["http://a\\u2060b/", "http://ab/"],
+    ["http://a\\ufe0fb/", "http://ab/"],
+    ["http://a\\u3164b/", "http://ab/"],
+    ["http://\\u00AD.com/", "http://.com/"],
+    ["http://\\u00AD/", "ERR_INVALID_URL"],
+    ["http://\\uFEFF/", "ERR_INVALID_URL"],
+    ["http://\\u200B/", "ERR_INVALID_URL"],
+  ];
+
+  for (const [input, expected] of cases) {
+    test(input, async () => {
+      expect(await value(`try { new URL("${input}").href } catch (e) { e.code }`)).toBe(expected);
+    }, 30_000);
+  }
+
+  test("a host setter given only ignored characters leaves the host as it was", async () => {
+    expect(await value('const u = new URL("http://a.com"); u.host = "\\uFEFF"; u.hostname = "\\u00AD"; u.href')).toBe("http://a.com/");
+  }, 30_000);
+});

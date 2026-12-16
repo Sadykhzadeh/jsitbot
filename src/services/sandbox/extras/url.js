@@ -3,7 +3,8 @@
 // basic URL parser: special schemes, relative references against a base, dot
 // segments, percent-encoding per component, IPv4 and IPv6 hosts, and host names
 // in ASCII with non-ASCII labels written as punycode. The mapping of
-// internationalised names is limited to compatibility normalisation, lower case
+// internationalised names is limited to compatibility normalisation, lower case,
+// the dropped (ignored) characters
 // and the ideographic full stops.
 (function (register, seed, host, builtins) {
   "use strict";
@@ -187,12 +188,15 @@
     return output;
   }
 
+  // The code points the host-name mapping drops, as Node 26.13 drops them.
+  const IGNORED_IN_HOST = /[\u00ad\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b\u2060-\u2064\u206a-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\u{1bca0}-\u{1bca3}\u{1d173}-\u{1d17a}\u{e0100}-\u{e01ef}]/gu;
+
   // Compatibility normalisation and lower case, the ideographic full stops as dots,
   // and punycode for labels that are not ASCII.
   function domainToAscii(domain) {
     return builtins.join(
       builtins.map(
-        builtins.split(builtins.toLowerCase(builtins.normalize(builtins.replace(domain, /[。．｡]/g, "."), "NFKC")), "."),
+        builtins.split(builtins.replace(builtins.toLowerCase(builtins.normalize(builtins.replace(domain, /[。．｡]/g, "."), "NFKC")), IGNORED_IN_HOST, ""), "."),
         (label) => (builtins.test(/[^\x00-\x7f]/, label) ? "xn--" + punycode(label) : label),
       ),
       ".",
@@ -372,7 +376,7 @@
     const domain = percentDecode(input);
     if (builtins.indexOf(domain, "�") !== -1) return null;
     const ascii = builtins.test(/^[a-zA-Z0-9.-]+$/, domain) ? builtins.toLowerCase(domain) : domainToAscii(domain);
-    if (builtins.test(FORBIDDEN_DOMAIN, ascii)) return null;
+    if (ascii === "" || builtins.test(FORBIDDEN_DOMAIN, ascii)) return null;
     if (endsInNumber(ascii)) return parseIPv4(ascii);
     return ascii;
   }
