@@ -26,3 +26,35 @@ describe("TextEncoder.encodeInto with a source that is not a string", () => {
     }, 30_000);
   }
 });
+
+describe("TextDecoder.decode with options that are not an object", () => {
+  const cases: Array<[string, string]> = [
+    ["new TextDecoder().decode(new Uint8Array([97]), 5)", "TypeError ERR_INVALID_ARG_TYPE"],
+    ["new TextDecoder().decode(new Uint8Array([97]), 'x')", "TypeError ERR_INVALID_ARG_TYPE"],
+    ["new TextDecoder().decode(new Uint8Array([97]), true)", "TypeError ERR_INVALID_ARG_TYPE"],
+    ["new TextDecoder().decode(5, 5)", "TypeError ERR_INVALID_ARG_TYPE"],
+    ["new TextDecoder().decode(new Uint8Array([97]), null)", "a"],
+    ["new TextDecoder().decode(new Uint8Array([97]), undefined)", "a"],
+    ["new TextDecoder().decode(new Uint8Array([97]), [])", "a"],
+  ];
+
+  for (const [code, expected] of cases) {
+    test(code, async () => {
+      expect(await value(code)).toBe(expected);
+    }, 30_000);
+  }
+});
+
+describe("TextDecoder constructor looks at the options before the label", () => {
+  const cases: Array<[string, string]> = [
+    ["new TextDecoder('bogus', 5)", "TypeError ERR_INVALID_ARG_TYPE"],
+    ["new TextDecoder('', 5)", "TypeError ERR_INVALID_ARG_TYPE"],
+    ["new TextDecoder('bogus', {})", "RangeError ERR_ENCODING_NOT_SUPPORTED"],
+  ];
+
+  for (const [code, expected] of cases) {
+    test(code, async () => {
+      expect(await value(code)).toBe(expected);
+    }, 30_000);
+  }
+});

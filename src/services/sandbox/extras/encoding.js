@@ -304,10 +304,10 @@
     #started = false;
 
     constructor(label = "utf-8", options = {}) {
-      this.#encoding = encodingOf(label);
       if (options !== null && typeof options !== "object" && typeof options !== "function") {
         throw argumentError("options", "of type object", options);
       }
+      this.#encoding = encodingOf(label);
       this.#fatal = Boolean(options && options.fatal);
       this.#ignoreBOM = Boolean(options && options.ignoreBOM);
     }
@@ -329,6 +329,9 @@
     }
 
     decode(input, options) {
+      if (options !== undefined && options !== null && typeof options !== "object" && typeof options !== "function") {
+        throw argumentError("options", "of type object", options);
+      }
       let bytes = bytesOf(input);
       const stream = Boolean(options && options.stream);
       if (this.#pending) {
