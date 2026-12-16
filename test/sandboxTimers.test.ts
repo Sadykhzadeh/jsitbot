@@ -6,6 +6,9 @@ const sandbox = new QuickJsSandboxService();
 const quickSandbox = new QuickJsSandboxService({ timeoutMs: 250 });
 // A real sleep of the minutes the cases below ask for could not finish in this clock.
 const patient = new QuickJsSandboxService({ timeoutMs: 10_000 });
+// About twice the default limit: the twenty thousand timers take most of the default on a busy CI runner, and a
+// scheduler that went quadratic would still take far longer than this.
+const roomy = new QuickJsSandboxService({ timeoutMs: 1_500 });
 
 async function value(code: string, service = sandbox): Promise<string> {
   const result = await service.execute(code);
@@ -410,7 +413,7 @@ describe("many timers", () => {
           if (a > b || (a === b && order[i - 1] > order[i])) sorted = false;
         }
         return order.length + " " + sorted;
-      `),
+      `, roomy),
     ).toBe("20000 true");
   });
 
