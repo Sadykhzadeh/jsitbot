@@ -95,6 +95,7 @@
     }
 
     encodeInto(source, destination) {
+      if (typeof source !== "string") throw argumentError("src", "of type string", source);
       if (!(builtins.isInstance(destination, builtins.Uint8Array))) {
         throw argumentError("dest", "an instance of Uint8Array", destination);
       }
