@@ -1686,7 +1686,7 @@
       }
       if (!given) throw new builtins.RangeError("Invalid argument");
       if (positive && negative) throw new builtins.RangeError("Invalid object: durations of different signs");
-      if (this.#style === "digital") return digitalParts(values, negative, this.#locale);
+      if (this.#style === "digital") return digitalParts(values, negative, this.#locale, this.#fractionalDigits);
 
       const parts = [];
       let first = true;
@@ -1724,13 +1724,14 @@
   }
 
   // The digital style: the years to the days as the short style writes them, then hours, minutes and seconds
-  // as H:MM:SS. The sub-second units and minutes or seconds of sixty or more are refused.
-  function digitalParts(values, negative, locale) {
+  // as H:MM:SS, with the milliseconds, microseconds and nanoseconds as the decimals of the seconds, cut off (not
+  // rounded) at fractionalDigits when that was given. Minutes or seconds of sixty or more are refused.
+  function digitalParts(values, negative, locale, fractionalDigits) {
     const russian = locale === "ru";
     const ukrainian = locale === "uk";
     const turkish = locale === "tr";
     const azerbaijani = locale === "az";
-    if (values[7] !== 0 || values[8] !== 0 || values[9] !== 0) throw new builtins.RangeError("Unsupported digital duration");
+    if (builtins.abs(values[7]) > 1e9 || builtins.abs(values[8]) > 1e12 || builtins.abs(values[9]) > 1e15) throw new builtins.RangeError("Unsupported digital duration");
     if (values[5] >= 60 || values[6] >= 60 || values[5] <= -60 || values[6] <= -60) throw new builtins.RangeError("Unsupported digital duration");
     const parts = [];
     let first = true;
@@ -1748,13 +1749,27 @@
     if (!first) parts[parts.length] = { type: "literal", value: ukrainian ? " і " : joiner };
     const hours = values[4] < 0 ? -values[4] : values[4];
     const minutes = values[5] < 0 ? -values[5] : values[5];
-    const seconds = values[6] < 0 ? -values[6] : values[6];
+    // the seconds and their decimals as nanoseconds, which stay exact below 2^53
+    const nanoseconds = (values[6] < 0 ? -values[6] : values[6]) * 1e9 + builtins.abs(values[7]) * 1e6 + builtins.abs(values[8]) * 1e3 + builtins.abs(values[9]);
+    const seconds = builtins.floor(nanoseconds / 1e9);
+    let decimals = ("000000000" + (nanoseconds % 1e9)).slice(-9);
+    if (fractionalDigits === undefined) {
+      let end = 9;
+      while (end > 0 && decimals[end - 1] === "0") end--;
+      decimals = decimals.slice(0, end);
+    } else {
+      decimals = (decimals + "000000000").slice(0, fractionalDigits);
+    }
     if (first && negative) parts[parts.length] = { type: "minusSign", value: "-", unit: "hour" };
     parts[parts.length] = { type: "integer", value: "" + hours, unit: "hour" };
     parts[parts.length] = { type: "literal", value: ":" };
     parts[parts.length] = { type: "integer", value: twoDigits(minutes), unit: "minute" };
     parts[parts.length] = { type: "literal", value: ":" };
     parts[parts.length] = { type: "integer", value: twoDigits(seconds), unit: "second" };
+    if (decimals.length > 0) {
+      parts[parts.length] = { type: "decimal", value: russian || ukrainian || turkish || azerbaijani ? "," : ".", unit: "second" };
+      parts[parts.length] = { type: "fraction", value: decimals, unit: "second" };
+    }
     return parts;
   }
 

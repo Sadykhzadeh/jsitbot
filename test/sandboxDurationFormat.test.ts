@@ -490,14 +490,14 @@ describe("Intl.DurationFormat for English, checked against node 24", () => {
     expect(result.ok ? JSON.parse(result.result) : result.error).toEqual("1 day, 2:00:00");
   });
 
-  test("refuses {\"years\":2,\"months\":1,\"weeks\":3,\"days\":4,\"hours\":5,\"minutes\":6,\"seconds\":7,\"milliseconds\":8,\"microseconds\":9,\"nanoseconds\":10} in the digital style", async () => {
-    const result = await sandbox.execute("return new Intl.DurationFormat(\"en\", { style: \"digital\" }).format({\"years\":2,\"months\":1,\"weeks\":3,\"days\":4,\"hours\":5,\"minutes\":6,\"seconds\":7,\"milliseconds\":8,\"microseconds\":9,\"nanoseconds\":10});");
-    expect(result.ok).toBe(false);
+  test("formats {\"years\":2,\"months\":1,\"weeks\":3,\"days\":4,\"hours\":5,\"minutes\":6,\"seconds\":7,\"milliseconds\":8,\"microseconds\":9,\"nanoseconds\":10} in the digital style as node does", async () => {
+    const result = await sandbox.execute("return JSON.stringify(new Intl.DurationFormat(\"en\", {\"style\":\"digital\"}).format({\"years\":2,\"months\":1,\"weeks\":3,\"days\":4,\"hours\":5,\"minutes\":6,\"seconds\":7,\"milliseconds\":8,\"microseconds\":9,\"nanoseconds\":10}));");
+    expect(result.ok ? JSON.parse(result.result) : result.error).toEqual("2 yrs, 1 mth, 3 wks, 4 days, 5:06:07.00800901");
   });
 
-  test("refuses {\"milliseconds\":1500} in the digital style", async () => {
-    const result = await sandbox.execute("return new Intl.DurationFormat(\"en\", { style: \"digital\" }).format({\"milliseconds\":1500});");
-    expect(result.ok).toBe(false);
+  test("formats {\"milliseconds\":1500} in the digital style as node does", async () => {
+    const result = await sandbox.execute("return JSON.stringify(new Intl.DurationFormat(\"en\", {\"style\":\"digital\"}).format({\"milliseconds\":1500}));");
+    expect(result.ok ? JSON.parse(result.result) : result.error).toEqual("0:00:01.5");
   });
 
   test("formats {\"minutes\":5,\"seconds\":0} in the digital style as node does", async () => {
@@ -535,14 +535,14 @@ describe("Intl.DurationFormat for English, checked against node 24", () => {
     expect(result.ok ? JSON.parse(result.result) : result.error).toEqual("1 mth, 0:00:00");
   });
 
-  test("refuses {\"microseconds\":5} in the digital style", async () => {
-    const result = await sandbox.execute("return new Intl.DurationFormat(\"en\", { style: \"digital\" }).format({\"microseconds\":5});");
-    expect(result.ok).toBe(false);
+  test("formats {\"microseconds\":5} in the digital style as node does", async () => {
+    const result = await sandbox.execute("return JSON.stringify(new Intl.DurationFormat(\"en\", {\"style\":\"digital\"}).format({\"microseconds\":5}));");
+    expect(result.ok ? JSON.parse(result.result) : result.error).toEqual("0:00:00.000005");
   });
 
-  test("refuses {\"nanoseconds\":5} in the digital style", async () => {
-    const result = await sandbox.execute("return new Intl.DurationFormat(\"en\", { style: \"digital\" }).format({\"nanoseconds\":5});");
-    expect(result.ok).toBe(false);
+  test("formats {\"nanoseconds\":5} in the digital style as node does", async () => {
+    const result = await sandbox.execute("return JSON.stringify(new Intl.DurationFormat(\"en\", {\"style\":\"digital\"}).format({\"nanoseconds\":5}));");
+    expect(result.ok ? JSON.parse(result.result) : result.error).toEqual("0:00:00.000000005");
   });
 
   test("formats {\"hours\":1,\"seconds\":1} in the digital style as node does", async () => {
@@ -565,9 +565,9 @@ describe("Intl.DurationFormat for English, checked against node 24", () => {
     expect(result.ok ? JSON.parse(result.result) : result.error).toEqual("-1 day, 2:00:00");
   });
 
-  test("refuses {\"milliseconds\":-1500} in the digital style", async () => {
-    const result = await sandbox.execute("return new Intl.DurationFormat(\"en\", { style: \"digital\" }).format({\"milliseconds\":-1500});");
-    expect(result.ok).toBe(false);
+  test("formats {\"milliseconds\":-1500} in the digital style as node does", async () => {
+    const result = await sandbox.execute("return JSON.stringify(new Intl.DurationFormat(\"en\", {\"style\":\"digital\"}).format({\"milliseconds\":-1500}));");
+    expect(result.ok ? JSON.parse(result.result) : result.error).toEqual("-0:00:01.5");
   });
 
   test("formats {\"years\":1,\"months\":1} in the digital style as node does", async () => {
