@@ -776,6 +776,7 @@
     #locale;
     #entry;
     #digits;
+    #shown;
 
     constructor(locales, options) {
       const tag = checkLocale(locales, /^(?:en|ru|uk|az|tr|de|fr|es)(-[A-Za-z0-9]+)*$/i);
@@ -786,13 +787,22 @@
       choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "PluralRules");
       this.#type = choose(given, "type", ["cardinal", "ordinal"], "cardinal", "PluralRules");
       this.#entry = PLURAL_RULES[this.#locale][this.#type];
+      // The options are read in the order Node reads them. Only the standard notation is written here.
+      const notation = choose(given, "notation", ["standard", "scientific", "engineering", "compact"], "standard", "PluralRules");
+      choose(given, "compactDisplay", ["short", "long"], "short", "PluralRules");
       this.#digits = { __proto__: null, useGrouping: false };
-      if (given.minimumFractionDigits !== undefined) this.#digits.minimumFractionDigits = given.minimumFractionDigits;
-      if (given.maximumFractionDigits !== undefined) this.#digits.maximumFractionDigits = given.maximumFractionDigits;
-      if (given.minimumSignificantDigits !== undefined) this.#digits.minimumSignificantDigits = given.minimumSignificantDigits;
-      if (given.maximumSignificantDigits !== undefined) this.#digits.maximumSignificantDigits = given.maximumSignificantDigits;
+      for (const name of ["minimumIntegerDigits", "minimumFractionDigits", "maximumFractionDigits", "minimumSignificantDigits", "maximumSignificantDigits", "roundingIncrement"]) {
+        if (given[name] !== undefined) this.#digits[name] = given[name];
+      }
+      for (const [name, allowed] of [["roundingMode", ["ceil", "floor", "expand", "trunc", "halfCeil", "halfFloor", "halfExpand", "halfTrunc", "halfEven"]], ["roundingPriority", ["auto", "morePrecision", "lessPrecision"]], ["trailingZeroDisplay", ["auto", "stripIfInteger"]]]) {
+        const value = choose(given, name, allowed, undefined, "PluralRules");
+        if (value !== undefined) this.#digits[name] = value;
+      }
       // the digits are checked now, as a constructor does
       builtins.numberToLocaleString(0, "en-US", this.#digits);
+      // the integer digits only pad the number, and the category is decided by the number itself
+      this.#shown = builtins.assign({ __proto__: null }, this.#digits, { minimumIntegerDigits: undefined });
+      if (notation !== "standard") throw new builtins.RangeError("Intl.PluralRules is not written for " + notation + " notation");
     }
 
     // English puts every range of numbers in "other"; the other languages take the categories of the
@@ -816,7 +826,7 @@
       if (!builtins.numberIsFinite(number)) return "other";
 
       // The digits as they are shown decide the category, so 1.0 is not "one".
-      const shown = builtins.numberToLocaleString(builtins.abs(number), "en-US", this.#digits);
+      const shown = builtins.numberToLocaleString(builtins.abs(number), "en-US", this.#shown);
       const point = builtins.indexOf(shown, ".");
       // A whole number above 2^53 has the exact value of the double, which can differ from the digits
       // shown (857610686664673000 is 857610686664673024), and a whole part with 18 zeros or more at
@@ -831,20 +841,24 @@
 
     resolvedOptions() {
       const digits = this.#digits;
-      const out = { locale: this.#locale, type: this.#type, notation: "standard", minimumIntegerDigits: 1 };
-      if (digits.minimumSignificantDigits !== undefined || digits.maximumSignificantDigits !== undefined) {
+      const out = { locale: this.#locale, type: this.#type, notation: "standard", minimumIntegerDigits: digits.minimumIntegerDigits === undefined ? 1 : builtins.number(digits.minimumIntegerDigits) };
+      const priority = digits.roundingPriority === undefined ? "auto" : digits.roundingPriority;
+      const bySignificant = digits.minimumSignificantDigits !== undefined || digits.maximumSignificantDigits !== undefined;
+      // Node lists the significant digits alone when they are asked for or when a rounding priority is, and the fraction digits otherwise.
+      if (bySignificant || priority !== "auto") {
         out.minimumSignificantDigits = digits.minimumSignificantDigits === undefined ? 1 : builtins.number(digits.minimumSignificantDigits);
         out.maximumSignificantDigits = digits.maximumSignificantDigits === undefined ? 21 : builtins.number(digits.maximumSignificantDigits);
       } else {
-        const min = digits.minimumFractionDigits === undefined ? 0 : builtins.number(digits.minimumFractionDigits);
-        out.minimumFractionDigits = min;
-        out.maximumFractionDigits = digits.maximumFractionDigits === undefined ? builtins.max(3, min) : builtins.number(digits.maximumFractionDigits);
+        const min = digits.minimumFractionDigits === undefined ? undefined : builtins.number(digits.minimumFractionDigits);
+        const max = digits.maximumFractionDigits === undefined ? undefined : builtins.number(digits.maximumFractionDigits);
+        out.minimumFractionDigits = min === undefined ? builtins.min(0, max === undefined ? 0 : max) : min;
+        out.maximumFractionDigits = max === undefined ? builtins.max(3, out.minimumFractionDigits) : max;
       }
       out.pluralCategories = builtins.sliceOf(this.#entry.categories);
-      out.roundingIncrement = 1;
-      out.roundingMode = "halfExpand";
-      out.roundingPriority = "auto";
-      out.trailingZeroDisplay = "auto";
+      out.roundingIncrement = digits.roundingIncrement === undefined ? 1 : builtins.number(digits.roundingIncrement);
+      out.roundingMode = digits.roundingMode === undefined ? "halfExpand" : digits.roundingMode;
+      out.roundingPriority = priority;
+      out.trailingZeroDisplay = digits.trailingZeroDisplay === undefined ? "auto" : digits.trailingZeroDisplay;
       return out;
     }
   }
