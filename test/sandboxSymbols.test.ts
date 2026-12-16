@@ -15,7 +15,7 @@ const replacements: Record<string, string> = {
 };
 
 // Node prints an object differently once its tag is replaced, so the tag cases compare only what Node leaves alone.
-const tagOnly = (name: string) => (name === "toStringTag of every object" ? ["clone"] : name.includes("constructor") ? ["inspect", "dir", "tables", "weak", "circulars"] : name.includes("typed") ? ["buffer", "digest", "inspect"] : name.includes("getter") ? ["clone", "table"] : ["clone", "table", "tables"]);
+const tagOnly = (name: string) => (name === "toStringTag of every object" ? ["clone"] : name.includes("constructor") ? ["inspect", "dir", "tables", "weak", "circulars"] : name.includes("typed") ? ["buffer", "digest", "inspect"] : name.includes("getter") ? ["clone", "table", "tables", "inspect"] : ["clone", "table", "tables"]);
 
 describe("replacing the well-known symbols", () => {
   for (const [name, replacement] of Object.entries(replacements)) {

@@ -477,7 +477,12 @@
       return "[class " + (name || "(anonymous)") + extended + "]";
     }
 
-    const tag = objectToString(fn);
+    let tag;
+    try {
+      tag = objectToString(fn);
+    } catch (ignored) {
+      tag = "[object Function]";
+    }
     const kind = tag === "[object AsyncFunction]" ? "AsyncFunction"
       : tag === "[object GeneratorFunction]" ? "GeneratorFunction"
       : tag === "[object AsyncGeneratorFunction]" ? "AsyncGeneratorFunction"
@@ -1319,10 +1324,8 @@
     try {
       reported = objectToString(value);
     } catch (error) {
-      // A typed array is told by its slots even when reading its tag throws, as Node does.
-      const typed = typedArrayNameOf(value);
-      if (typed === undefined) throw error;
-      reported = "[object " + typed + "]";
+      // Node reads the tag without letting a getter that throws stop the printing, so the slots tell what the value is.
+      reported = slotKind(value);
     }
     const tag = kindOf(value, reported);
 
