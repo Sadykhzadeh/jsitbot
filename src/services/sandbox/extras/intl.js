@@ -1773,14 +1773,13 @@
 
   // The digital style: the years to the days as the short style writes them, then hours, minutes and seconds
   // as H:MM:SS, with the milliseconds, microseconds and nanoseconds as the decimals of the seconds, cut off (not
-  // rounded) at fractionalDigits when that was given. Minutes or seconds of sixty or more are refused.
+  // rounded) at fractionalDigits when that was given. Values are written as given, without carrying into the next unit.
   function digitalParts(values, negative, locale, fractionalDigits, units) {
     const russian = locale === "ru";
     const ukrainian = locale === "uk";
     const turkish = locale === "tr";
     const azerbaijani = locale === "az";
     if (builtins.abs(values[7]) > 1e9 || builtins.abs(values[8]) > 1e12 || builtins.abs(values[9]) > 1e15) throw new builtins.RangeError("Unsupported digital duration");
-    if (values[5] >= 60 || values[6] >= 60 || values[5] <= -60 || values[6] <= -60) throw new builtins.RangeError("Unsupported digital duration");
     const numeric = (i) => units[i].style === "numeric" || units[i].style === "2-digit";
     // the seconds and their decimals as nanoseconds, which stay exact below 2^53
     const nanoseconds = (values[6] < 0 ? -values[6] : values[6]) * 1e9 + builtins.abs(values[7]) * 1e6 + builtins.abs(values[8]) * 1e3 + builtins.abs(values[9]);
@@ -1809,7 +1808,8 @@
         } else {
           decimals = (decimals + "000000000").slice(0, fractionalDigits);
         }
-        parts[parts.length] = { type: "integer", value: units[6].style === "2-digit" ? twoDigits(whole) : "" + whole, unit: "second" };
+        if (numeric(6)) parts[parts.length] = { type: "integer", value: units[6].style === "2-digit" ? twoDigits(whole) : "" + whole, unit: "second" };
+        else pushDigits(parts, whole + "", "second", russian || ukrainian ? "\u00a0" : turkish || azerbaijani ? "." : ",");
         if (decimals.length > 0) {
           parts[parts.length] = { type: "decimal", value: russian || ukrainian || turkish || azerbaijani ? "," : ".", unit: "second" };
           parts[parts.length] = { type: "fraction", value: decimals, unit: "second" };

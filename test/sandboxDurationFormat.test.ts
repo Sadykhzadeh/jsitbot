@@ -610,14 +610,14 @@ describe("Intl.DurationFormat for English, checked against node 24", () => {
     expect(result.ok ? JSON.parse(result.result) : result.error).toEqual("2 wks, 0:00:00");
   });
 
-  test("refuses {\"seconds\":90} in the digital style", async () => {
-    const result = await sandbox.execute("return new Intl.DurationFormat(\"en\", { style: \"digital\" }).format({\"seconds\":90});");
-    expect(result.ok).toBe(false);
+  test("formats {\"seconds\":90} in the digital style as node does", async () => {
+    const result = await sandbox.execute("return JSON.stringify(new Intl.DurationFormat(\"en\", {\"style\":\"digital\"}).format({\"seconds\":90}));");
+    expect(result.ok ? JSON.parse(result.result) : result.error).toEqual("0:00:90");
   });
 
-  test("refuses {\"minutes\":75} in the digital style", async () => {
-    const result = await sandbox.execute("return new Intl.DurationFormat(\"en\", { style: \"digital\" }).format({\"minutes\":75});");
-    expect(result.ok).toBe(false);
+  test("formats {\"minutes\":75} in the digital style as node does", async () => {
+    const result = await sandbox.execute("return JSON.stringify(new Intl.DurationFormat(\"en\", {\"style\":\"digital\"}).format({\"minutes\":75}));");
+    expect(result.ok ? JSON.parse(result.result) : result.error).toEqual("0:75:00");
   });
 
   test("formats {\"hours\":100,\"minutes\":5} in the digital style as node does", async () => {
