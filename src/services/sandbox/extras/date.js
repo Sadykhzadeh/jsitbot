@@ -715,7 +715,7 @@
         : options.year === "2-digit" && (options.day !== undefined || options.weekday !== undefined));
   }
 
-  function dayAfter(date, locales, options) {
+  function dayAfter(date, method, locales, options) {
     const zone = { __proto__: null, timeZone: options.timeZone };
     const year = layout(date, "toLocaleDateString", locales, builtins.assign({ __proto__: null, year: options.year }, zone));
     const day = options.day === undefined ? [] : layout(date, "toLocaleDateString", locales, builtins.assign({ __proto__: null, day: options.day }, zone));
@@ -732,7 +732,7 @@
     } else {
       head = [...day, space, ...year];
     }
-    return withTime(date, locales, options, head, ["year", "day", "weekday"], ", ");
+    return withTime(date, method, locales, options, head, ["year", "day", "weekday"], ", ");
   }
 
   // A two-digit, narrow or long month with a weekday and no day or year: a short weekday is followed by the
@@ -745,7 +745,7 @@
       && options.dateStyle === undefined && options.timeStyle === undefined;
   }
 
-  function monthAfter(date, locales, options) {
+  function monthAfter(date, method, locales, options) {
     const zone = { __proto__: null, timeZone: options.timeZone };
     const month = layout(date, "toLocaleDateString", locales, builtins.assign({ __proto__: null, month: options.month }, zone));
     const weekday = layout(date, "toLocaleDateString", locales, builtins.assign({ __proto__: null, weekday: options.weekday }, zone));
@@ -754,15 +754,16 @@
     const head = parenthesis
       ? [...weekday, { type: "literal", value: " (month: " }, ...month, { type: "literal", value: ")" }]
       : [...month, { type: "literal", value: " " }, ...weekday];
-    return withTime(date, locales, options, head, ["year", "day", "weekday", "month"], options.month === "long" ? " at " : ", ");
+    return withTime(date, method, locales, options, head, ["year", "day", "weekday", "month"], options.month === "long" ? " at " : ", ");
   }
 
   // The time fields of options, written after the glue after the date head.
-  function withTime(date, locales, options, head, dateFields, glue) {
+  function withTime(date, method, locales, options, head, dateFields, glue) {
     if (builtins.getTime(date) !== builtins.getTime(date)) return head;
     const rest = builtins.assign({ __proto__: null }, options);
     for (const name of dateFields) rest[name] = undefined;
-    const hasTime = rest.hour !== undefined || rest.minute !== undefined || rest.second !== undefined;
+    // A time method writes the time whatever fields were asked for.
+    const hasTime = method === "toLocaleTimeString" || rest.hour !== undefined || rest.minute !== undefined || rest.second !== undefined;
     const time = hasTime ? layout(date, "toLocaleTimeString", locales, rest) : [];
     if (time === undefined) return undefined;
     const tail = hasTime ? [{ type: "literal", value: glue }, ...time] : [];
@@ -819,8 +820,8 @@
     const dayFirst = tag !== undefined && builtins.test(DAY_FIRST_TAG, builtins.string(tag));
     const wholeDay = form === undefined && dayFirstWhole(locales, method, options);
     const secondsFirst = dayFirst && secondAfterHour(options);
-    if (form === undefined && !wholeDay && !secondsFirst && dayAfterYear(options)) return dayAfter(date, locales, options);
-    if (form === undefined && !wholeDay && monthAfterWeekday(options)) return monthAfter(date, locales, options);
+    if (form === undefined && !wholeDay && !secondsFirst && dayAfterYear(options)) return dayAfter(date, method, locales, options);
+    if (form === undefined && !wholeDay && monthAfterWeekday(options)) return monthAfter(date, method, locales, options);
     if (form === undefined && secondAfterHour(options)) return secondAfter(date, method, locales, options);
     if (tag !== undefined && form === undefined && !dayFirst && !builtins.test(ENGLISH, builtins.string(tag))) return undefined;
     const asked = METHODS[method];
