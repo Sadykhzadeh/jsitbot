@@ -1076,11 +1076,18 @@
     return builtins.isArray(item) ? "[object Array]" : "#<Object>";
   }
 
+  function spanishJoin(joiner, next) {
+    if (joiner === " y " && builtins.test(/^(?:i|hi(?![ae]))/i, next)) return " e ";
+    if (joiner === " o " && builtins.test(/^(?:o|ho|8|11(?:\s|$))/i, next)) return " u ";
+    return joiner;
+  }
+
   class ListFormat {
     #locale;
     #patterns;
     #type;
     #style;
+    #spanish;
 
     constructor(locales, options) {
       checkLocales(locales);
@@ -1094,6 +1101,7 @@
       const language = builtins.toLowerCase(builtins.split(tag, "-")[0]);
       this.#locale = language === "en" ? reportedLocale(locales, false) : language;
       this.#patterns = LIST_PATTERNS[language];
+      this.#spanish = language === "es";
     }
 
     format(list) {
@@ -1116,11 +1124,12 @@
 
       const parts = [];
       const element = (value) => builtins.push(parts, { type: "element", value });
-      const literal = (value) => builtins.push(parts, { type: "literal", value });
+      // Spanish writes e for y before a word that starts with i, and u for o before one that starts with o, ho, 8 or 11
+      const literal = (value, next) => builtins.push(parts, { type: "literal", value: this.#spanish && next !== undefined ? spanishJoin(value, next) : value });
       if (items.length < 3) {
         if (items.length > 0) element(items[0]);
         if (items.length === 2) {
-          literal(pattern[0]);
+          literal(pattern[0], items[1]);
           element(items[1]);
         }
         return parts;
@@ -1130,7 +1139,7 @@
         literal(pattern[1]);
         element(items[i]);
       }
-      literal(pattern[2]);
+      literal(pattern[2], items[items.length - 1]);
       element(items[items.length - 1]);
       return parts;
     }
