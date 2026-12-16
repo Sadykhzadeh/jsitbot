@@ -561,7 +561,8 @@
         add("day", f.day === "2-digit" ? pad(c.day) : builtins.string(c.day));
         add("literal", " ");
       }
-      add("month", name(MONTHS[c.month], f.month));
+      // the short September of the day-first English locales has a t
+      add("month", f.month === "short" && c.month === 8 ? "Sept" : name(MONTHS[c.month], f.month));
       if (f.year !== undefined) {
         add("literal", " ");
         add("year", yearText(f.year, c));
