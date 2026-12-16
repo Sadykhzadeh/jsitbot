@@ -308,13 +308,13 @@ describe("edited messages", () => {
   });
 
   test("an edit back to code that was refused for the limit runs once the limit has passed", async () => {
-    const harness = createHarness({ maxRequests: 1, rateWindowMs: 60 });
+    const harness = createHarness({ maxRequests: 1, rateWindowMs: 1_000 });
 
     await harness.sendMessage("1", 5);
     await harness.editMessage("6 * 7", 5);
     expect(harness.callsTo("editMessageText")[0].payload.text).toContain("Rate limit exceeded");
 
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await new Promise((resolve) => setTimeout(resolve, 1_100));
     await harness.editMessage("6 * 7", 5);
 
     const edits = harness.callsTo("editMessageText");
