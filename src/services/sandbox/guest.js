@@ -389,9 +389,18 @@
   // The name of the constructor an object is an instance of, found along its
   // prototype chain: the first named constructor that the object is an instance
   // of, so the prototype of a class is not named after its own class.
+  // The built-in prototypes are named without reading their constructor property, which a
+  // program may have replaced, as Node names them.
+  const wellKnownPrototypes = new Map();
+  const wellKnownClasses = [Array, ArrayBuffer, Function, Map, Set, Object, RegExp, Date, DataView, Error, AggregateError, RangeError, TypeError, Boolean, Number, String, Promise, WeakMap, WeakSet, getPrototypeOf(Uint8Array)];
+  const wellKnownNames = ["Array", "ArrayBuffer", "Function", "Map", "Set", "Object", "RegExp", "Date", "DataView", "Error", "AggregateError", "RangeError", "TypeError", "Boolean", "Number", "String", "Promise", "WeakMap", "WeakSet", "TypedArray"];
+  for (let i = 0; i < wellKnownClasses.length; i++) mapSet(wellKnownPrototypes, wellKnownClasses[i].prototype, wellKnownNames[i]);
+
   function constructorName(value) {
     let proto = value;
     for (let hops = 0; hops < 20 && proto !== null; hops++) {
+      const known = mapGet(wellKnownPrototypes, proto);
+      if (known !== undefined && isPrototypeOfObject(proto, value)) return known;
       const descriptor = getOwnPropertyDescriptor(proto, "constructor");
       if (descriptor && typeof descriptor.value === "function") {
         const nameDescriptor = getOwnPropertyDescriptor(descriptor.value, "name");
