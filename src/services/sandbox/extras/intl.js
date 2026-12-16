@@ -1779,8 +1779,7 @@
           parts[parts.length] = { type: "fraction", value: decimals, unit: "second" };
         }
         if (!numeric(6)) {
-          // a unit name that agrees with a number that has decimals is not written here in Russian and Ukrainian
-          if (decimals.length > 0 && (russian || ukrainian)) throw new builtins.RangeError("Unsupported options for this locale");
+          // a number with decimals agrees as a fraction does, which is the form of two
           if (units[6].style !== "narrow" || russian || azerbaijani || (turkish && trNarrowSpaced(6, whole))) parts[parts.length] = { type: "literal", value: " ", unit: "second" };
           parts[parts.length] = { type: "unit", value: unitText(units[6].style, 6, decimals.length > 0 ? 2 : whole, locale), unit: "second" };
         }
