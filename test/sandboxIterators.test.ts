@@ -18,6 +18,13 @@ const replacements: Record<string, string> = {
 };
 
 describe("replacing the iterators of the built-in collections", () => {
+  // The comparisons below only mean something while the features run at all.
+  test("every feature runs without an error when nothing is replaced", async () => {
+    for (const [feature, code] of Object.entries(features)) {
+      expect([feature, (await run(code)).startsWith("caught ") || (await run(code)).startsWith("error: ")]).toEqual([feature, false]);
+    }
+  }, 30_000);
+
   for (const [name, replacement] of Object.entries(replacements)) {
     test(`replacing ${name} changes nothing the runtime writes`, async () => {
       const differing: string[] = [];

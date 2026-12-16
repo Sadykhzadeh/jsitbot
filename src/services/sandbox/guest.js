@@ -2454,6 +2454,13 @@
   // replace, match and search with a regular expression read its flags and call exec through the object, which a
   // program can change on RegExp.prototype. These run the same steps with the exec and the flag readers the engine has.
   const regExpGlobalOf = uncurry(getOwnPropertyDescriptor(RegExp.prototype, "global").get);
+  // The flags in the order the flags getter writes them, read through the getters of each, which the flags getter itself would look up on the program's object.
+  const regExpFlagGetters = [["hasIndices", "d"], ["global", "g"], ["ignoreCase", "i"], ["multiline", "m"], ["dotAll", "s"], ["unicode", "u"], ["unicodeSets", "v"], ["sticky", "y"]].map((pair) => [uncurry(getOwnPropertyDescriptor(RegExp.prototype, pair[0]).get), pair[1]]);
+  function regExpFlagsOf(pattern) {
+    let flags = "";
+    for (let i = 0; i < regExpFlagGetters.length; i++) if (regExpFlagGetters[i][0](pattern)) flags += regExpFlagGetters[i][1];
+    return flags;
+  }
   const regExpUnicodeOf = uncurry(getOwnPropertyDescriptor(RegExp.prototype, "unicode").get);
   const regExpUnicodeSetsOf = uncurry(getOwnPropertyDescriptor(RegExp.prototype, "unicodeSets").get);
   function isDigit(c) {
@@ -2691,6 +2698,8 @@
     isArray,
     arrayFrom: Array.from.bind(Array),
     from: toCharacters,
+    regExpSource: regExpSourceOf,
+    regExpFlags: regExpFlagsOf,
     iteratorPrototype,
     characters: ownCharacters,
     keys: getKeys,
@@ -3339,7 +3348,7 @@
     toString() {
       if (weakMapHas(builtInText, this)) return weakMapGet(builtInText, this);
       const text = reflectApply(engineFunctionSource, this, []);
-      return nativeBody.test(text) ? text.replace(boundHead, "function ()").replace(nativeBody, "{ [native code] }") : text;
+      return regExpTest(nativeBody, text) ? ownReplace(ownReplace(text, boundHead, "function ()"), nativeBody, "{ [native code] }") : text;
     },
   }.toString;
   Object.defineProperty(Function.prototype, "toString", { value: functionSource, writable: true, configurable: true, enumerable: false });

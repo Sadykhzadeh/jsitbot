@@ -1532,7 +1532,7 @@
     #steps() {
       const input = this.#input;
       const granularity = this.#granularity;
-      const pattern = new RegExp(SEGMENT_PATTERNS[granularity].source, "gu");
+      const pattern = new RegExp(builtins.regExpSource(SEGMENT_PATTERNS[granularity]), "gu");
       let finished = false;
       return {
         next() {

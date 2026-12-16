@@ -111,7 +111,7 @@
           builtins.mapSet(seen, source, out);
           return out;
         case "[object RegExp]":
-          out = new builtins.RegExp(source.source, source.flags);
+          out = new builtins.RegExp(builtins.regExpSource(source), builtins.regExpFlags(source));
           builtins.mapSet(seen, source, out);
           return out;
         case "[object Boolean]":
