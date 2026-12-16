@@ -54,3 +54,25 @@ describe("Buffer fill checks the encoding of a string first", () => {
     }, 30_000);
   }
 });
+
+// Node 26.13 looks at the type of the offset of a write before the range of the value, and at
+// the offset of a 64-bit write before it notices the value is not a bigint.
+describe("Buffer write checks the offset in Node's order", () => {
+  const cases: Array<[string, string]> = [
+    ["Buffer.alloc(8).writeInt8(300, null)", "TypeError ERR_INVALID_ARG_TYPE"],
+    ["Buffer.alloc(8).writeUInt8(300, '1')", "TypeError ERR_INVALID_ARG_TYPE"],
+    ["Buffer.alloc(8).writeUInt8(300, 1)", "RangeError ERR_OUT_OF_RANGE"],
+    ["Buffer.alloc(8).writeBigInt64LE(5, [])", "TypeError ERR_INVALID_ARG_TYPE"],
+    ["Buffer.alloc(8).writeBigInt64LE(5, 1.5)", "RangeError ERR_OUT_OF_RANGE"],
+    ["Buffer.alloc(8).writeBigInt64LE('1', 1)", "RangeError ERR_OUT_OF_RANGE"],
+    ["Buffer.alloc(8).writeBigInt64LE(5, 0)", "TypeError undefined"],
+    ["Buffer.alloc(8).writeIntBE(65535, null, 1)", "TypeError ERR_INVALID_ARG_TYPE"],
+    ["Buffer.alloc(8).readUIntLE(undefined, 7)", "TypeError ERR_INVALID_ARG_TYPE"],
+  ];
+
+  for (const [code, expected] of cases) {
+    test(code, async () => {
+      expect(await value(code)).toBe(expected);
+    }, 30_000);
+  }
+});

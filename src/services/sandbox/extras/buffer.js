@@ -519,6 +519,7 @@
         return readInteger(buffer, start, bytes, littleEndian, signed);
       },
       write(buffer, value, offset) {
+        if (bytes === 1 && offset !== undefined && typeof offset !== "number") throw argumentError("offset", "must be of type number", offset);
         const number = +value;
         checkValue(number, min, max, range);
         const start = offset === undefined ? 0 : offset;
@@ -533,11 +534,13 @@
   function variable(littleEndian, signed) {
     return {
       read(buffer, offset, byteLength) {
+        if (offset === undefined) throw argumentError("offset", "must be of type number", offset);
         checkByteLength(byteLength);
         checkOffset(buffer, offset, byteLength, "offset");
         return readInteger(buffer, offset, byteLength, littleEndian, signed);
       },
       write(buffer, value, offset, byteLength) {
+        if (byteLength === 1 && typeof offset !== "number") throw argumentError("offset", "must be of type number", offset);
         checkByteLength(byteLength);
         const number = +value;
         const { min, max, range } = integerLimits(byteLength, signed);
@@ -593,11 +596,11 @@
       },
       write(buffer, value, offset) {
         checkValue(value, min, max, range);
+        const start = offset === undefined ? 0 : offset;
+        checkOffset(buffer, start, 8, "offset");
         if (typeof value !== "bigint") {
           throw new builtins.TypeError("Cannot mix BigInt and other types, use explicit conversions");
         }
-        const start = offset === undefined ? 0 : offset;
-        checkOffset(buffer, start, 8, "offset");
         const view = viewOf(buffer);
         if (signed) builtins.dataViewSetBigInt64(view, start, value, littleEndian);
         else builtins.dataViewSetBigUint64(view, start, value, littleEndian);
