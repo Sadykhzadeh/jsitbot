@@ -377,7 +377,11 @@
   // Node refuses a tag that fails either check with "Invalid language tag".
   const LANGUAGE_TAG = /^(?:[a-z]{2,3}|[a-z]{5,8})(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?(?:-(?:[a-z\d]{5,8}|\d[a-z\d]{3}))*(?:-[\da-wy-z](?:-[a-z\d]{2,8})+)*(?:-x(?:-[a-z\d]{1,8})+)?$/i;
 
+  // The tags given as a string that passed the checks, so a loop that formats with one tag checks it once. Only so many are kept.
+  const checkedTags = { __proto__: null };
+  let checkedCount = 0;
   function checkLocales(locales) {
+    if (typeof locales === "string" && checkedTags[locales] === true) return;
     const tags = builtins.isArray(locales) ? locales : [locales];
     for (let i = 0; i < tags.length; i++) {
       if (tags[i] === undefined) continue;
@@ -386,6 +390,10 @@
       if (!builtins.test(LANGUAGE_TAG, tag) || builtins.some(singletons, (subtag, at) => builtins.indexOfIn(singletons, subtag) !== at)) {
         throw new builtins.RangeError("Invalid language tag: " + tag);
       }
+    }
+    if (typeof locales === "string" && checkedCount < 200) {
+      checkedTags[locales] = true;
+      checkedCount++;
     }
   }
 

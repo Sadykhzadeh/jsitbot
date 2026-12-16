@@ -309,6 +309,21 @@ describe("tampering with built-ins", () => {
     `)).toBe(Array(3).fill("1,234.5|1\u00a0234,5|1,234.5|RangeError|RangeError|1").join("|"));
   });
 
+  test("a date tag that was accepted once is still refused or written the same on the next call", async () => {
+    expect(await value(`
+      const d = new Date(Date.UTC(2024, 2, 5, 14, 7, 9));
+      const f = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", dateStyle: "short" });
+      const out = [];
+      for (let i = 0; i < 3; i++) {
+        out.push(d.toLocaleDateString("en-US", { timeZone: "UTC" }), d.toLocaleDateString("en-GB", { timeZone: "UTC" }), f.format(d));
+        for (const tag of ["en-US-u-nu-arab", "en-US-u-ca-hebrew", "bad tag"]) {
+          try { out.push(d.toLocaleDateString(tag)); } catch (error) { out.push(error.name); }
+        }
+      }
+      return out.join("|");
+    `)).toBe(Array(3).fill("3/5/2024|05/03/2024|05/03/2024|RangeError|RangeError|RangeError").join("|"));
+  });
+
   test("formatters read no option from Object.prototype when none is given", async () => {
     expect(await value(`
       Object.prototype.style = "unit";

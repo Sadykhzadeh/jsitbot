@@ -231,7 +231,11 @@
   // Node refuses a tag that fails either check with "Invalid language tag".
   const LANGUAGE_TAG = /^(?:[a-z]{2,3}|[a-z]{5,8})(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?(?:-(?:[a-z\d]{5,8}|\d[a-z\d]{3}))*(?:-[\da-wy-z](?:-[a-z\d]{2,8})+)*(?:-x(?:-[a-z\d]{1,8})+)?$/i;
 
+  // The tags given as a string that passed the checks, so a loop that formats with one tag checks it once. Only so many are kept.
+  const checkedTags = { __proto__: null };
+  let checkedCount = 0;
   function checkLocales(locales) {
+    if (typeof locales === "string" && checkedTags[locales] === true) return;
     const tags = builtins.isArray(locales) ? locales : [locales];
     for (let i = 0; i < tags.length; i++) {
       if (tags[i] === undefined) continue;
@@ -241,6 +245,25 @@
         throw new builtins.RangeError("Invalid language tag: " + tag);
       }
     }
+    if (typeof locales === "string") rememberTag(checkedTags, locales, true);
+  }
+
+  function rememberTag(table, tag, value) {
+    if (checkedCount < 400) {
+      table[tag] = value;
+      checkedCount++;
+    }
+    return value;
+  }
+
+  // Whether a tag matches the pattern; the answer for a tag given as a string is kept.
+  const englishTags = { __proto__: null };
+  const dayFirstTags = { __proto__: null };
+  function tagIs(pattern, tag) {
+    if (typeof tag !== "string") return builtins.test(pattern, builtins.string(tag));
+    const table = pattern === ENGLISH ? englishTags : dayFirstTags;
+    const known = table[tag];
+    return known !== undefined ? known : rememberTag(table, tag, builtins.test(pattern, tag));
   }
   const UTC_ZONES = ["utc", "gmt", "etc/utc", "etc/gmt"];
   const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -283,14 +306,17 @@
   }
 
   // The same for the -u-ca- keyword of the first tag.
+  const calendarPassed = { __proto__: null };
   function refuseCalendarKeyword(locales) {
     const tag = builtins.isArray(locales) ? locales[0] : locales;
     if (tag === undefined) return;
+    if (typeof tag === "string" && calendarPassed[tag] === true) return;
     const parts = builtins.split(builtins.toLowerCase(builtins.string(tag)), "-");
     const at = builtins.indexOfIn(parts, "ca");
     if (at !== -1 && at > 0 && builtins.indexOfIn(parts, "u") !== -1 && builtins.indexOfIn(parts, "u") < at && builtins.indexOfIn(OTHER_CALENDARS, parts[at + 1]) !== -1) {
       throw new builtins.RangeError("Unsupported calendar: " + parts[at + 1]);
     }
+    if (typeof tag === "string") rememberTag(calendarPassed, tag, true);
   }
 
   function pad(number) {
@@ -664,11 +690,17 @@
   // The parts of a date as the method named writes it, or undefined for what the
   // engine has to write.
   // The numbering system is Latin digits only; another one, named by the tag or the option, is refused.
+  const numberingOf = { __proto__: null };
   function checkNumbering(locales, options) {
     const tag = builtins.isArray(locales) ? locales[0] : locales;
-    const parts = tag === undefined ? [] : builtins.split(builtins.toLowerCase(builtins.string(tag)), "-");
-    const at = builtins.indexOfIn(parts, "nu");
-    const named = [at === -1 ? undefined : parts[at + 1]];
+    let keyword = typeof tag === "string" ? numberingOf[tag] : undefined;
+    if (keyword === undefined) {
+      const parts = tag === undefined ? [] : builtins.split(builtins.toLowerCase(builtins.string(tag)), "-");
+      const at = builtins.indexOfIn(parts, "nu");
+      keyword = at === -1 ? null : parts[at + 1];
+      if (typeof tag === "string") rememberTag(numberingOf, tag, keyword);
+    }
+    const named = [keyword === null ? undefined : keyword];
     if (options !== undefined && options !== null && options.numberingSystem !== undefined) {
       named[named.length] = builtins.toLowerCase(builtins.string(options.numberingSystem));
     }
@@ -797,7 +829,7 @@
   // Whether day first writes a date with these options whole, at a fixed clock.
   function dayFirstWhole(locales, method, options) {
     const tag = builtins.isArray(locales) ? locales[0] : locales;
-    if (tag === undefined || !builtins.test(DAY_FIRST_TAG, builtins.string(tag))) return false;
+    if (tag === undefined || !tagIs(DAY_FIRST_TAG, tag)) return false;
     const asked = METHODS[method];
     const resolved = resolve(options, asked.required, asked.defaults, asked.owner);
     if (resolved === null) return false;
@@ -830,14 +862,14 @@
     // The options are checked first, so that the layouts below that read them directly cannot skip a check.
     const checked = options !== undefined && options !== null ? resolve(options, METHODS[method].required, METHODS[method].defaults, METHODS[method].owner) : undefined;
     const tag = builtins.isArray(locales) ? locales[0] : locales;
-    const form = tag === undefined || builtins.test(ENGLISH, builtins.string(tag)) ? undefined : localForm(tag);
-    const dayFirst = tag !== undefined && builtins.test(DAY_FIRST_TAG, builtins.string(tag));
+    const form = tag === undefined || tagIs(ENGLISH, tag) ? undefined : localForm(tag);
+    const dayFirst = tag !== undefined && tagIs(DAY_FIRST_TAG, tag);
     const wholeDay = form === undefined && dayFirstWhole(locales, method, options);
     const secondsFirst = dayFirst && secondAfterHour(options);
     if (form === undefined && !wholeDay && !secondsFirst && dayAfterYear(options)) return dayAfter(date, method, locales, options);
     if (form === undefined && !wholeDay && monthAfterWeekday(options)) return monthAfter(date, method, locales, options);
     if (form === undefined && secondAfterHour(options)) return secondAfter(date, method, locales, options);
-    if (tag !== undefined && form === undefined && !dayFirst && !builtins.test(ENGLISH, builtins.string(tag))) return undefined;
+    if (tag !== undefined && form === undefined && !dayFirst && !tagIs(ENGLISH, tag)) return undefined;
     const asked = METHODS[method];
     if (form !== undefined && !localSupported(options)) {
       // Options Node refuses are refused as Node refuses them, before these languages' lack of the rest is.
