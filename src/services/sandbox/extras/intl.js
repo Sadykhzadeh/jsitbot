@@ -359,10 +359,10 @@
   const DATE_FORMAT_FIELDS = ["weekday", "year", "month", "day", "dateStyle"];
   const TIME_FORMAT_FIELDS = ["hour", "minute", "second", "fractionalSecondDigits", "timeStyle"];
   // Every option the formats read, copied once when the formatter is made.
+  // in the order Node reads them; localeMatcher is read before them, by checkMatcher
   const DATE_OPTION_NAMES = [
-    "weekday", "era", "year", "month", "day", "dayPeriod", "hour", "minute", "second", "fractionalSecondDigits",
-    "timeZoneName", "dateStyle", "timeStyle", "hour12", "hourCycle", "timeZone", "calendar", "numberingSystem",
-    "localeMatcher", "formatMatcher",
+    "calendar", "numberingSystem", "hour12", "hourCycle", "timeZone", "weekday", "era", "year", "month", "day", "dayPeriod",
+    "hour", "minute", "second", "fractionalSecondDigits", "timeZoneName", "formatMatcher", "dateStyle", "timeStyle",
   ];
 
   // The dates of a range: a missing or an invalid one is refused as formatToParts refuses it.
@@ -397,11 +397,11 @@
 
   class DateTimeFormat {
     constructor(locales, options) {
-      checkNumbering(locales, options);
       const asked = localLocale(locales);
       if (options === null) throw new builtins.TypeError("Intl.DateTimeFormat called on null or undefined");
       checkMatcher(options, "DateTimeFormat");
       let given = snapshot(options, DATE_OPTION_NAMES);
+      checkNumbering(locales, given);
       // with nothing asked for, a date is written; toLocaleString would add the time
       if (!builtins.some(FORMAT_FIELDS, (name) => given[name] !== undefined)) {
         const width = defaultDayWidth(locales);

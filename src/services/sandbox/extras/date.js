@@ -884,12 +884,31 @@
     return local;
   }
 
-  function format(date, method, locales, options) {
+  // The options a date is written with, in the order Node reads them. They are read once, here, so that a
+  // getter is called once and in that order, and every later look is at the copy.
+  const READ_ORDER = [
+    "localeMatcher", "calendar", "numberingSystem", "hour12", "hourCycle", "timeZone", "weekday", "era", "year", "month", "day",
+    "dayPeriod", "hour", "minute", "second", "fractionalSecondDigits", "timeZoneName", "formatMatcher", "dateStyle", "timeStyle",
+  ];
+
+  function readOnce(options) {
+    if (options === undefined) return options;
+    const read = Object(options);
+    const copy = { __proto__: null };
+    for (let i = 0; i < READ_ORDER.length; i++) {
+      const value = read[READ_ORDER[i]];
+      if (value !== undefined) copy[READ_ORDER[i]] = value;
+    }
+    return copy;
+  }
+
+  function format(date, method, locales, given) {
     if (builtins.getTime(date) !== builtins.getTime(date)) return "Invalid Date";
-    if (options === null) {
+    if (given === null) {
       checkLocales(locales);
       throw new builtins.TypeError(METHODS[method].owner + " called on null or undefined");
     }
+    const options = readOnce(given);
     const parts = layout(date, method, locales, options);
     return parts === undefined ? engineText(date, method, locales, options) : builtins.join(builtins.map(parts, (part) => part.value), "");
   }
