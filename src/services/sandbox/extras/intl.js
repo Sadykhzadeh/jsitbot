@@ -510,6 +510,21 @@
         // The minute and the second are two digits when they follow an hour or a minute, and one otherwise, whichever width was asked for.
         if (out.minute !== undefined) out.minute = out.hour !== undefined || out.second !== undefined ? "2-digit" : "numeric";
         if (out.second !== undefined && !nearest.second) out.second = out.minute !== undefined ? "2-digit" : "numeric";
+        // A month in parentheses after a weekday is written by a pattern with an hour and a minute, which Node resolves
+        // whether they were asked for or not, and the second as it was asked for.
+        if (!dayFirst && !local && monthInParentheses(given)) {
+          if (out.hour === undefined) out.hour = "numeric";
+          if (given.minute === undefined) out.minute = "numeric";
+          if (given.minute === undefined && given.second !== undefined) out.second = "numeric";
+          // the fields follow each other in the order of the clock
+          for (const name of ["minute", "second", "fractionalSecondDigits"]) {
+            if (out[name] !== undefined) {
+              const value = out[name];
+              delete out[name];
+              out[name] = value;
+            }
+          }
+        }
         // A 24-hour hour is written with two digits, as Node reports it.
         // These languages write an hour of one digit before a minute that was asked for with two.
         if (out.hour === "numeric" && (out.hourCycle === "h23" || out.hourCycle === "h24") && !(local && given.minute === "2-digit")) out.hour = "2-digit";
@@ -581,6 +596,14 @@
     const tag = builtins.isArray(locales) ? locales[0] : locales;
     const language = tag === undefined ? "" : builtins.toLowerCase(builtins.split(builtins.string(tag), "-")[0]);
     return builtins.indexOfIn(["ru", "uk", "az", "tr", "fr"], language) !== -1 ? "2-digit" : "numeric";
+  }
+
+  // A short weekday with a two-digit, narrow or long month, or a long weekday with a narrow month, and no day or year,
+  // is written with the month in parentheses after the weekday.
+  function monthInParentheses(given) {
+    if (given.day !== undefined || given.year !== undefined || given.timeZoneName !== undefined || given.dateStyle !== undefined || given.timeStyle !== undefined) return false;
+    if (given.weekday === "short") return given.month === "2-digit" || given.month === "narrow" || given.month === "long";
+    return given.weekday === "long" && given.month === "narrow";
   }
 
   // The fields Node adds to the resolved options of a Spanish date with a long month, with an hour or with a year.
