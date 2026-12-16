@@ -1686,7 +1686,7 @@
       }
       // a tag the durations are not written for is refused once the options are known to be right
       const tag = checkLocale(locales, /^(en(-US)?|ru|uk|tr|az)$/i);
-      this.#locale = /^ru$/i.test(tag) ? "ru" : /^uk$/i.test(tag) ? "uk" : /^tr$/i.test(tag) ? "tr" : /^az$/i.test(tag) ? "az" : tag;
+      this.#locale = builtins.test(/^ru$/i, tag) ? "ru" : builtins.test(/^uk$/i, tag) ? "uk" : builtins.test(/^tr$/i, tag) ? "tr" : builtins.test(/^az$/i, tag) ? "az" : tag;
       // Whether every unit is what the style alone gives it, which is all that is written here.
       const plain = durationUnits({ __proto__: null }, this.#style);
       let same = true;
