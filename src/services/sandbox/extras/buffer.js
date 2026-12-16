@@ -215,8 +215,9 @@
 
   function fromArrayBuffer(buffer, offsetArgument, lengthArgument) {
     const byteLength = buffer.byteLength;
-    const offset = offsetArgument === undefined ? 0 : +offsetArgument;
-    if (offset < 0 || offset !== builtins.floor(offset) || builtins.numberIsNaN(offset)) {
+    const number = +offsetArgument;
+    const offset = builtins.numberIsNaN(number) ? 0 : builtins.trunc(number);
+    if (offset < 0) {
       throw new builtins.RangeError("Start offset " + builtins.string(offsetArgument) + " is outside the bounds of the buffer");
     }
     if (offset > byteLength) {
