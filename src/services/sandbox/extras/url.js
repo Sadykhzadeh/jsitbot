@@ -1064,7 +1064,7 @@
 
   // The text of a value given to a setter, without the tabs and line breaks that a URL never holds.
   function withoutBreaks(value) {
-    return builtins.replace(builtins.string(value), /[\t\n\r]/g, "");
+    return builtins.replace(builtins.toWellFormed(builtins.string(value)), /[\t\n\r]/g, "");
   }
 
   // The index of the colon that starts the port of a host, which is the first one outside brackets.
@@ -1172,7 +1172,7 @@
 
     set username(value) {
       if (this.#record.host === null || this.#record.host === "" || this.#record.scheme === "file") return;
-      this.#update({ username: pct(builtins.string(value), USERINFO_SET) });
+      this.#update({ username: pct(builtins.toWellFormed(builtins.string(value)), USERINFO_SET) });
     }
 
     get password() {
@@ -1181,7 +1181,7 @@
 
     set password(value) {
       if (this.#record.host === null || this.#record.host === "" || this.#record.scheme === "file") return;
-      this.#update({ password: pct(builtins.string(value), USERINFO_SET) });
+      this.#update({ password: pct(builtins.toWellFormed(builtins.string(value)), USERINFO_SET) });
     }
 
     get host() {
