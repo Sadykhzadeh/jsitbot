@@ -33,7 +33,7 @@
   }
 
   function isHex(char) {
-    return char !== undefined && /^[0-9a-fA-F]$/.test(char);
+    return char !== undefined && builtins.test(/^[0-9a-fA-F]$/, char);
   }
 
   function parseText(text) {
