@@ -44,7 +44,7 @@
   }
 
   function encodeText(text, endings) {
-    const lineFeed = endings === "native" ? text.replace(/\r\n?/g, "\n") : text;
+    const lineFeed = endings === "native" ? builtins.replace(text, /\r\n?/g, "\n") : text;
     return new (builtins.textEncoderClass())().encode(lineFeed);
   }
 

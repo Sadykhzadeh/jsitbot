@@ -236,6 +236,22 @@ describe("tampering with built-ins", () => {
     expect(result.logs).toHaveLength(1);
   });
 
+  test("replacing the symbol methods, flags or exec of RegExp.prototype changes nothing the runtime replaces or matches in its own text", async () => {
+    const result = await sandbox.execute(`
+      const fail = () => { throw new Error("replaced"); };
+      RegExp.prototype[Symbol.replace] = fail;
+      RegExp.prototype[Symbol.match] = fail;
+      RegExp.prototype[Symbol.search] = fail;
+      RegExp.prototype.exec = fail;
+      Object.defineProperty(RegExp.prototype, "flags", { get: fail });
+      Object.defineProperty(RegExp.prototype, "global", { get: fail });
+      const url = new URL("http://a.b/c d?x=1&y=%41#f g");
+      return [url.href, url.searchParams.get("y"), atob("YWJj"), new TextDecoder().decode(new Uint8Array([104, 105])), new Blob(["a\\r\\nb"], { endings: "native" }).size].join("|");
+    `);
+
+    expect(result.ok ? result.result : result.error).toBe("http://a.b/c%20d?x=1&y=%41#f%20g|A|abc|hi|3");
+  });
+
   test("formatters read no option from Object.prototype when none is given", async () => {
     expect(await value(`
       Object.prototype.style = "unit";

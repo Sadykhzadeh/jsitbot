@@ -89,6 +89,9 @@
   const stringSlice = uncurry(String.prototype.slice);
   const stringToUpper = uncurry(String.prototype.toUpperCase);
   const stringIndexOf = uncurry(String.prototype.indexOf);
+  const stringCodePointAt = uncurry(String.prototype.codePointAt);
+  const stringMatch = uncurry(String.prototype.match);
+  const stringSearch = uncurry(String.prototype.search);
   const stringCharCodeAt = uncurry(String.prototype.charCodeAt);
   const numberToString = uncurry(Number.prototype.toString);
   const numberToFixed = uncurry(Number.prototype.toFixed);
@@ -2406,6 +2409,141 @@
     }
     return out;
   }
+  // replace, match and search with a regular expression read its flags and call exec through the object, which a
+  // program can change on RegExp.prototype. These run the same steps with the exec and the flag readers the engine has.
+  const regExpGlobalOf = uncurry(getOwnPropertyDescriptor(RegExp.prototype, "global").get);
+  const regExpUnicodeOf = uncurry(getOwnPropertyDescriptor(RegExp.prototype, "unicode").get);
+  const regExpUnicodeSetsOf = uncurry(getOwnPropertyDescriptor(RegExp.prototype, "unicodeSets").get);
+  function isDigit(c) {
+    return c >= "0" && c <= "9";
+  }
+  function expand(template, matched, text, position, captures, groups) {
+    let out = "";
+    const length = template.length;
+    for (let i = 0; i < length; i++) {
+      const c = template[i];
+      if (c !== "$" || i + 1 >= length) {
+        out += c;
+        continue;
+      }
+      const d = template[i + 1];
+      if (d === "$") {
+        out += "$";
+        i++;
+      } else if (d === "&") {
+        out += matched;
+        i++;
+      } else if (d === "`") {
+        out += stringSlice(text, 0, position);
+        i++;
+      } else if (d === "'") {
+        out += stringSlice(text, position + matched.length);
+        i++;
+      } else if (isDigit(d)) {
+        let digits = 1;
+        let index = +d;
+        if (i + 2 < length && isDigit(template[i + 2]) && index * 10 + +template[i + 2] >= 1 && index * 10 + +template[i + 2] <= captures.length) {
+          index = index * 10 + +template[i + 2];
+          digits = 2;
+        }
+        if (index >= 1 && index <= captures.length) {
+          const capture = captures[index - 1];
+          if (capture !== undefined) out += toText(capture);
+          i += digits;
+        } else {
+          out += "$";
+        }
+      } else if (d === "<" && groups !== undefined) {
+        const close = stringIndexOf(template, ">", i + 2);
+        if (close === -1) {
+          out += "$";
+        } else {
+          const value = groups[stringSlice(template, i + 2, close)];
+          if (value !== undefined) out += toText(value);
+          i = close;
+        }
+      } else {
+        out += "$";
+      }
+    }
+    return out;
+  }
+  function ownReplace(text, pattern, replacement) {
+    if (typeof pattern !== "object" || pattern === null) return stringReplace(text, pattern, replacement);
+    text = toText(text);
+    const global = regExpGlobalOf(pattern);
+    const functional = typeof replacement === "function";
+    if (!functional) replacement = toText(replacement);
+    if (global) pattern.lastIndex = 0;
+    const results = [];
+    for (;;) {
+      const found = regExpExec(pattern, text);
+      if (found === null) break;
+      results[results.length] = found;
+      if (!global) break;
+      if (found[0] === "") {
+        let at = pattern.lastIndex;
+        const unicode = regExpUnicodeOf(pattern) || regExpUnicodeSetsOf(pattern);
+        const code = unicode ? stringCodePointAt(text, at) : 0;
+        pattern.lastIndex = at + (code > 0xffff ? 2 : 1);
+      }
+    }
+    let out = "";
+    let next = 0;
+    for (let i = 0; i < results.length; i++) {
+      const found = results[i];
+      const matched = toText(found[0]);
+      let position = mathTrunc(found.index) || 0;
+      if (position < 0) position = 0;
+      if (position > text.length) position = text.length;
+      const captures = [];
+      for (let k = 1; k < found.length; k++) captures[k - 1] = found[k];
+      const groups = found.groups;
+      let replaced;
+      if (functional) {
+        const args = [matched];
+        for (let k = 0; k < captures.length; k++) args[args.length] = captures[k];
+        args[args.length] = position;
+        args[args.length] = text;
+        if (groups !== undefined) args[args.length] = groups;
+        replaced = toText(reflectApply(replacement, undefined, args));
+      } else {
+        replaced = expand(replacement, matched, text, position, captures, groups === undefined ? undefined : toObject(groups));
+      }
+      if (position >= next) {
+        out += stringSlice(text, next, position) + replaced;
+        next = position + matched.length;
+      }
+    }
+    return next >= text.length ? out : out + stringSlice(text, next);
+  }
+  function ownMatch(text, pattern) {
+    if (typeof pattern !== "object" || pattern === null) return stringMatch(text, pattern);
+    text = toText(text);
+    if (!regExpGlobalOf(pattern)) return regExpExec(pattern, text);
+    pattern.lastIndex = 0;
+    const matches = [];
+    for (;;) {
+      const found = regExpExec(pattern, text);
+      if (found === null) break;
+      const matched = toText(found[0]);
+      matches[matches.length] = matched;
+      if (matched === "") {
+        const unicode = regExpUnicodeOf(pattern) || regExpUnicodeSetsOf(pattern);
+        const code = unicode ? stringCodePointAt(text, pattern.lastIndex) : 0;
+        pattern.lastIndex = pattern.lastIndex + (code > 0xffff ? 2 : 1);
+      }
+    }
+    return matches.length === 0 ? null : matches;
+  }
+  function ownSearch(text, pattern) {
+    if (typeof pattern !== "object" || pattern === null) return stringSearch(text, pattern);
+    const before = pattern.lastIndex;
+    pattern.lastIndex = 0;
+    const found = regExpExec(pattern, toText(text));
+    pattern.lastIndex = before;
+    return found === null ? -1 : found.index;
+  }
   function ownConcat(array) {
     const out = ownSlice(array);
     for (let i = 1; i < arguments.length; i++) {
@@ -2448,7 +2586,7 @@
   const captured = {
     slice: stringSlice,
     split: uncurry(String.prototype.split),
-    replace: stringReplace,
+    replace: ownReplace,
     toLowerCase: uncurry(String.prototype.toLowerCase),
     toUpperCase: stringToUpper,
     indexOf: stringIndexOf,
@@ -2465,8 +2603,8 @@
     trim: uncurry(String.prototype.trim),
     padStart: uncurry(String.prototype.padStart),
     padEnd: uncurry(String.prototype.padEnd),
-    match: uncurry(String.prototype.match),
-    search: uncurry(String.prototype.search),
+    match: ownMatch,
+    search: ownSearch,
     fromCharCode: String.fromCharCode,
     fromCodePoint: String.fromCodePoint,
     encodeURIComponent,
