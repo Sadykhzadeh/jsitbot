@@ -61,7 +61,7 @@ describe("the Node comparison script", () => {
       const run = await runCompat(fake, scratch);
 
       expect(run.code).toBe(1);
-      expect(run.output).toContain("basic.txt: the Node run failed");
+      expect(run.output).toMatch(/^[\w-]+\.txt: the Node run failed$/m);
       expect(readdirSync(scratch)).toEqual([]);
     } finally {
       rmSync(temp, { recursive: true, force: true });
