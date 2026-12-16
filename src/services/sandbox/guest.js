@@ -2699,6 +2699,8 @@
     arrayFrom: Array.from.bind(Array),
     from: toCharacters,
     functionText: functionToString,
+    hasSlots: hasSlotsOf,
+    typedArrayName: typedArrayNameOf,
     isInstance: (value, Class) => isPrototypeOfObject(Class.prototype, value),
     regExpSource: regExpSourceOf,
     regExpFlags: regExpFlagsOf,

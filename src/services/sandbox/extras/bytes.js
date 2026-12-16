@@ -29,7 +29,7 @@
   }
 
   function checkReceiver(array, method) {
-    if (builtins.tag(array) !== "[object Uint8Array]") {
+    if (!builtins.hasSlots(array, "[object Uint8Array]")) {
       throw typeError("Method Uint8Array.prototype." + method + " called on incompatible receiver " + builtins.tag(array));
     }
     if (isDetached(array)) {

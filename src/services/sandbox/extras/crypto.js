@@ -51,7 +51,7 @@
         error.code = "ERR_INVALID_ARG_TYPE";
         throw error;
       }
-      if (INTEGER_ARRAYS.indexOf(builtins.tag(array)) === -1) {
+      if (INTEGER_ARRAYS.indexOf("[object " + builtins.typedArrayName(array) + "]") === -1) {
         throw new (host.extra("events").DOMException)("The data argument must be an integer-type TypedArray", "TypeMismatchError");
       }
       if (array.byteLength > 65536) {
@@ -87,7 +87,7 @@
         }
 
         let bytes;
-        if (builtins.tag(data) === "[object ArrayBuffer]") bytes = new builtins.Uint8Array(data);
+        if (builtins.hasSlots(data, "[object ArrayBuffer]")) bytes = new builtins.Uint8Array(data);
         else if (builtins.arrayBufferIsView(data)) bytes = new builtins.Uint8Array(data.buffer, data.byteOffset, data.byteLength);
         else throw new builtins.TypeError("The data argument must be an instance of ArrayBuffer or ArrayBufferView");
 

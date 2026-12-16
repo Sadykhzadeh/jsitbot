@@ -52,7 +52,7 @@
       if (item === null || (typeof item !== "object" && typeof item !== "function")) {
         throw argumentError("transfer in Options[" + index + "] is not an object.", "ERR_INVALID_ARG_TYPE");
       }
-      if (builtins.tag(item) !== "[object ArrayBuffer]") {
+      if (!builtins.hasSlots(item, "[object ArrayBuffer]")) {
         throw dataCloneError("Found invalid value in transferList.");
       }
       if (builtins.indexOfIn(buffers, item) !== -1) {

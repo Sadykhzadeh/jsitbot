@@ -239,7 +239,7 @@
       return fromArrayBuffer(value, encodingOrOffset, length);
     }
     if (builtins.arrayBufferIsView(value)) {
-      if (builtins.tag(value) === "[object DataView]") {
+      if (builtins.hasSlots(value, "[object DataView]")) {
         return asBuffer(copyBytes(new builtins.Uint8Array(value.buffer, value.byteOffset, value.byteLength)));
       }
       return asBuffer(new builtins.Uint8Array(value));
