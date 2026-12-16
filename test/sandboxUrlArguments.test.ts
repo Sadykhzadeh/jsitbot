@@ -40,3 +40,14 @@ describe("URL and URLSearchParams arguments, as Node words them", () => {
     });
   }
 });
+
+describe("Node 26.13 refusals", () => {
+  test("a symbol key of the init object and globalThis in structuredClone", async () => {
+    const out = await sandbox.execute(`const r = [];
+for (const f of [() => new URLSearchParams({ [Symbol("s")]: 1, a: 2 }), () => structuredClone(globalThis), () => structuredClone({ a: globalThis })]) { try { f(); r.push("ok"); } catch (e) { r.push(e.name); } }
+const o = { a: 1 }; Object.defineProperty(o, Symbol("h"), { value: 1 });
+r.push(String(new URLSearchParams(o)));
+r.join();`);
+    expect(out.ok ? out.result : out.error).toBe("TypeError,DataCloneError,DataCloneError,a=1");
+  }, 30_000);
+});

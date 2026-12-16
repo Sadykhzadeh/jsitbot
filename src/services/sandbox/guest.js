@@ -2771,6 +2771,8 @@
     iteratorPrototype,
     characters: ownCharacters,
     keys: getKeys,
+    ownSymbols: getOwnPropertySymbols,
+    isEnumerable,
     values: Object.values,
     assign: Object.assign,
     getOwnPropertyDescriptor,

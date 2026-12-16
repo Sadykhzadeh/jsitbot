@@ -932,6 +932,10 @@
             builtins.push(list, [builtins.toWellFormed(builtins.string(items[0])), builtins.toWellFormed(builtins.string(items[1]))]);
           }
         } else {
+          const symbols = builtins.ownSymbols(init);
+          for (let i = 0; i < symbols.length; i++) {
+            if (builtins.isEnumerable(init, symbols[i])) throw new builtins.TypeError("Cannot convert a Symbol value to a string");
+          }
           const keys = builtins.keys(init);
           for (let i = 0; i < keys.length; i++) {
             const key = keys[i];
