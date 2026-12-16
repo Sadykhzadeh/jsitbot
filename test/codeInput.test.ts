@@ -16,6 +16,13 @@ describe("stripCodeFence", () => {
     expect(stripCodeFence("````\nconst s = '```';\ns\n````")).toBe("const s = '```';\ns");
   });
 
+  test("removes a closing fence that is longer than the opening one", () => {
+    expect(stripCodeFence("```js\n1 + 1\n````")).toBe("1 + 1");
+    expect(stripCodeFence("~~~\n1 + 1\n~~~~~")).toBe("1 + 1");
+    expect(stripCodeFence("```\nconst s = `a`;\ns\n```")).toBe("const s = `a`;\ns");
+    expect(stripCodeFence("```\nconst s = `a````")).toBe("const s = `a`");
+  });
+
   test("removes a fence without a language and with Windows line endings", () => {
     expect(stripCodeFence("```\n1 + 1\n```")).toBe("1 + 1");
     expect(stripCodeFence("```js\r\n1 + 1\r\n```")).toBe("1 + 1");
