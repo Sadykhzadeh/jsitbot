@@ -8,6 +8,14 @@ describe("stripCodeFence", () => {
     expect(stripCodeFence("```typescript\nconst a: number = 1;\na\n```")).toBe("const a: number = 1;\na");
   });
 
+  test("removes a fence with a space before the language name, and fences of four backticks or tildes", () => {
+    expect(stripCodeFence("``` js\n1 + 1\n```")).toBe("1 + 1");
+    expect(stripCodeFence("````js\n1 + 1\n````")).toBe("1 + 1");
+    expect(stripCodeFence("~~~js\n1 + 1\n~~~")).toBe("1 + 1");
+    expect(stripCodeFence("~~~\nconsole.log(1)\n~~~")).toBe("console.log(1)");
+    expect(stripCodeFence("````\nconst s = '```';\ns\n````")).toBe("const s = '```';\ns");
+  });
+
   test("removes a fence without a language and with Windows line endings", () => {
     expect(stripCodeFence("```\n1 + 1\n```")).toBe("1 + 1");
     expect(stripCodeFence("```js\r\n1 + 1\r\n```")).toBe("1 + 1");
