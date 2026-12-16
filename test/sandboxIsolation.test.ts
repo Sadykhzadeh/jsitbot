@@ -65,6 +65,18 @@ describe("tampering with built-ins", () => {
     `)).toBe("still resolved");
   });
 
+  test("a changed Promise.prototype.constructor does not end a run that returns or queues a microtask", async () => {
+    const result = await sandbox.execute(`
+      Promise.prototype.constructor = null;
+      queueMicrotask(() => console.log("micro"));
+      return 5;
+    `);
+
+    expect(result.logs).toEqual(["micro"]);
+    expect(result.ok ? result.result : result.error).toBe("5");
+    expect(await value(`Object.defineProperty(Promise.prototype, "constructor", { get() { throw new Error("c"); } }); return "kept";`)).toBe("kept");
+  });
+
   test("formatters read no option from Object.prototype when none is given", async () => {
     expect(await value(`
       Object.prototype.style = "unit";

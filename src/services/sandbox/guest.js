@@ -52,6 +52,7 @@
   const getOwnPropertyNames = Object.getOwnPropertyNames;
   const getOwnPropertySymbols = Object.getOwnPropertySymbols;
   const setPrototypeOf = Object.setPrototypeOf;
+  const nativeDefineOwn = Object.defineProperty;
   const nativeGetOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
   // A descriptor is made fresh for each call, so it can lose its prototype: a get, set or value
   // the program put on Object.prototype is then not read as one of the property.
@@ -1522,6 +1523,11 @@
   async function finish(pending) {
     let value;
     let failed = false;
+    // Awaiting a promise whose constructor is not the engine's own looks that constructor up, so one the
+    // program changed on Promise.prototype would end the run; the promise gets the engine's own.
+    if (typeof pending === "object" && pending !== null) {
+      nativeDefineOwn(pending, "constructor", { __proto__: null, value: Promise, writable: true, configurable: true });
+    }
     try {
       value = await pending;
     } catch (error) {
@@ -2200,6 +2206,9 @@
   }
 
   const resolved = Promise.resolve();
+  // then asks the promise for the constructor of the one it returns, which the program may have changed on
+  // Promise.prototype, so this one answers for itself.
+  nativeDefineOwn(resolved, "constructor", { __proto__: null, value: undefined });
   const promiseThen = uncurry(Promise.prototype.then);
 
   // An error in a callback that runs as a job is not the run's result, since by
