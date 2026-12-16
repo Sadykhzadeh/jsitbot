@@ -490,6 +490,8 @@
     let text = "[" + kind + (constructor === null ? " (null prototype)" : "") + (name ? ": " + name : " (anonymous)") + "]";
     // A function whose constructor is not its kind names that constructor after it.
     if (constructor !== null && constructor !== kind) text += " " + constructor;
+    const named = tagOf(fn);
+    if (named !== "" && named !== constructor) text += " [" + named + "]";
     return text;
   }
 
@@ -784,6 +786,9 @@
   function subclassPrefix(value, base, size) {
     const name = constructorName(value);
     if (name === null) return "[" + base + "(" + size + "): null prototype] ";
+    // The tag is printed when it is another name than the class, as Node prints it.
+    const tag = tagOf(value);
+    if (tag !== "" && (tag !== name || base === "Array")) return prefixFor(name, tag, base, "(" + size + ")");
     if (name === base) return base === "Array" ? "" : base + "(" + size + ") ";
     return name + "(" + size + ") " + (base === "Array" ? "" : "[" + base + "] ");
   }
@@ -912,7 +917,7 @@
     for (let i = 0; numeric && i < parts.length; i++) {
       numeric = typeof array[i] === "number" || typeof array[i] === "bigint";
     }
-    const prefix = prefixFor(constructorName(array), name, name, "(" + length + ")");
+    const prefix = prefixFor(constructorName(array), tagOf(array) || name, name, "(" + length + ")");
     return layout(reference(array, state) + prefix, "[", parts, "]", depth, ARRAY, numeric);
   }
 
@@ -1201,7 +1206,8 @@
     if (depth > depthLimit) return cutName(promise, "Promise");
 
     const name = constructorName(promise);
-    const prefix = name === "Promise" || name === null ? "Promise " : name + " [Promise] ";
+    const tag = tagOf(promise);
+    const prefix = tag !== "" && tag !== "Promise" && tag !== name ? prefixFor(name, tag, "Promise", "") : name === "Promise" || name === null ? "Promise " : name + " [Promise] ";
     const before = enter(depth);
     const settled = promiseState(promise);
     let part = "<pending>";
@@ -1326,6 +1332,12 @@
     } catch (error) {
       // Node reads the tag without letting a getter that throws stop the printing, so the slots tell what the value is.
       reported = slotKind(value);
+    }
+    // A tag a program put on an object does not change what the object is.
+    if (mapGet(knownTags, reported) !== true && reported !== "[object Date]" && reported !== "[object RegExp]") {
+      const bySlots = slotKind(value);
+      if (bySlots !== "[object Object]") reported = bySlots;
+      else if (hasSlotsOf(value, "[object Promise]")) reported = "[object Promise]";
     }
     const tag = kindOf(value, reported);
 
