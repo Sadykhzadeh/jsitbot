@@ -604,6 +604,19 @@
       if (i > 0) add("literal", ":");
       add(field[0], field[1]);
     });
+    if (f.fractionalSecondDigits === 1 && f.second === "2-digit" && f.hour === undefined && f.minute === undefined) {
+      // a fraction of one digit with two-digit seconds stands in for them, which follow in a parenthetical
+      parts.length = 0;
+      add("fractionalSecond", builtins.slice(builtins.string(c.milliseconds + 1000), 1, 2));
+      add("literal", " (second: ");
+      add("second", builtins.string(c.seconds));
+      add("literal", ")");
+      return parts;
+    }
+    if (f.fractionalSecondDigits !== undefined) {
+      if (fields.length > 0) add("literal", ".");
+      add("fractionalSecond", builtins.slice(builtins.string(c.milliseconds + 1000), 1, 1 + f.fractionalSecondDigits));
+    }
     return parts;
   }
 
@@ -618,7 +631,7 @@
     if (asked.hour12 === true || asked.hourCycle === "h11" || asked.hourCycle === "h12" || asked.hourCycle === "h24") {
       return undefined;
     }
-    if (f.timeZoneName !== undefined || f.fractionalSecondDigits !== undefined || f.month === "narrow" || f.weekday === "narrow") {
+    if (f.timeZoneName !== undefined || f.month === "narrow" || f.weekday === "narrow") {
       return undefined;
     }
     if (asked.dateStyle === "short") f.year = "numeric";
@@ -626,7 +639,7 @@
     const dated = f.year !== undefined || f.month !== undefined || f.day !== undefined;
     if (f.hour !== undefined && f.minute === undefined && f.second !== undefined) return undefined;
     const named = f.month === "long" || f.month === "short";
-    const timed = f.hour !== undefined || f.minute !== undefined || f.second !== undefined;
+    const timed = f.hour !== undefined || f.minute !== undefined || f.second !== undefined || f.fractionalSecondDigits !== undefined;
     // A weekday with a day and a month, numeric, short or long, is written with the time after it; any other
     // weekday with a time is refused.
     const wholeDate = f.day !== undefined && f.month !== undefined;
@@ -656,7 +669,7 @@
       datePart = dated ? dayFirstDate(f, c) : [];
     }
     if (datePart === undefined) return undefined;
-    const timePart = f.hour !== undefined || f.minute !== undefined || f.second !== undefined ? dayFirstTime(f, c) : [];
+    const timePart = timed ? dayFirstTime(f, c) : [];
     const parts = [];
     if (weekdayMonthYear) {
       for (let i = 0; i < datePart.length; i++) parts[parts.length] = datePart[i];
@@ -674,7 +687,7 @@
       if (glue === undefined) glue = named && f.month === "long" ? " at " : ", ";
       parts[parts.length] = { type: "literal", value: glue };
     } else if (datePart.length === 0 && f.weekday !== undefined && timePart.length > 0) {
-      parts[parts.length] = { type: "literal", value: f.hour !== undefined && f.minute !== undefined ? " " : ", " };
+      parts[parts.length] = { type: "literal", value: f.hour !== undefined && f.minute !== undefined && f.fractionalSecondDigits === undefined ? " " : ", " };
     }
     for (let i = 0; i < timePart.length; i++) parts[parts.length] = timePart[i];
     return parts;
@@ -945,6 +958,20 @@
 
     if (dayFirst) {
       const parts = dayFirstParts(f, c, options, wanted, builtins.test(/^en-DE$/i, builtins.string(tag)));
+      if (parts !== undefined && tailDigits === 1 && f.hour === "2-digit") {
+        // a two-digit hour with a fraction and no minute has the hour in a parenthetical after the fraction
+        let at = 0;
+        while (at < parts.length && parts[at].type !== "hour") at++;
+        const hour = parts[at];
+        const fraction = { type: "fractionalSecond", value: builtins.slice(builtins.string(c.milliseconds + 1000), 1, 1 + tailDigits) };
+        const out = [];
+        for (let i = 0; i < at; i++) out[out.length] = parts[i];
+        out[out.length] = fraction;
+        out[out.length] = { type: "literal", value: " (hour: " };
+        out[out.length] = hour;
+        out[out.length] = { type: "literal", value: ")" };
+        return out;
+      }
       if (parts !== undefined) return finish(parts);
     }
     if (form !== undefined) {

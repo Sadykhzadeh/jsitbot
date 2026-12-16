@@ -490,11 +490,13 @@
         const fractionOnly = hourSecond && given.second === "2-digit" && given.fractionalSecondDigits !== undefined && builtins.floor(builtins.number(given.fractionalSecondDigits)) === 1;
         const hourLast = hourSecond && given.hour === "2-digit" && given.second === "numeric" && (out.hourCycle === "h23" || out.hourCycle === "h24");
         const secondAfter = hourSecond && !fractionOnly && !hourLast;
+        // a fraction of one digit with two-digit seconds and no hour is written with the seconds after it, and Node reports the day
+        const secondFraction = dayFirst && given.hour === undefined && given.minute === undefined && given.second === "2-digit" && given.fractionalSecondDigits !== undefined && builtins.floor(builtins.number(given.fractionalSecondDigits)) === 1 && given.dateStyle === undefined && given.timeStyle === undefined;
         const nearest = spanishNearest(given, builtins.toLowerCase(builtins.split(asked, "-")[0]));
         for (let r = 0; r < RESOLVED_FIELDS.length; r++) {
           const name = RESOLVED_FIELDS[r];
           if (name === "second" && nearest.second) out.second = "numeric";
-          if (name === "day" && (nearest.day || secondAfter)) out.day = "numeric";
+          if (name === "day" && (nearest.day || secondAfter || secondFraction)) out.day = "numeric";
           if (name === "fractionalSecondDigits" && secondAfter) continue;
           // a minute that has a fraction brings the seconds
           if (name === "second" && given.second === undefined && given.minute !== undefined && given.fractionalSecondDigits !== undefined) out.second = "numeric";
