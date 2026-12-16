@@ -300,7 +300,7 @@
     for (let i = 0; i < list.length && at < total; i++) {
       const item = list[i];
       const count = builtins.min(item.length, total - at);
-      builtins.typedArraySet(out, builtins.typedArraySubarray(item, 0, count), at);
+      builtins.typedArraySet(out, builtins.typedArrayView(item, 0, count), at);
       at += count;
     }
     return asBuffer(out);
@@ -462,7 +462,7 @@
     let bytes = bytesOfString(text, encoding);
     let count = builtins.min(bytes.length, room);
     if (encoding === "utf16le") count -= count % 2;
-    builtins.typedArraySet(buffer, builtins.typedArraySubarray(bytes, 0, count), offset);
+    builtins.typedArraySet(buffer, builtins.typedArrayView(bytes, 0, count), offset);
     return count;
   }
 
@@ -824,7 +824,7 @@
       const tto = targetEnd === undefined ? target.length : checkPosition(targetEnd, "targetEnd", 0, target.length);
       const from = sourceStart === undefined ? 0 : checkPosition(sourceStart, "sourceStart", 0, MAX_SAFE);
       const to = sourceEnd === undefined ? this.length : checkPosition(sourceEnd, "sourceEnd", 0, this.length);
-      return compareBytes(builtins.typedArraySubarray(this, from, to), builtins.typedArraySubarray(target, tfrom, tto));
+      return compareBytes(builtins.typedArrayView(this, from, to), builtins.typedArrayView(target, tfrom, tto));
     }
 
     copy(target, targetStart, sourceStart, sourceEnd) {
@@ -838,7 +838,7 @@
       if (to >= target.length || from >= end) return 0;
 
       const count = builtins.min(end - from, target.length - to, this.length - from);
-      builtins.typedArraySet(target, builtins.typedArraySubarray(this, from, from + count), to);
+      builtins.typedArraySet(target, builtins.typedArrayView(this, from, from + count), to);
       return count;
     }
 

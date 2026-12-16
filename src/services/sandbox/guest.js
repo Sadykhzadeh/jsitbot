@@ -135,6 +135,7 @@
   const dataViewOffset = uncurry(getOwnPropertyDescriptor(DataView.prototype, "byteOffset").get);
   const dataViewBuffer = uncurry(getOwnPropertyDescriptor(DataView.prototype, "buffer").get);
   const NativeUint8Array = Uint8Array;
+  const NativeArrayBuffer = ArrayBuffer;
   const NativeRegExp = RegExp;
   const regExpPrototype = RegExp.prototype;
   const regExpSourceOf = uncurry(getOwnPropertyDescriptor(RegExp.prototype, "source").get);
@@ -2398,6 +2399,32 @@
     if (at < 0) at += length;
     return at < 0 ? 0 : at > length ? length : at;
   }
+  // Views and copies of bytes that do not ask the constructor of the array or the buffer which one to make.
+  const typedArrayProto = getPrototypeOf(Uint8Array.prototype);
+  const typedArrayBufferOf = uncurry(getOwnPropertyDescriptor(typedArrayProto, "buffer").get);
+  const typedArrayOffsetOf = uncurry(getOwnPropertyDescriptor(typedArrayProto, "byteOffset").get);
+  const typedArrayLengthOf = uncurry(getOwnPropertyDescriptor(typedArrayProto, "length").get);
+  const arrayBufferLengthOf = uncurry(getOwnPropertyDescriptor(ArrayBuffer.prototype, "byteLength").get);
+  const typedArraySetOwn = uncurry(Uint8Array.prototype.set);
+  function ownTypedView(array, start, end) {
+    const length = typedArrayLengthOf(array);
+    const from = ownIndex(start, length, 0);
+    const to = ownIndex(end, length, length);
+    return new NativeUint8Array(typedArrayBufferOf(array), typedArrayOffsetOf(array) + from, to > from ? to - from : 0);
+  }
+  function ownTypedSlice(array, start, end) {
+    const view = ownTypedView(array, start, end);
+    const out = new NativeUint8Array(typedArrayLengthOf(view));
+    typedArraySetOwn(out, view);
+    return out;
+  }
+  function ownBufferSlice(buffer, start) {
+    const length = arrayBufferLengthOf(buffer);
+    const from = ownIndex(start, length, 0);
+    const out = new NativeArrayBuffer(length - from);
+    typedArraySetOwn(new NativeUint8Array(out), new NativeUint8Array(buffer, from, length - from));
+    return out;
+  }
   function ownSlice(array, start, end) {
     const length = array.length;
     const from = ownIndex(start, length, 0);
@@ -2731,16 +2758,17 @@
     mapHas: uncurry(Map.prototype.has),
     mapForEach: uncurry(Map.prototype.forEach),
     setForEach: uncurry(Set.prototype.forEach),
-    arrayBufferSlice: uncurry(ArrayBuffer.prototype.slice),
+    arrayBufferSlice: ownBufferSlice,
     sharedArrayBufferSlice: uncurry(SharedArrayBuffer.prototype.slice),
     weakMapGet,
     weakMapSet,
     setAdd: uncurry(Set.prototype.add),
     typedArrayFrom: Uint8Array.from.bind(Uint8Array),
     typedArrayOf: Uint8Array.of.bind(Uint8Array),
-    typedArraySlice: uncurry(Uint8Array.prototype.slice),
+    typedArraySlice: ownTypedSlice,
     typedArraySet: uncurry(Uint8Array.prototype.set),
     typedArraySubarray: uncurry(Uint8Array.prototype.subarray),
+    typedArrayView: ownTypedView,
     dataViewGetBigInt64: uncurry(DataView.prototype.getBigInt64),
     dataViewGetBigUint64: uncurry(DataView.prototype.getBigUint64),
     dataViewSetBigInt64: uncurry(DataView.prototype.setBigInt64),

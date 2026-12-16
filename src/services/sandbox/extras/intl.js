@@ -2528,7 +2528,15 @@
       else builtins.push(groups[groups.length - 1], part);
     }
 
-    return builtins.flatMap(groups, (group) => (group[0] === "u" ? unicodeExtension(group) : group));
+    let out = [];
+    for (let i = 0; i < groups.length; i++) out = builtins.concat(out, groups[i][0] === "u" ? unicodeExtension(groups[i]) : groups[i]);
+    return out;
+  }
+
+  function flatKeywords(pairs) {
+    let out = [];
+    for (let i = 0; i < pairs.length; i++) out = builtins.concat(out, pairs[i][0], pairs[i][1]);
+    return out;
   }
 
   function unicodeExtension(group) {
@@ -2552,7 +2560,7 @@
     const unique = builtins.filter(keywords, (keyword) => builtins.findIndex(keywords, (other) => other[0] === keyword[0]) === builtins.indexOfIn(keywords, keyword));
 
     const distinct = builtins.filter(attributes, (attribute, i) => builtins.indexOfIn(attributes, attribute) === i);
-    return builtins.concat(["u"], builtins.sort(distinct), builtins.flatMap(unique, (pair) => builtins.concat([pair[0]], pair[1])));
+    return builtins.concat(["u"], builtins.sort(distinct), flatKeywords(unique));
   }
 
   // The Unicode keyword each option of Intl.Locale sets.

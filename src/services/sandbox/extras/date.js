@@ -116,7 +116,7 @@
     if (options.weekday !== undefined && !textual("weekday") && options.weekday !== "long") return false;
     if (options.minute !== undefined && options.minute !== "2-digit") return false;
     if (options.second !== undefined && options.second !== "2-digit") return false;
-    const dateGiven = [options.year, options.month, options.day].filter((value) => value !== undefined).length;
+    const dateGiven = builtins.filter([options.year, options.month, options.day], (value) => value !== undefined).length;
     const timeGiven = options.hour !== undefined || options.minute !== undefined || options.second !== undefined;
     if (!named && dateGiven !== 0 && dateGiven !== 3) return false;
     if (options.weekday !== undefined && (named ? options.day === undefined && (options.year !== undefined || options.weekday !== "long") : dateGiven !== 0 && dateGiven !== 3)) return false;

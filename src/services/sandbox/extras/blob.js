@@ -161,7 +161,7 @@
     const to = end === undefined ? size : relative(end, size);
     const span = builtins.max(to - from, 0);
     const copy = new builtins.Uint8Array(span);
-    builtins.typedArraySet(copy, builtins.typedArraySubarray(bytes, from, from + span));
+    builtins.typedArraySet(copy, builtins.typedArrayView(bytes, from, from + span));
     const blob = builtins.reflectConstruct(builtins.object, [], Blob);
     bytesOf.set(blob, copy);
     types.set(blob, contentType === undefined ? "" : normalizeType(contentType));
@@ -187,14 +187,14 @@
   define(Blob.prototype, "arrayBuffer", async function arrayBuffer() {
     if (!bytesOf.has(this)) throw invalidThis();
     await undefined;
-    return bytesOf.get(this).slice(0).buffer;
+    return builtins.typedArraySlice(bytesOf.get(this), 0).buffer;
   });
 
   define(Blob.prototype, "bytes", async function bytes() {
     if (!bytesOf.has(this)) throw invalidThis();
     await undefined;
     await undefined;
-    return bytesOf.get(this).slice(0);
+    return builtins.typedArraySlice(bytesOf.get(this), 0);
   });
 
   define(Blob.prototype, "stream", function stream() {

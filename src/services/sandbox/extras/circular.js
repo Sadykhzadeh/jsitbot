@@ -68,10 +68,14 @@
       for (let i = start; i < objects.length - 1; i++) {
         lines[lines.length] = "    |     " + keyText(objects[i], keys[i]) + " -> object with constructor '" + constructorName(objects[i + 1]) + "'";
       }
-      if (lines.length > PREFIX + POSTFIX) {
-        lines.splice(PREFIX, lines.length - PREFIX - POSTFIX, "    |     ...");
+      const cut = lines.length > PREFIX + POSTFIX;
+      for (let i = 0; i < lines.length; i++) {
+        if (cut && i >= PREFIX && i < lines.length - POSTFIX) {
+          if (i === PREFIX) text += "\n    |     ...";
+        } else {
+          text += "\n" + lines[i];
+        }
       }
-      for (let i = 0; i < lines.length; i++) text += "\n" + lines[i];
       return text + "\n    --- " + keyText(holder, key) + " closes the circle";
     }
 
