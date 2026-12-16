@@ -27,7 +27,7 @@
     return out;
   }
 
-  const COMPACT_WORDS = ["K", "M", "B", "T", "thousand", "million", "billion", "trillion"];
+  const COMPACT_WORDS = ["K", "M", "B", "T", "k", "m", "bn", "tn", "thousand", "million", "billion", "trillion"];
 
   // The fraction digits a currency has by default. The number formatter knows them,
   // and a zero written with the code has no symbol that could hold a point.
@@ -256,6 +256,8 @@
           builtins.push(parts, { type: "currency", value: builtins.slice(text, space + 1) });
           return parts;
         }
+        // a compact percent has its sign tagged as a unit
+        if (layout.style === "percent" && layout.notation === "compact") return builtins.map(numberParts(text), (part) => (part.type === "percentSign" ? { type: "unit", value: part.value } : part));
         return numberParts(text);
       };
       define(this, "formatToParts", partsOf);

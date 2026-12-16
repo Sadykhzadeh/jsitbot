@@ -69,12 +69,12 @@
     if (typeof locales === "string") remember(checkedTags, locales, true);
   }
   const SYMBOLS = {
-    USD: "$", EUR: "€", GBP: "£", JPY: "¥", INR: "₹", KRW: "₩", CNY: "CN¥", CAD: "CA$", AUD: "A$",
+    XXX: "\u00a4", USD: "$", EUR: "€", GBP: "£", JPY: "¥", INR: "₹", KRW: "₩", CNY: "CN¥", CAD: "CA$", AUD: "A$",
     BRL: "R$", HKD: "HK$", ILS: "₪", MXN: "MX$", NZD: "NZ$", PHP: "₱", TWD: "NT$", VND: "₫",
     XAF: "FCFA", XCD: "EC$", XCG: "Cg.", XOF: "F\u202fCFA", XPF: "CFPF",
   };
   const NARROW_SYMBOLS = {
-    AFN: "؋", AMD: "֏", AOA: "Kz", ARS: "$", AUD: "$",
+    XXX: "\u00a4", AFN: "؋", AMD: "֏", AOA: "Kz", ARS: "$", AUD: "$",
     AZN: "₼", BAM: "KM", BBD: "$", BDT: "৳", BMD: "$",
     BND: "$", BOB: "Bs", BRL: "R$", BSD: "$", BWP: "P",
     BZD: "$", CAD: "$", CLP: "$", CNY: "¥", COP: "$",
@@ -97,17 +97,48 @@
     ZMW: "ZK",
   };
   // The names currencyDisplay "name" writes out: singular, then plural, as English writes them.
-  const CURRENCY_NAMES = {
-    USD: ["US dollar", "US dollars"],
-    EUR: ["euro", "euros"],
-    GBP: ["British pound", "British pounds"],
-    JPY: ["Japanese yen", "Japanese yen"],
-    INR: ["Indian rupee", "Indian rupees"],
-    KRW: ["South Korean won", "South Korean won"],
-    CNY: ["Chinese yuan", "Chinese yuan"],
-    CAD: ["Canadian dollar", "Canadian dollars"],
-    AUD: ["Australian dollar", "Australian dollars"],
+  // Each name is code|singular|plural, the plural left out when it is the singular; the table is read when a name is first asked for.
+  const CURRENCY_NAME_TEXT = "ADP|Andorran peseta|Andorran pesetas;AED|UAE dirham|UAE dirhams;AFA|Afghan afghani (1927–2002)|Afghan afghanis (1927–2002);AFN|Afghan Afghani|Afghan Afghanis;ALK|Albanian lek (1946–1965)|Albanian lekë (1946–1965);ALL|Albanian lek|Albanian lekë;AMD|Armenian dram|Armenian drams;ANG|Netherlands Antillean guilder|Netherlands Antillean guilders;AOA|Angolan kwanza|Angolan kwanzas;AOK|Angolan kwanza (1977–1991)|Angolan kwanzas (1977–1991);AON|Angolan new kwanza (1990–2000)|Angolan new kwanzas (1990–2000);AOR|Angolan readjusted kwanza (1995–1999)|Angolan readjusted kwanzas (1995–1999);ARA|Argentine austral|Argentine australs;ARL|Argentine peso ley (1970–1983)|Argentine pesos ley (1970–1983);ARM|Argentine peso (1881–1970)|Argentine pesos (1881–1970);ARP|Argentine peso (1983–1985)|Argentine pesos (1983–1985);ARS|Argentine peso|Argentine pesos;ATS|Austrian schilling|Austrian schillings;AUD|Australian dollar|Australian dollars;AWG|Aruban florin;AZM|Azerbaijani manat (1993–2006)|Azerbaijani manats (1993–2006);AZN|Azerbaijani manat|Azerbaijani manats;BAD|Bosnia-Herzegovina dinar (1992–1994)|Bosnia-Herzegovina dinars (1992–1994);BAM|Bosnia-Herzegovina convertible mark|Bosnia-Herzegovina convertible marks;BAN|Bosnia-Herzegovina new dinar (1994–1997)|Bosnia-Herzegovina new dinars (1994–1997);BBD|Barbadian dollar|Barbadian dollars;BDT|Bangladeshi taka|Bangladeshi takas;BEC|Belgian franc (convertible)|Belgian francs (convertible);BEF|Belgian franc|Belgian francs;BEL|Belgian franc (financial)|Belgian francs (financial);BGL|Bulgarian hard lev|Bulgarian hard leva;BGM|Bulgarian socialist lev|Bulgarian socialist leva;BGN|Bulgarian lev|Bulgarian leva;BGO|Bulgarian lev (1879–1952)|Bulgarian leva (1879–1952);BHD|Bahraini dinar|Bahraini dinars;BIF|Burundian franc|Burundian francs;BMD|Bermudan dollar|Bermudan dollars;BND|Brunei dollar|Brunei dollars;BOB|Bolivian boliviano|Bolivian bolivianos;BOL|Bolivian boliviano (1863–1963)|Bolivian bolivianos (1863–1963);BOP|Bolivian peso|Bolivian pesos;BOV|Bolivian mvdol|Bolivian mvdols;BRB|Brazilian new cruzeiro (1967–1986)|Brazilian new cruzeiros (1967–1986);BRC|Brazilian cruzado (1986–1989)|Brazilian cruzados (1986–1989);BRE|Brazilian cruzeiro (1990–1993)|Brazilian cruzeiros (1990–1993);BRL|Brazilian real|Brazilian reals;BRN|Brazilian new cruzado (1989–1990)|Brazilian new cruzados (1989–1990);BRR|Brazilian cruzeiro (1993–1994)|Brazilian cruzeiros (1993–1994);BRZ|Brazilian cruzeiro (1942–1967)|Brazilian cruzeiros (1942–1967);BSD|Bahamian dollar|Bahamian dollars;BTN|Bhutanese ngultrum|Bhutanese ngultrums;BUK|Burmese kyat|Burmese kyats;BWP|Botswanan pula|Botswanan pulas;BYB|Belarusian ruble (1994–1999)|Belarusian rubles (1994–1999);BYN|Belarusian ruble|Belarusian rubles;BYR|Belarusian ruble (2000–2016)|Belarusian rubles (2000–2016);BZD|Belize dollar|Belize dollars;CAD|Canadian dollar|Canadian dollars;CDF|Congolese franc|Congolese francs;CHE|WIR euro|WIR euros;CHF|Swiss franc|Swiss francs;CHW|WIR franc|WIR francs;CLE|Chilean escudo|Chilean escudos;CLF|Chilean unit of account (UF)|Chilean units of account (UF);CLP|Chilean peso|Chilean pesos;CNH|Chinese yuan (offshore);CNX|Chinese People’s Bank dollar|Chinese People’s Bank dollars;CNY|Chinese yuan;COP|Colombian peso|Colombian pesos;COU|Colombian real value unit|Colombian real value units;CRC|Costa Rican colón|Costa Rican colóns;CSD|Serbian dinar (2002–2006)|Serbian dinars (2002–2006);CSK|Czechoslovak hard koruna|Czechoslovak hard korunas;CUC|Cuban convertible peso|Cuban convertible pesos;CUP|Cuban peso|Cuban pesos;CVE|Cape Verdean escudo|Cape Verdean escudos;CYP|Cypriot pound|Cypriot pounds;CZK|Czech koruna|Czech korunas;DDM|East German mark|East German marks;DEM|German mark|German marks;DJF|Djiboutian franc|Djiboutian francs;DKK|Danish krone|Danish kroner;DOP|Dominican peso|Dominican pesos;DZD|Algerian dinar|Algerian dinars;ECS|Ecuadorian sucre|Ecuadorian sucres;ECV|Ecuadorian unit of constant value|Ecuadorian units of constant value;EEK|Estonian kroon|Estonian kroons;EGP|Egyptian pound|Egyptian pounds;ERN|Eritrean nakfa|Eritrean nakfas;ESA|Spanish peseta (A account)|Spanish pesetas (A account);ESB|Spanish peseta (convertible account)|Spanish pesetas (convertible account);ESP|Spanish peseta|Spanish pesetas;ETB|Ethiopian birr|Ethiopian birrs;EUR|euro|euros;FIM|Finnish markka|Finnish markkas;FJD|Fijian dollar|Fijian dollars;FKP|Falkland Islands pound|Falkland Islands pounds;FRF|French franc|French francs;GBP|British pound|British pounds;GEK|Georgian kupon larit|Georgian kupon larits;GEL|Georgian lari|Georgian laris;GHC|Ghanaian cedi (1979–2007)|Ghanaian cedis (1979–2007);GHS|Ghanaian cedi|Ghanaian cedis;GIP|Gibraltar pound|Gibraltar pounds;GMD|Gambian dalasi|Gambian dalasis;GNF|Guinean franc|Guinean francs;GNS|Guinean syli|Guinean sylis;GQE|Equatorial Guinean ekwele;GRD|Greek drachma|Greek drachmas;GTQ|Guatemalan quetzal|Guatemalan quetzals;GWE|Portuguese Guinea escudo|Portuguese Guinea escudos;GWP|Guinea-Bissau peso|Guinea-Bissau pesos;GYD|Guyanaese dollar|Guyanaese dollars;HKD|Hong Kong dollar|Hong Kong dollars;HNL|Honduran lempira|Honduran lempiras;HRD|Croatian dinar|Croatian dinars;HRK|Croatian kuna|Croatian kunas;HTG|Haitian gourde|Haitian gourdes;HUF|Hungarian forint|Hungarian forints;IDR|Indonesian rupiah|Indonesian rupiahs;IEP|Irish pound|Irish pounds;ILP|Israeli pound|Israeli pounds;ILR|Israeli shekel (1980–1985)|Israeli shekels (1980–1985);ILS|Israeli new shekel|Israeli new shekels;INR|Indian rupee|Indian rupees;IQD|Iraqi dinar|Iraqi dinars;IRR|Iranian rial|Iranian rials;ISJ|Icelandic króna (1918–1981)|Icelandic krónur (1918–1981);ISK|Icelandic króna|Icelandic krónur;ITL|Italian lira|Italian liras;JMD|Jamaican dollar|Jamaican dollars;JOD|Jordanian dinar|Jordanian dinars;JPY|Japanese yen;KES|Kenyan shilling|Kenyan shillings;KGS|Kyrgyz som|Kyrgyz soms;KHR|Cambodian riel|Cambodian riels;KMF|Comorian franc|Comorian francs;KPW|North Korean won;KRH|South Korean hwan (1953–1962);KRO|South Korean won (1945–1953);KRW|South Korean won;KWD|Kuwaiti dinar|Kuwaiti dinars;KYD|Cayman Islands dollar|Cayman Islands dollars;KZT|Kazakhstani tenge|Kazakhstani tenges;LAK|Laotian kip|Laotian kips;LBP|Lebanese pound|Lebanese pounds;LKR|Sri Lankan rupee|Sri Lankan rupees;LRD|Liberian dollar|Liberian dollars;LSL|Lesotho loti|Lesotho lotis;LTL|Lithuanian litas|Lithuanian litai;LTT|Lithuanian talonas|Lithuanian talonases;LUC|Luxembourgian convertible franc|Luxembourgian convertible francs;LUF|Luxembourgian franc|Luxembourgian francs;LUL|Luxembourg financial franc|Luxembourg financial francs;LVL|Latvian lats|Latvian lati;LVR|Latvian ruble|Latvian rubles;LYD|Libyan dinar|Libyan dinars;MAD|Moroccan dirham|Moroccan dirhams;MAF|Moroccan franc|Moroccan francs;MCF|Monegasque franc|Monegasque francs;MDC|Moldovan cupon;MDL|Moldovan leu|Moldovan lei;MGA|Malagasy ariary|Malagasy ariaries;MGF|Malagasy franc|Malagasy francs;MKD|Macedonian denar|Macedonian denari;MKN|Macedonian denar (1992–1993)|Macedonian denari (1992–1993);MLF|Malian franc|Malian francs;MMK|Myanmar kyat|Myanmar kyats;MNT|Mongolian tugrik|Mongolian tugriks;MOP|Macanese pataca|Macanese patacas;MRO|Mauritanian ouguiya (1973–2017)|Mauritanian ouguiyas (1973–2017);MRU|Mauritanian ouguiya|Mauritanian ouguiyas;MTL|Maltese lira;MTP|Maltese pound|Maltese pounds;MUR|Mauritian rupee|Mauritian rupees;MVP|Maldivian rupee (1947–1981)|Maldivian rupees (1947–1981);MVR|Maldivian rufiyaa|Maldivian rufiyaas;MWK|Malawian kwacha|Malawian kwachas;MXN|Mexican peso|Mexican pesos;MXP|Mexican silver peso (1861–1992)|Mexican silver pesos (1861–1992);MXV|Mexican investment unit|Mexican investment units;MYR|Malaysian ringgit|Malaysian ringgits;MZE|Mozambican escudo|Mozambican escudos;MZM|Mozambican metical (1980–2006)|Mozambican meticals (1980–2006);MZN|Mozambican metical|Mozambican meticals;NAD|Namibian dollar|Namibian dollars;NGN|Nigerian naira|Nigerian nairas;NIC|Nicaraguan córdoba (1988–1991)|Nicaraguan córdobas (1988–1991);NIO|Nicaraguan córdoba|Nicaraguan córdobas;NLG|Dutch guilder|Dutch guilders;NOK|Norwegian krone|Norwegian kroner;NPR|Nepalese rupee|Nepalese rupees;NZD|New Zealand dollar|New Zealand dollars;OMR|Omani rial|Omani rials;PAB|Panamanian balboa|Panamanian balboas;PEI|Peruvian inti|Peruvian intis;PEN|Peruvian sol|Peruvian soles;PES|Peruvian sol (1863–1965)|Peruvian soles (1863–1965);PGK|Papua New Guinean kina;PHP|Philippine peso|Philippine pesos;PKR|Pakistani rupee|Pakistani rupees;PLN|Polish zloty|Polish zlotys;PLZ|Polish zloty (PLZ)|Polish zlotys (PLZ);PTE|Portuguese escudo|Portuguese escudos;PYG|Paraguayan guarani|Paraguayan guaranis;QAR|Qatari riyal|Qatari riyals;RHD|Rhodesian dollar|Rhodesian dollars;ROL|Romanian leu (1952–2006)|Romanian Lei (1952–2006);RON|Romanian leu|Romanian lei;RSD|Serbian dinar|Serbian dinars;RUB|Russian ruble|Russian rubles;RUR|Russian ruble (1991–1998)|Russian rubles (1991–1998);RWF|Rwandan franc|Rwandan francs;SAR|Saudi riyal|Saudi riyals;SBD|Solomon Islands dollar|Solomon Islands dollars;SCR|Seychellois rupee|Seychellois rupees;SDD|Sudanese dinar (1992–2007)|Sudanese dinars (1992–2007);SDG|Sudanese pound|Sudanese pounds;SDP|Sudanese pound (1957–1998)|Sudanese pounds (1957–1998);SEK|Swedish krona|Swedish kronor;SGD|Singapore dollar|Singapore dollars;SHP|St. Helena pound|St. Helena pounds;SIT|Slovenian tolar|Slovenian tolars;SKK|Slovak koruna|Slovak korunas;SLE|Sierra Leonean leone|Sierra Leonean leones;SLL|Sierra Leonean leone (1964—2022)|Sierra Leonean leones (1964—2022);SOS|Somali shilling|Somali shillings;SRD|Surinamese dollar|Surinamese dollars;SRG|Surinamese guilder|Surinamese guilders;SSP|South Sudanese pound|South Sudanese pounds;STD|São Tomé & Príncipe dobra (1977–2017)|São Tomé & Príncipe dobras (1977–2017);STN|São Tomé & Príncipe dobra|São Tomé & Príncipe dobras;SUR|Soviet rouble|Soviet roubles;SVC|Salvadoran colón|Salvadoran colones;SYP|Syrian pound|Syrian pounds;SZL|Swazi lilangeni|Swazi emalangeni;THB|Thai baht;TJR|Tajikistani ruble|Tajikistani rubles;TJS|Tajikistani somoni|Tajikistani somonis;TMM|Turkmenistani manat (1993–2009);TMT|Turkmenistani manat;TND|Tunisian dinar|Tunisian dinars;TOP|Tongan paʻanga;TPE|Timorese escudo|Timorese escudos;TRL|Turkish lira (1922–2005)|Turkish Lira (1922–2005);TRY|Turkish lira|Turkish Lira;TTD|Trinidad & Tobago dollar|Trinidad & Tobago dollars;TWD|New Taiwan dollar|New Taiwan dollars;TZS|Tanzanian shilling|Tanzanian shillings;UAH|Ukrainian hryvnia|Ukrainian hryvnias;UAK|Ukrainian karbovanets|Ukrainian karbovantsiv;UGS|Ugandan shilling (1966–1987)|Ugandan shillings (1966–1987);UGX|Ugandan shilling|Ugandan shillings;USD|US dollar|US dollars;USN|US dollar (next day)|US dollars (next day);USS|US dollar (same day)|US dollars (same day);UYI|Uruguayan peso (indexed units)|Uruguayan pesos (indexed units);UYP|Uruguayan peso (1975–1993)|Uruguayan pesos (1975–1993);UYU|Uruguayan peso|Uruguayan pesos;UYW|Uruguayan nominal wage index unit|Uruguayan nominal wage index units;UZS|Uzbekistani som;VEB|Venezuelan bolívar (1871–2008)|Venezuelan bolívars (1871–2008);VED|Bolívar Soberano|Bolívar Soberanos;VEF|Venezuelan bolívar (2008–2018)|Venezuelan bolívars (2008–2018);VES|Venezuelan bolívar|Venezuelan bolívars;VND|Vietnamese dong;VNN|Vietnamese dong (1978–1985);VUV|Vanuatu vatu|Vanuatu vatus;WST|Samoan tala;XAF|Central African CFA franc|Central African CFA francs;XAG|troy ounce of silver|troy ounces of silver;XAU|troy ounce of gold|troy ounces of gold;XBA|European composite unit|European composite units;XBB|European monetary unit|European monetary units;XBC|European unit of account (XBC)|European units of account (XBC);XBD|European unit of account (XBD)|European units of account (XBD);XCD|East Caribbean dollar|East Caribbean dollars;XCG|Caribbean guilder|Caribbean guilders;XDR|special drawing rights;XEU|European currency unit|European currency units;XFO|French gold franc|French gold francs;XFU|French UIC-franc|French UIC-francs;XOF|West African CFA franc|West African CFA francs;XPD|troy ounce of palladium|troy ounces of palladium;XPF|CFP franc|CFP francs;XPT|troy ounce of platinum|troy ounces of platinum;XRE|RINET Funds unit|RINET Funds units;XSU|Sucre|Sucres;XTS|Testing Currency unit|Testing Currency units;XUA|ADB unit of account|ADB units of account;XXX|(unknown unit of currency)|(unknown currency);YDD|Yemeni dinar|Yemeni dinars;YER|Yemeni rial|Yemeni rials;YUD|Yugoslavian hard dinar (1966–1990)|Yugoslavian hard dinars (1966–1990);YUM|Yugoslavian new dinar (1994–2002)|Yugoslavian new dinars (1994–2002);YUN|Yugoslavian convertible dinar (1990–1992)|Yugoslavian convertible dinars (1990–1992);YUR|Yugoslavian reformed dinar (1992–1993)|Yugoslavian reformed dinars (1992–1993);ZAL|South African rand (financial)|South African rands (financial);ZAR|South African rand;ZMK|Zambian kwacha (1968–2012)|Zambian kwachas (1968–2012);ZMW|Zambian kwacha|Zambian kwachas;ZRN|Zairean new zaire (1993–1998)|Zairean new zaires (1993–1998);ZRZ|Zairean zaire (1971–1993)|Zairean zaires (1971–1993);ZWD|Zimbabwean dollar (1980–2008)|Zimbabwean dollars (1980–2008);ZWG|Zimbabwean gold;ZWL|Zimbabwean dollar (2009–2024)|Zimbabwean dollars (2009–2024);ZWR|Zimbabwean dollar (2008)|Zimbabwean dollars (2008)";
+  // The names en-GB writes differently.
+  const CURRENCY_NAME_TEXT_GB = "AFN|Afghan afghani|Afghan afghanis;BMD|Bermudian dollar|Bermudian dollars;BYB|Belarusian new rouble (1994–1999)|Belarusian new roubles (1994–1999);BYN|Belarusian rouble|Belarusian roubles;BYR|Belarusian rouble (2000–2016)|Belarusian roubles (2000–2016);ETB|Ethiopian birr;LSL|Lesotho loti|Lesotho maloti;LVR|Latvian rouble|Latvian roubles;MGA|Malagasy ariary;MVR|Maldivian rufiyaa;RUB|Russian rouble|Russian roubles;RUR|Russian rouble (1991–1998)|Russian roubles (1991–1998);SHP|St Helena pound|St Helena pounds;TJR|Tajikistani rouble|Tajikistani roubles;VUV|Vanuatu vatu";
+  const NAME_TABLES = { __proto__: null };
+  function currencyNames(british, code) {
+    const key = british ? "gb" : "en";
+    if (NAME_TABLES[key] === undefined) {
+      const table = { __proto__: null };
+      const entries = builtins.split(british ? CURRENCY_NAME_TEXT_GB : CURRENCY_NAME_TEXT, ";");
+      for (let i = 0; i < entries.length; i++) {
+        const fields = builtins.split(entries[i], "|");
+        table[fields[0]] = [fields[1], fields.length > 2 ? fields[2] : fields[1]];
+      }
+      NAME_TABLES[key] = table;
+    }
+    return NAME_TABLES[key][code];
+  }
+  // What en-GB writes differently after the number in the units that differ, in the order of UNITS.
+  const UNITS_GB = {
+    "centimeter": [" cm"," cm","cm"," centimetre"," centimetres"],
+    "fahrenheit": ["°F","°F","°F"," degree Fahrenheit"," degrees Fahrenheit"],
+    "fluid-ounce": [" US fl oz"," US fl oz","US fl oz"," US fluid ounce"," US fluid ounces"],
+    "gallon": [" US gal"," US gal","USgal"," US gallon"," US gallons"],
+    "hour": [" hr"," hrs","h"," hour"," hours"],
+    "kilometer": [" km"," km","km"," kilometre"," kilometres"],
+    "liter": [" l"," l","l"," litre"," litres"],
+    "meter": [" m"," m","m"," metre"," metres"],
+    "mile-scandinavian": [" smi"," smi","smi"," Scandinavian mile"," Scandinavian miles"],
+    "milliliter": [" ml"," ml","ml"," millilitre"," millilitres"],
+    "millimeter": [" mm"," mm","mm"," millimetre"," millimetres"],
+    "minute": [" min"," mins","m"," minute"," minutes"],
+    "percent": ["%","%","%"," per cent"," per cent"],
+    "pound": [" lb"," lb","lb"," pound"," pounds"],
+    "second": [" sec"," secs","s"," second"," seconds"],
+    "stone": [" st"," st","st"," stone"," stone"],
+    "kilometer-per-hour": [" km/h"," km/h","km/h"," kilometre per hour"," kilometres per hour"],
+    "meter-per-second": [" m/s"," m/s","m/s"," metre per second"," metres per second"],
   };
+  // The symbols en-GB writes differently from en-US, and the short compact suffixes it writes in lower case.
+  const SYMBOLS_GB = { USD: "US$", JPY: "JP\u00a5" };
+  const COMPACT_GB = { K: "k", M: "m", B: "bn", T: "tn" };
   // The currencies whose amounts have no minor unit, and the three-digit ones, as Node's ICU data has them.
   const WHOLE_CURRENCIES = ["AFN", "ALL", "BIF", "CLP", "COP", "DJF", "GNF", "HUF", "IDR", "IQD", "IRR", "ISK", "JPY", "KMF", "KPW", "KRW", "LAK", "LBP", "MGA", "MMK", "PKR", "PYG", "RWF", "SLL", "SOS", "SYP", "UGX", "VND", "VUV", "XAF", "XOF", "XPF", "YER"];
   const THREE_DIGIT_CURRENCIES = ["BHD", "JOD", "KWD", "LYD", "OMR", "TND"];
@@ -537,7 +568,7 @@
     throw new builtins.RangeError("Value " + mode + " out of range for Intl.NumberFormat options property signDisplay");
   }
 
-  function format(negative, magnitude, options, form) {
+  function format(negative, magnitude, options, form, british) {
     if (form !== undefined && form.minimumGrouping && options.useGrouping === undefined) {
       options = builtins.assign({ __proto__: null }, options, { useGrouping: "min2" });
     }
@@ -573,17 +604,20 @@
       digits(0, negative, style, options, defaultMin, defaultMax, notation === "compact", notation, step);
       text = magnitude === Infinity ? "∞" : "NaN";
     } else text = digits(magnitude, negative, style, options, defaultMin, defaultMax, notation === "compact", notation, step);
+    if (british && notation === "compact" && (options.compactDisplay !== "long" || style === "currency")) {
+      text = builtins.replace(text, /[KMBT]$/, (letter) => COMPACT_GB[letter]);
+    }
     const sign = signOf(negative, text, options);
     if (form !== undefined) text = localize(text, form);
     if (style === "percent") text = form === undefined ? text + "%" : form.percentFirst ? "%" + text : text + form.percent;
-    if (style === "unit") text += unitSuffix(options, text);
+    if (style === "unit") text += unitSuffix(options, text, british);
     if (style === "currency") {
       const display = options.currencyDisplay;
       if (display === "name") {
-        const names = CURRENCY_NAMES[currency];
+        const names = (british ? currencyNames(true, currency) : undefined) || currencyNames(false, currency);
         text += " " + (names === undefined ? currency : names[text === "1" ? 0 : 1]);
       } else {
-        const symbol = display === "code" ? undefined : display === "narrowSymbol" ? NARROW_SYMBOLS[currency] : SYMBOLS[currency];
+        const symbol = display === "code" ? undefined : display === "narrowSymbol" ? NARROW_SYMBOLS[currency] : british && builtins.hasOwn(SYMBOLS_GB, currency) ? SYMBOLS_GB[currency] : SYMBOLS[currency];
         const label = symbol === undefined ? currency : symbol;
         // A label that ends in a letter or a point, such as the code or F CFA, is set apart from the digits by a no-break space.
         const gap = builtins.test(/^\d/, text) && !builtins.test(/\p{S}$/u, label) ? "\u00a0" : "";
@@ -688,8 +722,9 @@
   // The unit after the number, with its space when the form has one. A number of
   // exactly one takes the singular, with no fraction digits shown: 001 and 1E0
   // are one, as 1.0 is not.
-  function unitSuffix(options, text) {
-    const forms = UNITS[builtins.string(options.unit)];
+  function unitSuffix(options, text, british) {
+    const name = builtins.string(options.unit);
+    const forms = british && builtins.hasOwn(UNITS_GB, name) ? UNITS_GB[name] : UNITS[name];
     const display = unitDisplayOf(options);
     const one = builtins.test(/^0*1(E0)?$/, builtins.replace(text, /,/g, ""));
     if (display === "narrow") return forms[2];
@@ -763,6 +798,13 @@
     }
   }
 
+  // en-GB only differs in currencies, units and compact numbers, so the tag is looked at for those alone
+  function britishTag(locales, options) {
+    if (options === undefined || options === null || (options.notation !== "compact" && options.style !== "currency" && options.style !== "unit")) return false;
+    const tag = builtins.isArray(locales) ? locales[0] : locales;
+    return tag !== undefined && builtins.test(/^en-GB(?:-u-.*)?$/i, builtins.string(tag));
+  }
+
   function numberToLocaleString(locales, options) {
     const value = builtins.numberValueOf(this);
     checkLocales(locales);
@@ -777,7 +819,7 @@
     }
     if (!handled(locales, read)) return builtins.apply(original, value, [locales, read]);
 
-    return format(value < 0 || builtins.is(value, -0), builtins.abs(value), read);
+    return format(value < 0 || builtins.is(value, -0), builtins.abs(value), read, undefined, britishTag(locales, read));
   }
 
   function bigintToLocaleString(locales, options) {
@@ -794,7 +836,7 @@
     }
     if (!handled(locales, read)) return builtins.apply(original, value, [locales, read]);
 
-    return format(value < 0n, value < 0n ? -value : value, read);
+    return format(value < 0n, value < 0n ? -value : value, read, undefined, britishTag(locales, read));
   }
 
   return { toLocaleString: owner === builtins.BigInt.prototype ? bigintToLocaleString : numberToLocaleString };
