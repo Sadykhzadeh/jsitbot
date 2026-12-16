@@ -71,3 +71,16 @@ describe("structuredClone of an error with a cause, checked against Node 26.13",
     expect(result.logs).toEqual(["c||false"]);
   });
 });
+
+describe("structuredClone of a resizable array buffer, checked against Node 26.13", () => {
+  test("stays resizable with its maximum and its bytes, whether copied or transferred", async () => {
+    const result = await sandbox.execute(`const b = new ArrayBuffer(4, { maxByteLength: 16 });
+new Uint8Array(b).set([1, 2, 3, 4]);
+const c = structuredClone(b);
+const t = structuredClone(b, { transfer: [b] });
+c.resize(8);
+[c.resizable, c.maxByteLength, c.byteLength, Array.from(new Uint8Array(c)).join(), t.resizable, t.maxByteLength, t.byteLength, b.detached].join(" ");`);
+
+    expect(result.ok ? result.result : result.error).toBe("true 16 8 1,2,3,4,0,0,0,0 true 16 4 true");
+  }, 30_000);
+});

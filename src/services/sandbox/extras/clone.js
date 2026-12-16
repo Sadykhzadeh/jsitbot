@@ -67,6 +67,15 @@
     return buffers;
   }
 
+  // A copy of an array buffer that is as resizable as the original, with the same maximum.
+  function copyBuffer(source) {
+    const copy = builtins.arrayBufferSlice(source, 0);
+    if (!source.resizable) return copy;
+    const out = new builtins.ArrayBuffer(source.byteLength, { maxByteLength: source.maxByteLength });
+    builtins.typedArraySet(new builtins.Uint8Array(out), new builtins.Uint8Array(copy));
+    return out;
+  }
+
   function structuredClone(value, options) {
     if (arguments.length === 0) {
       const error = new builtins.TypeError("The \"The value argument must be specified\" argument must be specified");
@@ -77,7 +86,7 @@
     const buffers = transferList(options);
     const seen = new builtins.SafeMap();
     // A transferred buffer is copied here, and detached once the whole value has been copied.
-    for (let i = 0; i < buffers.length; i++) builtins.mapSet(seen, buffers[i], builtins.arrayBufferSlice(buffers[i], 0));
+    for (let i = 0; i < buffers.length; i++) builtins.mapSet(seen, buffers[i], copyBuffer(buffers[i]));
 
     function copy(source) {
       if (source === null || (typeof source !== "object" && typeof source !== "function")) {
@@ -123,7 +132,7 @@
           return out;
         case "[object ArrayBuffer]":
           if (source.detached) throw dataCloneError("An ArrayBuffer is detached and could not be cloned.");
-          out = builtins.arrayBufferSlice(source, 0);
+          out = copyBuffer(source);
           builtins.mapSet(seen, source, out);
           return out;
         case "[object SharedArrayBuffer]":
