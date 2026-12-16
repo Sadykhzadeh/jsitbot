@@ -1306,7 +1306,15 @@
     if (prototype === mapIteratorPrototype) return "[Map Iterator] { <items unknown> }";
     if (prototype === setIteratorPrototype) return "[Set Iterator] { <items unknown> }";
 
-    const reported = objectToString(value);
+    let reported;
+    try {
+      reported = objectToString(value);
+    } catch (error) {
+      // A typed array is told by its slots even when reading its tag throws, as Node does.
+      const typed = typedArrayNameOf(value);
+      if (typed === undefined) throw error;
+      reported = "[object " + typed + "]";
+    }
     const tag = kindOf(value, reported);
 
     const slot = slotKindOf(value, reported);
