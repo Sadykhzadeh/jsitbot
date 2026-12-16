@@ -116,6 +116,25 @@ describe("tampering with built-ins", () => {
     expect(result.ok ? result.result : result.error).toBe("[object Object]|3");
   });
 
+  test("changing the constructor or species of Array changes nothing the runtime does with its own arrays", async () => {
+    const result = await sandbox.execute(`
+      Array.prototype.constructor = 1;
+      Object.defineProperty(Array, Symbol.species, { get() { throw new Error("species"); } });
+      const url = new URL("http://a.b/c?d=1&e=2&d=3");
+      url.searchParams.delete("e");
+      const hits = [];
+      const events = new EventTarget();
+      const once = () => hits.push("once");
+      events.addEventListener("x", once);
+      events.addEventListener("x", () => hits.push("kept"));
+      events.removeEventListener("x", once);
+      events.dispatchEvent(new Event("x"));
+      return [url.search, url.searchParams.getAll("d").join(), hits.join()].join("|");
+    `);
+
+    expect(result.ok ? result.result : result.error).toBe("?d=1&d=3|1,3|kept");
+  });
+
   test("formatters read no option from Object.prototype when none is given", async () => {
     expect(await value(`
       Object.prototype.style = "unit";

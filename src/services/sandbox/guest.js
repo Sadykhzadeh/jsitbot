@@ -69,6 +69,7 @@
   const mathSqrt = Math.sqrt;
   const mathRound = Math.round;
   const mathFloor = Math.floor;
+  const mathTrunc = Math.trunc;
   const mathMin = Math.min;
   const mathMax = Math.max;
 
@@ -2355,6 +2356,75 @@
   const SafeSet = ownMethods(Set);
   const SafeWeakMap = ownMethods(WeakMap);
 
+  // slice, map, filter, concat and splice ask the array they are called on for the constructor of the array they
+  // return, which a program can change on Array.prototype or through Array[Symbol.species]. The runtime uses these
+  // versions on its own arrays, which build the result themselves and ask nobody.
+  function ownIndex(index, length, fallback) {
+    let at = index === undefined ? fallback : mathTrunc(index) || 0;
+    if (at < 0) at += length;
+    return at < 0 ? 0 : at > length ? length : at;
+  }
+  function ownSlice(array, start, end) {
+    const length = array.length;
+    const from = ownIndex(start, length, 0);
+    const to = ownIndex(end, length, length);
+    const out = new Array(to > from ? to - from : 0);
+    for (let i = from; i < to; i++) {
+      if (i in array) out[i - from] = array[i];
+    }
+    return out;
+  }
+  function ownMap(array, callback, thisArg) {
+    const length = array.length;
+    const out = new Array(length);
+    for (let i = 0; i < length; i++) {
+      if (i in array) out[i] = reflectApply(callback, thisArg, [array[i], i, array]);
+    }
+    return out;
+  }
+  function ownFilter(array, callback, thisArg) {
+    const length = array.length;
+    const out = [];
+    for (let i = 0; i < length; i++) {
+      if (i in array && reflectApply(callback, thisArg, [array[i], i, array])) out[out.length] = array[i];
+    }
+    return out;
+  }
+  function ownConcat(array) {
+    const out = ownSlice(array);
+    for (let i = 1; i < arguments.length; i++) {
+      const item = arguments[i];
+      if (isArray(item)) {
+        const base = out.length;
+        out.length = base + item.length;
+        for (let k = 0; k < item.length; k++) {
+          if (k in item) out[base + k] = item[k];
+        }
+      } else {
+        out[out.length] = item;
+      }
+    }
+    return out;
+  }
+  function ownSplice(array, start, count) {
+    const length = array.length;
+    const from = ownIndex(start, length, 0);
+    let remove = arguments.length < 2 ? 0 : arguments.length < 3 ? length - from : mathTrunc(count) || 0;
+    if (remove < 0) remove = 0;
+    if (remove > length - from) remove = length - from;
+    const added = arguments.length > 2 ? arguments.length - 3 : 0;
+    const removed = ownSlice(array, from, from + remove);
+    const tail = ownSlice(array, from + remove);
+    const items = ownSlice(arguments, 3);
+    array.length = from;
+    for (let i = 0; i < added; i++) array[from + i] = items[i];
+    for (let i = 0; i < tail.length; i++) {
+      if (i in tail) array[from + added + i] = tail[i];
+    }
+    array.length = length - remove + added;
+    return removed;
+  }
+
   // Built-ins the extras use, captured before any program ran. An extra is
   // evaluated the first time the program touches it, by which point the program
   // may have replaced the prototypes these come from, so each extra reads them
@@ -2389,16 +2459,16 @@
     join: uncurry(Array.prototype.join),
     indexOfIn: uncurry(Array.prototype.indexOf),
     lastIndexOfIn: uncurry(Array.prototype.lastIndexOf),
-    sliceOf: uncurry(Array.prototype.slice),
-    map: uncurry(Array.prototype.map),
-    filter: uncurry(Array.prototype.filter),
+    sliceOf: ownSlice,
+    map: ownMap,
+    filter: ownFilter,
     forEach: uncurry(Array.prototype.forEach),
     push: uncurry(Array.prototype.push),
     pop: uncurry(Array.prototype.pop),
     unshift: uncurry(Array.prototype.unshift),
     shift: uncurry(Array.prototype.shift),
-    splice: arraySplice,
-    concat: uncurry(Array.prototype.concat),
+    splice: ownSplice,
+    concat: ownConcat,
     includesIn: uncurry(Array.prototype.includes),
     sort: uncurry(Array.prototype.sort),
     some: uncurry(Array.prototype.some),
