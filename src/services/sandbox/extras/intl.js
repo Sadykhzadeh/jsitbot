@@ -1738,66 +1738,63 @@
     const ukrainian = locale === "uk";
     const turkish = locale === "tr";
     const azerbaijani = locale === "az";
-    // an hour, minute or second that is written with its name, not in the clock, is not written here
-    for (let i = 4; i < 7; i++) if (units[i].style !== "numeric" && units[i].style !== "2-digit") throw new builtins.RangeError("Unsupported options for this locale");
     if (builtins.abs(values[7]) > 1e9 || builtins.abs(values[8]) > 1e12 || builtins.abs(values[9]) > 1e15) throw new builtins.RangeError("Unsupported digital duration");
     if (values[5] >= 60 || values[6] >= 60 || values[5] <= -60 || values[6] <= -60) throw new builtins.RangeError("Unsupported digital duration");
+    const numeric = (i) => units[i].style === "numeric" || units[i].style === "2-digit";
     // the seconds and their decimals as nanoseconds, which stay exact below 2^53
     const nanoseconds = (values[6] < 0 ? -values[6] : values[6]) * 1e9 + builtins.abs(values[7]) * 1e6 + builtins.abs(values[8]) * 1e3 + builtins.abs(values[9]);
     // A unit is written when it is always shown or not zero; the minutes also when the hours and the seconds are,
     // so that the clock reads 1:00:03.
-    const hoursShown = units[4].display === "always" || values[4] !== 0;
-    const secondsShown = units[6].display === "always" || nanoseconds !== 0;
-    const minutesShown = units[5].display === "always" || values[5] !== 0 || (hoursShown && secondsShown);
-    const parts = [];
-    let first = true;
+    const shown = [];
+    for (let i = 0; i < 7; i++) shown[i] = units[i].display === "always" || (i === 6 ? nanoseconds !== 0 : values[i] !== 0);
+    shown[5] = shown[5] || (numeric(4) && shown[4] && shown[6]);
+    // the units are joined by commas, or by a colon where a minute follows an hour in the clock or a second is a number
     const joiner = russian || turkish ? " " : ", ";
-    let lastJoin = -1;
-    for (let i = 0; i < 4; i++) {
-      if (units[i].display !== "always" && values[i] === 0) continue;
-      if (!first) {
-        lastJoin = parts.length;
-        parts[parts.length] = { type: "literal", value: joiner };
-      }
+    const groups = [];
+    for (let i = 0; i < 7; i++) {
+      if (!shown[i]) continue;
+      const colon = groups.length > 0 && ((i === 5 && numeric(4)) || (i === 6 && numeric(6)));
+      const parts = [];
       const amount = values[i] < 0 ? -values[i] : values[i];
+      const first = groups.length === 0;
       if (first && negative) parts[parts.length] = { type: "minusSign", value: "-", unit: DURATION_UNITS[i][1] };
-      pushDigits(parts, amount + "", DURATION_UNITS[i][1], russian || ukrainian ? "\u00a0" : turkish || azerbaijani ? "." : ",");
-      if (units[i].style !== "narrow" || russian || azerbaijani || (turkish && trNarrowSpaced(i, amount))) parts[parts.length] = { type: "literal", value: " ", unit: DURATION_UNITS[i][1] };
-      parts[parts.length] = { type: "unit", value: unitText(units[i].style, i, amount, locale), unit: DURATION_UNITS[i][1] };
-      first = false;
+      if (i === 6) {
+        const whole = builtins.floor(nanoseconds / 1e9);
+        let decimals = ("000000000" + (nanoseconds % 1e9)).slice(-9);
+        if (fractionalDigits === undefined) {
+          let end = 9;
+          while (end > 0 && decimals[end - 1] === "0") end--;
+          decimals = decimals.slice(0, end);
+        } else {
+          decimals = (decimals + "000000000").slice(0, fractionalDigits);
+        }
+        parts[parts.length] = { type: "integer", value: units[6].style === "2-digit" ? twoDigits(whole) : "" + whole, unit: "second" };
+        if (decimals.length > 0) {
+          parts[parts.length] = { type: "decimal", value: russian || ukrainian || turkish || azerbaijani ? "," : ".", unit: "second" };
+          parts[parts.length] = { type: "fraction", value: decimals, unit: "second" };
+        }
+        if (!numeric(6)) {
+          // a unit name that agrees with a number that has decimals is not written here in Russian and Ukrainian
+          if (decimals.length > 0 && (russian || ukrainian)) throw new builtins.RangeError("Unsupported options for this locale");
+          if (units[6].style !== "narrow" || russian || azerbaijani || (turkish && trNarrowSpaced(6, whole))) parts[parts.length] = { type: "literal", value: " ", unit: "second" };
+          parts[parts.length] = { type: "unit", value: unitText(units[6].style, 6, decimals.length > 0 ? 2 : whole, locale), unit: "second" };
+        }
+      } else if (numeric(i)) {
+        parts[parts.length] = { type: "integer", value: units[i].style === "2-digit" ? twoDigits(amount) : "" + amount, unit: DURATION_UNITS[i][1] };
+      } else {
+        pushDigits(parts, amount + "", DURATION_UNITS[i][1], russian || ukrainian ? "\u00a0" : turkish || azerbaijani ? "." : ",");
+        if (units[i].style !== "narrow" || russian || azerbaijani || (turkish && trNarrowSpaced(i, amount))) parts[parts.length] = { type: "literal", value: " ", unit: DURATION_UNITS[i][1] };
+        parts[parts.length] = { type: "unit", value: unitText(units[i].style, i, amount, locale), unit: DURATION_UNITS[i][1] };
+      }
+      if (colon) groups[groups.length - 1].items[groups[groups.length - 1].items.length] = [{ type: "literal", value: ":" }, ...parts];
+      else groups[groups.length] = { items: [parts] };
     }
-    // a clock with no hours is joined to the unit before it by a colon, as Node does, and then it is that unit
-    // that Ukrainian puts the "і" before
-    if (!first && (hoursShown || minutesShown || secondsShown)) {
-      parts[parts.length] = { type: "literal", value: !hoursShown ? ":" : ukrainian ? " і " : joiner };
-      if (!hoursShown && ukrainian && lastJoin !== -1) parts[lastJoin] = { type: "literal", value: " і " };
+    const out = [];
+    for (let g = 0; g < groups.length; g++) {
+      if (g > 0) out[out.length] = { type: "literal", value: ukrainian && g === groups.length - 1 ? " і " : joiner };
+      for (let k = 0; k < groups[g].items.length; k++) for (let j = 0; j < groups[g].items[k].length; j++) out[out.length] = groups[g].items[k][j];
     }
-    const seconds = builtins.floor(nanoseconds / 1e9);
-    let decimals = ("000000000" + (nanoseconds % 1e9)).slice(-9);
-    if (fractionalDigits === undefined) {
-      let end = 9;
-      while (end > 0 && decimals[end - 1] === "0") end--;
-      decimals = decimals.slice(0, end);
-    } else {
-      decimals = (decimals + "000000000").slice(0, fractionalDigits);
-    }
-    const clock = [];
-    if (hoursShown) {
-      const hours = values[4] < 0 ? -values[4] : values[4];
-      clock[clock.length] = ["hour", units[4].style === "2-digit" ? twoDigits(hours) : "" + hours];
-    }
-    if (minutesShown) clock[clock.length] = ["minute", twoDigits(values[5] < 0 ? -values[5] : values[5])];
-    if (secondsShown) clock[clock.length] = ["second", twoDigits(seconds)];
-    for (let i = 0; i < clock.length; i++) {
-      if (i > 0) parts[parts.length] = { type: "literal", value: ":" };
-      if (i === 0 && first && negative) parts[parts.length] = { type: "minusSign", value: "-", unit: clock[0][0] };
-      parts[parts.length] = { type: "integer", value: clock[i][1], unit: clock[i][0] };
-    }
-    if (secondsShown && decimals.length > 0) {
-      parts[parts.length] = { type: "decimal", value: russian || ukrainian || turkish || azerbaijani ? "," : ".", unit: "second" };
-      parts[parts.length] = { type: "fraction", value: decimals, unit: "second" };
-    }
-    return parts;
+    return out;
   }
 
   // Called without new, as the real ones may be
