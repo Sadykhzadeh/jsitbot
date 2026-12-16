@@ -537,7 +537,8 @@
         }
         // A 24-hour hour is written with two digits, as Node reports it.
         // These languages write an hour of one digit before a minute that was asked for with two.
-        if (out.hour === "numeric" && (out.hourCycle === "h23" || out.hourCycle === "h24") && !((local || (dayFirst && (given.second === undefined || given.second === "2-digit"))) && given.minute === "2-digit")) out.hour = "2-digit";
+        if (out.hour === "numeric" && (out.hourCycle === "h23" || out.hourCycle === "h24") && !((local || (dayFirst && (given.second === undefined || given.second === "2-digit"))) && given.minute === "2-digit")
+          && !(dayFirst && out.hourCycle === "h24" && given.fractionalSecondDigits !== undefined && given.minute === undefined && given.second === undefined)) out.hour = "2-digit";
         // Node's nearest pattern for a short weekday with a two-digit or long month has an hour and a minute
         if (given.weekday === "short" && (given.month === "2-digit" || given.month === "long") && given.day === undefined && given.year === undefined
           && given.dateStyle === undefined && given.timeStyle === undefined) {

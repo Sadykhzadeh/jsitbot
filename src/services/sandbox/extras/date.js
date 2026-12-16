@@ -421,8 +421,8 @@
       // With the defaults, Node writes the hour of h11 as h12 does and the hour
       // of h24 as h23, and a time that names its hour counts it from 0 to 11 or
       // from 1 to 24.
-      if (needDefaults && cycle === "h11") cycle = "h12";
-      if (needDefaults && cycle === "h24") cycle = "h23";
+      if (needDefaults && defaults !== "date" && cycle === "h11") cycle = "h12";
+      if (needDefaults && defaults !== "date" && cycle === "h24") cycle = "h23";
     }
 
     if (engineOnly) return null;
@@ -595,7 +595,7 @@
     };
     // A weekday with no date pads the hour whatever the minute is.
     const weekdayOnly = f.weekday !== undefined && f.year === undefined && f.month === undefined && f.day === undefined;
-    const hourPadded = weekdayOnly || !(f.hour === "numeric" && f.minute === "2-digit" && (f.second === undefined || f.second === "2-digit"));
+    const hourPadded = weekdayOnly || !(f.hour === "numeric" && (f.minute === "2-digit" || (c.hour24 === true && f.minute === "numeric")) && (f.second === undefined || f.second === "2-digit"));
     const fields = [];
     if (f.hour !== undefined) fields[fields.length] = ["hour", f.hour === "2-digit" || hourPadded ? pad(c.hours) : builtins.string(c.hours)];
     if (f.minute !== undefined) fields[fields.length] = ["minute", f.hour !== undefined || f.second !== undefined ? pad(c.minutes) : builtins.string(c.minutes)];
@@ -629,8 +629,12 @@
     f = builtins.assign({ __proto__: null }, f);
     const asked = options === undefined || options === null ? {} : options;
     // a clock that is asked for is not written here, but without an hour there is no clock
-    if ((f.hour !== undefined || asked.timeStyle !== undefined) && (asked.hour12 === true || asked.hourCycle === "h11" || asked.hourCycle === "h12" || asked.hourCycle === "h24")) {
+    if ((f.hour !== undefined || asked.timeStyle !== undefined) && (asked.hour12 === true || asked.hourCycle === "h11" || asked.hourCycle === "h12")) {
       return undefined;
+    }
+    // h24 counts midnight as hour 24 when the hour is asked for
+    if (asked.hourCycle === "h24" && asked.hour12 === undefined && (asked.hour !== undefined || asked.timeStyle !== undefined)) {
+      c = builtins.assign({ __proto__: null }, c, { hours: c.hours === 0 ? 24 : c.hours, hour24: true });
     }
     if (f.timeZoneName !== undefined || f.month === "narrow" || f.weekday === "narrow") {
       return undefined;
@@ -959,7 +963,8 @@
 
     if (dayFirst) {
       const parts = dayFirstParts(f, c, options, wanted, builtins.test(/^en-DE$/i, builtins.string(tag)));
-      if (parts !== undefined && tailDigits === 1 && f.hour === "2-digit") {
+      const hour24 = options !== undefined && options !== null && options.hourCycle === "h24" && options.hour12 === undefined && f.minute === undefined && f.second === undefined;
+      if (parts !== undefined && f.hour !== undefined && ((tailDigits === 1 && f.hour === "2-digit") || (tailDigits !== undefined && hour24))) {
         // a two-digit hour with a fraction and no minute has the hour in a parenthetical after the fraction
         let at = 0;
         while (at < parts.length && parts[at].type !== "hour") at++;
