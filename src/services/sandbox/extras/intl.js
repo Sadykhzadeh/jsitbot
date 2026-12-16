@@ -481,10 +481,14 @@
         }
         // Spanish has no pattern for a long month with an hour, and Node reports the nearest one, which also has
         // the seconds, and the day when a year is asked for without it.
+        // An hour with seconds and no minute is written with the seconds in a parenthetical, and Node reports the
+        // day, which its pattern for it has, and not the fraction.
+        const secondAfter = !local && given.hour !== undefined && given.second !== undefined && given.minute === undefined && given.dateStyle === undefined && given.timeStyle === undefined;
         const nearest = spanishNearest(given, builtins.toLowerCase(builtins.split(asked, "-")[0]));
         for (const name of RESOLVED_FIELDS) {
           if (name === "second" && nearest.second) out.second = "numeric";
-          if (name === "day" && nearest.day) out.day = "numeric";
+          if (name === "day" && (nearest.day || secondAfter)) out.day = "numeric";
+          if (name === "fractionalSecondDigits" && secondAfter) continue;
           // a minute that has a fraction brings the seconds
           if (name === "second" && given.second === undefined && given.minute !== undefined && given.fractionalSecondDigits !== undefined) out.second = "numeric";
           if (given[name] !== undefined) out[name] = name === "fractionalSecondDigits" ? builtins.floor(builtins.number(given[name])) : given[name];

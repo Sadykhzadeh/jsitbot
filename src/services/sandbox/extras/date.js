@@ -681,12 +681,13 @@
   // follow in a parenthetical, as ICU writes a field its patterns cannot place.
   function secondAfterHour(options) {
     return options !== undefined && options !== null && options.second !== undefined && options.hour !== undefined
-      && options.minute === undefined && options.timeZoneName === undefined && options.fractionalSecondDigits === undefined
+      && options.minute === undefined
       && options.dateStyle === undefined && options.timeStyle === undefined;
   }
 
   function secondAfter(date, method, locales, options) {
-    const rest = builtins.assign({ __proto__: null }, options, { second: undefined });
+    // a fraction of the seconds has no place beside them here and is left out
+    const rest = builtins.assign({ __proto__: null }, options, { second: undefined, fractionalSecondDigits: undefined });
     const parts = layout(date, method, locales, rest);
     if (parts === undefined || builtins.getTime(date) !== builtins.getTime(date)) return parts;
     const seconds = layout(date, "toLocaleTimeString", locales, { __proto__: null, second: "numeric", timeZone: options.timeZone });
