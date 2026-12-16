@@ -159,10 +159,9 @@
 
   // The options a number format reads, read once by its constructor so that a getter is not called again by each format.
   const NUMBER_OPTION_NAMES = [
-    "style", "currency", "currencyDisplay", "currencySign", "unit", "unitDisplay", "minimumIntegerDigits",
+    "style", "currency", "currencyDisplay", "currencySign", "unit", "unitDisplay", "notation", "minimumIntegerDigits",
     "minimumFractionDigits", "maximumFractionDigits", "minimumSignificantDigits", "maximumSignificantDigits",
-    "useGrouping", "notation", "compactDisplay", "signDisplay", "roundingMode", "roundingPriority",
-    "trailingZeroDisplay", "roundingIncrement",
+    "roundingIncrement", "roundingMode", "roundingPriority", "trailingZeroDisplay", "compactDisplay", "useGrouping", "signDisplay",
   ];
 
   // formatRange and formatRangeToParts. Node joins the two ends with an en dash and puts the parts of
@@ -209,9 +208,9 @@
   class NumberFormat {
     constructor(locales, options) {
       if (options === null) throw new builtins.TypeError("Intl.NumberFormat called on null or undefined");
-      checkNumbering(locales, options);
       const reported = localLocale(locales);
       checkMatcher(options, "NumberFormat");
+      checkNumbering(locales, options);
       options = snapshot(options, NUMBER_OPTION_NAMES);
       const asked = options;
       for (const name of builtins.keys(NUMBER_OPTION_VALUES)) choose(asked, name, NUMBER_OPTION_VALUES[name], undefined, "NumberFormat");

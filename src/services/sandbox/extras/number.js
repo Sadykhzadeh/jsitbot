@@ -170,10 +170,9 @@
   // Every option the formats read. A call copies them once, so a getter on the
   // options is called once, as Node calls it, and every read sees the same value.
   const OPTION_NAMES = [
-    "localeMatcher", "style", "currency", "currencyDisplay", "currencySign", "unit", "unitDisplay", "minimumIntegerDigits",
-    "minimumFractionDigits", "maximumFractionDigits", "minimumSignificantDigits", "maximumSignificantDigits",
-    "useGrouping", "notation", "compactDisplay", "signDisplay", "roundingMode", "roundingPriority",
-    "trailingZeroDisplay", "roundingIncrement",
+    "localeMatcher", "numberingSystem", "style", "currency", "currencyDisplay", "currencySign", "unit", "unitDisplay", "notation",
+    "minimumIntegerDigits", "minimumFractionDigits", "maximumFractionDigits", "minimumSignificantDigits", "maximumSignificantDigits",
+    "roundingIncrement", "roundingMode", "roundingPriority", "trailingZeroDisplay", "compactDisplay", "useGrouping", "signDisplay",
   ];
   const SHORT_UNITS = ["", "K", "M", "B", "T"];
   const LONG_UNITS = ["", " thousand", " million", " billion", " trillion"];
@@ -718,15 +717,15 @@
     const value = builtins.numberValueOf(this);
     checkLocales(locales);
     if (options === null) throw new builtins.TypeError("Number.prototype.toLocaleString called on null or undefined");
-    checkNumbering(locales, options);
     const read = readOnce(options);
+    checkNumbering(locales, read);
     checkOptions(read, "Number.prototype.toLocaleString");
     const form = localForm(locales);
     if (form !== undefined) {
       if (!localHandled(read)) refuseLocalOptions(read);
       return format(value < 0 || builtins.is(value, -0), builtins.abs(value), read, form);
     }
-    if (!handled(locales, read)) return builtins.apply(original, value, [locales, options]);
+    if (!handled(locales, read)) return builtins.apply(original, value, [locales, read]);
 
     return format(value < 0 || builtins.is(value, -0), builtins.abs(value), read);
   }
@@ -735,15 +734,15 @@
     const value = builtins.bigintValueOf(this);
     checkLocales(locales);
     if (options === null) throw new builtins.TypeError("BigInt.prototype.toLocaleString called on null or undefined");
-    checkNumbering(locales, options);
     const read = readOnce(options);
+    checkNumbering(locales, read);
     checkOptions(read, "BigInt.prototype.toLocaleString");
     const form = localForm(locales);
     if (form !== undefined) {
       if (!localHandled(read)) refuseLocalOptions(read);
       return format(value < 0n, value < 0n ? -value : value, read, form);
     }
-    if (!handled(locales, read)) return builtins.apply(original, value, [locales, options]);
+    if (!handled(locales, read)) return builtins.apply(original, value, [locales, read]);
 
     return format(value < 0n, value < 0n ? -value : value, read);
   }
