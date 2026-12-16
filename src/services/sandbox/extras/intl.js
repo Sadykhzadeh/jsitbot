@@ -469,7 +469,7 @@
           out.hour12 = cycle === "h12" || cycle === "h11";
         }
         for (const name of RESOLVED_FIELDS) {
-          if (given[name] !== undefined) out[name] = given[name];
+          if (given[name] !== undefined) out[name] = name === "fractionalSecondDigits" ? builtins.floor(builtins.number(given[name])) : given[name];
         }
         // The minute and the second are two digits when they follow an hour or a minute, and one otherwise, whichever width was asked for.
         if (out.minute !== undefined) out.minute = out.hour !== undefined || out.second !== undefined ? "2-digit" : "numeric";
