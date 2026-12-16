@@ -299,6 +299,8 @@
 
   // The fraction digits a format is given, or the defaults of its style for the ones it is not.
   function fractionDigits(options, defaultMin, defaultMax) {
+    // Significant digits that decide the rounding leave the fraction digits unread, so they are not held to their range.
+    if (significantDecides(options)) return { minimum: defaultMin, maximum: defaultMax, given: options.minimumFractionDigits !== undefined || options.maximumFractionDigits !== undefined };
     let minimum = digitsOption(options, "minimumFractionDigits", undefined, 0, 100);
     let maximum = digitsOption(options, "maximumFractionDigits", undefined, 0, 100);
     if (minimum !== undefined && maximum !== undefined && minimum > maximum) {
@@ -310,6 +312,32 @@
     return { minimum, maximum, given };
   }
 
+  function significantDecides(options) {
+    return (options.minimumSignificantDigits !== undefined || options.maximumSignificantDigits !== undefined) && (options.roundingPriority === undefined || options.roundingPriority === "auto");
+  }
+
+  // The digit options are checked in the order Node reads them: the integer digits, the step of
+  // roundingIncrement, the significant digits when they are used, the fraction digits when they are,
+  // and last whether a step fits the rounding.
+  function checkDigitOptions(options) {
+    digitsOption(options, "minimumIntegerDigits", 1, 1, 21);
+    if (options.roundingIncrement !== undefined && builtins.indexOfIn(INCREMENTS, builtins.floor(builtins.number(options.roundingIncrement))) === -1) {
+      throw new builtins.RangeError("roundingIncrement value is out of range.");
+    }
+    const bySignificant = options.minimumSignificantDigits !== undefined || options.maximumSignificantDigits !== undefined;
+    const priority = options.roundingPriority === undefined ? "auto" : builtins.string(options.roundingPriority);
+    if (bySignificant || priority !== "auto") {
+      const least = digitsOption(options, "minimumSignificantDigits", 1, 1, 21);
+      const most = digitsOption(options, "maximumSignificantDigits", 21, 1, 21);
+      if (least > most) throw new builtins.RangeError("maximumSignificantDigits value is out of range.");
+    }
+    if (!significantDecides(options)) {
+      const min = digitsOption(options, "minimumFractionDigits", undefined, 0, 100);
+      const max = digitsOption(options, "maximumFractionDigits", undefined, 0, 100);
+      if (min !== undefined && max !== undefined && min > max) throw new builtins.RangeError("maximumFractionDigits value is out of range.");
+    }
+  }
+
   // roundingIncrement, as Node takes it: a step from INCREMENTS, with fraction digits
   // only, and the same minimum and maximum of them. A step of 1 is the default. Only
   // the standard notation takes a step: Node's compact, scientific and engineering
@@ -319,15 +347,16 @@
     const step = builtins.floor(builtins.number(options.roundingIncrement));
     if (builtins.indexOfIn(INCREMENTS, step) === -1) throw new builtins.RangeError("roundingIncrement value is out of range.");
     if (step === 1) return 1;
-    if (notation !== undefined && notation !== "standard") {
-      throw new builtins.RangeError("roundingIncrement is not supported with " + notation + " notation");
-    }
 
     const significant = options.minimumSignificantDigits !== undefined || options.maximumSignificantDigits !== undefined;
     const priority = options.roundingPriority === undefined ? "auto" : builtins.string(options.roundingPriority);
     const fraction = fractionDigits(options, defaultMin, defaultMax);
-    if (significant || priority !== "auto") throw new builtins.TypeError("RoundingType is not fractionDigits");
+    // A compact number with no fraction digits asked for is rounded by its own rule, which is not by fraction digits.
+    if (significant || priority !== "auto" || (notation === "compact" && !fraction.given)) throw new builtins.TypeError("RoundingType is not fractionDigits");
     if (fraction.minimum !== fraction.maximum) throw new builtins.RangeError("maximumFractionDigits value is out of range.");
+    if (notation !== undefined && notation !== "standard") {
+      throw new builtins.RangeError("roundingIncrement is not supported with " + notation + " notation");
+    }
     return step;
   }
 
@@ -518,6 +547,7 @@
       defaultMax = 3;
     }
 
+    checkDigitOptions(options);
     const step = incrementOf(options, defaultMin, defaultMax, notation);
     let text;
     if (magnitude !== magnitude || magnitude === Infinity) {
