@@ -43,7 +43,20 @@
   // Node refuses a tag that fails either check with "Invalid language tag".
   const LANGUAGE_TAG = /^(?:[a-z]{2,3}|[a-z]{5,8})(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?(?:-(?:[a-z\d]{5,8}|\d[a-z\d]{3}))*(?:-[\da-wy-z](?:-[a-z\d]{2,8})+)*(?:-x(?:-[a-z\d]{1,8})+)?$/i;
 
+  // What the checks of a language tag given as a string found, so a loop that formats with the same tag checks it once.
+  // Only tags that passed are kept, and only so many.
+  const checkedTags = { __proto__: null };
+  let checkedCount = 0;
+  function remember(table, key, value) {
+    if (checkedCount < 200) {
+      table[key] = value;
+      checkedCount++;
+    }
+    return value;
+  }
+
   function checkLocales(locales) {
+    if (typeof locales === "string" && checkedTags[locales] === true) return;
     const tags = builtins.isArray(locales) ? locales : [locales];
     for (let i = 0; i < tags.length; i++) {
       if (tags[i] === undefined) continue;
@@ -53,6 +66,7 @@
         throw new builtins.RangeError("Invalid language tag: " + tag);
       }
     }
+    if (typeof locales === "string") remember(checkedTags, locales, true);
   }
   const SYMBOLS = {
     USD: "$", EUR: "€", GBP: "£", JPY: "¥", INR: "₹", KRW: "₩", CNY: "CN¥", CAD: "CA$", AUD: "A$",
@@ -319,6 +333,11 @@
   // roundingIncrement, the significant digits when they are used, the fraction digits when they are,
   // and last whether a step fits the rounding.
   function checkDigitOptions(options) {
+    if (
+      options.minimumIntegerDigits === undefined && options.roundingIncrement === undefined && options.minimumSignificantDigits === undefined &&
+      options.maximumSignificantDigits === undefined && options.roundingPriority === undefined && options.minimumFractionDigits === undefined &&
+      options.maximumFractionDigits === undefined
+    ) return;
     digitsOption(options, "minimumIntegerDigits", 1, 1, 21);
     if (options.roundingIncrement !== undefined && builtins.indexOfIn(INCREMENTS, builtins.floor(builtins.number(options.roundingIncrement))) === -1) {
       throw new builtins.RangeError("roundingIncrement value is out of range.");
@@ -581,9 +600,20 @@
   // The form of a language whose numbers are written with its own separators,
   // undefined for the others. A tag of one of these languages in another region
   // is refused, as its numbers are not written the same way.
+  const formOf = { __proto__: null };
   function localForm(locales) {
     const tag = builtins.isArray(locales) ? locales[0] : locales;
     if (tag === undefined) return undefined;
+    if (typeof tag === "string") {
+      const known = formOf[tag];
+      if (known !== undefined) return known === NO_FORM ? undefined : known;
+    }
+    const form = localFormOf(tag);
+    if (typeof tag === "string") remember(formOf, tag, form === undefined ? NO_FORM : form);
+    return form;
+  }
+  const NO_FORM = { __proto__: null };
+  function localFormOf(tag) {
     const text = builtins.string(tag);
     const language = builtins.toLowerCase(builtins.split(text, "-")[0]);
     if (!builtins.hasOwn(LOCAL_FORMS, language)) return undefined;
@@ -607,13 +637,25 @@
 
   function localize(text, form) {
     if (text === "NaN") return form.nan;
-    return builtins.join(builtins.map(builtins.split(text, ""), (c) => (c === "," ? form.group : c === "." ? "," : c)), "");
+    let out = "";
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      out += c === "," ? form.group : c === "." ? "," : c;
+    }
+    return out;
+  }
+
+  const englishOf = { __proto__: null };
+  function englishTag(tag) {
+    if (typeof tag === "string" && englishOf[tag] !== undefined) return englishOf[tag];
+    const english = builtins.test(ENGLISH, builtins.replace(builtins.string(tag), /-u-.*$/i, ""));
+    return typeof tag === "string" ? remember(englishOf, tag, english) : english;
   }
 
   function handled(locales, options) {
     const tag = builtins.isArray(locales) ? locales[0] : locales;
     // A Unicode extension (-u-) only names keywords, so the language and region decide the digits.
-    if (tag !== undefined && !builtins.test(ENGLISH, builtins.replace(builtins.string(tag), /-u-.*$/i, ""))) return false;
+    if (tag !== undefined && !englishTag(tag)) return false;
     if (options === undefined || options === null) return true;
     const notation = options.notation;
     if (notation !== undefined && notation !== "standard" && notation !== "compact" && notation !== "scientific" && notation !== "engineering") return false;
@@ -700,11 +742,17 @@
   }
 
   // The numbering system is Latin digits only: one named by an option or by the -u-nu- keyword is refused.
+  const numberingOf = { __proto__: null };
   function checkNumbering(locales, options) {
     const tag = builtins.isArray(locales) ? locales[0] : locales;
-    const parts = tag === undefined ? [] : builtins.split(builtins.toLowerCase(builtins.string(tag)), "-");
-    const at = builtins.indexOfIn(parts, "nu");
-    const named = [at === -1 ? undefined : parts[at + 1]];
+    let keyword = typeof tag === "string" ? numberingOf[tag] : undefined;
+    if (keyword === undefined) {
+      const parts = tag === undefined ? [] : builtins.split(builtins.toLowerCase(builtins.string(tag)), "-");
+      const at = builtins.indexOfIn(parts, "nu");
+      keyword = at === -1 ? null : parts[at + 1];
+      if (typeof tag === "string") remember(numberingOf, tag, keyword);
+    }
+    const named = [keyword === null ? undefined : keyword];
     if (options !== undefined && options !== null && options.numberingSystem !== undefined) {
       named[named.length] = builtins.toLowerCase(builtins.string(options.numberingSystem));
     }

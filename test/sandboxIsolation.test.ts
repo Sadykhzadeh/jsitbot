@@ -296,6 +296,19 @@ describe("tampering with built-ins", () => {
     expect(result.ok ? result.result : result.error).toBe("true|SyntaxError");
   });
 
+  test("a language tag is checked again on each call, so the answer for a tag does not outlive a refusal", async () => {
+    expect(await value(`
+      const out = [];
+      for (let i = 0; i < 3; i++) {
+        out.push((1234.5).toLocaleString("en-US"), (1234.5).toLocaleString("ru-RU"), (1234.5).toLocaleString("en-US-u-nu-latn"));
+        for (const tag of ["en-US-u-nu-arab", "not a tag", "xx-u-nu"]) {
+          try { out.push((1).toLocaleString(tag)); } catch (error) { out.push(error.name); }
+        }
+      }
+      return out.join("|");
+    `)).toBe(Array(3).fill("1,234.5|1\u00a0234,5|1,234.5|RangeError|RangeError|1").join("|"));
+  });
+
   test("formatters read no option from Object.prototype when none is given", async () => {
     expect(await value(`
       Object.prototype.style = "unit";
