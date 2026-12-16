@@ -574,13 +574,15 @@
     return builtins.indexOfIn(["ru", "uk", "az", "tr", "fr"], language) !== -1 ? "2-digit" : "numeric";
   }
 
-  // The fields Node adds to the resolved options of a Spanish date with a long month and an hour.
+  // The fields Node adds to the resolved options of a Spanish date with a long month, with an hour or with a year.
   function spanishNearest(given, language) {
     const none = { second: false, day: false };
-    if (language !== "es" || given.month !== "long" || given.hour === undefined || given.timeStyle !== undefined) return none;
+    if (language !== "es" || given.month !== "long" || given.timeStyle !== undefined) return none;
     const weekday = given.weekday;
     const year = given.year !== undefined;
     const day = given.day !== undefined;
+    // with no hour, only a month and a year (no weekday) bring the day
+    if (given.hour === undefined) return { second: false, day: weekday === undefined && year && !day };
     return {
       second: given.second === undefined && (weekday === undefined || (weekday === "short" && !year && !day)),
       day: year && !day,
