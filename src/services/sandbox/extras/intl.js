@@ -2192,8 +2192,7 @@
 
     constructor(locales, options) {
       if (options === null) throw new builtins.TypeError("invalid_argument");
-      checkLocale(locales, /^en(-[A-Za-z0-9]+)*$/i);
-      this.#locale = reportedLocale(locales, false);
+      checkLocales(locales);
       const given = options === undefined ? { __proto__: null } : Object(options);
       choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "DisplayNames");
       this.#style = choose(given, "style", ["long", "short", "narrow"], "long", "DisplayNames");
@@ -2201,6 +2200,9 @@
       if (this.#type === undefined) throw new builtins.TypeError("invalid_argument");
       this.#fallback = choose(given, "fallback", ["code", "none"], "code", "DisplayNames");
       this.#languageDisplay = choose(given, "languageDisplay", ["dialect", "standard"], "dialect", "DisplayNames");
+      // the names are English, so another language is refused once the options are known to be right
+      checkLocale(locales, /^en(-[A-Za-z0-9]+)*$/i);
+      this.#locale = reportedLocale(locales, false);
     }
 
     of(code) {
@@ -2225,6 +2227,10 @@
         } else if (variantSplit(text) !== undefined) name = variantLanguageName(text, this.#languageDisplay === "standard", this.#fallback === "code");
         else if (COMPOUND_LANGUAGE_NAMES[builtins.toLowerCase(text)] !== undefined) name = COMPOUND_LANGUAGE_NAMES[builtins.toLowerCase(text)][this.#languageDisplay === "standard" ? 1 : 0];
         else name = compoundLanguageName(text, this.#fallback === "code");
+      }
+      // The short and narrow names of languages are the long ones with these words written shorter.
+      if (name !== undefined && this.#type === "language" && this.#style !== "long") {
+        name = builtins.replace(builtins.replace(builtins.replace(builtins.replace(builtins.replace(name, /^Azerbaijani/, "Azeri"), /^American English/, "US English"), /^British English/, "UK English"), /United States/, "US"), /United Kingdom/, "UK");
       }
       if (name !== undefined) return name;
       return this.#fallback === "none" ? undefined : text;
