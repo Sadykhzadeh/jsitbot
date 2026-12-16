@@ -2520,8 +2520,8 @@
       let at = 1;
       let script;
       let region;
-      if (builtins.test(/^[a-z]{4}$/, parts[at] || "")) script = titleCase(parts[at++]);
-      if (builtins.test(/^(?:[a-z]{2}|\d{3})$/, parts[at] || "")) region = builtins.toUpperCase(parts[at++]);
+      if (at < parts.length && builtins.test(/^[a-z]{4}$/, parts[at])) script = titleCase(parts[at++]);
+      if (at < parts.length && builtins.test(/^(?:[a-z]{2}|\d{3})$/, parts[at])) region = builtins.toUpperCase(parts[at++]);
       const variants = [];
       while (at < parts.length && parts[at].length !== 1) builtins.push(variants, parts[at++]);
       const rest = builtins.sliceOf(parts, at);
