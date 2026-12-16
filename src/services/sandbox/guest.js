@@ -93,6 +93,7 @@
   const stringToUpper = uncurry(String.prototype.toUpperCase);
   const stringIndexOf = uncurry(String.prototype.indexOf);
   const stringCodePointAt = uncurry(String.prototype.codePointAt);
+  const stringFromCodePoint = String.fromCodePoint;
   const stringMatch = uncurry(String.prototype.match);
   const stringSearch = uncurry(String.prototype.search);
   const stringCharCodeAt = uncurry(String.prototype.charCodeAt);
@@ -118,6 +119,7 @@
   const dataViewPrototype = DataView.prototype;
   const mapIteratorPrototype = getPrototypeOf(new Map().keys());
   const setIteratorPrototype = getPrototypeOf(new Set().values());
+  const iteratorPrototype = getPrototypeOf(getPrototypeOf([][Symbol.iterator]()));
   const mapEntries = uncurry(Map.prototype.entries);
   const setValues = uncurry(Set.prototype.values);
   const mapIteratorNext = uncurry(mapIteratorPrototype.next);
@@ -1899,7 +1901,12 @@
     } catch (ignored) {}
 
     const hiddenBefore = showHidden;
-    const before = [maxEntries, lineWidth, compactLevel, maxStringLength, sortOutput, sortComparator];
+    const entriesBefore = maxEntries;
+    const widthBefore = lineWidth;
+    const compactBefore = compactLevel;
+    const stringLengthBefore = maxStringLength;
+    const sortedBefore = sortOutput;
+    const comparatorBefore = sortComparator;
     maxEntries = entries;
     lineWidth = width;
     compactLevel = compact;
@@ -1916,7 +1923,12 @@
       depthLimit = MAX_DEPTH;
       showHidden = hiddenBefore;
       quoteStrings = false;
-      [maxEntries, lineWidth, compactLevel, maxStringLength, sortOutput, sortComparator] = before;
+      maxEntries = entriesBefore;
+      lineWidth = widthBefore;
+      compactLevel = compactBefore;
+      maxStringLength = stringLengthBefore;
+      sortOutput = sortedBefore;
+      sortComparator = comparatorBefore;
       sortRefusal = undefined;
     }
   }
@@ -2547,6 +2559,17 @@
     pattern.lastIndex = before;
     return found === null ? -1 : found.index;
   }
+  // The characters of a string by code point, as Array.from gives them, without the string iterator.
+  function ownCharacters(text) {
+    text = toText(text);
+    const out = [];
+    for (let at = 0; at < text.length; ) {
+      const piece = stringFromCodePoint(stringCodePointAt(text, at));
+      out[out.length] = piece;
+      at += piece.length;
+    }
+    return out;
+  }
   function ownConcat(array) {
     const out = ownSlice(array);
     for (let i = 1; i < arguments.length; i++) {
@@ -2641,6 +2664,8 @@
     isArray,
     arrayFrom: Array.from.bind(Array),
     from: toCharacters,
+    iteratorPrototype,
+    characters: ownCharacters,
     keys: getKeys,
     values: Object.values,
     assign: Object.assign,
@@ -2828,7 +2853,8 @@
       if (exported === undefined) {
         exported = evalExtra(module)(registerInspector, [seed0, seed1, seed2, seed3], hostFunctions, captured);
         for (let i = 0; i < entries.length; i++) {
-          const [owner, name] = entries[i];
+          const owner = entries[i][0];
+          const name = entries[i][1];
           markBuiltIn(exported[name], false);
           defineProperty(owner, name, { value: exported[name], writable: true, configurable: true, enumerable: false });
         }

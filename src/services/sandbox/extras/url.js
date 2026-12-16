@@ -60,7 +60,9 @@
     }
     if (!builtins.test(pattern, text)) return text;
     let out = "";
-    for (const char of text) {
+    for (let at = 0; at < text.length; ) {
+      const char = builtins.fromCodePoint(builtins.codePointAt(text, at));
+      at += char.length;
       const code = builtins.codePointAt(char, 0);
       if (code >= 0x20 && code < 0x7f && builtins.indexOf(set, char) === -1) {
         out += char;
@@ -135,7 +137,7 @@
     const tMax = 26;
     const skew = 38;
     const damp = 700;
-    const codes = builtins.from(input, (char) => builtins.codePointAt(char, 0));
+    const codes = builtins.map(builtins.characters(input), (char) => builtins.codePointAt(char, 0));
     let n = 128;
     let delta = 0;
     let bias = 72;
@@ -159,10 +161,11 @@
 
     while (handled < codes.length) {
       let next = Infinity;
-      for (const code of codes) if (code >= n && code < next) next = code;
+      for (let i = 0; i < codes.length; i++) if (codes[i] >= n && codes[i] < next) next = codes[i];
       delta += (next - n) * (handled + 1);
       n = next;
-      for (const code of codes) {
+      for (let c = 0; c < codes.length; c++) {
+        const code = codes[c];
         if (code < n) delta++;
         if (code === n) {
           let q = delta;
@@ -228,8 +231,8 @@
     if (parts[parts.length - 1] === "" && parts.length > 1) builtins.pop(parts);
     if (parts.length > 4) return null;
     const numbers = [];
-    for (const part of parts) {
-      const value = parseIPv4Number(part);
+    for (let i = 0; i < parts.length; i++) {
+      const value = parseIPv4Number(parts[i]);
       if (value === null) return null;
       builtins.push(numbers, value);
     }
@@ -884,7 +887,9 @@
 
   function parseQuery(text) {
     const list = [];
-    for (const piece of builtins.split(text, "&")) {
+    const pieces = builtins.split(text, "&");
+    for (let i = 0; i < pieces.length; i++) {
+      const piece = pieces[i];
       if (piece === "") continue;
       const equals = builtins.indexOf(piece, "=");
       builtins.push(
@@ -920,7 +925,9 @@
             builtins.push(list, [builtins.toWellFormed(builtins.string(items[0])), builtins.toWellFormed(builtins.string(items[1]))]);
           }
         } else {
-          for (const key of builtins.keys(init)) {
+          const keys = builtins.keys(init);
+          for (let i = 0; i < keys.length; i++) {
+            const key = keys[i];
             builtins.push(list, [builtins.toWellFormed(key), builtins.toWellFormed(builtins.string(init[key]))]);
           }
         }
@@ -1050,7 +1057,7 @@
     }
   }
 
-  builtins.setPrototypeOf(ParamsIterator.prototype, builtins.getPrototypeOf(builtins.getPrototypeOf([][builtins.symbolIterator]())));
+  builtins.setPrototypeOf(ParamsIterator.prototype, builtins.iteratorPrototype);
   builtins.defineProperty(ParamsIterator.prototype, builtins.symbolToStringTag, { value: "URLSearchParams Iterator", configurable: true });
 
   // URL ----------------------------------------------------------------------

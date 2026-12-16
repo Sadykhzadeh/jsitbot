@@ -711,7 +711,9 @@
 
   function checkOptions(options, owner) {
     if (options === undefined || options === null) return;
-    for (const name of builtins.keys(OPTION_VALUES)) {
+    const optionNames = builtins.keys(OPTION_VALUES);
+    for (let i = 0; i < optionNames.length; i++) {
+      const name = optionNames[i];
       const value = options[name];
       if (value !== undefined && builtins.indexOfIn(OPTION_VALUES[name], builtins.string(value)) === -1) {
         throw new builtins.RangeError("Value " + builtins.string(value) + " out of range for " + owner + " options property " + name);

@@ -479,7 +479,9 @@
 
   // The key of a defineProperty call on a line that has exactly one string literal, in double or in single quotes.
   function quotedKey(text) {
-    for (const quote of ["\"", "'"]) {
+    const quotes = ["\"", "'"];
+    for (let q = 0; q < quotes.length; q++) {
+      const quote = quotes[q];
       const other = quote === "\"" ? "'" : "\"";
       if (countOf(text, quote) === 2 && countOf(text, other) === 0) {
         const open = indexOf(text, quote, 0);

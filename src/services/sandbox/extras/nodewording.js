@@ -16,7 +16,9 @@
       const read = startsWith(message, "cannot read property '");
       if (read || startsWith(message, "cannot set property '")) {
         const head = read ? "cannot read property '" : "cannot set property '";
-        for (const nothing of [" of undefined", " of null"]) {
+        const nothings = [" of undefined", " of null"];
+        for (let n = 0; n < nothings.length; n++) {
+          const nothing = nothings[n];
           if (endsWith(message, "'" + nothing)) {
             const key = stringSlice(message, head.length, message.length - nothing.length - 1);
             // Spread, for-of and array destructuring read the iterator of a value, and Node says what is not iterable.

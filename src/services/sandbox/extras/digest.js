@@ -56,7 +56,11 @@
         w[i] = (x << 1) | (x >>> 31);
       }
 
-      let [a, b, c, d, e] = h;
+      let a = h[0];
+      let b = h[1];
+      let c = h[2];
+      let d = h[3];
+      let e = h[4];
       for (let i = 0; i < 80; i++) {
         let f;
         let k;
@@ -107,7 +111,14 @@
         w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
       }
 
-      let [a, b, c, d, e, f, g, hh] = h;
+      let a = h[0];
+      let b = h[1];
+      let c = h[2];
+      let d = h[3];
+      let e = h[4];
+      let f = h[5];
+      let g = h[6];
+      let hh = h[7];
       for (let i = 0; i < 64; i++) {
         const s1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
         const choose = (e & f) ^ (~e & g);
@@ -149,7 +160,14 @@
         w[i] = (w[i - 16] + s0 + w[i - 7] + s1) & MASK;
       }
 
-      let [a, b, c, d, e, f, g, hh] = h;
+      let a = h[0];
+      let b = h[1];
+      let c = h[2];
+      let d = h[3];
+      let e = h[4];
+      let f = h[5];
+      let g = h[6];
+      let hh = h[7];
       for (let i = 0; i < 80; i++) {
         const s1 = rotate(e, 14n) ^ rotate(e, 18n) ^ rotate(e, 41n);
         const choose = (e & f) ^ (~e & MASK & g);

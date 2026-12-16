@@ -172,16 +172,18 @@
   }
 
   tag(Event, "Event");
-  for (const [name, value] of [["NONE", 0], ["CAPTURING_PHASE", 1], ["AT_TARGET", 2], ["BUBBLING_PHASE", 3]]) {
-    defineProperty(Event, name, { value, enumerable: true });
-    defineProperty(Event.prototype, name, { value, enumerable: true });
+  const PHASES = ["NONE", "CAPTURING_PHASE", "AT_TARGET", "BUBBLING_PHASE"];
+  for (let value = 0; value < PHASES.length; value++) {
+    defineProperty(Event, PHASES[value], { value, enumerable: true });
+    defineProperty(Event.prototype, PHASES[value], { value, enumerable: true });
   }
 
   class CustomEvent extends Event {
     #detail;
 
     constructor(type, init) {
-      super(...arguments);
+      if (arguments.length === 0) super();
+      else super(type, init);
       this.#detail = init && init.detail !== undefined ? init.detail : null;
     }
 

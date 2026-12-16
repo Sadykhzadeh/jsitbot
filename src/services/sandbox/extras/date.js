@@ -207,10 +207,10 @@
       const weekday = { type: "weekday", value: (parts.length === 0 ? names.weekday : names.weekdayFormat)[f.weekday][c.weekday] };
       if (parts.length === 0) return [weekday];
       if (style !== undefined && f.day === undefined && f.year === undefined) {
-        parts = [...parts, { type: "literal", value: " " }, { type: "weekday", value: names.weekday[f.weekday][c.weekday] }];
+        parts = joined(parts, { type: "literal", value: " " }, { type: "weekday", value: names.weekday[f.weekday][c.weekday] });
       } else {
         const glue = { type: "literal", value: form.weekdayGlue };
-        parts = form.weekdayAt === "prefix" ? [weekday, glue, ...parts] : [...parts, glue, weekday];
+        parts = form.weekdayAt === "prefix" ? joined([weekday, glue], parts) : joined(parts, glue, weekday);
       }
     }
     if (f.hour !== undefined) {
@@ -389,7 +389,7 @@
 
     let glue;
     if (dateStyle !== undefined || timeStyle !== undefined) {
-      const clash = builtins.concat(DATE_FIELDS, TIME_FIELDS, ["timeZoneName"]);
+      const clash = joined(DATE_FIELDS, TIME_FIELDS, ["timeZoneName"]);
       for (let i = 0; i < clash.length; i++) {
         if (f[clash[i]] !== undefined) {
           throw new builtins.TypeError("Invalid option : option");
@@ -478,9 +478,9 @@
       if (month !== undefined) fields[fields.length] = ["month", month];
       if (day !== undefined) fields[fields.length] = ["day", day];
       if (year !== undefined) fields[fields.length] = ["year", year];
-      builtins.forEach(fields, ([type, value], i) => {
+      builtins.forEach(fields, (field, i) => {
         if (i > 0) add("literal", "/");
-        add(type, value);
+        add(field[0], field[1]);
       });
     }
 
@@ -521,9 +521,9 @@
     if (f.second !== undefined) {
       fields[fields.length] = ["second", f.minute !== undefined ? pad(c.seconds) : builtins.string(c.seconds)];
     }
-    builtins.forEach(fields, ([type, value], i) => {
+    builtins.forEach(fields, (field, i) => {
       if (i > 0) add("literal", ":");
-      add(type, value);
+      add(field[0], field[1]);
     });
 
     if (f.fractionalSecondDigits !== undefined && (f.second !== undefined || fields.length === 0)) {
@@ -579,9 +579,9 @@
     if (f.day !== undefined) fields[fields.length] = ["day", dayPadded ? pad(c.day) : builtins.string(c.day)];
     if (f.month !== undefined) fields[fields.length] = ["month", monthPadded ? pad(c.month + 1) : builtins.string(c.month + 1)];
     if (f.year !== undefined) fields[fields.length] = ["year", yearText(f.year, c)];
-    builtins.forEach(fields, ([type, value], i) => {
+    builtins.forEach(fields, (field, i) => {
       if (i > 0) add("literal", "/");
-      add(type, value);
+      add(field[0], field[1]);
     });
     return parts;
   }
@@ -600,9 +600,9 @@
     if (f.hour !== undefined) fields[fields.length] = ["hour", f.hour === "2-digit" || hourPadded ? pad(c.hours) : builtins.string(c.hours)];
     if (f.minute !== undefined) fields[fields.length] = ["minute", f.hour !== undefined || f.second !== undefined ? pad(c.minutes) : builtins.string(c.minutes)];
     if (f.second !== undefined) fields[fields.length] = ["second", f.minute !== undefined ? pad(c.seconds) : builtins.string(c.seconds)];
-    builtins.forEach(fields, ([type, value], i) => {
+    builtins.forEach(fields, (field, i) => {
       if (i > 0) add("literal", ":");
-      add(type, value);
+      add(field[0], field[1]);
     });
     return parts;
   }
@@ -659,7 +659,7 @@
     const timePart = f.hour !== undefined || f.minute !== undefined || f.second !== undefined ? dayFirstTime(f, c) : [];
     const parts = [];
     if (weekdayMonthYear) {
-      for (const part of datePart) parts[parts.length] = part;
+      for (let i = 0; i < datePart.length; i++) parts[parts.length] = datePart[i];
       parts[parts.length] = { type: "literal", value: " " };
       parts[parts.length] = { type: "weekday", value: name(WEEKDAYS[c.weekday], f.weekday) };
     } else {
@@ -667,7 +667,7 @@
         parts[parts.length] = { type: "weekday", value: name(WEEKDAYS[c.weekday], f.weekday) };
         if (datePart.length > 0) parts[parts.length] = { type: "literal", value: ((german && f.month !== undefined) || f.year !== undefined) && !weekdayDayYear ? ", " : " " };
       }
-      for (const part of datePart) parts[parts.length] = part;
+      for (let i = 0; i < datePart.length; i++) parts[parts.length] = datePart[i];
     }
     if (datePart.length > 0 && timePart.length > 0) {
       let glue = wanted;
@@ -676,7 +676,7 @@
     } else if (datePart.length === 0 && f.weekday !== undefined && timePart.length > 0) {
       parts[parts.length] = { type: "literal", value: f.hour !== undefined && f.minute !== undefined ? " " : ", " };
     }
-    for (const part of timePart) parts[parts.length] = part;
+    for (let i = 0; i < timePart.length; i++) parts[parts.length] = timePart[i];
     return parts;
   }
 
@@ -732,7 +732,7 @@
     let head = parts;
     if (parts.length > 1 && parts[0].type === "weekday" && parts[1].type === "literal" && parts[1].value === " "
       && rest.month === undefined && rest.day === undefined && rest.year === undefined) {
-      head = [parts[0], { type: "literal", value: ", " }, ...builtins.sliceOf(parts, 2)];
+      head = joined([parts[0], { type: "literal", value: ", " }], builtins.sliceOf(parts, 2));
     }
     // A two-digit hour on a 24-hour clock comes after the seconds, in a parenthetical, as Node writes it.
     const dayFirstLocale = builtins.test(DAY_FIRST_TAG, builtins.string(builtins.isArray(locales) ? locales[0] : locales));
@@ -744,10 +744,10 @@
       if (hour === undefined) return undefined;
       const before = builtins.sliceOf(head, 0, head.length - hour.length);
       const shown = fractionOnly ? [seconds[seconds.length - 1]] : seconds;
-      return [...before, ...shown, { type: "literal", value: " (hour: " }, ...hour, { type: "literal", value: ")" }];
+      return joined(before, shown, { type: "literal", value: " (hour: " }, hour, { type: "literal", value: ")" });
     }
-    if (fractionOnly) return [...head, { type: "literal", value: " ├F14: " }, seconds[seconds.length - 1], { type: "literal", value: "┤" }];
-    return [...head, { type: "literal", value: " (second: " }, { type: "second", value: seconds[0].value }, { type: "literal", value: ")" }];
+    if (fractionOnly) return joined(head, { type: "literal", value: " ├F14: " }, seconds[seconds.length - 1], { type: "literal", value: "┤" });
+    return joined(head, { type: "literal", value: " (second: " }, { type: "second", value: seconds[0].value }, { type: "literal", value: ")" });
   }
 
   // A year with a day or a weekday and no month, which ICU writes without the month: a numeric year
@@ -769,13 +769,13 @@
     const space = { type: "literal", value: " " };
     let head;
     if (options.day === undefined) {
-      head = options.weekday === "short" ? [...weekday, space, ...year] : [...year, space, ...weekday];
+      head = options.weekday === "short" ? joined(weekday, space, year) : joined(year, space, weekday);
     } else if (options.weekday !== undefined) {
-      head = [...day, space, ...weekday, space, ...year];
+      head = joined(day, space, weekday, space, year);
     } else if (options.year === "numeric" || options.day === "2-digit") {
-      head = [...year, { type: "literal", value: " (day: " }, ...day, { type: "literal", value: ")" }];
+      head = joined(year, { type: "literal", value: " (day: " }, day, { type: "literal", value: ")" });
     } else {
-      head = [...day, space, ...year];
+      head = joined(day, space, year);
     }
     return withTime(date, method, locales, options, head, ["year", "day", "weekday"], ", ");
   }
@@ -797,8 +797,8 @@
     if (month === undefined || weekday === undefined) return undefined;
     const parenthesis = options.weekday === "short" || (options.weekday === "long" && options.month === "narrow");
     const head = parenthesis
-      ? [...weekday, { type: "literal", value: " (month: " }, ...month, { type: "literal", value: ")" }]
-      : [...month, { type: "literal", value: " " }, ...weekday];
+      ? joined(weekday, { type: "literal", value: " (month: " }, month, { type: "literal", value: ")" })
+      : joined(month, { type: "literal", value: " " }, weekday);
     return withTime(date, method, locales, options, head, ["year", "day", "weekday", "month"], options.month === "long" ? " at " : ", ");
   }
 
@@ -806,13 +806,13 @@
   function withTime(date, method, locales, options, head, dateFields, glue) {
     if (builtins.getTime(date) !== builtins.getTime(date)) return head;
     const rest = builtins.assign({ __proto__: null }, options);
-    for (const name of dateFields) rest[name] = undefined;
+    for (let i = 0; i < dateFields.length; i++) rest[dateFields[i]] = undefined;
     // A time method writes the time whatever fields were asked for.
     const hasTime = method === "toLocaleTimeString" || rest.hour !== undefined || rest.minute !== undefined || rest.second !== undefined || rest.fractionalSecondDigits !== undefined;
     const time = hasTime ? layout(date, "toLocaleTimeString", locales, rest) : [];
     if (time === undefined) return undefined;
-    const tail = hasTime ? [{ type: "literal", value: glue }, ...time] : [];
-    return [...head, ...tail];
+    const tail = hasTime ? joined([{ type: "literal", value: glue }], time) : [];
+    return joined(head, tail);
   }
 
   // Whether a date with these options is written day first: the time part alone decides it when a
@@ -856,6 +856,20 @@
         out[out.length - 1] = { type: "literal", value: last.value + parts[i].value };
       } else {
         out[out.length] = parts[i];
+      }
+    }
+    return out;
+  }
+
+  // The parts of the arrays and the single parts it is given, in order, as a spread of each would write them.
+  function joined() {
+    const out = [];
+    for (let i = 0; i < arguments.length; i++) {
+      const item = arguments[i];
+      if (builtins.isArray(item)) {
+        for (let k = 0; k < item.length; k++) out[out.length] = item[k];
+      } else {
+        out[out.length] = item;
       }
     }
     return out;
@@ -921,12 +935,12 @@
         };
     // A year before 1 is written as the year of its era, which Node writes without the era: year 0 is 1.
     if (c.year < 1) c.year = 1 - c.year;
-    const finish = (parts) => tailDigits === undefined ? parts : [
-      ...parts,
+    const finish = (parts) => tailDigits === undefined ? parts : joined(
+      parts,
       { type: "literal", value: " \u251cF14: " },
       { type: "fractionalSecond", value: builtins.slice(builtins.string(c.milliseconds + 1000), 1, 1 + tailDigits) },
       { type: "literal", value: "\u2524" },
-    ];
+    );
 
 
     if (dayFirst) {
@@ -944,7 +958,7 @@
     const timeParts = has(f, ["hour", "minute", "second", "fractionalSecondDigits"])
       ? timePart(f, c, cycle, zoneText)
       : f.timeZoneName !== undefined ? [{ type: "timeZoneName", value: zoneText }] : [];
-    if (dateParts.length === 0 || timeParts.length === 0) return finish(builtins.concat(dateParts, timeParts));
+    if (dateParts.length === 0 || timeParts.length === 0) return finish(joined(dateParts, timeParts));
 
     let glue = wanted;
     if (glue === undefined) {
@@ -956,7 +970,7 @@
       }
       else glue = ", ";
     }
-    return finish([...dateParts, { type: "literal", value: glue }, ...timeParts]);
+    return finish(joined(dateParts, { type: "literal", value: glue }, timeParts));
   }
 
   // The engine writes the clock of the local time zone and ignores timeZone, so a

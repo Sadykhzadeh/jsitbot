@@ -20,9 +20,9 @@
   function snapshot(options, names) {
     const out = { __proto__: null };
     if (options === undefined || options === null) return out;
-    for (const name of names) {
-      const value = options[name];
-      if (value !== undefined) out[name] = value;
+    for (let i = 0; i < names.length; i++) {
+      const value = options[names[i]];
+      if (value !== undefined) out[names[i]] = value;
     }
     return out;
   }
@@ -59,7 +59,8 @@
     const percent = builtins.some(parts, (part) => part.type === "percentSign");
     const out = [];
     let placed = false;
-    for (const part of parts) {
+    for (let p = 0; p < parts.length; p++) {
+      const part = parts[p];
       if (part.type === "percentSign") continue;
       const sign = part.type === "minusSign" || part.type === "plusSign";
       if (percent && form.percentFirst && !placed && !sign) {
@@ -180,9 +181,9 @@
   }
 
   function rangeParts(start, end, spaced, alike) {
-    if (alike) return sideParts([{ type: "approximatelySign", value: "~" }, ...sideParts(start, "shared")], "shared");
+    if (alike) return sideParts(builtins.concat([{ type: "approximatelySign", value: "~" }], sideParts(start, "shared")), "shared");
     const dash = { type: "literal", value: spaced ? " – " : "–", source: "shared" };
-    return [...sideParts(start, "startRange"), dash, ...sideParts(end, "endRange")];
+    return builtins.concat(sideParts(start, "startRange"), dash, sideParts(end, "endRange"));
   }
 
   function numberRangeParts(start, end, partsOf, format, layout, reported) {
@@ -214,7 +215,8 @@
       checkNumbering(locales, options);
       options = snapshot(options, NUMBER_OPTION_NAMES);
       const asked = options;
-      for (const name of builtins.keys(NUMBER_OPTION_VALUES)) choose(asked, name, NUMBER_OPTION_VALUES[name], undefined, "NumberFormat");
+      const optionNames = builtins.keys(NUMBER_OPTION_VALUES);
+      for (let i = 0; i < optionNames.length; i++) choose(asked, optionNames[i], NUMBER_OPTION_VALUES[optionNames[i]], undefined, "NumberFormat");
       if (asked.currency !== undefined && !builtins.test(/^[A-Za-z]{3}$/, builtins.string(asked.currency))) {
         throw new builtins.RangeError("Invalid currency code : " + builtins.string(asked.currency));
       }
@@ -403,7 +405,7 @@
   function dateRangeParts(start, end, alike) {
     if (alike) return sideParts(start, "shared");
     const dash = { type: "literal", value: "\u2009–\u2009", source: "shared" };
-    return [...sideParts(start, "startRange"), dash, ...sideParts(end, "endRange")];
+    return builtins.concat(sideParts(start, "startRange"), dash, sideParts(end, "endRange"));
   }
 
   class DateTimeFormat {
@@ -489,7 +491,8 @@
         const hourLast = hourSecond && given.hour === "2-digit" && given.second === "numeric" && (out.hourCycle === "h23" || out.hourCycle === "h24");
         const secondAfter = hourSecond && !fractionOnly && !hourLast;
         const nearest = spanishNearest(given, builtins.toLowerCase(builtins.split(asked, "-")[0]));
-        for (const name of RESOLVED_FIELDS) {
+        for (let r = 0; r < RESOLVED_FIELDS.length; r++) {
+          const name = RESOLVED_FIELDS[r];
           if (name === "second" && nearest.second) out.second = "numeric";
           if (name === "day" && (nearest.day || secondAfter)) out.day = "numeric";
           if (name === "fractionalSecondDigits" && secondAfter) continue;
@@ -500,7 +503,8 @@
         // The month and the day of a numeric date are reported with the width they are written in.
         if ((local || dayFirst) && (out.month === "numeric" || out.month === "2-digit" || out.day === "numeric" || out.day === "2-digit")) {
           const sample = joinLiterals(host.extra("date").partsOf(new Date(1709640000000), method, locales, given));
-          for (const part of sample) {
+          for (let p = 0; p < sample.length; p++) {
+            const part = sample[p];
             if ((part.type === "month" || part.type === "day") && out[part.type] !== undefined && builtins.test(/^\d+$/, part.value)) {
               out[part.type] = part.value.length === 2 ? "2-digit" : "numeric";
             }
@@ -517,7 +521,9 @@
           if (given.minute === undefined) out.minute = "numeric";
           if (given.minute === undefined && given.second !== undefined) out.second = "numeric";
           // the fields follow each other in the order of the clock
-          for (const name of ["minute", "second", "fractionalSecondDigits"]) {
+          const clockNames = ["minute", "second", "fractionalSecondDigits"];
+          for (let c = 0; c < clockNames.length; c++) {
+            const name = clockNames[c];
             if (out[name] !== undefined) {
               const value = out[name];
               delete out[name];
@@ -898,11 +904,14 @@
       const notation = choose(given, "notation", ["standard", "scientific", "engineering", "compact"], "standard", "PluralRules");
       choose(given, "compactDisplay", ["short", "long"], "short", "PluralRules");
       this.#digits = { __proto__: null, useGrouping: false };
-      for (const name of ["minimumIntegerDigits", "minimumFractionDigits", "maximumFractionDigits", "minimumSignificantDigits", "maximumSignificantDigits", "roundingIncrement"]) {
-        if (given[name] !== undefined) this.#digits[name] = given[name];
+      const digitNames = ["minimumIntegerDigits", "minimumFractionDigits", "maximumFractionDigits", "minimumSignificantDigits", "maximumSignificantDigits", "roundingIncrement"];
+      for (let i = 0; i < digitNames.length; i++) {
+        if (given[digitNames[i]] !== undefined) this.#digits[digitNames[i]] = given[digitNames[i]];
       }
-      for (const [name, allowed] of [["roundingMode", ["ceil", "floor", "expand", "trunc", "halfCeil", "halfFloor", "halfExpand", "halfTrunc", "halfEven"]], ["roundingPriority", ["auto", "morePrecision", "lessPrecision"]], ["trailingZeroDisplay", ["auto", "stripIfInteger"]]]) {
-        const value = choose(given, name, allowed, undefined, "PluralRules");
+      const choices = [["roundingMode", ["ceil", "floor", "expand", "trunc", "halfCeil", "halfFloor", "halfExpand", "halfTrunc", "halfEven"]], ["roundingPriority", ["auto", "morePrecision", "lessPrecision"]], ["trailingZeroDisplay", ["auto", "stripIfInteger"]]];
+      for (let i = 0; i < choices.length; i++) {
+        const name = choices[i][0];
+        const value = choose(given, name, choices[i][1], undefined, "PluralRules");
         if (value !== undefined) this.#digits[name] = value;
       }
       // the digits are checked now, as a constructor does
@@ -1290,7 +1299,7 @@
     const amount = builtins.map(localParts(english, form), (part) => (part.type === "literal" ? part : { type: part.type, value: part.value, unit: name }));
     const out = [];
     if (at > 0) builtins.push(out, { type: "literal", value: builtins.slice(template, 0, at) });
-    for (const part of amount) builtins.push(out, part);
+    for (let i = 0; i < amount.length; i++) builtins.push(out, amount[i]);
     if (at + 3 < template.length) builtins.push(out, { type: "literal", value: builtins.slice(template, at + 3) });
     return out;
   }
@@ -1447,8 +1456,8 @@
       const unitName = typeof names === "string" ? names : names[shown === "1" ? 0 : 1];
       const amount = builtins.map(numberParts(shown), (part) => ({ type: part.type, value: part.value, unit: name }));
       const tail = (style === "narrow" ? "" : " ") + unitName;
-      if (number < 0 || builtins.is(number, -0)) return [...amount, { type: "literal", value: tail + " ago" }];
-      return [{ type: "literal", value: "in " }, ...amount, { type: "literal", value: tail }];
+      if (number < 0 || builtins.is(number, -0)) return builtins.concat(amount, { type: "literal", value: tail + " ago" });
+      return builtins.concat([{ type: "literal", value: "in " }], amount, { type: "literal", value: tail });
     }
 
     resolvedOptions() {
@@ -1470,7 +1479,7 @@
 
   // What the iterator of the segments is like in Node: an object of its own kind with only next.
   const segmentSteps = new builtins.WeakMap();
-  const segmentIteratorPrototype = builtins.setPrototypeOf({}, builtins.getPrototypeOf(builtins.getPrototypeOf([][builtins.symbolIterator]())));
+  const segmentIteratorPrototype = builtins.setPrototypeOf({}, builtins.iteratorPrototype);
   builtins.defineProperty(segmentIteratorPrototype, "next", {
     value: function next() {
       return builtins.weakMapGet(segmentSteps, this).next();
@@ -1491,26 +1500,37 @@
 
     [builtins.symbolIterator]() {
       const iterator = builtins.setPrototypeOf({}, segmentIteratorPrototype);
-      builtins.weakMapSet(segmentSteps, iterator, this.#entries());
+      builtins.weakMapSet(segmentSteps, iterator, this.#steps());
       return iterator;
     }
 
-    *#entries() {
+    // The steps of the iteration, as an object with next, so that no generator is involved.
+    #steps() {
       const input = this.#input;
       const granularity = this.#granularity;
       const pattern = new RegExp(SEGMENT_PATTERNS[granularity].source, "gu");
-      let match;
-      while ((match = builtins.exec(pattern, input)) !== null && match[0] !== "") {
-        const entry = { segment: match[0], index: match.index, input };
-        if (granularity === "word") entry.isWordLike = builtins.test(/[\p{L}\p{N}]/u, match[0]);
-        yield entry;
-      }
+      let finished = false;
+      return {
+        next() {
+          if (finished) return { value: undefined, done: true };
+          const match = builtins.exec(pattern, input);
+          if (match === null || match[0] === "") {
+            finished = true;
+            return { value: undefined, done: true };
+          }
+          const entry = { segment: match[0], index: match.index, input };
+          if (granularity === "word") entry.isWordLike = builtins.test(/[\p{L}\p{N}]/u, match[0]);
+          return { value: entry, done: false };
+        },
+      };
     }
 
     containing(index) {
       const at = builtins.trunc(builtins.number(index)) || 0;
       if (at < 0 || at >= this.#input.length) return undefined;
-      for (const entry of this) {
+      const steps = this.#steps();
+      for (let step = steps.next(); !step.done; step = steps.next()) {
+        const entry = step.value;
         if (at < entry.index + entry.segment.length) return entry;
       }
       return undefined;
@@ -1884,7 +1904,7 @@
         if (units[i].style !== "narrow" || russian || azerbaijani || (turkish && trNarrowSpaced(i, amount))) parts[parts.length] = { type: "literal", value: " ", unit: DURATION_UNITS[i][1] };
         parts[parts.length] = { type: "unit", value: unitText(units[i].style, i, amount, locale), unit: DURATION_UNITS[i][1] };
       }
-      if (colon) groups[groups.length - 1].items[groups[groups.length - 1].items.length] = [{ type: "literal", value: ":" }, ...parts];
+      if (colon) groups[groups.length - 1].items[groups[groups.length - 1].items.length] = builtins.concat([{ type: "literal", value: ":" }], parts);
       else groups[groups.length] = { items: [parts] };
     }
     const out = [];
@@ -2502,7 +2522,8 @@
   // extensions and the private use part are kept as they were written.
   function canonicalExtensions(parts) {
     const groups = [];
-    for (const part of parts) {
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i];
       if (part.length === 1) builtins.push(groups, [part]);
       else builtins.push(groups[groups.length - 1], part);
     }
@@ -2523,13 +2544,15 @@
     }
 
     // A keyword whose value is "true" is written without the value.
-    for (const keyword of keywords) {
+    for (let i = 0; i < keywords.length; i++) {
+      const keyword = keywords[i];
       if (keyword[1].length === 1 && keyword[1][0] === "true") keyword[1] = [];
     }
     builtins.sort(keywords, (a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
     const unique = builtins.filter(keywords, (keyword) => builtins.findIndex(keywords, (other) => other[0] === keyword[0]) === builtins.indexOfIn(keywords, keyword));
 
-    return ["u", ...builtins.sort([...new Set(attributes)]), ...builtins.flatMap(unique, ([key, values]) => [key, ...values])];
+    const distinct = builtins.filter(attributes, (attribute, i) => builtins.indexOfIn(attributes, attribute) === i);
+    return builtins.concat(["u"], builtins.sort(distinct), builtins.flatMap(unique, (pair) => builtins.concat([pair[0]], pair[1])));
   }
 
   // The Unicode keyword each option of Intl.Locale sets.
@@ -2542,7 +2565,9 @@
   // keyword alone when it is true and kn-false when it is false.
   function localeKeywords(given) {
     const parts = [];
-    for (const [option, key] of LOCALE_KEYWORDS) {
+    for (let i = 0; i < LOCALE_KEYWORDS.length; i++) {
+      const option = LOCALE_KEYWORDS[i][0];
+      const key = LOCALE_KEYWORDS[i][1];
       if (given[option] === undefined) continue;
       if (option === "numeric") {
         builtins.push(parts, key);
@@ -2557,7 +2582,9 @@
         throw new builtins.RangeError("Value " + text + " out of range for locale options property caseFirst");
       }
       if (!builtins.test(UNICODE_TYPE, text)) throw new builtins.RangeError("Incorrect locale information provided");
-      builtins.push(parts, key, ...builtins.split(builtins.toLowerCase(text), "-"));
+      builtins.push(parts, key);
+      const pieces = builtins.split(builtins.toLowerCase(text), "-");
+      for (let p = 0; p < pieces.length; p++) builtins.push(parts, pieces[p]);
     }
     return parts;
   }
@@ -2570,11 +2597,11 @@
     if (u !== -1) {
       let at = u + 1;
       while (at < rest.length && rest[at].length > 2) at++;
-      return [...rest.slice(0, at), ...keywords, ...rest.slice(at)];
+      return builtins.concat(builtins.sliceOf(rest, 0, at), keywords, builtins.sliceOf(rest, at));
     }
     let at = 0;
     while (at < rest.length && !(rest[at].length === 1 && rest[at] > "u")) at++;
-    return [...rest.slice(0, at), "u", ...keywords, ...rest.slice(at)];
+    return builtins.concat(builtins.sliceOf(rest, 0, at), "u", keywords, builtins.sliceOf(rest, at));
   }
 
   // The languages whose likely subtags, calendars and text direction are written: the seven and English,
@@ -2603,8 +2630,8 @@
   ];
 
   function likelyRow(language) {
-    for (const row of LIKELY_LANGUAGES) {
-      if (row[0] === language) return row;
+    for (let i = 0; i < LIKELY_LANGUAGES.length; i++) {
+      if (LIKELY_LANGUAGES[i][0] === language) return LIKELY_LANGUAGES[i];
     }
     throw new builtins.RangeError("Intl.Locale is not written for this language");
   }
@@ -2752,8 +2779,8 @@
 
     getTimeZones() {
       if (this.#region === undefined) return undefined;
-      for (const row of REGION_ZONES) {
-        if (row[0] === this.#region) return builtins.sliceOf(row[1], 0);
+      for (let i = 0; i < REGION_ZONES.length; i++) {
+        if (REGION_ZONES[i][0] === this.#region) return builtins.sliceOf(REGION_ZONES[i][1], 0);
       }
       throw new builtins.RangeError("Intl.Locale.prototype.getTimeZones is not written for this region");
     }
@@ -2935,7 +2962,7 @@
     if (locales === undefined) return [];
     const list = typeof locales === "string" || locales instanceof Locale ? [locales] : Object(locales);
 
-    const found = new Set();
+    const found = new builtins.SafeSet();
     const length = builtins.number(list.length) || 0;
     for (let i = 0; i < length; i++) {
       if (!(i in list)) continue;
@@ -2946,7 +2973,9 @@
       builtins.setAdd(found, canonicalTag(builtins.string(item)));
     }
 
-    return [...found];
+    const tags = [];
+    builtins.setForEach(found, (tag) => builtins.push(tags, tag));
+    return tags;
   }
 
   // Only English is built in, so the tags of the list that are English are what is supported.

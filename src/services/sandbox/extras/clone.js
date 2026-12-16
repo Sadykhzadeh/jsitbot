@@ -77,7 +77,7 @@
     const buffers = transferList(options);
     const seen = new builtins.SafeMap();
     // A transferred buffer is copied here, and detached once the whole value has been copied.
-    for (const buffer of buffers) builtins.mapSet(seen, buffer, builtins.arrayBufferSlice(buffer, 0));
+    for (let i = 0; i < buffers.length; i++) builtins.mapSet(seen, buffers[i], builtins.arrayBufferSlice(buffers[i], 0));
 
     function copy(source) {
       if (source === null || (typeof source !== "object" && typeof source !== "function")) {
@@ -201,7 +201,7 @@
     }
 
     const result = copy(value);
-    for (const buffer of buffers) buffer.transfer();
+    for (let i = 0; i < buffers.length; i++) buffers[i].transfer();
     return result;
   }
 

@@ -199,6 +199,14 @@
     return bytes;
   }
 
+  // The bytes of an array or an array-like, read by index as Node reads them.
+  function bytesOfList(list) {
+    const length = list.length > 0 ? list.length : 0;
+    const out = new builtins.Uint8Array(length);
+    for (let i = 0; i < length; i++) out[i] = list[i];
+    return out;
+  }
+
   function copyBytes(source) {
     const out = new builtins.Uint8Array(source.length);
     builtins.typedArraySet(out, source);
@@ -242,10 +250,10 @@
         return from(primitive, encodingOrOffset, length);
       }
       if (builtins.isArray(value) || typeof value.length === "number") {
-        return asBuffer(new builtins.Uint8Array(value));
+        return asBuffer(bytesOfList(value));
       }
       if (value.type === "Buffer" && builtins.isArray(value.data)) {
-        return asBuffer(new builtins.Uint8Array(value.data));
+        return asBuffer(bytesOfList(value.data));
       }
     }
     throw nodeError(
@@ -441,7 +449,9 @@
   function writeInto(buffer, text, encoding, offset, room) {
     if (encoding === "utf8") {
       let written = 0;
-      for (const char of text) {
+      for (let at = 0; at < text.length; ) {
+        const char = builtins.fromCodePoint(builtins.codePointAt(text, at));
+        at += char.length;
         const piece = host.extra("encoding").encodeUtf8(char);
         if (written + piece.length > room) break;
         builtins.typedArraySet(buffer, piece, offset + written);
@@ -870,7 +880,9 @@
     }
 
     toJSON() {
-      return { type: "Buffer", data: builtins.arrayFrom(this) };
+      const data = [];
+      for (let i = 0; i < this.length; i++) data[i] = this[i];
+      return { type: "Buffer", data };
     }
 
     readUInt8(offset) {
@@ -1070,8 +1082,11 @@
   const LOWERCASE_NAMES = [
     "Uint8", "Uint16LE", "Uint16BE", "Uint32LE", "Uint32BE", "BigUint64LE", "BigUint64BE", "UintLE", "UintBE",
   ];
-  for (const name of LOWERCASE_NAMES) {
-    for (const verb of ["read", "write"]) {
+  const VERBS = ["read", "write"];
+  for (let n = 0; n < LOWERCASE_NAMES.length; n++) {
+    const name = LOWERCASE_NAMES[n];
+    for (let v = 0; v < VERBS.length; v++) {
+      const verb = VERBS[v];
       const original = verb + builtins.replace(name, "Uint", "UInt");
       builtins.defineProperty(Buffer.prototype, verb + name, {
         value: Buffer.prototype[original],

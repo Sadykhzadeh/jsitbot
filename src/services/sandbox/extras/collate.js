@@ -124,7 +124,7 @@
   function expandCompatibility(text) {
     if (!builtins.test(COMPATIBILITY, text)) return text;
     let out = "";
-    const chars = builtins.from(text);
+    const chars = builtins.characters(text);
     for (let i = 0; i < chars.length; i++) {
       const lower = builtins.toLowerCase(chars[i]);
       if (EXPANSIONS[lower] !== undefined || SECONDARY[lower] !== undefined || AFTER_LETTER[lower] !== undefined) {
@@ -135,7 +135,7 @@
       if (expansion !== chars[i] && builtins.test(COMPATIBLE, expansion)) {
         const code = builtins.codePointAt(chars[i], 0);
         const kind = code >= 0xff01 && code <= 0xff5e ? VARIANT_PREFIX : code >= 0x2460 && code <= 0x24ff ? "\ufdf1" : "\ufdf2";
-        const parts = builtins.from(expansion);
+        const parts = builtins.characters(expansion);
         for (let j = 0; j < parts.length; j++) out += kind + parts[j];
       } else {
         out += chars[i];
@@ -147,14 +147,14 @@
   // The pieces of text in the root order: decomposed, except that й is a letter of its own in Cyrillic.
   function rootPieces(text) {
     const source = expandCompatibility(text);
-    if (builtins.indexOf(source, "\u0439") === -1 && builtins.indexOf(source, "\u0419") === -1) return builtins.from(builtins.normalize(source, "NFD"));
+    if (builtins.indexOf(source, "\u0439") === -1 && builtins.indexOf(source, "\u0419") === -1) return builtins.characters(builtins.normalize(source, "NFD"));
     const pieces = [];
-    const chars = builtins.from(source);
+    const chars = builtins.characters(source);
     for (let i = 0; i < chars.length; i++) {
       if (chars[i] === "\u0439" || chars[i] === "\u0419") {
         builtins.push(pieces, chars[i]);
       } else {
-        const parts = builtins.from(builtins.normalize(chars[i], "NFD"));
+        const parts = builtins.characters(builtins.normalize(chars[i], "NFD"));
         for (let j = 0; j < parts.length; j++) builtins.push(pieces, parts[j]);
       }
     }
@@ -163,7 +163,7 @@
 
   function alphabetPieces(text, order) {
     const pieces = [];
-    const chars = builtins.from(builtins.normalize(expandCompatibility(text), "NFC"));
+    const chars = builtins.characters(builtins.normalize(expandCompatibility(text), "NFC"));
     for (let i = 0; i < chars.length; i++) {
       const lower = builtins.toLowerCase(chars[i]);
       if (lower.length === 1 && builtins.indexOf(order, lower) !== -1) {
@@ -171,7 +171,7 @@
       } else if (chars[i] === "\u0439" || chars[i] === "\u0419") {
         builtins.push(pieces, chars[i]);
       } else {
-        const parts = builtins.from(builtins.normalize(chars[i], "NFD"));
+        const parts = builtins.characters(builtins.normalize(chars[i], "NFD"));
         for (let j = 0; j < parts.length; j++) builtins.push(pieces, parts[j]);
       }
     }
@@ -410,7 +410,9 @@
   function checkCollatorOptions(options) {
     if (options === null) throw new builtins.TypeError("String.prototype.localeCompare called on null or undefined");
     if (options === undefined) return;
-    for (const name of builtins.keys(COLLATOR_OPTION_VALUES)) {
+    const optionNames = builtins.keys(COLLATOR_OPTION_VALUES);
+    for (let i = 0; i < optionNames.length; i++) {
+      const name = optionNames[i];
       const value = options[name];
       if (value !== undefined && builtins.indexOfIn(COLLATOR_OPTION_VALUES[name], builtins.string(value)) === -1) {
         throw new builtins.RangeError("Value " + builtins.string(value) + " out of range for String.prototype.localeCompare options property " + name);
