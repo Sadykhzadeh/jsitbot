@@ -12,9 +12,12 @@
     return typeof value === "number" || builtins.tag(value) === "[object Number]";
   }
 
-  // ToIntegerOrInfinity: NaN is 0, and an infinity stays infinite.
+  // ToIntegerOrInfinity: NaN is 0, and an infinity stays infinite. A BigInt or a symbol is
+  // refused, which Number() would not do for a BigInt.
   function integer(value) {
-    return builtins.trunc(builtins.number(value)) || 0;
+    if (typeof value === "bigint") throw new TypeError("Cannot convert a BigInt value to a number");
+    if (typeof value === "symbol") throw new TypeError("Cannot convert a Symbol value to a number");
+    return builtins.trunc(+value) || 0;
   }
 
   function repeat(count) {

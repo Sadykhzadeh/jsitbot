@@ -20,6 +20,11 @@ const CASES: Array<[string, string]> = [
   ["BigInt(undefined)", "TypeError: Cannot convert undefined to a BigInt"],
   ["new Array(2 ** 32)", "RangeError: Invalid array length"],
   ["Array(-5)", "RangeError: Invalid array length"],
+  ["(0).toPrecision(3n)", "TypeError: Cannot convert a BigInt value to a number"],
+  ["(1.5).toFixed(1n)", "TypeError: Cannot convert a BigInt value to a number"],
+  ["(1).toString(2n)", "TypeError: Cannot convert a BigInt value to a number"],
+  ["\"a\".repeat(2n)", "TypeError: Cannot convert a BigInt value to a number"],
+  ["(1).toExponential(Symbol())", "TypeError: Cannot convert a Symbol value to a number"],
 ];
 
 describe("range and conversion errors (more)", () => {
