@@ -267,6 +267,30 @@
     return text;
   }
 
+  // The calendars Node writes dates in besides the Gregorian one, with their aliases. A calendar it does not
+  // know is left out of the locale and the Gregorian one written, as Node writes it.
+  const OTHER_CALENDARS = [
+    "buddhist", "chinese", "coptic", "dangi", "ethioaa", "ethiopic-amete-alem", "ethiopic", "hebrew", "indian", "islamic",
+    "islamic-civil", "islamicc", "islamic-rgsa", "islamic-tbla", "islamic-umalqura", "iso8601", "japanese", "persian", "roc",
+  ];
+
+  function refuseCalendar(calendar) {
+    const text = builtins.toLowerCase(builtins.string(calendar));
+    if (!builtins.test(/^[a-z\d]{3,8}(?:-[a-z\d]{3,8})*$/, text)) throw new builtins.RangeError("Invalid calendar : " + builtins.string(calendar));
+    if (builtins.indexOfIn(OTHER_CALENDARS, text) !== -1) throw new builtins.RangeError("Unsupported calendar: " + text);
+  }
+
+  // The same for the -u-ca- keyword of the first tag.
+  function refuseCalendarKeyword(locales) {
+    const tag = builtins.isArray(locales) ? locales[0] : locales;
+    if (tag === undefined) return;
+    const parts = builtins.split(builtins.toLowerCase(builtins.string(tag)), "-");
+    const at = builtins.indexOfIn(parts, "ca");
+    if (at !== -1 && at > 0 && builtins.indexOfIn(parts, "u") !== -1 && builtins.indexOfIn(parts, "u") < at && builtins.indexOfIn(OTHER_CALENDARS, parts[at + 1]) !== -1) {
+      throw new builtins.RangeError("Unsupported calendar: " + parts[at + 1]);
+    }
+  }
+
   function pad(number) {
     return number < 10 ? "0" + number : builtins.string(number);
   }
@@ -323,9 +347,9 @@
     if ((dateStyle !== undefined || timeStyle !== undefined) && (options.era !== undefined || options.dayPeriod !== undefined)) {
       throw new builtins.TypeError("Invalid option : option");
     }
-    if (options.era !== undefined || options.dayPeriod !== undefined || options.calendar !== undefined || options.numberingSystem !== undefined) {
-      return null;
-    }
+    // The engine writes these, as it has always written them; the Gregorian calendar and Latin digits are what is written anyway.
+    const engineOnly = options.era !== undefined || options.dayPeriod !== undefined;
+    if (options.calendar !== undefined) refuseCalendar(options.calendar);
     // The names that are not "UTC" or its long form are the host's to give, even for UTC.
     if (utc && f.timeZoneName !== undefined && f.timeZoneName !== "short" && f.timeZoneName !== "long") {
       utc = false;
@@ -373,6 +397,7 @@
       if (needDefaults && cycle === "h24") cycle = "h23";
     }
 
+    if (engineOnly) return null;
     // The fraction is written in the place of the seconds, and it comes with them
     // when there is a minute. With an hour the engines write it in a form that is not
     // worth imitating, so that is left to the engine.
@@ -788,6 +813,7 @@
   function layoutParts(date, method, locales, options) {
     checkLocales(locales);
     checkNumbering(locales, options);
+    refuseCalendarKeyword(locales);
     const tag = builtins.isArray(locales) ? locales[0] : locales;
     const form = tag === undefined || builtins.test(ENGLISH, builtins.string(tag)) ? undefined : localForm(tag);
     const dayFirst = tag !== undefined && builtins.test(DAY_FIRST_TAG, builtins.string(tag));
