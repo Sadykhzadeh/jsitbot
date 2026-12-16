@@ -795,7 +795,9 @@
             state = ST_FRAGMENT;
           } else if (c !== undefined) {
             const next = runEnd(RUN_OPAQUE, text, p);
-            url.path += pct(builtins.slice(text, p, next), "");
+            let run = builtins.slice(text, p, next);
+            if (next < text.length && builtins.endsWith(run, " ")) run = builtins.slice(run, 0, -1) + "%20";
+            url.path += pct(run, "");
             p = next - 1;
           }
           break;

@@ -70,3 +70,24 @@ describe("URL pathname set to an empty string without a host", () => {
     }, 30_000);
   }
 });
+
+// Node 26.13: the last space of an opaque path is written %20 when a query or fragment follows.
+describe("URL opaque path with a space before the query or fragment", () => {
+  const cases: Array<[string, string]> = [
+    ["new URL('data:a ?q').href", "data:a%20?q"],
+    ["new URL('data:a #f').href", "data:a%20#f"],
+    ["new URL('data:a  ?q').href", "data:a %20?q"],
+    ["new URL('data:a b?q').href", "data:a b?q"],
+    ["new URL('data:a b').href", "data:a b"],
+    ["new URL('data: ?q').href", "data:%20?q"],
+    ["new URL('data:a\\t ?q#f').href", "data:a%20?q#f"],
+    ["new URL('javascript:alert(1) ?x').pathname", "alert(1)%20"],
+    ["const u = new URL('data:a ?q'); u.search = ''; u.href", "data:a%20"],
+  ];
+
+  for (const [code, expected] of cases) {
+    test(code, async () => {
+      expect(await value(code)).toBe(expected);
+    }, 30_000);
+  }
+});
