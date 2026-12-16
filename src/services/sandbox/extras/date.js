@@ -603,7 +603,7 @@
     };
     // A weekday with no date pads the hour whatever the minute is.
     const weekdayOnly = f.weekday !== undefined && f.year === undefined && f.month === undefined && f.day === undefined;
-    const hourPadded = weekdayOnly || !(f.hour === "numeric" && (f.minute === "2-digit" || (c.hour24 === true && f.minute === "numeric")) && (f.second === undefined || f.second === "2-digit"));
+    const hourPadded = !(f.hour === "numeric" && c.hour24 === true && f.minute !== undefined && !(weekdayOnly && f.minute === "numeric" && f.second === undefined) && (f.minute === "2-digit" || f.second === "2-digit" || f.second === undefined)) && ((weekdayOnly && !(f.fractionalSecondDigits !== undefined && f.second === "2-digit" && f.minute === "2-digit")) || !(f.hour === "numeric" && f.minute === "2-digit" && (f.second === undefined || f.second === "2-digit")));
     const fields = [];
     if (f.hour !== undefined) fields[fields.length] = ["hour", f.hour === "2-digit" || hourPadded ? pad(c.hours) : builtins.string(c.hours)];
     if (f.minute !== undefined) fields[fields.length] = ["minute", f.hour !== undefined || f.second !== undefined ? pad(c.minutes) : builtins.string(c.minutes)];
@@ -622,7 +622,7 @@
       return parts;
     }
     if (f.fractionalSecondDigits !== undefined) {
-      if (fields.length > 0) add("literal", ".");
+      if (fields.length > 0) add("literal", c.german === true ? "," : ".");
       add("fractionalSecond", builtins.slice(builtins.string(c.milliseconds + 1000), 1, 1 + f.fractionalSecondDigits));
     }
     return parts;
@@ -635,6 +635,7 @@
   function dayFirstParts(f, c, options, wanted, german) {
     // The styles below are written into a copy, since the English fallback reads the fields as they were.
     f = builtins.assign({ __proto__: null }, f);
+    if (german) c = builtins.assign({ __proto__: null }, c, { german: true });
     const asked = options === undefined || options === null ? {} : options;
     // a clock that is asked for is not written here, but without an hour there is no clock
     if ((f.hour !== undefined || asked.timeStyle !== undefined) && (asked.hour12 === true || asked.hourCycle === "h11" || asked.hourCycle === "h12")) {
