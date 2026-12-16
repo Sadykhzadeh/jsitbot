@@ -60,6 +60,9 @@
   const symbolAsyncIterator = Symbol.asyncIterator;
   const toObject = Object;
   const NativeArray = Array;
+  const NativeMap = Map;
+  const NativeTypeError = TypeError;
+  const NativeSyntaxError = SyntaxError;
   const MAX_SAFE_INTEGER = Number.MAX_SAFE_INTEGER;
   const nativeGetOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
   // A descriptor is made fresh for each call, so it can lose its prototype: a get, set or value
@@ -792,7 +795,7 @@
   function sortEntries(entries) {
     if (sortComparator !== undefined && typeof sortComparator !== "function") {
       const shown = isArray(sortComparator) ? "[object Array]" : typeof sortComparator === "object" ? "#<" + (constructorName(sortComparator) ?? "Object") + ">" : toText(sortComparator);
-      sortRefusal = new TypeError("The comparison function must be either a function or undefined: " + shown);
+      sortRefusal = new NativeTypeError("The comparison function must be either a function or undefined: " + shown);
       throw sortRefusal;
     }
     arraySort(entries, sortComparator);
@@ -1424,7 +1427,7 @@
 
     for (let i = 0; i < state.stack.length; i++) {
       if (state.stack[i] === value) {
-        if (state.circular === undefined) state.circular = new Map();
+        if (state.circular === undefined) state.circular = new NativeMap();
         let index = mapGet(state.circular, value);
         if (index === undefined) {
           index = mapSize(state.circular) + 1;
@@ -2118,7 +2121,7 @@
     else if (typeof value === "object") received = "an instance of " + (constructorName(value) || "Object");
     else if (typeof value === "string") received = "type string ('" + (value.length > 25 ? stringSlice(value, 0, 25) + "..." : value) + "')";
     else received = "type " + typeof value + " (" + toText(value) + (typeof value === "bigint" ? "n" : "") + ")";
-    const error = new TypeError('The "callback" argument must be of type function. Received ' + received);
+    const error = new NativeTypeError('The "callback" argument must be of type function. Received ' + received);
     error.code = "ERR_INVALID_ARG_TYPE";
     return error;
   }
@@ -2303,7 +2306,7 @@
     for (let i = entries.length - 1; i >= 0; i--) {
       if (entries[i].entryType === "mark" && entries[i].name === wanted) return entries[i].startTime;
     }
-    throw new SyntaxError('The "' + wanted + '" performance mark has not been set');
+    throw new NativeSyntaxError('The "' + wanted + '" performance mark has not been set');
   }
 
   function sortedEntries(name, type) {
@@ -2915,7 +2918,7 @@
   defineProperty(Error, "captureStackTrace", {
     value: function captureStackTrace(target) {
       if ((typeof target !== "object" || target === null) && typeof target !== "function") {
-        throw new TypeError("Invalid argument");
+        throw new NativeTypeError("Invalid argument");
       }
       defineProperty(target, "stack", { value: errorText(target, { cut: false }), writable: true, configurable: true, enumerable: false });
     },
@@ -2929,10 +2932,10 @@
     value: {
       async fromAsync(items, mapfn, thisArg) {
         if (items === null || items === undefined) {
-          throw new TypeError("Array.fromAsync requires an iterable, async iterable or array-like object");
+          throw new NativeTypeError("Array.fromAsync requires an iterable, async iterable or array-like object");
         }
         if (mapfn !== undefined && typeof mapfn !== "function") {
-          throw new TypeError("Array.fromAsync: the mapper is not a function");
+          throw new NativeTypeError("Array.fromAsync: the mapper is not a function");
         }
 
         const result = [];
@@ -3057,7 +3060,7 @@
           try {
             text = circular.describe(value);
           } catch (ignored) {}
-          if (text !== null) throw new TypeError(text);
+          if (text !== null) throw new NativeTypeError(text);
         }
         throw error;
       }
@@ -3181,7 +3184,7 @@
   if (typeof RegExp.escape === "function") {
     const escapeRegExp = {
       escape(text) {
-        if (typeof text !== "string") throw new TypeError("input argument must be a string");
+        if (typeof text !== "string") throw new NativeTypeError("input argument must be a string");
         let out = "";
         for (let i = 0; i < text.length; i++) {
           const c = text[i];

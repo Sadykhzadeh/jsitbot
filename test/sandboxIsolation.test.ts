@@ -277,6 +277,25 @@ describe("tampering with built-ins", () => {
     expect(result.ok ? result.result : result.error).toBe("same");
   });
 
+  test("replacing Map, TypeError or SyntaxError does not change what the runtime prints or throws on its own", async () => {
+    const result = await sandbox.execute(`
+      const looped = { name: "o" };
+      looped.self = looped;
+      const TypeErrorOf = TypeError;
+      Map = function () { throw new Error("Map"); };
+      TypeError = function () { throw new Error("TypeError"); };
+      SyntaxError = function () { throw new Error("SyntaxError"); };
+      console.log(looped);
+      let kind;
+      try { await Array.fromAsync(null); } catch (error) { kind = error instanceof TypeErrorOf; }
+      try { performance.measure("m", "never set"); } catch (error) { kind += "|" + error.name; }
+      return kind;
+    `);
+
+    expect(result.logs).toEqual(["<ref *1> { name: 'o', self: [Circular *1] }"]);
+    expect(result.ok ? result.result : result.error).toBe("true|SyntaxError");
+  });
+
   test("formatters read no option from Object.prototype when none is given", async () => {
     expect(await value(`
       Object.prototype.style = "unit";
