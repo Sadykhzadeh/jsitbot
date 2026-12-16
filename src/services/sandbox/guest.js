@@ -2335,6 +2335,25 @@
   // formatter only looks proxies up after the first one was made.
   const proxyTargets = new WeakMap();
   let proxiesMade = false;
+  // A map, set or weak map the runtime keeps for itself. Its methods are its own, the engine's, so a program that
+  // replaces Map.prototype.set or the like does not change what the runtime stores in it.
+  function ownMethods(Base) {
+    class Own extends Base {
+      constructor() {
+        super();
+      }
+    }
+    const names = getOwnPropertyNames(Base.prototype);
+    for (let i = 0; i < names.length; i++) {
+      if (names[i] !== "constructor") nativeDefineOwn(Own.prototype, names[i], getOwnPropertyDescriptor(Base.prototype, names[i]));
+    }
+    nativeDefineOwn(Own.prototype, Symbol.iterator, getOwnPropertyDescriptor(Base.prototype, Symbol.iterator) || { __proto__: null, value: undefined });
+    return Own;
+  }
+  const SafeMap = ownMethods(Map);
+  const SafeSet = ownMethods(Set);
+  const SafeWeakMap = ownMethods(WeakMap);
+
   // Built-ins the extras use, captured before any program ran. An extra is
   // evaluated the first time the program touches it, by which point the program
   // may have replaced the prototypes these come from, so each extra reads them
@@ -2470,6 +2489,9 @@
     BigInt,
     Map,
     Set,
+    SafeMap,
+    SafeSet,
+    SafeWeakMap,
     Date,
     dateNow: Date.now,
     getTime: uncurry(Date.prototype.getTime),

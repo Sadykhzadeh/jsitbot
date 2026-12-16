@@ -5,8 +5,8 @@
 (function (register, seed, host, builtins) {
   "use strict";
 
-  const bytesOf = new builtins.WeakMap();
-  const types = new builtins.WeakMap();
+  const bytesOf = new builtins.SafeWeakMap();
+  const types = new builtins.SafeWeakMap();
 
   function nodeError(Type, code, message) {
     const error = new Type(message);
@@ -127,8 +127,8 @@
     return file;
   }
 
-  const names = new builtins.WeakMap();
-  const lastModified = new builtins.WeakMap();
+  const names = new builtins.SafeWeakMap();
+  const lastModified = new builtins.SafeWeakMap();
 
   builtins.setPrototypeOf(File.prototype, Blob.prototype);
   builtins.setPrototypeOf(File, Blob);

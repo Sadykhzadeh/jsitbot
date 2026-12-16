@@ -7,7 +7,7 @@
 (function (register, seed, host, builtins) {
   "use strict";
 
-  const state = new builtins.WeakMap();
+  const state = new builtins.SafeWeakMap();
 
   function defineHidden(target, name, value) {
     builtins.defineProperty(target, name, { value, writable: true, configurable: true, enumerable: false });

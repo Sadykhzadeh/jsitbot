@@ -14,7 +14,7 @@
   const LANGUAGE_TAG = /^(?:[a-z]{2,3}|[a-z]{5,8})(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?(?:-(?:[a-z\d]{5,8}|\d[a-z\d]{3}))*(?:-[\da-wy-z](?:-[a-z\d]{2,8})+)*(?:-x(?:-[a-z\d]{1,8})+)?$/i;
 
   // Tags that have passed the check, so a program that repeats one does not pay for the check each time.
-  const checked = new builtins.Map();
+  const checked = new builtins.SafeMap();
 
   // The language subtag of a tag that passes the check, which Node refuses with "Invalid language tag" otherwise.
   // The tag and language of the last call, which is the one a loop repeats.

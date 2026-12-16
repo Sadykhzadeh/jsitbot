@@ -50,7 +50,7 @@
 
   // Percent-encodes the characters that are outside printable ASCII, plus the
   // characters of `set`. A "%" already in the text is left alone.
-  const SAFE_PATTERNS = new builtins.Map();
+  const SAFE_PATTERNS = new builtins.SafeMap();
 
   function pct(text, set) {
     let pattern = builtins.mapGet(SAFE_PATTERNS, set);
@@ -863,8 +863,8 @@
 
   // URLSearchParams ----------------------------------------------------------
 
-  const lists = new builtins.WeakMap();
-  const links = new builtins.WeakMap();
+  const lists = new builtins.SafeWeakMap();
+  const links = new builtins.SafeWeakMap();
 
   function formEncode(text) {
     return builtins.replace(

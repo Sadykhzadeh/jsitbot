@@ -278,7 +278,7 @@
   }
 
   class EventTarget {
-    #listeners = new builtins.Map();
+    #listeners = new builtins.SafeMap();
 
     static {
       listenersOf = (target) => target.#listeners;

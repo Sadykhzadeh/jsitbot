@@ -75,7 +75,7 @@
     }
 
     const buffers = transferList(options);
-    const seen = new builtins.Map();
+    const seen = new builtins.SafeMap();
     // A transferred buffer is copied here, and detached once the whole value has been copied.
     for (const buffer of buffers) builtins.mapSet(seen, buffer, builtins.arrayBufferSlice(buffer, 0));
 

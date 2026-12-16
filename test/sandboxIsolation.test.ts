@@ -77,6 +77,32 @@ describe("tampering with built-ins", () => {
     expect(await value(`Object.defineProperty(Promise.prototype, "constructor", { get() { throw new Error("c"); } }); return "kept";`)).toBe("kept");
   });
 
+  test("replacing the methods of Map, Set and WeakMap changes nothing the runtime stores in its own", async () => {
+    const result = await sandbox.execute(`
+      Set.prototype.add = () => { throw new Error("add"); };
+      Map.prototype.set = () => { throw new Error("set"); };
+      Map.prototype.get = () => 1;
+      WeakMap.prototype.set = () => { throw new Error("weak set"); };
+      WeakMap.prototype.get = () => 1;
+      WeakMap.prototype.has = () => true;
+      const target = {};
+      let hit = false;
+      const events = new EventTarget();
+      events.addEventListener("x", () => { hit = true; });
+      events.dispatchEvent(new Event("x"));
+      return [
+        new WeakRef(target).deref() === target,
+        new Blob(["ab"]).size,
+        new File(["a"], "f.txt").name,
+        new DisposableStack().disposed,
+        new URL("http://a.b/c?d=1").searchParams.get("d"),
+        hit,
+      ].join("|");
+    `);
+
+    expect(result.ok ? result.result : result.error).toBe("true|2|f.txt|false|1|true");
+  });
+
   test("formatters read no option from Object.prototype when none is given", async () => {
     expect(await value(`
       Object.prototype.style = "unit";

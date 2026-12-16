@@ -273,7 +273,7 @@
   // A sort compares the same strings again and again, so the short ones are
   // taken apart once. The count and the length are capped to keep the guest's
   // memory small.
-  const known = new builtins.Map();
+  const known = new builtins.SafeMap();
   const KNOWN_COUNT = 1000;
   const KNOWN_LENGTH = 64;
 
