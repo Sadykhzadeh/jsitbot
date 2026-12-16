@@ -535,7 +535,9 @@
     const add = (type, value) => {
       parts[parts.length] = { type, value };
     };
-    const hourPadded = !(f.hour === "numeric" && f.minute === "2-digit" && (f.second === undefined || f.second === "2-digit"));
+    // A weekday with no date pads the hour whatever the minute is.
+    const weekdayOnly = f.weekday !== undefined && f.year === undefined && f.month === undefined && f.day === undefined;
+    const hourPadded = weekdayOnly || !(f.hour === "numeric" && f.minute === "2-digit" && (f.second === undefined || f.second === "2-digit"));
     const fields = [];
     if (f.hour !== undefined) fields[fields.length] = ["hour", f.hour === "2-digit" || hourPadded ? pad(c.hours) : builtins.string(c.hours)];
     if (f.minute !== undefined) fields[fields.length] = ["minute", f.hour !== undefined || f.second !== undefined ? pad(c.minutes) : builtins.string(c.minutes)];
@@ -578,9 +580,12 @@
     const weekdayMonthYear = f.weekday !== undefined && f.day === undefined && (f.year !== undefined
       ? f.month === "numeric" || f.month === "2-digit" || f.month === "long"
       : f.hour !== undefined && ((f.weekday === "long" && (f.month === "numeric" || f.month === "2-digit")) || f.month === "short"));
-    if (f.weekday !== undefined && f.day === undefined && !weekdayMonthYear) return undefined;
+    // A weekday with a time and no date is written with the time after it: a space before hour and minute,
+    // a comma before any other time.
+    const weekdayTime = f.weekday !== undefined && !dated && timed;
+    if (f.weekday !== undefined && f.day === undefined && !weekdayMonthYear && !weekdayTime) return undefined;
     const weekdayDay = f.weekday !== undefined && f.day !== undefined && f.month === undefined && f.year === undefined;
-    if (f.weekday !== undefined && ((named && f.day === undefined && !weekdayMonthYear) || (timed && !wholeDate && !weekdayDayYear && !weekdayMonthYear && !weekdayDay))) return undefined;
+    if (f.weekday !== undefined && ((named && f.day === undefined && !weekdayMonthYear) || (timed && !wholeDate && !weekdayDayYear && !weekdayMonthYear && !weekdayDay && !weekdayTime))) return undefined;
 
     let datePart;
     if (weekdayDayYear) {
@@ -611,7 +616,7 @@
       if (glue === undefined) glue = named && f.month === "long" ? " at " : ", ";
       parts[parts.length] = { type: "literal", value: glue };
     } else if (datePart.length === 0 && f.weekday !== undefined && timePart.length > 0) {
-      parts[parts.length] = { type: "literal", value: " " };
+      parts[parts.length] = { type: "literal", value: f.hour !== undefined && f.minute !== undefined ? " " : ", " };
     }
     for (const part of timePart) parts[parts.length] = part;
     return parts;

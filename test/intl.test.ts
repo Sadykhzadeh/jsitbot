@@ -1016,7 +1016,7 @@ describe("Intl.DateTimeFormat for en-GB and en-DE, day first, checked against No
   test("writes an option set it does not check as en-US and reports en-US, as before", async () => {
     const cases: Array<[string, string]> = [
       [`new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", hour: "numeric", hour12: true }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`, "1 PM"],
-      [`new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", hour: "numeric", minute: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`, "Friday 1:07 PM"],
+      [`new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", hour: "numeric", minute: "numeric", hour12: true }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`, "Friday 1:07 PM"],
       [`new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", dateStyle: "full", timeStyle: "full" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`, "Friday, January 5, 2024 at 1:07:09 PM Coordinated Universal Time"],
       [`new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", hour: "numeric", hour12: true }).resolvedOptions().locale`, "en-US"],
       [`new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", hour: "numeric" }).resolvedOptions().hourCycle`, "h23"],
@@ -1406,5 +1406,37 @@ describe("Intl.DateTimeFormat en-GB, a weekday with a year and no month, or a mo
         `return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "numeric" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`,
       ),
     ).toBe("Friday, 5 Jan 2024, 13:07");
+  });
+});
+
+describe("Intl.DateTimeFormat en-GB and en-DE, a weekday with a time and no date, checked against Node", () => {
+  test("writes the weekday, then the time on a 24-hour clock", async () => {
+    const cases: [string, string][] = [
+      [`{ weekday: "short", hour: "numeric" }`, "Tue, 03"],
+      [`{ weekday: "long", hour: "2-digit" }`, "Tuesday, 03"],
+      [`{ weekday: "short", hour: "numeric", minute: "numeric" }`, "Tue 03:07"],
+      [`{ weekday: "short", hour: "numeric", minute: "2-digit" }`, "Tue 03:07"],
+      [`{ weekday: "long", hour: "numeric", minute: "2-digit", second: "numeric" }`, "Tuesday 03:07:09"],
+      [`{ weekday: "short", minute: "numeric" }`, "Tue, 7"],
+      [`{ weekday: "long", second: "numeric" }`, "Tuesday, 9"],
+      [`{ weekday: "short", minute: "numeric", second: "numeric" }`, "Tue, 07:09"],
+    ];
+    for (const locale of ["en-GB", "en-DE"]) {
+      for (const [options, expected] of cases) {
+        expect(
+          await value(
+            `return new Date(Date.UTC(2024, 10, 5, 3, 7, 9)).toLocaleString("${locale}", Object.assign({ timeZone: "UTC" }, ${options}))`,
+          ),
+        ).toBe(expected);
+      }
+    }
+  });
+
+  test("leaves the United States clock as it is", async () => {
+    expect(
+      await value(
+        `return new Date(Date.UTC(2024, 10, 5, 15, 7, 9)).toLocaleString("en-US", { timeZone: "UTC", weekday: "short", hour: "numeric", minute: "numeric" })`,
+      ),
+    ).toBe("Tue 3:07 PM");
   });
 });
