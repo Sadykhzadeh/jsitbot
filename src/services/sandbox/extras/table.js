@@ -3,7 +3,7 @@
 // helpers, captured before any program ran.
 (function (host) {
   "use strict";
-  const { render, write, getKeys, objectToString, isArray, toText, hasOwn, numberToString, mapForEach, setForEach, columns, cut } = host;
+  const { render, write, getKeys, hasSlotsOf, isArray, toText, hasOwn, numberToString, mapForEach, setForEach, columns, cut } = host;
   const MAX_TABLE_ROWS = 50;
   const MAX_TABLE_COLUMNS = 8;
   const TABLE_CELL_WIDTH = 24;
@@ -23,9 +23,9 @@
       return;
     }
 
-    const tag = objectToString(data);
-    if (tag === "[object Map]" || tag === "[object Set]") {
-      tableOfCollection(data, tag === "[object Map]");
+    const isMap = hasSlotsOf(data, "[object Map]");
+    if (isMap || hasSlotsOf(data, "[object Set]")) {
+      tableOfCollection(data, isMap);
       return;
     }
 

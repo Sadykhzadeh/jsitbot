@@ -1793,7 +1793,7 @@
   function table(data, only) {
     if (tableOf === undefined) {
       tableOf = evalExtra("table")({
-        render, write, getKeys, objectToString, isArray, toText, hasOwn, numberToString, mapForEach, setForEach,
+        render, write, getKeys, objectToString, hasSlotsOf, isArray, toText, hasOwn, numberToString, mapForEach, setForEach,
         columns, cut: () => { logsCutShort = true; },
       });
     }
@@ -2805,9 +2805,7 @@
   // What structuredClone treats an object as. A tag the program set on an object is
   // not believed, so what the internal slots say it is wins, and Object when they
   // say nothing, as it does for the engine's own Math and JSON.
-  function cloneKind(value) {
-    const tag = objectToString(value);
-    if (!programDefined(value, symbolToStringTag)) return kindOf(value, tag);
+  function slotKind(value) {
     if (isArray(value)) return "[object Array]";
     const tags = ["[object Map]", "[object Set]", "[object Date]", "[object RegExp]", "[object Number]", "[object String]", "[object Boolean]", "[object BigInt]", "[object ArrayBuffer]", "[object SharedArrayBuffer]", "[object DataView]"];
     for (let i = 0; i < tags.length; i++) {
@@ -2815,6 +2813,25 @@
     }
     const typed = typedArrayNameOf(value);
     return typed === undefined ? "[object Object]" : "[object " + typed + "]";
+  }
+
+  // The tag of a built-in class or of Object.prototype can be replaced too, and does not make
+  // a Map or a plain object into something else: a tag that no built-in class has is believed
+  // only while the slots say nothing and the tag is not the one Object.prototype hands out.
+  function cloneKind(value) {
+    let tag;
+    try {
+      tag = objectToString(value);
+    } catch (ignored) {
+      return slotKind(value);
+    }
+    const kind = programDefined(value, symbolToStringTag) ? slotKind(value) : kindOf(value, tag);
+    if (mapGet(knownTags, kind) === true) return kind;
+    const bySlots = slotKind(value);
+    if (bySlots !== "[object Object]") return bySlots;
+    let holder = value;
+    while (holder !== null && !hasOwn(holder, symbolToStringTag)) holder = getPrototypeOf(holder);
+    return holder === Object.prototype ? bySlots : kind;
   }
 
   const hostFunctions = {
