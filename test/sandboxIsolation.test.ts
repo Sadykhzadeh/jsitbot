@@ -91,6 +91,31 @@ describe("tampering with built-ins", () => {
     `)).toBe("1.5|1.5|other|1 day ago|a, b, and c|3|true|true|decimal|false");
   });
 
+  test("what the sandbox reads from a property descriptor or a proxy handler does not come from Object.prototype", async () => {
+    const result = await sandbox.execute(`
+      Object.prototype.get = () => "hijacked";
+      Object.prototype.set = () => {};
+      Object.prototype.value = "hijacked";
+      Object.prototype.writable = false;
+      Object.prototype.enumerable = true;
+      Object.prototype.configurable = false;
+      console.log([1, 2], { a: 1, b: [3] }, new Map([[1, { c: 2 }]]), new Set([4]));
+      return [
+        new Blob(["ab"]).size,
+        crypto.randomUUID().length,
+        new DisposableStack().disposed,
+        new Event("x").type,
+        new URL("http://a.b/c").pathname,
+        new TextEncoder().encode("a").length,
+        Object.keys(globalThis).length,
+        (() => { const target = {}; return new WeakRef(target).deref() === target; })(),
+      ].join("|");
+    `);
+
+    expect(result.logs).toEqual(["[ 1, 2 ] { a: 1, b: [ 3 ] } Map(1) { 1 => { c: 2 } } Set(1) { 4 }"]);
+    expect(result.ok ? result.result : result.error).toBe("2|36|false|x|/c|1|0|true");
+  });
+
   test("PluralRules reads no digit option from Object.prototype", async () => {
     expect(await value(`
       Object.prototype.minimumFractionDigits = 1;

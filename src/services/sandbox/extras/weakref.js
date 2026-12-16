@@ -7,6 +7,8 @@
   // are held here until the run ends, which is as long as a job lasts for a program.
   const held = new builtins.Set();
   const WeakRef = new host.Proxy(host.WeakRef, {
+    // No prototype, so that a get or construct the program put on Object.prototype is not taken for a trap.
+    __proto__: null,
     construct(target, args, newTarget) {
       const ref = builtins.reflectConstruct(target, args, newTarget);
       held.add(args[0]);

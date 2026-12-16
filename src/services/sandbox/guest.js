@@ -51,7 +51,15 @@
   const getPrototypeOf = Object.getPrototypeOf;
   const getOwnPropertyNames = Object.getOwnPropertyNames;
   const getOwnPropertySymbols = Object.getOwnPropertySymbols;
-  const getOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
+  const setPrototypeOf = Object.setPrototypeOf;
+  const nativeGetOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
+  // A descriptor is made fresh for each call, so it can lose its prototype: a get, set or value
+  // the program put on Object.prototype is then not read as one of the property.
+  const getOwnPropertyDescriptor = function getOwnPropertyDescriptor(object, key) {
+    const descriptor = nativeGetOwnPropertyDescriptor(object, key);
+    if (descriptor !== undefined) setPrototypeOf(descriptor, null);
+    return descriptor;
+  };
   const isArray = Array.isArray;
   const freeze = Object.freeze;
   const functionPrototype = Function.prototype;
@@ -2296,7 +2304,18 @@
   // name, when the program first reads one of them. Assigning to the global
   // replaces it as it would any other.
   const indirectEval = eval;
-  const defineProperty = Object.defineProperty;
+  const nativeDefineProperty = Object.defineProperty;
+  const objectCreate = Object.create;
+  const DESCRIPTOR_FIELDS = ["value", "writable", "get", "set", "enumerable", "configurable"];
+  // Only what the descriptor holds itself is defined: a get, set or value on Object.prototype is not part of it.
+  function defineProperty(object, key, descriptor) {
+    const own = objectCreate(null);
+    for (let i = 0; i < DESCRIPTOR_FIELDS.length; i++) {
+      const field = DESCRIPTOR_FIELDS[i];
+      if (hasOwn(descriptor, field)) own[field] = descriptor[field];
+    }
+    return nativeDefineProperty(object, key, own);
+  }
 
   // The timers and the clock as they are now, for extras that need them even
   // after the program has replaced the globals.
