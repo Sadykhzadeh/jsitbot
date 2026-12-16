@@ -868,7 +868,13 @@
       const parts = dayFirstParts(f, c, options, wanted, builtins.test(/^en-DE$/i, builtins.string(tag)));
       if (parts !== undefined) return parts;
     }
-    if (form !== undefined) return localParts(form, f, c, options);
+    if (form !== undefined) {
+      // A weekday with the time a time method adds is joined to it in ways that differ by language and are not written here.
+      if (f.weekday !== undefined && f.hour !== undefined && f.year === undefined && f.month === undefined && f.day === undefined) {
+        throw new builtins.RangeError("Unsupported options for this locale");
+      }
+      return localParts(form, f, c, options);
+    }
     const dateParts = has(f, DATE_FIELDS) ? datePart(f, c) : [];
     const timeParts = has(f, ["hour", "minute", "second", "fractionalSecondDigits"])
       ? timePart(f, c, cycle, zoneText)
