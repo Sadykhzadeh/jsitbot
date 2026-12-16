@@ -479,7 +479,12 @@
           out.hourCycle = cycle;
           out.hour12 = cycle === "h12" || cycle === "h11";
         }
+        // Spanish has no pattern for a long month with an hour, and Node reports the nearest one, which also has
+        // the seconds, and the day when a year is asked for without it.
+        const nearest = spanishNearest(given, builtins.toLowerCase(builtins.split(asked, "-")[0]));
         for (const name of RESOLVED_FIELDS) {
+          if (name === "second" && nearest.second) out.second = "numeric";
+          if (name === "day" && nearest.day) out.day = "numeric";
           // a minute that has a fraction brings the seconds
           if (name === "second" && given.second === undefined && given.minute !== undefined && given.fractionalSecondDigits !== undefined) out.second = "numeric";
           if (given[name] !== undefined) out[name] = name === "fractionalSecondDigits" ? builtins.floor(builtins.number(given[name])) : given[name];
@@ -495,7 +500,7 @@
         }
         // The minute and the second are two digits when they follow an hour or a minute, and one otherwise, whichever width was asked for.
         if (out.minute !== undefined) out.minute = out.hour !== undefined || out.second !== undefined ? "2-digit" : "numeric";
-        if (out.second !== undefined) out.second = out.minute !== undefined ? "2-digit" : "numeric";
+        if (out.second !== undefined && !nearest.second) out.second = out.minute !== undefined ? "2-digit" : "numeric";
         // A 24-hour hour is written with two digits, as Node reports it.
         // These languages write an hour of one digit before a minute that was asked for with two.
         if (out.hour === "numeric" && (out.hourCycle === "h23" || out.hourCycle === "h24") && !(local && given.minute === "2-digit")) out.hour = "2-digit";
@@ -567,6 +572,19 @@
     const tag = builtins.isArray(locales) ? locales[0] : locales;
     const language = tag === undefined ? "" : builtins.toLowerCase(builtins.split(builtins.string(tag), "-")[0]);
     return builtins.indexOfIn(["ru", "uk", "az", "tr", "fr"], language) !== -1 ? "2-digit" : "numeric";
+  }
+
+  // The fields Node adds to the resolved options of a Spanish date with a long month and an hour.
+  function spanishNearest(given, language) {
+    const none = { second: false, day: false };
+    if (language !== "es" || given.month !== "long" || given.hour === undefined || given.timeStyle !== undefined) return none;
+    const weekday = given.weekday;
+    const year = given.year !== undefined;
+    const day = given.day !== undefined;
+    return {
+      second: given.second === undefined && (weekday === undefined || (weekday === "short" && !year && !day)),
+      day: year && !day,
+    };
   }
 
   const COLLATED_LANGUAGES = ["az", "tr", "sv", "fi", "da", "no", "nb", "ru", "uk", "de", "fr", "es"];
