@@ -26,3 +26,21 @@ describe("Buffer.from with an array buffer and an offset that is not a number", 
     }, 30_000);
   }
 });
+
+// What Node 26.13 gives: an object whose length is not a number, and a DataView, make an empty buffer.
+describe("Buffer.from with an object that has no usable length", () => {
+  const cases: Array<[string, string]> = [
+    ["Buffer.from({ length: '2', 0: 1 }).length", "0"],
+    ["Buffer.from({ length: null, 0: 1 }).length", "0"],
+    ["Buffer.from({ length: -1 }).length", "0"],
+    ["Buffer.from({ length: 2, 0: 1, 1: 2 }).length", "2"],
+    ["Buffer.from(new DataView(new ArrayBuffer(2))).length", "0"],
+    ["Buffer.from({}).length", "TypeError ERR_INVALID_ARG_TYPE"],
+  ];
+
+  for (const [code, expected] of cases) {
+    test(code, async () => {
+      expect(await value(code)).toBe(expected);
+    }, 30_000);
+  }
+});

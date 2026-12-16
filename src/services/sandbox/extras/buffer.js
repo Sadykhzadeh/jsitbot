@@ -207,12 +207,6 @@
     return out;
   }
 
-  function copyBytes(source) {
-    const out = new builtins.Uint8Array(source.length);
-    builtins.typedArraySet(out, source);
-    return out;
-  }
-
   function fromArrayBuffer(buffer, offsetArgument, lengthArgument) {
     const byteLength = buffer.byteLength;
     const number = +offsetArgument;
@@ -241,7 +235,7 @@
     }
     if (builtins.arrayBufferIsView(value)) {
       if (builtins.hasSlots(value, "[object DataView]")) {
-        return asBuffer(copyBytes(new builtins.Uint8Array(value.buffer, value.byteOffset, value.byteLength)));
+        return asBuffer(new builtins.Uint8Array(0));
       }
       return asBuffer(new builtins.Uint8Array(value));
     }
@@ -250,6 +244,8 @@
       if (primitive != null && primitive !== value && (typeof primitive === "string" || typeof primitive === "object")) {
         return from(primitive, encodingOrOffset, length);
       }
+      if (value.length !== undefined && typeof value.length !== "number") return asBuffer(new builtins.Uint8Array(0));
+      if (value.length === undefined && builtins.isInstance(value.buffer, builtins.ArrayBuffer)) return asBuffer(new builtins.Uint8Array(0));
       if (builtins.isArray(value) || typeof value.length === "number") {
         return asBuffer(bytesOfList(value));
       }
