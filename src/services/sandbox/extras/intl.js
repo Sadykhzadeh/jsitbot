@@ -542,15 +542,20 @@
     return builtins.indexOfIn(["ru", "uk", "az", "tr", "fr"], language) !== -1 ? "2-digit" : "numeric";
   }
 
-  const COLLATED_LANGUAGES = ["az", "tr", "sv", "fi", "da", "no"];
+  const COLLATED_LANGUAGES = ["az", "tr", "sv", "fi", "da", "no", "nb", "ru", "uk", "de", "fr", "es"];
 
   // The locale a Collator reports for the languages whose sorting the sandbox follows
-  // (the alphabets of collate.js): the language alone, as Node reports it.
+  // (the alphabets of collate.js): the language alone, as Node reports it, with the region of de-AT and fr-CA.
   function collatorLocale(locales) {
     const tag = builtins.isArray(locales) ? locales[0] : locales;
     if (tag !== undefined) {
-      const language = builtins.toLowerCase(builtins.split(builtins.string(tag), "-")[0]);
-      if (builtins.indexOfIn(COLLATED_LANGUAGES, language) !== -1) return language;
+      const parts = builtins.split(builtins.string(tag), "-");
+      const language = builtins.toLowerCase(parts[0]);
+      if (builtins.indexOfIn(COLLATED_LANGUAGES, language) !== -1) {
+        // de-AT and fr-CA have collation data of their own, so Node keeps their region.
+        const region = parts.length > 1 ? builtins.toUpperCase(parts[1]) : "";
+        return (language === "de" && region === "AT") || (language === "fr" && region === "CA") ? language + "-" + region : language;
+      }
     }
     return reportedLocale(locales, true);
   }
