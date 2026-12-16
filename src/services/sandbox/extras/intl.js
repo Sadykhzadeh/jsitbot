@@ -1221,13 +1221,13 @@
     #numeric;
 
     constructor(locales, options) {
-      checkNumbering(locales, options);
       // Azerbaijani in Cyrillic has phrases of its own in Node, which are not here, so that script is refused.
       checkLocale(locales, /^(?:en|ru|uk|tr|de|fr|es|az(?!-cyrl))(-[A-Za-z0-9]+)*$/i);
       this.#locale = relativeLocale(locales);
       if (options === null) throw new builtins.TypeError("Intl.RelativeTimeFormat called on null or undefined");
       const given = options === undefined ? { __proto__: null } : Object(options);
       choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "RelativeTimeFormat");
+      checkNumbering(locales, given);
       this.#style = choose(given, "style", ["long", "short", "narrow"], "long", "RelativeTimeFormat");
       // Node writes the short and narrow styles of most English regions with other abbreviations and plurals,
       // and the long style of the regions that write a comma for the decimal point with other numbers, so a
@@ -2086,9 +2086,9 @@
       this.#locale = reportedLocale(locales, false);
       const given = options === undefined ? { __proto__: null } : Object(options);
       choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "DisplayNames");
+      this.#style = choose(given, "style", ["long", "short", "narrow"], "long", "DisplayNames");
       this.#type = choose(given, "type", ["language", "region", "currency", "script"], undefined, "DisplayNames");
       if (this.#type === undefined) throw new builtins.TypeError("invalid_argument");
-      this.#style = choose(given, "style", ["long", "short", "narrow"], "long", "DisplayNames");
       this.#fallback = choose(given, "fallback", ["code", "none"], "code", "DisplayNames");
       this.#languageDisplay = choose(given, "languageDisplay", ["dialect", "standard"], "dialect", "DisplayNames");
     }
