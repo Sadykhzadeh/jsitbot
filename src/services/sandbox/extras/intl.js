@@ -490,7 +490,9 @@
         // The pattern with the hour after the seconds, or with a fraction of one digit alone for them, has no day.
         const hourSecond = !local && given.hour !== undefined && given.second !== undefined && given.minute === undefined && given.dateStyle === undefined && given.timeStyle === undefined;
         const fractionOnly = hourSecond && given.second === "2-digit" && given.fractionalSecondDigits !== undefined && builtins.floor(builtins.number(given.fractionalSecondDigits)) === 1;
-        const hourLast = hourSecond && given.hour === "2-digit" && given.second === "numeric" && (out.hourCycle === "h23" || out.hourCycle === "h24");
+        // With h24 asked for, the hour comes last whatever its width and the width of the seconds are, and it keeps the width it was given.
+        const hour24 = hourSecond && given.hourCycle === "h24" && given.hour12 === undefined && !(fractionOnly && !dayFirst);
+        const hourLast = hour24 || (hourSecond && given.hour === "2-digit" && given.second === "numeric" && (out.hourCycle === "h23" || out.hourCycle === "h24"));
         const secondAfter = hourSecond && !fractionOnly && !hourLast;
         // a fraction of one digit with two-digit seconds and no hour is written with the seconds after it, and Node reports the day
         const secondFraction = dayFirst && given.hour === undefined && given.minute === undefined && given.second === "2-digit" && given.fractionalSecondDigits !== undefined && builtins.floor(builtins.number(given.fractionalSecondDigits)) === 1 && given.dateStyle === undefined && given.timeStyle === undefined;
@@ -515,6 +517,7 @@
           }
         }
         if (fractionOnly) delete out.second;
+        if (hour24 && out.hour !== undefined) out.hour = "numeric";
         // The minute and the second are two digits when they follow an hour or a minute, and one otherwise, whichever width was asked for.
         if (out.minute !== undefined) out.minute = out.hour !== undefined || out.second !== undefined ? "2-digit" : "numeric";
         if (out.second !== undefined && !nearest.second) out.second = out.minute !== undefined ? "2-digit" : "numeric";
@@ -538,6 +541,7 @@
         // A 24-hour hour is written with two digits, as Node reports it.
         // These languages write an hour of one digit before a minute that was asked for with two.
         if (out.hour === "numeric" && (out.hourCycle === "h23" || out.hourCycle === "h24") && !((local || (dayFirst && (given.second === undefined || given.second === "2-digit"))) && given.minute === "2-digit")
+          && !(given.hourCycle === "h24" && given.hour12 === undefined && given.hour !== undefined && given.second !== undefined && given.minute === undefined)
           && !(dayFirst && out.hourCycle === "h24" && given.fractionalSecondDigits !== undefined && given.minute === undefined && given.second === undefined)) out.hour = "2-digit";
         // Node's nearest pattern for a short weekday with a two-digit or long month has an hour and a minute
         if (given.weekday === "short" && (given.month === "2-digit" || given.month === "long") && given.day === undefined && given.year === undefined
