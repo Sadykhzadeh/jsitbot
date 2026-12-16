@@ -820,11 +820,21 @@
   function dayFirstWritesOf(locales, method, options) {
     if (dayAfterYear(options) || monthAfterWeekday(options)) {
       const rest = builtins.assign({ __proto__: null }, options, { year: undefined, day: undefined, weekday: undefined, month: undefined });
-      if (rest.hour === undefined && rest.minute === undefined && rest.second === undefined) return false;
+      if (rest.hour === undefined && rest.minute === undefined && rest.second === undefined) return method !== "toLocaleTimeString" && dayFirstTag(locales);
       return dayFirstWritesOf(locales, "toLocaleTimeString", rest);
     }
     if (secondAfterHour(options)) options = builtins.assign({ __proto__: null }, options, { second: undefined, fractionalSecondDigits: undefined });
+    // A weekday with no day, or with a numeric month, is written as en-US writes it, which is how Node writes it.
+    if (method !== "toLocaleTimeString" && options !== undefined && options !== null && (options.weekday === "short" || options.weekday === "long")
+      && options.day === undefined && (options.month === undefined || options.month === "numeric")
+      && options.hour === undefined && options.fractionalSecondDigits === undefined
+      && options.timeZoneName === undefined && options.dateStyle === undefined && options.timeStyle === undefined && dayFirstTag(locales)) return true;
     return dayFirstWhole(locales, method, options);
+  }
+
+  function dayFirstTag(locales) {
+    const tag = builtins.isArray(locales) ? locales[0] : locales;
+    return tag !== undefined && builtins.test(DAY_FIRST_TAG, builtins.string(tag));
   }
 
   // Whether day first writes a date with these options whole, at a fixed clock.
