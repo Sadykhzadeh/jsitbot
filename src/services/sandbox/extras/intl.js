@@ -879,8 +879,10 @@
       out.pluralCategories = builtins.sliceOf(this.#entry.categories);
       out.roundingIncrement = digits.roundingIncrement === undefined ? 1 : builtins.number(digits.roundingIncrement);
       out.roundingMode = digits.roundingMode === undefined ? "halfExpand" : digits.roundingMode;
-      out.roundingPriority = priority;
-      out.trailingZeroDisplay = digits.trailingZeroDisplay === undefined ? "auto" : digits.trailingZeroDisplay;
+      const trailingZeros = digits.trailingZeroDisplay === undefined ? "auto" : digits.trailingZeroDisplay;
+      // Node reports the priority as auto whenever trailing zeros are stripped, as NumberFormat does.
+      out.roundingPriority = trailingZeros === "stripIfInteger" ? "auto" : priority;
+      out.trailingZeroDisplay = trailingZeros;
       return out;
     }
   }
