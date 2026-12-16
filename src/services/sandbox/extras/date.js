@@ -918,6 +918,19 @@
     return builtins.assign({ __proto__: null }, options, { hour: undefined });
   }
 
+  // A two-digit hour of a 24-hour clock with a fraction of one digit and no minute has the hour in a parenthetical after the fraction.
+  function hourAfterFraction(parts, c, digits) {
+    let at = 0;
+    while (at < parts.length && parts[at].type !== "hour") at++;
+    const out = [];
+    for (let i = 0; i < at; i++) out[out.length] = parts[i];
+    out[out.length] = { type: "fractionalSecond", value: builtins.slice(builtins.string(c.milliseconds + 1000), 1, 1 + digits) };
+    out[out.length] = { type: "literal", value: " (hour: " };
+    out[out.length] = parts[at];
+    out[out.length] = { type: "literal", value: ")" };
+    return out;
+  }
+
   function layoutParts(date, method, locales, options) {
     options = h24Fraction(options);
     checkLocales(locales);
@@ -974,7 +987,7 @@
         };
     // A year before 1 is written as the year of its era, which Node writes without the era: year 0 is 1.
     if (c.year < 1) c.year = 1 - c.year;
-    const finish = (parts) => tailDigits === undefined ? parts : joined(
+    const finish = (parts) => tailDigits === undefined ? parts : tailDigits === 1 && f.hour === "2-digit" && cycle === "h23" ? hourAfterFraction(parts, c, tailDigits) : joined(
       parts,
       { type: "literal", value: " \u251cF14: " },
       { type: "fractionalSecond", value: builtins.slice(builtins.string(c.milliseconds + 1000), 1, 1 + tailDigits) },
