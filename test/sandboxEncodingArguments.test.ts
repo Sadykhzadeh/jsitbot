@@ -58,3 +58,10 @@ describe("TextDecoder constructor looks at the options before the label", () => 
     }, 30_000);
   }
 });
+
+describe("TextEncoder.encode with a symbol", () => {
+  test("throws the TypeError of a symbol turned into a string", async () => {
+    expect(await value("new TextEncoder().encode(Symbol('x'))")).toBe("TypeError ");
+    expect(await value("new TextEncoder().encode(null).length")).toBe("4");
+  }, 30_000);
+});

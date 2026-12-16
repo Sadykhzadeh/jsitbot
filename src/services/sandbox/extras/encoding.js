@@ -74,7 +74,7 @@
 
   // The UTF-8 bytes of a string, as a Uint8Array.
   function encodeUtf8(input = "") {
-    const text = builtins.string(input);
+    const text = `${input}`;
     const bytes = new builtins.Uint8Array(text.length * 3);
     const { written } = encode(text, bytes, bytes.length);
 
