@@ -461,6 +461,9 @@
       if (parts.length === 0) add("weekday", weekday);
       else if (f.day !== undefined && f.month !== undefined) {
         builtins.unshift(parts, { type: "weekday", value: weekday }, { type: "literal", value: ", " });
+      } else if (f.year === "2-digit" && f.weekday === "short" && f.day === undefined && f.month === undefined) {
+        // a short weekday comes before a two-digit year, which is the only year it does not follow
+        builtins.unshift(parts, { type: "weekday", value: weekday }, { type: "literal", value: " " });
       } else {
         add("literal", " ");
         add("weekday", weekday);
@@ -725,7 +728,7 @@
     const space = { type: "literal", value: " " };
     let head;
     if (options.day === undefined) {
-      head = options.weekday === "long" ? [...year, space, ...weekday] : [...weekday, space, ...year];
+      head = options.weekday === "short" ? [...weekday, space, ...year] : [...year, space, ...weekday];
     } else if (options.weekday !== undefined) {
       head = [...day, space, ...weekday, space, ...year];
     } else if (options.year === "numeric" || options.day === "2-digit") {
