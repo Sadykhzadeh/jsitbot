@@ -567,7 +567,7 @@
         throw new builtins.RangeError("Invalid language tag: " + tag);
       }
     }
-    if (typeof locales === "string" && checkedCount < 200) {
+    if (typeof locales === "string" && checkedCount < 400) {
       checkedTags[locales] = true;
       checkedCount++;
     }
@@ -1228,11 +1228,20 @@
 
   // The numbering system is Latin digits only. A numbering system named by an option or by the -u-nu-
   // keyword of the tag is refused, rather than written in Latin digits under its own name.
+  const numberingOf = { __proto__: null };
   function checkNumbering(locales, options) {
     const tag = builtins.isArray(locales) ? locales[0] : locales;
-    const parts = tag === undefined ? [] : builtins.split(builtins.toLowerCase(builtins.string(tag)), "-");
-    const at = builtins.indexOfIn(parts, "nu");
-    const named = [at === -1 ? undefined : parts[at + 1]];
+    let keyword = typeof tag === "string" ? numberingOf[tag] : undefined;
+    if (keyword === undefined) {
+      const parts = tag === undefined ? [] : builtins.split(builtins.toLowerCase(builtins.string(tag)), "-");
+      const at = builtins.indexOfIn(parts, "nu");
+      keyword = at === -1 ? null : parts[at + 1];
+      if (typeof tag === "string" && checkedCount < 400) {
+        numberingOf[tag] = keyword;
+        checkedCount++;
+      }
+    }
+    const named = [keyword === null ? undefined : keyword];
     if (options !== undefined && options !== null && options.numberingSystem !== undefined) {
       named[named.length] = builtins.toLowerCase(builtins.string(options.numberingSystem));
     }

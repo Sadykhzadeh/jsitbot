@@ -324,6 +324,19 @@ describe("tampering with built-ins", () => {
     `)).toBe(Array(3).fill("3/5/2024|05/03/2024|05/03/2024|RangeError|RangeError|RangeError").join("|"));
   });
 
+  test("a numbering system named by a tag is refused on every construction, not only the first", async () => {
+    expect(await value(`
+      const out = [];
+      for (let i = 0; i < 3; i++) {
+        out.push(new Intl.NumberFormat("en-US").format(1234.5));
+        for (const tag of ["en-US-u-nu-arab", "en-US-u-nu-latn"]) {
+          try { out.push(new Intl.NumberFormat(tag).format(1)); } catch (error) { out.push(error.name); }
+        }
+      }
+      return out.join("|");
+    `)).toBe(Array(3).fill("1,234.5|RangeError|1").join("|"));
+  });
+
   test("formatters read no option from Object.prototype when none is given", async () => {
     expect(await value(`
       Object.prototype.style = "unit";
