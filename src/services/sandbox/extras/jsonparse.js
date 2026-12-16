@@ -208,7 +208,7 @@
     try {
       return builtins.apply(original, this, [source, reviver]);
     } catch (error) {
-      if (!(error instanceof SyntaxError)) throw error;
+      if (!(builtins.isInstance(error, builtins.SyntaxError))) throw error;
       let failure = null;
       try {
         parseText(source);

@@ -225,7 +225,7 @@
       try {
         builtins.numberToLocaleString(0, locales, options);
       } catch (error) {
-        if (error instanceof builtins.RangeError) {
+        if (builtins.isInstance(error, builtins.RangeError)) {
           throw new builtins.RangeError(builtins.replace(builtins.replace(error.message, " for Number.prototype.toLocaleString options", " for Intl.NumberFormat options"), "for Number.prototype.toLocaleString() ", "for Intl.NumberFormat() "));
         }
         throw error;
@@ -446,7 +446,7 @@
       try {
         write(new Date(0), locales, given);
       } catch (error) {
-        if (error instanceof builtins.RangeError) {
+        if (builtins.isInstance(error, builtins.RangeError)) {
           throw new builtins.RangeError(builtins.replace(error.message, / for Date\.prototype\.\w+ options/, " for Intl.DateTimeFormat options"));
         }
         throw error;

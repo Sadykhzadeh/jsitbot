@@ -95,7 +95,7 @@
     }
 
     encodeInto(source, destination) {
-      if (!(destination instanceof builtins.Uint8Array)) {
+      if (!(builtins.isInstance(destination, builtins.Uint8Array))) {
         throw argumentError("dest", "an instance of Uint8Array", destination);
       }
       return encode(builtins.string(source), destination, destination.length);
@@ -104,7 +104,7 @@
 
   function bytesOf(input) {
     if (input === undefined) return new builtins.Uint8Array(0);
-    if (input instanceof builtins.ArrayBuffer || (typeof builtins.SharedArrayBuffer === "function" && input instanceof builtins.SharedArrayBuffer)) {
+    if (builtins.isInstance(input, builtins.ArrayBuffer) || (typeof builtins.SharedArrayBuffer === "function" && builtins.isInstance(input, builtins.SharedArrayBuffer))) {
       return new builtins.Uint8Array(input);
     }
     if (builtins.arrayBufferIsView(input)) {

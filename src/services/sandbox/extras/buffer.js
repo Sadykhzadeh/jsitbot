@@ -235,7 +235,7 @@
 
   function from(value, encodingOrOffset, length) {
     if (typeof value === "string") return asBuffer(bytesOfString(value, encodingOf(encodingOrOffset)));
-    if (value instanceof builtins.ArrayBuffer || (typeof builtins.SharedArrayBuffer === "function" && value instanceof builtins.SharedArrayBuffer)) {
+    if (builtins.isInstance(value, builtins.ArrayBuffer) || (typeof builtins.SharedArrayBuffer === "function" && builtins.isInstance(value, builtins.SharedArrayBuffer))) {
       return fromArrayBuffer(value, encodingOrOffset, length);
     }
     if (builtins.arrayBufferIsView(value)) {
@@ -287,7 +287,7 @@
     let total = 0;
     for (let i = 0; i < list.length; i++) {
       const item = list[i];
-      if (!(item instanceof builtins.Uint8Array)) {
+      if (!(builtins.isInstance(item, builtins.Uint8Array))) {
         throw argumentError("list[" + i + "]", "must be an instance of Buffer or Uint8Array", item);
       }
       total += item.length;
@@ -308,7 +308,7 @@
 
   function byteLength(value, encoding) {
     if (typeof value !== "string") {
-      if (builtins.arrayBufferIsView(value) || value instanceof builtins.ArrayBuffer || (typeof builtins.SharedArrayBuffer === "function" && value instanceof builtins.SharedArrayBuffer)) {
+      if (builtins.arrayBufferIsView(value) || builtins.isInstance(value, builtins.ArrayBuffer) || (typeof builtins.SharedArrayBuffer === "function" && builtins.isInstance(value, builtins.SharedArrayBuffer))) {
         return value.byteLength;
       }
       throw argumentError("string", "must be of type string or an instance of Buffer or ArrayBuffer", value);
@@ -430,7 +430,7 @@
   function needleOf(value, encoding) {
     if (typeof value === "number") return builtins.typedArrayOf(value & 255);
     if (typeof value === "string") return bytesOfString(value, encodingOf(encoding));
-    if (value instanceof builtins.Uint8Array) return value;
+    if (builtins.isInstance(value, builtins.Uint8Array)) return value;
     throw nodeError(
       builtins.TypeError,
       "ERR_INVALID_ARG_TYPE",
@@ -672,7 +672,7 @@
 
     // A copy of the bytes of elements of a typed array: offset and length count elements.
     static copyBytesFrom(view, offset, length) {
-      if (!builtins.arrayBufferIsView(view) || view instanceof builtins.DataView) throw argumentError("view", "must be an instance of TypedArray", view);
+      if (!builtins.arrayBufferIsView(view) || builtins.isInstance(view, builtins.DataView)) throw argumentError("view", "must be an instance of TypedArray", view);
       const count = view.length;
       const from = offset === undefined ? 0 : checkPosition(offset, "offset", 0, MAX_SAFE);
       if (from >= count) return asBuffer(new builtins.Uint8Array(0));
@@ -686,8 +686,8 @@
     }
 
     static compare(first, second) {
-      if (!(first instanceof builtins.Uint8Array)) throw argumentError("buf1", "must be an instance of Buffer or Uint8Array", first);
-      if (!(second instanceof builtins.Uint8Array)) throw argumentError("buf2", "must be an instance of Buffer or Uint8Array", second);
+      if (!(builtins.isInstance(first, builtins.Uint8Array))) throw argumentError("buf1", "must be an instance of Buffer or Uint8Array", first);
+      if (!(builtins.isInstance(second, builtins.Uint8Array))) throw argumentError("buf2", "must be an instance of Buffer or Uint8Array", second);
       return compareBytes(first, second);
     }
 
@@ -723,7 +723,7 @@
     }
 
     equals(other) {
-      if (!(other instanceof builtins.Uint8Array)) throw argumentError("otherBuffer", "must be an instance of Buffer or Uint8Array", other);
+      if (!(builtins.isInstance(other, builtins.Uint8Array))) throw argumentError("otherBuffer", "must be an instance of Buffer or Uint8Array", other);
       if (this.length !== other.length) return false;
       for (let i = 0; i < this.length; i++) {
         if (this[i] !== other[i]) return false;
@@ -819,7 +819,7 @@
     }
 
     compare(target, targetStart, targetEnd, sourceStart, sourceEnd) {
-      if (!(target instanceof builtins.Uint8Array)) throw argumentError("target", "must be an instance of Buffer or Uint8Array", target);
+      if (!(builtins.isInstance(target, builtins.Uint8Array))) throw argumentError("target", "must be an instance of Buffer or Uint8Array", target);
       const tfrom = targetStart === undefined ? 0 : checkPosition(targetStart, "targetStart", 0, MAX_SAFE);
       const tto = targetEnd === undefined ? target.length : checkPosition(targetEnd, "targetEnd", 0, target.length);
       const from = sourceStart === undefined ? 0 : checkPosition(sourceStart, "sourceStart", 0, MAX_SAFE);
@@ -828,7 +828,7 @@
     }
 
     copy(target, targetStart, sourceStart, sourceEnd) {
-      if (!(target instanceof builtins.Uint8Array)) throw argumentError("target", "must be an instance of Buffer or Uint8Array", target);
+      if (!(builtins.isInstance(target, builtins.Uint8Array))) throw argumentError("target", "must be an instance of Buffer or Uint8Array", target);
       const to = targetStart === undefined ? 0 : integerOf(targetStart);
       if (to < 0) throw outOfRange("targetStart", ">= 0", to);
       const from = sourceStart === undefined ? 0 : integerOf(sourceStart);

@@ -90,7 +90,7 @@
       let chunk;
       if (isBlob(item)) {
         chunk = bytesOf.get(item);
-      } else if (item instanceof builtins.ArrayBuffer || (typeof builtins.SharedArrayBuffer === "function" && item instanceof builtins.SharedArrayBuffer)) {
+      } else if (builtins.isInstance(item, builtins.ArrayBuffer) || (typeof builtins.SharedArrayBuffer === "function" && builtins.isInstance(item, builtins.SharedArrayBuffer))) {
         chunk = new builtins.Uint8Array(item.slice(0));
       } else if (builtins.arrayBufferIsView(item)) {
         chunk = new builtins.Uint8Array(item.buffer.slice(item.byteOffset, item.byteOffset + item.byteLength));

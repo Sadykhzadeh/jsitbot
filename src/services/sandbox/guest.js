@@ -2698,6 +2698,7 @@
     isArray,
     arrayFrom: Array.from.bind(Array),
     from: toCharacters,
+    isInstance: (value, Class) => isPrototypeOfObject(Class.prototype, value),
     regExpSource: regExpSourceOf,
     regExpFlags: regExpFlagsOf,
     iteratorPrototype,
@@ -3041,7 +3042,7 @@
           try {
             return reflectApply(helperReturn, this, []);
           } catch (error) {
-            if (error instanceof TypeError && error.message === "not a function") return { value: undefined, done: true };
+            if (isPrototypeOfObject(TypeError.prototype, error) && error.message === "not a function") return { value: undefined, done: true };
             throw error;
           }
         },
@@ -3060,7 +3061,7 @@
     value: {
       any(values) {
         return promiseThen(reflectApply(promiseAny, this, [values]), undefined, function (error) {
-          if (error instanceof AggregateErrorClass && !hasOwn(error, "message") && hasOwn(error, "errors")) {
+          if (isPrototypeOfObject(AggregateErrorClass.prototype, error) && !hasOwn(error, "message") && hasOwn(error, "errors")) {
             defineProperty(error, "message", { value: "All promises were rejected", writable: true, configurable: true, enumerable: false });
           }
           throw error;
@@ -3117,7 +3118,7 @@
       try {
         return reflectApply(engineStringify, this, arguments);
       } catch (error) {
-        if (error instanceof TypeError && error.message === "circular reference") {
+        if (isPrototypeOfObject(TypeError.prototype, error) && error.message === "circular reference") {
           if (circular === undefined) circular = evalExtra("circular")();
           let text = null;
           try {
