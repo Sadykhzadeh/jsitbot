@@ -275,7 +275,7 @@
           out.unit = asked.unit;
           out.unitDisplay = asked.unitDisplay === undefined ? "short" : asked.unitDisplay;
         }
-        out.minimumIntegerDigits = asked.minimumIntegerDigits === undefined ? 1 : builtins.number(asked.minimumIntegerDigits);
+        out.minimumIntegerDigits = asked.minimumIntegerDigits === undefined ? 1 : builtins.floor(builtins.number(asked.minimumIntegerDigits));
         const sigAsked = asked.minimumSignificantDigits !== undefined || asked.maximumSignificantDigits !== undefined;
         const fracAsked = asked.minimumFractionDigits !== undefined || asked.maximumFractionDigits !== undefined;
         // A compact number with no digits asked for is rounded to two significant digits, or to whole
@@ -285,14 +285,14 @@
         if (!sigAsked || priority !== "auto") {
           const base = style === "currency" ? currencyDigits(out.currency) : 0;
           const top = style === "currency" ? base : style === "percent" ? 0 : 3;
-          const min = asked.minimumFractionDigits === undefined ? undefined : builtins.number(asked.minimumFractionDigits);
-          const max = asked.maximumFractionDigits === undefined ? undefined : builtins.number(asked.maximumFractionDigits);
+          const min = asked.minimumFractionDigits === undefined ? undefined : builtins.floor(builtins.number(asked.minimumFractionDigits));
+          const max = asked.maximumFractionDigits === undefined ? undefined : builtins.floor(builtins.number(asked.maximumFractionDigits));
           out.minimumFractionDigits = compactDigits ? 0 : min === undefined ? builtins.min(base, max === undefined ? base : max) : min;
           out.maximumFractionDigits = compactDigits ? 0 : max === undefined ? builtins.max(top, out.minimumFractionDigits) : max;
         }
         if (sigAsked || priority !== "auto") {
-          out.minimumSignificantDigits = asked.minimumSignificantDigits === undefined ? 1 : builtins.number(asked.minimumSignificantDigits);
-          out.maximumSignificantDigits = asked.maximumSignificantDigits === undefined ? (compactDigits ? 2 : 21) : builtins.number(asked.maximumSignificantDigits);
+          out.minimumSignificantDigits = asked.minimumSignificantDigits === undefined ? 1 : builtins.floor(builtins.number(asked.minimumSignificantDigits));
+          out.maximumSignificantDigits = asked.maximumSignificantDigits === undefined ? (compactDigits ? 2 : 21) : builtins.floor(builtins.number(asked.maximumSignificantDigits));
         }
         const grouping = asked.useGrouping;
         const compact = asked.notation === "compact" ? "min2" : "auto";
@@ -897,16 +897,16 @@
 
     resolvedOptions() {
       const digits = this.#digits;
-      const out = { locale: this.#reported, type: this.#type, notation: "standard", minimumIntegerDigits: digits.minimumIntegerDigits === undefined ? 1 : builtins.number(digits.minimumIntegerDigits) };
+      const out = { locale: this.#reported, type: this.#type, notation: "standard", minimumIntegerDigits: digits.minimumIntegerDigits === undefined ? 1 : builtins.floor(builtins.number(digits.minimumIntegerDigits)) };
       const priority = digits.roundingPriority === undefined ? "auto" : digits.roundingPriority;
       const bySignificant = digits.minimumSignificantDigits !== undefined || digits.maximumSignificantDigits !== undefined;
       // Node lists the significant digits alone when they are asked for or when a rounding priority is, and the fraction digits otherwise.
       if (bySignificant || priority !== "auto") {
-        out.minimumSignificantDigits = digits.minimumSignificantDigits === undefined ? 1 : builtins.number(digits.minimumSignificantDigits);
-        out.maximumSignificantDigits = digits.maximumSignificantDigits === undefined ? 21 : builtins.number(digits.maximumSignificantDigits);
+        out.minimumSignificantDigits = digits.minimumSignificantDigits === undefined ? 1 : builtins.floor(builtins.number(digits.minimumSignificantDigits));
+        out.maximumSignificantDigits = digits.maximumSignificantDigits === undefined ? 21 : builtins.floor(builtins.number(digits.maximumSignificantDigits));
       } else {
-        const min = digits.minimumFractionDigits === undefined ? undefined : builtins.number(digits.minimumFractionDigits);
-        const max = digits.maximumFractionDigits === undefined ? undefined : builtins.number(digits.maximumFractionDigits);
+        const min = digits.minimumFractionDigits === undefined ? undefined : builtins.floor(builtins.number(digits.minimumFractionDigits));
+        const max = digits.maximumFractionDigits === undefined ? undefined : builtins.floor(builtins.number(digits.maximumFractionDigits));
         out.minimumFractionDigits = min === undefined ? builtins.min(0, max === undefined ? 0 : max) : min;
         out.maximumFractionDigits = max === undefined ? builtins.max(3, out.minimumFractionDigits) : max;
       }
