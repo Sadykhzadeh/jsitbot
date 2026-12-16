@@ -1373,13 +1373,49 @@
   // The segments have no constructor of their own, so they print as plain objects.
   delete Segments.prototype.constructor;
 
+  // The regions each language has segmentation data for, which the locale of a Segmenter keeps; any other region is dropped.
+  const SEGMENTER_REGIONS = {
+    __proto__: null,
+    de: "AT BE CH DE IT LI LU",
+    ru: "BY KG KZ MD RU UA",
+    az: "AZ",
+    tr: "CY TR",
+    uk: "UA",
+    fr: "BE BF BI BJ BL CA CD CF CG CH CI CM DJ DZ FR GA GF GN GP GQ HT KM LU MA MC MF MG ML MQ MR MU NC NE PF PM RE RW SC SN SY TD TG TN VU WF YT",
+    es: "AR BO BR BZ CL CO CR CU DO EA EC ES GQ GT HN IC MX NI PA PE PH PR PY SV US UY VE 419",
+  };
+
+  // The locale of a Segmenter for the languages of the sandbox other than English: the language, the script
+  // of Azerbaijani's Latin and Cyrillic and the region where there is data for it, as Node reports them.
+  function segmenterLocale(locales) {
+    const tag = builtins.isArray(locales) ? locales[0] : locales;
+    if (tag === undefined) return reportedLocale(locales, false);
+    const parts = builtins.split(builtins.string(tag), "-");
+    const language = builtins.toLowerCase(parts[0]);
+    if (!builtins.hasOwn(SEGMENTER_REGIONS, language)) return reportedLocale(locales, false);
+    let at = 1;
+    let script = "";
+    if (at < parts.length && parts[at].length === 4) {
+      script = builtins.toUpperCase(builtins.slice(parts[at], 0, 1)) + builtins.toLowerCase(builtins.slice(parts[at], 1));
+      at++;
+    }
+    let region = "";
+    if (at < parts.length && (parts[at].length === 2 || (parts[at].length === 3 && builtins.test(/^[0-9]+$/, parts[at])))) {
+      region = builtins.toUpperCase(parts[at]);
+    }
+    if (language !== "az" && script !== "") region = "";
+    if (language !== "az" || (script !== "Latn" && script !== "Cyrl")) script = "";
+    if (region !== "" && builtins.indexOfIn(builtins.split(SEGMENTER_REGIONS[language], " "), region) === -1) region = "";
+    return language + (script === "" ? "" : "-" + script) + (region === "" ? "" : "-" + region);
+  }
+
   class Segmenter {
     #locale;
     #granularity;
 
     constructor(locales, options) {
       checkLocales(locales);
-      this.#locale = reportedLocale(locales, false);
+      this.#locale = segmenterLocale(locales);
       if (options === null) throw new builtins.TypeError("invalid_argument");
       const asked = options === undefined ? { __proto__: null } : Object(options);
       choose(asked, "localeMatcher", ["lookup", "best fit"], undefined, "Segmenter");
