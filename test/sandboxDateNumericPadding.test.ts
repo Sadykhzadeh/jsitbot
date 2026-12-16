@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService({ maxResultLength: 200_000 });
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000, maxResultLength: 200_000 });
 
 // A line is what Node 26.13 gives for the date and time fields in the sandbox languages, or the name of the
 // error where the sandbox does not write those fields in that language.

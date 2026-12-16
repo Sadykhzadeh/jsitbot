@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService({ maxResultLength: 200_000 });
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000, maxResultLength: 200_000 });
 
 // Each line is what Node 26.13 gives for the options, or "refused" where the sandbox does not write them in that language.
 describe("the digital style of Intl.DurationFormat with sub-second units, checked against Node 26.13", () => {

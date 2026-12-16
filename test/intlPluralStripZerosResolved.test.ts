@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService({ maxResultLength: 200_000 });
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000, maxResultLength: 200_000 });
 
 // Each line is what Node 26.13 resolves for the rounding options of an English plural rule.
 describe("resolvedOptions of Intl.PluralRules with stripped trailing zeros, checked against Node 26.13", () => {

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService({ maxResultLength: 200_000 });
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000, maxResultLength: 200_000 });
 
 // Each line is the hour, minute, second and hour cycle that Node 26.13 resolves for the fields asked for, and the
 // text it writes for 3:04:05 on the fifth of January 2024.

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService({ maxResultLength: 200_000 });
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000, maxResultLength: 200_000 });
 
 // Each line is what Node 26.13 gives for a collator made with Unicode keywords in the tag.
 describe("the kn, kf and co keywords of a collator tag, checked against Node 26.13", () => {
