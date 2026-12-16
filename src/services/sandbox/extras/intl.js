@@ -207,6 +207,7 @@
 
   class NumberFormat {
     constructor(locales, options) {
+      checkLocales(locales);
       if (options === null) throw new builtins.TypeError("Intl.NumberFormat called on null or undefined");
       const reported = localLocale(locales);
       checkMatcher(options, "NumberFormat");
@@ -407,6 +408,7 @@
 
   class DateTimeFormat {
     constructor(locales, options) {
+      checkLocales(locales);
       const asked = localLocale(locales);
       if (options === null) throw new builtins.TypeError("Intl.DateTimeFormat called on null or undefined");
       checkMatcher(options, "DateTimeFormat");
@@ -797,14 +799,11 @@
     #shown;
 
     constructor(locales, options) {
-      const tag = checkLocale(locales, /^(?:en|ru|uk|az|tr|de|fr|es)(-[A-Za-z0-9]+)*$/i);
-      // Node names the language alone, whichever of its regions or variants was asked for.
-      this.#locale = builtins.toLowerCase(builtins.split(tag, "-")[0]);
+      checkLocales(locales);
       if (options === null) throw new builtins.TypeError("Intl.PluralRules called on null or undefined");
       const given = options === undefined ? { __proto__: null } : Object(options);
       choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "PluralRules");
       this.#type = choose(given, "type", ["cardinal", "ordinal"], "cardinal", "PluralRules");
-      this.#entry = PLURAL_RULES[this.#locale][this.#type];
       // The options are read in the order Node reads them. Only the standard notation is written here.
       const notation = choose(given, "notation", ["standard", "scientific", "engineering", "compact"], "standard", "PluralRules");
       choose(given, "compactDisplay", ["short", "long"], "short", "PluralRules");
@@ -818,6 +817,11 @@
       }
       // the digits are checked now, as a constructor does
       builtins.numberToLocaleString(0, "en-US", this.#digits);
+      // a tag the rules are not written for is refused once the options are known to be right
+      const tag = checkLocale(locales, /^(?:en|ru|uk|az|tr|de|fr|es)(-[A-Za-z0-9]+)*$/i);
+      // Node names the language alone, whichever of its regions or variants was asked for.
+      this.#locale = builtins.toLowerCase(builtins.split(tag, "-")[0]);
+      this.#entry = PLURAL_RULES[this.#locale][this.#type];
       // the integer digits only pad the number, and the category is decided by the number itself
       this.#shown = builtins.assign({ __proto__: null }, this.#digits, { minimumIntegerDigits: undefined });
       if (notation !== "standard") throw new builtins.RangeError("Intl.PluralRules is not written for " + notation + " notation");
@@ -1034,15 +1038,17 @@
     #style;
 
     constructor(locales, options) {
-      const tag = checkLocale(locales, /^(?:en(?:-(?:US|JP|PH|MX|419|ZZ|XX))?|ru|uk|az|tr|de|fr|es)$/i);
-      const language = builtins.toLowerCase(builtins.split(tag, "-")[0]);
-      this.#locale = language === "en" ? reportedLocale(locales, false) : language;
-      this.#patterns = LIST_PATTERNS[language];
+      checkLocales(locales);
       if (options === null) throw new builtins.TypeError("invalid_argument");
       const given = options === undefined ? { __proto__: null } : Object(options);
       choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "ListFormat");
       this.#type = choose(given, "type", ["conjunction", "disjunction", "unit"], "conjunction", "ListFormat");
       this.#style = choose(given, "style", ["long", "short", "narrow"], "long", "ListFormat");
+      // a tag the lists are not written for is refused once the options are known to be right
+      const tag = checkLocale(locales, /^(?:en(?:-(?:US|JP|PH|MX|419|ZZ|XX))?|ru|uk|az|tr|de|fr|es)$/i);
+      const language = builtins.toLowerCase(builtins.split(tag, "-")[0]);
+      this.#locale = language === "en" ? reportedLocale(locales, false) : language;
+      this.#patterns = LIST_PATTERNS[language];
     }
 
     format(list) {
@@ -1239,14 +1245,17 @@
     #numeric;
 
     constructor(locales, options) {
-      // Azerbaijani in Cyrillic has phrases of its own in Node, which are not here, so that script is refused.
-      checkLocale(locales, /^(?:en|ru|uk|tr|de|fr|es|az(?!-cyrl))(-[A-Za-z0-9]+)*$/i);
-      this.#locale = relativeLocale(locales);
+      checkLocales(locales);
       if (options === null) throw new builtins.TypeError("Intl.RelativeTimeFormat called on null or undefined");
       const given = options === undefined ? { __proto__: null } : Object(options);
       choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "RelativeTimeFormat");
       checkNumbering(locales, given);
       this.#style = choose(given, "style", ["long", "short", "narrow"], "long", "RelativeTimeFormat");
+      this.#numeric = choose(given, "numeric", ["always", "auto"], "always", "RelativeTimeFormat");
+      // Azerbaijani in Cyrillic has phrases of its own in Node, which are not here, so that script is refused.
+      // The tag is refused once the options are known to be right.
+      checkLocale(locales, /^(?:en|ru|uk|tr|de|fr|es|az(?!-cyrl))(-[A-Za-z0-9]+)*$/i);
+      this.#locale = relativeLocale(locales);
       // Node writes the short and narrow styles of most English regions with other abbreviations and plurals,
       // and the long style of the regions that write a comma for the decimal point with other numbers, so a
       // region that was asked for is refused unless it is written as en-US is.
@@ -1255,7 +1264,6 @@
         const asUs = this.#style === "long" ? builtins.indexOfIn(COMMA_REGIONS, region) === -1 : builtins.indexOfIn(SHORT_AS_US_REGIONS, region) !== -1;
         if (!asUs) throw new builtins.RangeError("Unsupported locale: " + region);
       }
-      this.#numeric = choose(given, "numeric", ["always", "auto"], "always", "RelativeTimeFormat");
     }
 
     format(value, unit) {
@@ -1582,9 +1590,8 @@
     #fractionalDigits;
 
     constructor(locales, options) {
-      const tag = checkLocale(locales, /^(en(-US)?|ru|uk|tr|az)$/i);
-      this.#locale = /^ru$/i.test(tag) ? "ru" : /^uk$/i.test(tag) ? "uk" : /^tr$/i.test(tag) ? "tr" : /^az$/i.test(tag) ? "az" : tag;
-      if (options === null) throw new builtins.TypeError("Intl.DurationFormat called on null or undefined");
+      checkLocales(locales);
+      if (options === null) throw new builtins.TypeError("invalid_argument");
       const given = options === undefined ? { __proto__: null } : Object(options);
       choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "DurationFormat");
       checkNumbering(locales, given);
@@ -1596,6 +1603,9 @@
         if (!(number >= 0 && number <= 9)) throw new builtins.RangeError("fractionalDigits value is out of range.");
         this.#fractionalDigits = builtins.floor(number);
       }
+      // a tag the durations are not written for is refused once the options are known to be right
+      const tag = checkLocale(locales, /^(en(-US)?|ru|uk|tr|az)$/i);
+      this.#locale = /^ru$/i.test(tag) ? "ru" : /^uk$/i.test(tag) ? "uk" : /^tr$/i.test(tag) ? "tr" : /^az$/i.test(tag) ? "az" : tag;
       // Whether every unit is what the style alone gives it, which is all that is written here.
       const plain = durationUnits({ __proto__: null }, this.#style);
       let same = true;
@@ -2191,8 +2201,8 @@
     #locale;
 
     constructor(locales, options) {
-      if (options === null) throw new builtins.TypeError("invalid_argument");
       checkLocales(locales);
+      if (options === null) throw new builtins.TypeError("invalid_argument");
       const given = options === undefined ? { __proto__: null } : Object(options);
       choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "DisplayNames");
       this.#style = choose(given, "style", ["long", "short", "narrow"], "long", "DisplayNames");
