@@ -739,10 +739,12 @@
       let offset = 0;
       let end = this.length;
       let encoding = encodingArgument;
-      if (typeof value === "string" && typeof offsetArgument === "string") {
+      // As Node reads them: an offset left out (or a string in its place) means the whole
+      // buffer, and then the end and, for a missing offset, the encoding are not looked at.
+      if (typeof value === "string" && (offsetArgument === undefined || typeof offsetArgument === "string")) {
         encoding = offsetArgument;
-      } else {
-        if (offsetArgument !== undefined) offset = checkPosition(offsetArgument, "offset", 0, MAX_SAFE);
+      } else if (offsetArgument !== undefined) {
+        offset = checkPosition(offsetArgument, "offset", 0, MAX_SAFE);
         if (typeof value === "string" && typeof endArgument === "string") {
           encoding = endArgument;
         } else if (endArgument !== undefined) {
