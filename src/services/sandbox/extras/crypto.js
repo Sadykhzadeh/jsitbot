@@ -9,6 +9,7 @@
 (function (register, seed, host, builtins) {
   "use strict";
 
+  const HEX = "0123456789abcdef";
   let a = seed[0] | 0;
   let b = seed[1] | 0;
   let c = seed[2] | 0;
@@ -69,7 +70,7 @@
       let out = "";
       for (let i = 0; i < 16; i++) {
         if (i === 4 || i === 6 || i === 8 || i === 10) out += "-";
-        out += (bytes[i] < 16 ? "0" : "") + bytes[i].toString(16);
+        out += HEX[bytes[i] >> 4] + HEX[bytes[i] & 15];
       }
       return out;
     }

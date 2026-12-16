@@ -30,7 +30,7 @@
     }
 
     const columns = [];
-    const known = Object.create(null);
+    const known = { __proto__: null };
     // The columns the caller asked for, which stay even when no row has them.
     const chosen = isArray(only);
     if (chosen) {
@@ -48,7 +48,7 @@
     if (keys.length > MAX_TABLE_ROWS) cut();
 
     for (let i = 0; i < keys.length && i < MAX_TABLE_ROWS; i++) {
-      const row = { index: keys[i], cells: Object.create(null), value: "" };
+      const row = { index: keys[i], cells: { __proto__: null }, value: "" };
       let item;
       try {
         item = data[keys[i]];

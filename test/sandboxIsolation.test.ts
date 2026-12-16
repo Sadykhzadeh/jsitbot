@@ -211,6 +211,31 @@ describe("tampering with built-ins", () => {
     `)).toBe(sums.join(","));
   });
 
+  test("replacing array, string, typed array and number methods changes nothing Blob, the disposables, randomUUID and console.table do", async () => {
+    const result = await sandbox.execute(`
+      const fail = () => { throw new Error("replaced"); };
+      Array.prototype.push = fail;
+      Array.prototype.pop = fail;
+      String.prototype.charCodeAt = fail;
+      String.prototype.toLowerCase = fail;
+      Uint8Array.prototype.set = fail;
+      Uint8Array.prototype.subarray = fail;
+      Number.prototype.toString = fail;
+      Object.create = fail;
+      const blob = new Blob(["ab", "cd"], { type: "Text/Plain" });
+      const stack = new DisposableStack();
+      let ran = 0;
+      stack.defer(() => { ran++; });
+      stack.defer(() => { ran += 2; });
+      stack.dispose();
+      console.table([{ a: 1 }, { a: 2 }]);
+      return [blob.size, blob.type, ran, crypto.randomUUID().length, (await blob.slice(1, 3).text())].join("|");
+    `);
+
+    expect(result.ok ? result.result : result.error).toBe("4|text/plain|3|36|bc");
+    expect(result.logs).toHaveLength(1);
+  });
+
   test("formatters read no option from Object.prototype when none is given", async () => {
     expect(await value(`
       Object.prototype.style = "unit";

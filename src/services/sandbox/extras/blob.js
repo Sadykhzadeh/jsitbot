@@ -37,10 +37,10 @@
   function normalizeType(value) {
     const text = builtins.string(value);
     for (let i = 0; i < text.length; i++) {
-      const code = text.charCodeAt(i);
+      const code = builtins.charCodeAt(text, i);
       if (code < 0x20 || code > 0x7e) return "";
     }
-    return text.toLowerCase();
+    return builtins.toLowerCase(text);
   }
 
   function encodeText(text, endings) {
@@ -52,7 +52,7 @@
     const out = new builtins.Uint8Array(total);
     let at = 0;
     for (let i = 0; i < chunks.length; i++) {
-      out.set(chunks[i], at);
+      builtins.typedArraySet(out, chunks[i], at);
       at += chunks[i].length;
     }
     return out;
@@ -97,7 +97,7 @@
       } else {
         chunk = encodeText(builtins.string(item), endings);
       }
-      chunks.push(chunk);
+      builtins.push(chunks, chunk);
       total += chunk.length;
     }
 
@@ -161,7 +161,7 @@
     const to = end === undefined ? size : relative(end, size);
     const span = builtins.max(to - from, 0);
     const copy = new builtins.Uint8Array(span);
-    copy.set(bytes.subarray(from, from + span));
+    builtins.typedArraySet(copy, builtins.typedArraySubarray(bytes, from, from + span));
     const blob = builtins.reflectConstruct(builtins.object, [], Blob);
     bytesOf.set(blob, copy);
     types.set(blob, contentType === undefined ? "" : normalizeType(contentType));

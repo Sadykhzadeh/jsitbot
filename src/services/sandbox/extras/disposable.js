@@ -41,7 +41,7 @@
     let failed = false;
     let error;
     while (stack.length > 0) {
-      const dispose = stack.pop();
+      const dispose = builtins.pop(stack);
       try {
         dispose();
       } catch (thrown) {
@@ -72,21 +72,21 @@
     }
     const dispose = value[builtins.symbolDispose];
     if (typeof dispose !== "function") throw new builtins.TypeError("Symbol(Symbol.dispose) is not a function");
-    entry.stack.push(() => dispose.call(value));
+    builtins.push(entry.stack, () => dispose.call(value));
     return value;
   });
 
   defineHidden(DisposableStack.prototype, "adopt", function adopt(value, onDispose) {
     const entry = stateOf(this, "adopt");
     if (typeof onDispose !== "function") throw notAFunction(onDispose);
-    entry.stack.push(() => onDispose(value));
+    builtins.push(entry.stack, () => onDispose(value));
     return value;
   });
 
   defineHidden(DisposableStack.prototype, "defer", function defer(onDispose) {
     const entry = stateOf(this, "defer");
     if (typeof onDispose !== "function") throw notAFunction(onDispose);
-    entry.stack.push(onDispose);
+    builtins.push(entry.stack, onDispose);
   });
 
   defineHidden(DisposableStack.prototype, "move", function move() {
@@ -134,26 +134,26 @@
     }
     const asyncDispose = value[builtins.symbolAsyncDispose];
     if (typeof asyncDispose === "function") {
-      entry.stack.push(() => asyncDispose.call(value));
+      builtins.push(entry.stack, () => asyncDispose.call(value));
       return value;
     }
     const dispose = value[builtins.symbolDispose];
     if (typeof dispose !== "function") throw new builtins.TypeError("Symbol(Symbol.dispose) is not a function");
-    entry.stack.push(() => dispose.call(value));
+    builtins.push(entry.stack, () => dispose.call(value));
     return value;
   });
 
   defineHidden(AsyncDisposableStack.prototype, "adopt", function adopt(value, onDispose) {
     const entry = stateOf(this, "adopt");
     if (typeof onDispose !== "function") throw notAFunction(onDispose);
-    entry.stack.push(() => onDispose(value));
+    builtins.push(entry.stack, () => onDispose(value));
     return value;
   });
 
   defineHidden(AsyncDisposableStack.prototype, "defer", function defer(onDispose) {
     const entry = stateOf(this, "defer");
     if (typeof onDispose !== "function") throw notAFunction(onDispose);
-    entry.stack.push(onDispose);
+    builtins.push(entry.stack, onDispose);
   });
 
   defineHidden(AsyncDisposableStack.prototype, "move", function move() {
@@ -174,7 +174,7 @@
     let failed = false;
     let error;
     while (entry.stack.length > 0) {
-      const dispose = entry.stack.pop();
+      const dispose = builtins.pop(entry.stack);
       try {
         await dispose();
       } catch (thrown) {
