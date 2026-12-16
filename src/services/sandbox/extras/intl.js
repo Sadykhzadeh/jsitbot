@@ -418,6 +418,9 @@
       checkMatcher(options, "DateTimeFormat");
       let given = snapshot(options, DATE_OPTION_NAMES);
       checkNumbering(locales, given);
+      const clockDropped = given.hour !== undefined;
+      given = host.extra("date").h24Fraction(given);
+      const hourDropped = clockDropped && given.hour === undefined;
       // with nothing asked for, a date is written; toLocaleString would add the time
       if (!builtins.some(FORMAT_FIELDS, (name) => given[name] !== undefined)) {
         const width = defaultDayWidth(locales);
@@ -478,7 +481,7 @@
         const zone = given.timeZone === undefined ? hostTimeZone : builtins.string(given.timeZone);
         const out = { locale: reported, calendar: "gregory", numberingSystem: "latn", timeZone: builtins.indexOfIn(UTC_ZONES, builtins.toLowerCase(zone)) === -1 ? host.extra("date").timeZoneId(zone) : "UTC" };
         const local = builtins.indexOfIn(LOCAL_LANGUAGES, builtins.toLowerCase(builtins.split(asked, "-")[0])) !== -1;
-        if (given.hour !== undefined || given.timeStyle !== undefined) {
+        if (given.hour !== undefined || given.timeStyle !== undefined || hourDropped) {
           const cycle = given.hour12 !== undefined ? (given.hour12 ? "h12" : "h23") : given.hourCycle !== undefined ? given.hourCycle : dayFirst || local ? "h23" : "h12";
           out.hourCycle = cycle;
           out.hour12 = cycle === "h12" || cycle === "h11";

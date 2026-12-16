@@ -908,7 +908,17 @@
     return parts === undefined ? undefined : mergeLiterals(parts);
   }
 
+  // With h24, a fraction of one digit for two-digit seconds and an hour and no minute is written as if
+  // the hour were not asked for, as Node writes it.
+  function h24Fraction(options) {
+    if (options === undefined || options === null || options.hourCycle !== "h24" || options.hour12 !== undefined || options.hour === undefined
+      || options.minute !== undefined || options.second !== "2-digit" || options.fractionalSecondDigits === undefined
+      || builtins.floor(builtins.number(options.fractionalSecondDigits)) !== 1 || options.dateStyle !== undefined || options.timeStyle !== undefined) return options;
+    return builtins.assign({ __proto__: null }, options, { hour: undefined });
+  }
+
   function layoutParts(date, method, locales, options) {
+    options = h24Fraction(options);
     checkLocales(locales);
     checkNumbering(locales, options);
     refuseCalendarKeyword(locales);
@@ -1095,6 +1105,7 @@
     },
     // Whether a date for en-GB or en-DE with these options is written day first, which is so only
     // for the option sets checked against Node. Any other set is written as en-US.
+    h24Fraction,
     dayFirstWrites(locales, method, options) {
       return dayFirstWritesOf(locales, method, options);
     },
