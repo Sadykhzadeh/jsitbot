@@ -152,7 +152,7 @@
             builtins.defineProperty(out, "stack", { value: source.stack, writable: true, configurable: true });
           }
           if ("cause" in source) {
-            builtins.defineProperty(out, "cause", { value: copy(source.cause), writable: true, enumerable: true, configurable: true });
+            builtins.defineProperty(out, "cause", { value: copy(source.cause), writable: true, configurable: true });
           }
           return out;
         }
