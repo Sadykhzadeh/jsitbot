@@ -1089,14 +1089,13 @@
     es: ["419", "AR", "BO", "BR", "BZ", "CL", "CO", "CR", "CU", "DO", "EA", "EC", "ES", "GQ", "GT", "HN", "IC", "MX", "NI", "PA", "PE", "PH", "PR", "PY", "SV", "US", "UY", "VE"],
   };
   const LIST_RETIRED = { __proto__: null, SU: { ru: "RU", uk: "UA", az: "AZ" }, DD: { de: "DE" }, DY: { fr: "BJ" }, FX: { fr: "FR" }, HV: { fr: "BF" }, NH: { fr: "VU" }, ZR: { fr: "CD" }, PZ: { es: "PA" } };
-  // Spanish lists that join differently in these regions are not written here.
-  const LIST_DIFFERENT = { __proto__: null, es: ["DO", "PY", "US"] };
+  // Spanish regions that close a short unit list with y (and the Dominican Republic a narrow one too)
+  const LIST_UNIT_Y = { __proto__: null, US: ["short"], PY: ["short"], DO: ["short", "narrow"] };
 
   function listLocale(language, given) {
     if (given === undefined) return language;
     let region = builtins.toUpperCase(given);
     if (LIST_RETIRED[region] !== undefined && LIST_RETIRED[region][language] !== undefined) region = LIST_RETIRED[region][language];
-    if (LIST_DIFFERENT[language] !== undefined && builtins.indexOfIn(LIST_DIFFERENT[language], region) !== -1) throw new builtins.RangeError("Incorrect locale information provided");
     return builtins.indexOfIn(LIST_REGIONS[language], region) !== -1 ? language + "-" + region : language;
   }
 
@@ -1126,6 +1125,10 @@
       this.#locale = language === "en" ? reportedLocale(locales, false) : listLocale(language, builtins.split(tag, "-")[1]);
       this.#patterns = LIST_PATTERNS[language];
       this.#spanish = language === "es";
+      const region = language === "es" ? builtins.toUpperCase(builtins.split(tag, "-")[1] || "") : "";
+      if (this.#type === "unit" && LIST_UNIT_Y[region] !== undefined && builtins.indexOfIn(LIST_UNIT_Y[region], this.#style) !== -1) {
+        this.#patterns = { unit: { ...this.#patterns.unit, [this.#style]: [this.#patterns.unit[this.#style][0], this.#patterns.unit[this.#style][1], " y "] } };
+      }
     }
 
     format(list) {
