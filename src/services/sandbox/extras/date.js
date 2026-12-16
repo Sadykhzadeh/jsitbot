@@ -166,6 +166,8 @@
     const twoDigit = asked.day === "2-digit" || asked.month === "2-digit";
     let dayPad = asked.day === "2-digit" || form.padAll === true || (form.alwaysPad && !twoDigit);
     let monthPad = asked.month === "2-digit" || form.padAll === true || (form.alwaysPad && !twoDigit);
+    // Turkish pads the month also when only the day was asked for with two digits.
+    if (form.name === "tr" && !withWeekday && asked.day === "2-digit") monthPad = true;
     if (withWeekday && form.name === "tr") {
       dayPad = asked.day === "2-digit";
       monthPad = asked.month === "2-digit";
