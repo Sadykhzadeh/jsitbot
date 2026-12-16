@@ -399,18 +399,19 @@
 
     if (engineOnly) return null;
     // The fraction is written in the place of the seconds, and it comes with them
-    // when there is a minute. With an hour the engines write it in a form that is not
-    // worth imitating, so that is left to the engine.
+    // when there is a minute. With an hour and no minute, or with a generic zone name, there is no
+    // pattern for it and Node writes it after the rest in marks of its own.
+    let tail = false;
     if (f.fractionalSecondDigits !== undefined && f.second === undefined) {
-      if (f.hour !== undefined) return null;
       if (f.minute !== undefined) f.second = "numeric";
+      else if (f.hour !== undefined || (f.timeZoneName === "shortGeneric" ? f.fractionalSecondDigits > 1 : f.timeZoneName === "longGeneric" && f.fractionalSecondDigits === 3)) tail = true;
     }
     // What the engine's formats have no sensible form for
     if (f.second !== undefined && f.hour !== undefined && f.minute === undefined) return null;
     if (f.day !== undefined && f.month === undefined && f.year !== undefined && f.weekday === undefined) return null;
     if (f.month === "narrow" && f.weekday !== undefined) return null;
 
-    return { f, utc, zone, cycle, glue };
+    return { f, utc, zone, cycle, glue, tail };
   }
 
   function name(full, width) {
@@ -839,6 +840,8 @@
     if (time !== time) return [{ type: "literal", value: "Invalid Date" }];
 
     const { f, utc, zone, cycle, glue: wanted } = resolved;
+    const tailDigits = resolved.tail ? f.fractionalSecondDigits : undefined;
+    if (tailDigits !== undefined) f.fractionalSecondDigits = undefined;
     let zoneText = f.timeZoneName === "long" ? "Coordinated Universal Time" : "UTC";
     // A named zone is read as UTC on a date moved by its offset. The name of the
     // zone local time is in comes from the host as well.
@@ -864,11 +867,17 @@
         };
     // A year before 1 is written as the year of its era, which Node writes without the era: year 0 is 1.
     if (c.year < 1) c.year = 1 - c.year;
+    const finish = (parts) => tailDigits === undefined ? parts : [
+      ...parts,
+      { type: "literal", value: " \u251cF14: " },
+      { type: "fractionalSecond", value: builtins.slice(builtins.string(c.milliseconds + 1000), 1, 1 + tailDigits) },
+      { type: "literal", value: "\u2524" },
+    ];
 
 
     if (dayFirst) {
       const parts = dayFirstParts(f, c, options, wanted, builtins.test(/^en-DE$/i, builtins.string(tag)));
-      if (parts !== undefined) return parts;
+      if (parts !== undefined) return finish(parts);
     }
     if (form !== undefined) {
       // A weekday with the time a time method adds is joined to it in ways that differ by language and are not written here.
@@ -881,7 +890,7 @@
     const timeParts = has(f, ["hour", "minute", "second", "fractionalSecondDigits"])
       ? timePart(f, c, cycle, zoneText)
       : f.timeZoneName !== undefined ? [{ type: "timeZoneName", value: zoneText }] : [];
-    if (dateParts.length === 0 || timeParts.length === 0) return builtins.concat(dateParts, timeParts);
+    if (dateParts.length === 0 || timeParts.length === 0) return finish(builtins.concat(dateParts, timeParts));
 
     let glue = wanted;
     if (glue === undefined) {
@@ -889,11 +898,11 @@
       else if (f.month === undefined && f.day === undefined && f.year === undefined && f.hour !== undefined && f.timeZoneName === undefined) {
         // An hour alone on a 24-hour clock follows a weekday after a comma, as Node writes it.
         const hourOnly24 = f.minute === undefined && f.second === undefined && (cycle === "h23" || cycle === "h24");
-        glue = hourOnly24 ? ", " : " ";
+        glue = hourOnly24 || tailDigits !== undefined ? ", " : " ";
       }
       else glue = ", ";
     }
-    return [...dateParts, { type: "literal", value: glue }, ...timeParts];
+    return finish([...dateParts, { type: "literal", value: glue }, ...timeParts]);
   }
 
   // The engine writes the clock of the local time zone and ignores timeZone, so a

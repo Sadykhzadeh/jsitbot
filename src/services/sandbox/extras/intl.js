@@ -480,6 +480,8 @@
           out.hour12 = cycle === "h12" || cycle === "h11";
         }
         for (const name of RESOLVED_FIELDS) {
+          // a minute that has a fraction brings the seconds
+          if (name === "second" && given.second === undefined && given.minute !== undefined && given.fractionalSecondDigits !== undefined) out.second = "numeric";
           if (given[name] !== undefined) out[name] = name === "fractionalSecondDigits" ? builtins.floor(builtins.number(given[name])) : given[name];
         }
         // The minute and the second are two digits when they follow an hour or a minute, and one otherwise, whichever width was asked for.
