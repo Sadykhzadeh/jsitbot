@@ -155,7 +155,7 @@ describe("the order in which the constructors check the tag and the options, che
       "DisplayNames en-gb-x {} => RangeError: Invalid language tag: en-gb-x",
       "DisplayNames en-gb-x null => RangeError: Invalid language tag: en-gb-x",
       "ListFormat de-DE {\"type\":\"x\"} => RangeError: Value x out of range for Intl.ListFormat options property type",
-      "ListFormat de-DE {} => refused",
+      "ListFormat de-DE {} => ok",
       "ListFormat de-DE null => TypeError: invalid_argument",
       "ListFormat pt {\"type\":\"x\"} => RangeError: Value x out of range for Intl.ListFormat options property type",
       "ListFormat pt {} => refused",

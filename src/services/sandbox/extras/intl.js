@@ -1076,6 +1076,30 @@
     return builtins.isArray(item) ? "[object Array]" : "#<Object>";
   }
 
+  // The regions of each language that Node has lists for, which it reports in the locale; any other region is
+  // reported as the language alone. A few retired codes stand for a region that is.
+  const LIST_REGIONS = {
+    __proto__: null,
+    ru: ["BY", "KG", "KZ", "MD", "RU", "UA"],
+    uk: ["UA"],
+    az: ["AZ"],
+    tr: ["CY", "TR"],
+    de: ["AT", "BE", "CH", "DE", "IT", "LI", "LU"],
+    fr: ["BE", "BF", "BI", "BJ", "BL", "CA", "CD", "CF", "CG", "CH", "CI", "CM", "DJ", "DZ", "FR", "GA", "GF", "GN", "GP", "GQ", "HT", "KM", "LU", "MA", "MC", "MF", "MG", "ML", "MQ", "MR", "MU", "NC", "NE", "PF", "PM", "RE", "RW", "SC", "SN", "SY", "TD", "TG", "TN", "VU", "WF", "YT"],
+    es: ["419", "AR", "BO", "BR", "BZ", "CL", "CO", "CR", "CU", "DO", "EA", "EC", "ES", "GQ", "GT", "HN", "IC", "MX", "NI", "PA", "PE", "PH", "PR", "PY", "SV", "US", "UY", "VE"],
+  };
+  const LIST_RETIRED = { __proto__: null, SU: { ru: "RU", uk: "UA", az: "AZ" }, DD: { de: "DE" }, DY: { fr: "BJ" }, FX: { fr: "FR" }, HV: { fr: "BF" }, NH: { fr: "VU" }, ZR: { fr: "CD" }, PZ: { es: "PA" } };
+  // Spanish lists that join differently in these regions are not written here.
+  const LIST_DIFFERENT = { __proto__: null, es: ["DO", "PY", "US"] };
+
+  function listLocale(language, given) {
+    if (given === undefined) return language;
+    let region = builtins.toUpperCase(given);
+    if (LIST_RETIRED[region] !== undefined && LIST_RETIRED[region][language] !== undefined) region = LIST_RETIRED[region][language];
+    if (LIST_DIFFERENT[language] !== undefined && builtins.indexOfIn(LIST_DIFFERENT[language], region) !== -1) throw new builtins.RangeError("Incorrect locale information provided");
+    return builtins.indexOfIn(LIST_REGIONS[language], region) !== -1 ? language + "-" + region : language;
+  }
+
   function spanishJoin(joiner, next) {
     if (joiner === " y " && builtins.test(/^(?:i|hi(?![ae]))/i, next)) return " e ";
     if (joiner === " o " && builtins.test(/^(?:o|ho|8|11(?:\s|$))/i, next)) return " u ";
@@ -1097,9 +1121,9 @@
       this.#type = choose(given, "type", ["conjunction", "disjunction", "unit"], "conjunction", "ListFormat");
       this.#style = choose(given, "style", ["long", "short", "narrow"], "long", "ListFormat");
       // a tag the lists are not written for is refused once the options are known to be right
-      const tag = checkLocale(locales, /^(?:en(?:-(?:US|JP|PH|MX|419|ZZ|XX))?|ru|uk|az|tr|de|fr|es)$/i);
+      const tag = checkLocale(locales, /^(?:en(?:-(?:US|JP|PH|MX|419|ZZ|XX))?|(?:ru|uk|az|tr|de|fr|es)(?:-(?:[A-Za-z]{2}|419))?)$/i);
       const language = builtins.toLowerCase(builtins.split(tag, "-")[0]);
-      this.#locale = language === "en" ? reportedLocale(locales, false) : language;
+      this.#locale = language === "en" ? reportedLocale(locales, false) : listLocale(language, builtins.split(tag, "-")[1]);
       this.#patterns = LIST_PATTERNS[language];
       this.#spanish = language === "es";
     }
