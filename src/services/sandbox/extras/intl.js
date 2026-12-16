@@ -494,7 +494,7 @@
           if (given[name] !== undefined) out[name] = name === "fractionalSecondDigits" ? builtins.floor(builtins.number(given[name])) : given[name];
         }
         // The month and the day of a numeric date are reported with the width they are written in.
-        if (local && (out.month === "numeric" || out.month === "2-digit" || out.day === "numeric" || out.day === "2-digit")) {
+        if ((local || dayFirst) && (out.month === "numeric" || out.month === "2-digit" || out.day === "numeric" || out.day === "2-digit")) {
           const sample = joinLiterals(host.extra("date").partsOf(new Date(1709640000000), method, locales, given));
           for (const part of sample) {
             if ((part.type === "month" || part.type === "day") && out[part.type] !== undefined && builtins.test(/^\d+$/, part.value)) {
