@@ -686,12 +686,15 @@
   }
 
   function secondAfter(date, method, locales, options) {
-    // a fraction of the seconds has no place beside them here and is left out
+    // the fraction is written by the seconds below, not beside the rest
     const rest = builtins.assign({ __proto__: null }, options, { second: undefined, fractionalSecondDigits: undefined });
     const parts = layout(date, method, locales, rest);
     if (parts === undefined || builtins.getTime(date) !== builtins.getTime(date)) return parts;
-    const seconds = layout(date, "toLocaleTimeString", locales, { __proto__: null, second: "numeric", timeZone: options.timeZone });
+    const digits = options.fractionalSecondDigits === undefined ? undefined : builtins.floor(builtins.number(options.fractionalSecondDigits));
+    const seconds = layout(date, "toLocaleTimeString", locales, { __proto__: null, second: "numeric", fractionalSecondDigits: digits, timeZone: options.timeZone });
     if (seconds === undefined) return undefined;
+    // A fraction of one digit with two-digit seconds stands in for the seconds.
+    const fractionOnly = digits === 1 && options.second === "2-digit";
     // A weekday joins the time with a comma when the date is only a weekday.
     let head = parts;
     if (parts.length > 1 && parts[0].type === "weekday" && parts[1].type === "literal" && parts[1].value === " "
@@ -701,14 +704,16 @@
     // A two-digit hour on a 24-hour clock comes after the seconds, in a parenthetical, as Node writes it.
     const dayFirstLocale = builtins.test(DAY_FIRST_TAG, builtins.string(builtins.isArray(locales) ? locales[0] : locales));
     const clockIsDefault = options.hour12 === undefined && options.hourCycle === undefined && dayFirstLocale;
-    const hourLast = options.hour === "2-digit" && options.second === "numeric"
+    const hourLast = options.hour === "2-digit" && (options.second === "numeric" || fractionOnly)
       && (options.hour12 === false || options.hourCycle === "h23" || options.hourCycle === "h24" || clockIsDefault);
     if (hourLast && parts[parts.length - 1].type === "hour") {
       const hour = layout(date, "toLocaleTimeString", locales, { __proto__: null, hour: "2-digit", hour12: false, timeZone: options.timeZone });
       if (hour === undefined) return undefined;
       const before = builtins.sliceOf(head, 0, head.length - hour.length);
-      return [...before, { type: "second", value: seconds[0].value }, { type: "literal", value: " (hour: " }, ...hour, { type: "literal", value: ")" }];
+      const shown = fractionOnly ? [seconds[seconds.length - 1]] : seconds;
+      return [...before, ...shown, { type: "literal", value: " (hour: " }, ...hour, { type: "literal", value: ")" }];
     }
+    if (fractionOnly) return [...head, { type: "literal", value: " ├F14: " }, seconds[seconds.length - 1], { type: "literal", value: "┤" }];
     return [...head, { type: "literal", value: " (second: " }, { type: "second", value: seconds[0].value }, { type: "literal", value: ")" }];
   }
 
@@ -785,7 +790,7 @@
       if (rest.hour === undefined && rest.minute === undefined && rest.second === undefined) return false;
       return dayFirstWritesOf(locales, "toLocaleTimeString", rest);
     }
-    if (secondAfterHour(options)) options = builtins.assign({ __proto__: null }, options, { second: undefined });
+    if (secondAfterHour(options)) options = builtins.assign({ __proto__: null }, options, { second: undefined, fractionalSecondDigits: undefined });
     return dayFirstWhole(locales, method, options);
   }
 

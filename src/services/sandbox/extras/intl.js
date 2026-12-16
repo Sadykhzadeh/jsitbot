@@ -483,7 +483,11 @@
         // the seconds, and the day when a year is asked for without it.
         // An hour with seconds and no minute is written with the seconds in a parenthetical, and Node reports the
         // day, which its pattern for it has, and not the fraction.
-        const secondAfter = !local && given.hour !== undefined && given.second !== undefined && given.minute === undefined && given.dateStyle === undefined && given.timeStyle === undefined;
+        // The pattern with the hour after the seconds, or with a fraction of one digit alone for them, has no day.
+        const hourSecond = !local && given.hour !== undefined && given.second !== undefined && given.minute === undefined && given.dateStyle === undefined && given.timeStyle === undefined;
+        const fractionOnly = hourSecond && given.second === "2-digit" && given.fractionalSecondDigits !== undefined && builtins.floor(builtins.number(given.fractionalSecondDigits)) === 1;
+        const hourLast = hourSecond && given.hour === "2-digit" && given.second === "numeric" && (out.hourCycle === "h23" || out.hourCycle === "h24");
+        const secondAfter = hourSecond && !fractionOnly && !hourLast;
         const nearest = spanishNearest(given, builtins.toLowerCase(builtins.split(asked, "-")[0]));
         for (const name of RESOLVED_FIELDS) {
           if (name === "second" && nearest.second) out.second = "numeric";
@@ -502,6 +506,7 @@
             }
           }
         }
+        if (fractionOnly) delete out.second;
         // The minute and the second are two digits when they follow an hour or a minute, and one otherwise, whichever width was asked for.
         if (out.minute !== undefined) out.minute = out.hour !== undefined || out.second !== undefined ? "2-digit" : "numeric";
         if (out.second !== undefined && !nearest.second) out.second = out.minute !== undefined ? "2-digit" : "numeric";
