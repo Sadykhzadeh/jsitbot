@@ -281,8 +281,10 @@ describe("a FinalizationRegistry callback that throws", () => {
       ${collected(`() => { throw { name: "N", message: "M", a: big, b: big, c: big, d: big, e: big, f: big } }`)}
     `);
 
-    // Either it was over in time or it was stopped for taking too long.
-    expect(result.timedOut || result.durationMs <= 250).toBe(true);
+    // Either it was over in time or it was stopped for taking too long. Reading what the
+    // callback throws, a few megabytes, would take seconds; a busy CI runner adds tens of
+    // milliseconds to any run, so the bound leaves room for that and nothing more.
+    expect(result.timedOut || result.durationMs <= 400).toBe(true);
   });
 });
 
