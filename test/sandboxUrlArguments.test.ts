@@ -26,6 +26,10 @@ describe("URL and URLSearchParams arguments, as Node words them", () => {
     ["new URLSearchParams().forEach(1)", 'TypeError ERR_INVALID_ARG_TYPE The "callback" argument must be of type function. Received type number (1)'],
     ["new URLSearchParams([1])", "TypeError ERR_INVALID_TUPLE Each query pair must be an iterable [name, value] tuple"],
     ["new URLSearchParams([['a']])", "TypeError ERR_INVALID_TUPLE Each query pair must be an iterable [name, value] tuple"],
+    ["new URLSearchParams(['ab'])", "TypeError ERR_INVALID_TUPLE Each query pair must be an iterable [name, value] tuple"],
+    ["new URLSearchParams([null])", "TypeError ERR_INVALID_TUPLE Each query pair must be an iterable [name, value] tuple"],
+    ["new URLSearchParams([{ 0: 1, 1: 2, length: 2 }])", "TypeError ERR_INVALID_TUPLE Each query pair must be an iterable [name, value] tuple"],
+    ["new URLSearchParams([new String('ab')])", "no error"],
     ["URL.canParse(undefined)", "no error"],
     ["new URL(undefined)", "TypeError ERR_INVALID_URL Invalid URL"],
   ];

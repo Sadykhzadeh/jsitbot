@@ -918,7 +918,7 @@
           list = builtins.map(builtins.weakMapGet(lists, init), (pair) => [pair[0], pair[1]]);
         } else if (typeof init[builtins.symbolIterator] === "function") {
           for (const pair of init) {
-            const items = builtins.from(pair);
+            const items = pair !== null && (typeof pair === "object" || typeof pair === "function") && typeof pair[builtins.symbolIterator] === "function" ? builtins.from(pair) : [];
             if (items.length !== 2) {
               throw nodeError("ERR_INVALID_TUPLE", "Each query pair must be an iterable [name, value] tuple");
             }
