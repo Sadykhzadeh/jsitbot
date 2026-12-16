@@ -822,7 +822,7 @@
     checkNumbering(locales, options);
     refuseCalendarKeyword(locales);
     // The options are checked first, so that the layouts below that read them directly cannot skip a check.
-    if (options !== undefined && options !== null) resolve(options, METHODS[method].required, METHODS[method].defaults, METHODS[method].owner);
+    const checked = options !== undefined && options !== null ? resolve(options, METHODS[method].required, METHODS[method].defaults, METHODS[method].owner) : undefined;
     const tag = builtins.isArray(locales) ? locales[0] : locales;
     const form = tag === undefined || builtins.test(ENGLISH, builtins.string(tag)) ? undefined : localForm(tag);
     const dayFirst = tag !== undefined && builtins.test(DAY_FIRST_TAG, builtins.string(tag));
@@ -840,7 +840,7 @@
     }
 
     const time = builtins.getTime(date);
-    const resolved = resolve(options, asked.required, asked.defaults, asked.owner);
+    const resolved = checked !== undefined ? checked : resolve(options, asked.required, asked.defaults, asked.owner);
     if (resolved === null) return undefined;
     if (time !== time) return [{ type: "literal", value: "Invalid Date" }];
 
