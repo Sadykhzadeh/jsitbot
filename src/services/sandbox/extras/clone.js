@@ -158,13 +158,23 @@
           return out;
         case "[object Error]": {
           const Type = errorTypes[source.name] || builtins.Error;
-          out = new Type(typeof source.message === "string" ? source.message : "");
-          builtins.mapSet(seen, source, out);
-          if (typeof source.stack === "string") {
-            builtins.defineProperty(out, "stack", { value: source.stack, writable: true, configurable: true });
+          // Like V8, read the message and the cause only from own data properties.
+          const messageProperty = builtins.getOwnPropertyDescriptor(source, "message");
+          let message = "";
+          if (messageProperty !== undefined && builtins.hasOwn(messageProperty, "value")) {
+            if (typeof messageProperty.value === "symbol") throw new builtins.TypeError("Cannot convert a Symbol value to a string");
+            message = builtins.string(messageProperty.value);
+            if (messageProperty.value === 0 && 1 / messageProperty.value < 0) message = "0";
           }
-          if ("cause" in source) {
-            builtins.defineProperty(out, "cause", { value: copy(source.cause), writable: true, configurable: true });
+          out = new Type(message === "" ? undefined : message);
+          builtins.mapSet(seen, source, out);
+          // The stack comes first and an empty message is left out, as in Node.
+          if (message !== "") delete out.message;
+          builtins.defineProperty(out, "stack", { value: typeof source.stack === "string" ? source.stack : undefined, writable: true, configurable: true });
+          if (message !== "") builtins.defineProperty(out, "message", { value: message, writable: true, configurable: true });
+          const causeProperty = builtins.getOwnPropertyDescriptor(source, "cause");
+          if (causeProperty !== undefined && builtins.hasOwn(causeProperty, "value")) {
+            builtins.defineProperty(out, "cause", { value: copy(causeProperty.value), writable: true, configurable: true });
           }
           return out;
         }
