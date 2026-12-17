@@ -229,7 +229,10 @@
       const typed = typedArrayNameOf(value);
       return typed === undefined ? tag : "[object " + typed + "]";
     }
-    return hasSlotsOf(value, tag) ? tag : "[object Object]";
+    if (hasSlotsOf(value, tag)) return tag;
+    // An error whose prototype was removed still reports its class, which no tag of the program can fake without being an own property.
+    if (tag === "[object Error]" && getPrototypeOf(value) === null && getOwnPropertyDescriptor(value, Symbol.toStringTag) === undefined) return tag;
+    return "[object Object]";
   }
   const ELEMENT_BYTES = {
     Int8Array: 1, Uint8Array: 1, Uint8ClampedArray: 1, Int16Array: 2, Uint16Array: 2,
@@ -1315,7 +1318,8 @@
   // such as a code, the error that caused it or the errors an AggregateError
   // holds, follow.
   function formatError(error, depth, state) {
-    const text = errorText(error, state);
+    let text = errorText(error, state);
+    if (getPrototypeOf(error) === null) text = "[Error: null prototype]" + stringSlice(text, 5);
     const parts = [];
     const before = enter(depth);
     addProperties(error, parts, depth, state, false, true);

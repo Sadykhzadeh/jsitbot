@@ -261,3 +261,5 @@ console.log({ a: { b: { c: { d: 1 } } } }, new Promise(() => {})); console.log({
 console.log({ a: { b: { c: new URLSearchParams("a=1") } } }, [[[new Blob(["abc"])]]])
 ---8<---
 console.log(Object.create(null, { [Symbol.toStringTag]: { value: "NP" } }), Object.create(null, { [Symbol.toStringTag]: { value: "NP", enumerable: true } }), Object.create(null, { [Symbol.toStringTag]: { get() { return "G" } } }), Object.create(null, { [Symbol.toStringTag]: { get() { return "G" }, enumerable: true } }))
+---8<---
+const e = Object.setPrototypeOf(new TypeError('tp'), null); e.code = 1; console.log([e], [Object.setPrototypeOf(new Error('np'), null)], { e: Object.create(null, { [Symbol.toStringTag]: { value: 'Error' } }) })

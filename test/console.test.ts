@@ -680,3 +680,13 @@ describe("console.count and countReset with labels that are not strings", () => 
     ]);
   });
 });
+
+describe("an error without a prototype", () => {
+  test("is shown as an error that says so, and an object that only claims the tag is not one", async () => {
+    expect(await logs(`const e = Object.setPrototypeOf(new TypeError("tp"), null); e.code = 1; console.log(Object.setPrototypeOf(new Error("np"), null)); console.log([e]); console.log(Object.create(null, { [Symbol.toStringTag]: { value: "Error" } }))`)).toEqual([
+      "[Error: null prototype]: np",
+      "[ [[Error: null prototype]: tp] { code: 1 } ]",
+      "[Object: null prototype] [Error] {}",
+    ]);
+  });
+});
