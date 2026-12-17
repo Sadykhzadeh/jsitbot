@@ -507,6 +507,45 @@
     return undefined;
   }
 
+  // A frozen array written out on the line and given to push, unshift or pop: Node names the index the method
+  // stopped at, which the length of the literal gives. unshift is named only with one simple value.
+  const FROZEN_ARRAY = /Object\.freeze\(\s*\[([^\[\]{}()]*)\]\s*\)\.(push|unshift|pop)\(\s*(\)|[\w$.+-]+\s*\)|)/;
+  const ELEMENT = /^\s*-?[\w$.]+\s*$/;
+  function literalLength(content) {
+    if (matches(BLANK, content)) return 0;
+    const pieces = [];
+    let from = 0;
+    for (let at = indexOf(content, ",", 0); at !== -1; at = indexOf(content, ",", from)) {
+      pieces[pieces.length] = slice(content, from, at);
+      from = at + 1;
+    }
+    const last = slice(content, from);
+    if (!matches(BLANK, last)) pieces[pieces.length] = last;
+    for (let i = 0; i < pieces.length; i++) {
+      const piece = pieces[i];
+      if (!matches(ELEMENT, piece) || indexOf(piece, "...") !== -1) return undefined;
+    }
+    return pieces.length;
+  }
+
+  function frozenArrayWording(error) {
+    const method = nativeMethod(error);
+    if (method !== "push" && method !== "unshift" && method !== "pop") return undefined;
+    const line = codeLine(error);
+    if (line === undefined || !isPlainCode(line.text) || countOf(line.text, "Object.freeze(") !== 1 || countOf(line.text, "." + method + "(") !== 1) return undefined;
+    const found = exec(FROZEN_ARRAY, line.text);
+    if (found === null || found[2] !== method) return undefined;
+    const length = literalLength(found[1]);
+    if (length === undefined) return undefined;
+    const rest = found[3];
+    if (method === "pop") {
+      if (rest !== ")") return undefined;
+      return length === 0 ? "Cannot assign to read only property 'length' of object '[object Array]'" : "Cannot delete property '" + (length - 1) + "' of [object Array]";
+    }
+    if (rest === ")" || (method === "unshift" && rest === "")) return undefined;
+    return "Cannot add property " + length + ", object is not extensible";
+  }
+
   // The name of a property that an object does not take, written as Node words it. The engine says only that the
   // object is not extensible: Node names the key, from the defineProperty call or the assignment on the line.
   function extensionWording(error) {
@@ -741,6 +780,10 @@
         // Node words a destructuring by the property it reads.
         const line = codeLine(error);
         return line !== undefined && matches(OBJECT_CALL, line.text) && !matches(DESTRUCTURING, line.text) ? "Cannot convert undefined or null to object" : undefined;
+      }
+      if (message === NOT_EXTENSIBLE || message === "could not delete property" || message === "'length' is read-only") {
+        const frozen = frozenArrayWording(error);
+        if (frozen !== undefined) return frozen;
       }
       if (message === "not an object") return nonObjectWording(error);
       if (message === "no setter for property") return getterOnlyWording(error);
