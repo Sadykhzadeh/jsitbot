@@ -1,0 +1,37 @@
+import { describe, expect, test } from "bun:test";
+
+import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
+
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
+
+async function failure(code: string): Promise<string> {
+  const result = await sandbox.execute(code);
+
+  return result.ok ? `ok: ${result.result}` : result.error;
+}
+
+// The wording is the one Node 26.13 gives for the same script.
+describe("errors of built-ins that are worded as Node words them", () => {
+  test("Object.getPrototypeOf of null or undefined", async () => {
+    expect(await failure("Object.getPrototypeOf(null)")).toBe("TypeError: Cannot convert undefined or null to object");
+    expect(await failure("Object.getPrototypeOf(undefined)")).toBe("TypeError: Cannot convert undefined or null to object");
+  }, 30_000);
+
+  test("Reflect methods given a value that is not an object", async () => {
+    expect(await failure("Reflect.getPrototypeOf(1)")).toBe("TypeError: Reflect.getPrototypeOf called on non-object");
+    expect(await failure("Reflect.has(1, 'a')")).toBe("TypeError: Reflect.has called on non-object");
+    expect(await failure("Reflect.ownKeys('s')")).toBe("TypeError: Reflect.ownKeys called on non-object");
+    expect(await failure("Reflect.get(1, 'a')")).toBe("TypeError: Reflect.get called on non-object");
+    expect(await failure("Reflect.deleteProperty(1, 'a')")).toBe("TypeError: Reflect.deleteProperty called on non-object");
+  }, 30_000);
+
+  test("freezing a typed array that has elements", async () => {
+    expect(await failure("Object.freeze(new Uint8Array(2))")).toBe("TypeError: Cannot freeze array buffer views with elements");
+  }, 30_000);
+
+  test("the abstract constructors", async () => {
+    expect(await failure("new Iterator()")).toBe("TypeError: Abstract class Iterator not directly constructable");
+    expect(await failure("Iterator()")).toBe("TypeError: Constructor Iterator requires 'new'");
+    expect(await failure("new (Object.getPrototypeOf(Uint8Array))()")).toBe("TypeError: Abstract class TypedArray not directly constructable");
+  }, 30_000);
+});

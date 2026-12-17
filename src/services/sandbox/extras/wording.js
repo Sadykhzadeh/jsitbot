@@ -608,6 +608,21 @@
     return isStaticDeclaration(chars, declared) ? "Receiver must be class " + named : "Receiver must be an instance of class " + named;
   }
 
+  // The Reflect methods whose target must be an object. Object.getPrototypeOf gives null and undefined a different message,
+  // and takes any other value. The line has to call the method by one of the two names, once.
+  const REFLECT_TARGETS = " getPrototypeOf has isExtensible ownKeys get set deleteProperty getOwnPropertyDescriptor preventExtensions ";
+  function nonObjectWording(error) {
+    const method = nativeMethod(error);
+    if (method === undefined || indexOf(REFLECT_TARGETS, " " + method + " ", 0) === -1) return undefined;
+    const line = codeLine(error);
+    if (line === undefined) return undefined;
+    const reflect = countOf(line.text, "Reflect." + method + "(");
+    const object = countOf(line.text, "Object." + method + "(");
+    if (reflect === 1 && object === 0) return "Reflect." + method + " called on non-object";
+    if (object === 1 && reflect === 0 && method === "getPrototypeOf") return "Cannot convert undefined or null to object";
+    return undefined;
+  }
+
   // The message Node gives an error that the engine words without the name, or
   // undefined when there is no such rule for it or the line does not say which name.
   return function codeWording(error, message) {
@@ -653,6 +668,7 @@
         const line = codeLine(error);
         return line !== undefined && matches(OBJECT_CALL, line.text) && !matches(DESTRUCTURING, line.text) ? "Cannot convert undefined or null to object" : undefined;
       }
+      if (message === "not an object") return nonObjectWording(error);
       if (message === "no setter for property") return getterOnlyWording(error);
       if (message === BRAND) return brandWording(error);
       if (message === NOT_EXTENSIBLE) return extensionWording(error);

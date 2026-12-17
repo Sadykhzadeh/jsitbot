@@ -611,6 +611,13 @@
       if (message === "held value cannot be the target" && method === "register") return "FinalizationRegistry.prototype.register: target and holdings must not be same";
       if (message === "bad normalization form" && method === "normalize") return "The normalization form should be one of NFC, NFD, NFKC, NFKD.";
     }
+    // Constructors that cannot be called, and a typed array that cannot be frozen, named by the built-in in the first frame.
+    if (name === "TypeError" && stringIndexOf(firstFrame(error), "(native)") !== -1) {
+      const method = firstFrameName(error);
+      if ((message === "abstract class not constructable" || message === "cannot be called") && (method === "Iterator" || method === "TypedArray")) return "Abstract class " + method + " not directly constructable";
+      if (message === "constructor requires 'new'" && method === "Iterator") return "Constructor Iterator requires 'new'";
+      if (message === "invalid descriptor flags" && method === "freeze") return "Cannot freeze array buffer views with elements";
+    }
     // A Set method given a value that is not a set reads its size, and Node names the method and says the argument must be an object.
     if (name === "TypeError" && message === ".size is not a number" && stringIndexOf(firstFrame(error), "(native)") !== -1) {
       const method = firstFrameName(error);
@@ -620,7 +627,7 @@
     if (name === "TypeError" && message === "cannot convert bigint to number") {
       return stringIndexOf(firstFrame(error), "(native)") === -1 ? "Cannot mix BigInt and other types, use explicit conversions" : "Cannot convert a BigInt value to a number";
     }
-    if (name === "TypeError" && (message === "not a function" || message === " is not a constructor" || message === "not a constructor" || endsWith(message, " is not a constructor") || message === "value is not iterable" || startsWith(message, "cannot read property 'Symbol.iterator' of ") || message === "cannot convert to object" || endsWith(message, "' is read-only") || (startsWith(message, "private class field '") && endsWith(message, "' does not exist")) || message === "invalid brand on object" || message === "object is not extensible" || message === "no setter for property")) {
+    if (name === "TypeError" && (message === "not a function" || message === " is not a constructor" || message === "not a constructor" || endsWith(message, " is not a constructor") || message === "value is not iterable" || startsWith(message, "cannot read property 'Symbol.iterator' of ") || message === "cannot convert to object" || endsWith(message, "' is read-only") || (startsWith(message, "private class field '") && endsWith(message, "' does not exist")) || message === "invalid brand on object" || message === "object is not extensible" || message === "no setter for property" || message === "not an object")) {
       if (codeWording === undefined) codeWording = evalExtra("wording")(registerInspector, [seed0, seed1, seed2, seed3], { where: whereOf, source: () => sourceText, indexOf: stringIndexOf, slice: stringSlice, exec: regExpExec, characters: toCharacters });
       const named = codeWording(error, message);
       if (named !== undefined) return named;
