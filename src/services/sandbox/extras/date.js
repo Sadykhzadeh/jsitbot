@@ -931,6 +931,46 @@
     return out;
   }
 
+  // Swedish, and Canadian English for a date, write the year, month and day as 2024-03-05, which is how
+  // programs ask for an ISO date. Only the plain numeric form with a zone is written; any other option
+  // set goes on as before.
+  const ISO_TAG = /^(?:sv(?:-SE)?|en-CA)$/i;
+  const ISO_ALLOWED = ["timeZone", "year", "month", "day"];
+
+  function isoWrites(tag, method, options) {
+    if (tag === undefined || !builtins.test(ISO_TAG, builtins.string(tag))) return false;
+    if (method !== "toLocaleDateString" && builtins.test(/^en-CA$/i, builtins.string(tag))) return false;
+    if (options === undefined || options === null) return true;
+    for (let i = 0; i < READ_ORDER.length; i++) {
+      const name = READ_ORDER[i];
+      if (options[name] !== undefined && builtins.indexOfIn(ISO_ALLOWED, name) === -1) return false;
+    }
+    const dated = options.year !== undefined || options.month !== undefined || options.day !== undefined;
+    if (dated && (method !== "toLocaleDateString" || options.year !== "numeric" || (options.month !== "numeric" && options.month !== "2-digit") || (options.day !== "numeric" && options.day !== "2-digit"))) return false;
+    return true;
+  }
+
+  function isoParts(method, c) {
+    const two = (number) => builtins.slice(builtins.string(100 + number), 1);
+    const out = [];
+    if (method !== "toLocaleTimeString") {
+      out[0] = { type: "year", value: builtins.string(c.year) };
+      out[1] = { type: "literal", value: "-" };
+      out[2] = { type: "month", value: two(c.month + 1) };
+      out[3] = { type: "literal", value: "-" };
+      out[4] = { type: "day", value: two(c.day) };
+    }
+    if (method === "toLocaleString") out[out.length] = { type: "literal", value: " " };
+    if (method !== "toLocaleDateString") {
+      out[out.length] = { type: "hour", value: two(c.hours) };
+      out[out.length] = { type: "literal", value: ":" };
+      out[out.length] = { type: "minute", value: two(c.minutes) };
+      out[out.length] = { type: "literal", value: ":" };
+      out[out.length] = { type: "second", value: two(c.seconds) };
+    }
+    return out;
+  }
+
   function layoutParts(date, method, locales, options) {
     options = h24Fraction(options);
     checkLocales(locales);
@@ -946,7 +986,8 @@
     if (form === undefined && !wholeDay && !secondsFirst && dayAfterYear(options)) return dayAfter(date, method, locales, options);
     if (form === undefined && !wholeDay && monthAfterWeekday(options)) return monthAfter(date, method, locales, options);
     if (form === undefined && secondAfterHour(options)) return secondAfter(date, method, locales, options);
-    if (tag !== undefined && form === undefined && !dayFirst && !tagIs(ENGLISH, tag)) return undefined;
+    const iso = isoWrites(tag, method, options);
+    if (tag !== undefined && form === undefined && !dayFirst && !iso && !tagIs(ENGLISH, tag)) return undefined;
     const asked = METHODS[method];
     if (form !== undefined && !localSupported(options)) {
       // Options Node refuses are refused as Node refuses them, before these languages' lack of the rest is.
@@ -1014,6 +1055,7 @@
       }
       if (parts !== undefined) return finish(parts);
     }
+    if (iso) return isoParts(method, c);
     if (form !== undefined) {
       // A weekday with the time a time method adds is joined to it in ways that differ by language and are not written here.
       if (f.weekday !== undefined && f.hour !== undefined && f.year === undefined && f.month === undefined && f.day === undefined) {
