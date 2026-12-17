@@ -1101,7 +1101,10 @@
     if (parts.length === 0) currentDepth = before;
     // Node leaves two spaces between the braces of an iterator with nothing left.
     if (described.list && parts.length === 0) return reference(value, state) + name + " {  }";
-    return layout(reference(value, state) + name + " ", "{", parts, "}", depth);
+    const text = layout(reference(value, state) + name + " ", "{", parts, "}", depth);
+    // Node prints these through their own inspect method, so what they hold is not a level of the object around them.
+    currentDepth = before;
+    return text;
   }
 
   // An index such as "0" or "12" below `limit`, which the items of an array, a

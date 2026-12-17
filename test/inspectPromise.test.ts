@@ -64,3 +64,19 @@ describe("the layout around a promise and a weak collection", () => {
     expect(execution.logs).toEqual(["{\n  a: { b: { c: WeakMap { <items unknown> } } }\n}", "[\n  [ [ WeakSet { <items unknown> } ] ]\n]"]);
   });
 });
+
+// Node prints a URLSearchParams, a Blob and the like through their own inspect method, which does not
+// count as a level of the object that holds them.
+describe("the layout around objects that Node prints with their own inspect method", () => {
+  test("a URLSearchParams or a Blob three levels down leaves the outer object on one line", async () => {
+    const execution = await sandbox.execute(
+      `console.log({ a: { b: { c: new URLSearchParams("a=1") } } }); console.log({ a: { b: { c: new Blob(["abc"]) } } }); console.log([[[new URLSearchParams("a=1")]]], { a: { b: { c: new TextEncoder() } } })`,
+    );
+
+    expect(execution.logs).toEqual([
+      "{ a: { b: { c: URLSearchParams { 'a' => '1' } } } }",
+      "{ a: { b: { c: Blob { size: 3, type: '' } } } }",
+      "[ [ [ URLSearchParams { 'a' => '1' } ] ] ] { a: { b: { c: { encoding: 'utf-8' } } } }",
+    ]);
+  });
+});
