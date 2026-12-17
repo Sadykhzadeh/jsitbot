@@ -2259,6 +2259,7 @@
       index: -1,
       handle: undefined,
       closed: false,
+      immediate: !!immediate,
     };
     schedule(timer);
 
@@ -2277,8 +2278,25 @@
     return addTimer(callback, delay, args, true);
   }
 
+  // Node takes a Timeout, or the number it turns into or that number written out; an Immediate is not a timer.
   function clearTimeout(handle) {
-    const id = weakMapHas(timerHandles, handle) ? weakMapGet(timerHandles, handle).id : handle;
+    let id = handle;
+    if (weakMapHas(timerHandles, handle)) {
+      const own = weakMapGet(timerHandles, handle);
+      if (own.immediate) return;
+      id = own.id;
+    } else if (typeof handle === "string") {
+      id = +handle;
+      if (toText(id) !== handle) return;
+    } else if (typeof handle !== "number") {
+      return;
+    }
+    const timer = mapGet(timersById, id);
+    if (timer !== undefined && timer.immediate) return;
+    clearById(id);
+  }
+
+  function clearById(id) {
     if (firing !== null && firing.id === id) {
       firing.every = 0;
       firing.closed = true;
@@ -2300,8 +2318,8 @@
     return addTimer(callback, 0, args, false, true);
   }
 
-  function clearImmediate(id) {
-    clearTimeout(id);
+  function clearImmediate(handle) {
+    if (weakMapHas(timerHandles, handle) && weakMapGet(timerHandles, handle).immediate) clearById(weakMapGet(timerHandles, handle).id);
   }
 
   // Only timers that were not unreferenced keep the run going: once the rest are
