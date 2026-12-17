@@ -601,3 +601,21 @@ describe("console.dir and numericSeparator", () => {
     ]);
   });
 });
+
+describe("console.dir and getters", () => {
+  const object = `const o = { get a() { return 1 }, get b() { throw new Error("x") }, set c(v) {}, get d() { return { x: 1 } }, get e() { return "s" }, get f() { return () => {} } };`;
+  test("runs the getters and shows what they return after the label, as Node does", async () => {
+    expect(await logs(`${object} console.dir(o, { getters: true })`)).toEqual([
+      "{\n  a: [Getter: 1],\n  b: [Getter: <Inspection threw ([Error: x])>],\n  c: [Setter],\n  d: [Getter] { x: 1 },\n  e: [Getter: 's'],\n  f: [Getter] [Function (anonymous)]\n}",
+    ]);
+  });
+
+  test("runs only the getters without a setter for 'get' and only those with one for 'set'", async () => {
+    const both = `const o = { get a() { return 1 }, set a(v) {}, get b() { return 2 } };`;
+    expect(await logs(`${both} console.dir(o, { getters: "get" }); console.dir(o, { getters: "set" }); console.dir(o)`)).toEqual([
+      "{ a: [Getter/Setter], b: [Getter: 2] }",
+      "{ a: [Getter/Setter: 1], b: [Getter] }",
+      "{ a: [Getter/Setter], b: [Getter] }",
+    ]);
+  });
+});

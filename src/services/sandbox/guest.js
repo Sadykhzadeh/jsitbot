@@ -26,6 +26,8 @@
   let customInspect = true;
   // Whether console.dir groups the digits of numbers with underscores.
   let separateDigits = false;
+  // Whether console.dir runs getters: true for all, "get" or "set" for those without or with a setter.
+  let runGetters = false;
   // Whether a string given to write on its own is quoted, as console.dir shows it.
   let quoteStrings = false;
   const MAX_ENTRIES = 100;
@@ -846,8 +848,26 @@
     return descriptor.get ? (descriptor.set ? "[Getter/Setter]" : "[Getter]") : "[Setter]";
   }
 
-  function propertyText(descriptor, depth, state) {
-    if (descriptor.get || descriptor.set) return accessorText(descriptor);
+  // With the getters option, the getter that is asked for is run and what it returns is shown after its label.
+  function runGetter(descriptor, holder, depth, state) {
+    const label = accessorText(descriptor);
+    const kind = descriptor.set ? "set" : "get";
+    if (!descriptor.get || (runGetters !== true && runGetters !== kind)) return label;
+    const outer = indentLevel;
+    indentLevel = outer + 2;
+    try {
+      const result = reflectApply(descriptor.get, holder, []);
+      if ((typeof result === "object" && result !== null) || typeof result === "function") return label + " " + nested(result, depth, state);
+      return stringSlice(label, 0, -1) + ": " + nested(result, depth, state) + "]";
+    } catch (thrown) {
+      return stringSlice(label, 0, -1) + ": <Inspection threw (" + nested(thrown, depth, state) + ")>]";
+    } finally {
+      indentLevel = outer;
+    }
+  }
+
+  function propertyText(descriptor, depth, state, holder) {
+    if (descriptor.get || descriptor.set) return runGetters === false ? accessorText(descriptor) : runGetter(descriptor, holder, depth, state);
     return nested(descriptor.value, depth, state);
   }
 
@@ -1192,7 +1212,7 @@
         const diff = typeof indexLimit === "number" ? 2 : 3;
         indentLevel = outer + diff;
         stringIndent += 2;
-        const value = propertyText(descriptor, depth + 1, state);
+        const value = propertyText(descriptor, depth + 1, state, object);
         stringIndent -= 2;
         indentLevel = outer;
         const shownLabel = hidden ? "[" + label + "]" : label;
@@ -1991,10 +2011,12 @@
     let sorted = false;
     let comparator;
     let custom = false;
+    let getters = false;
     let digits = false;
     try {
       if (typeof options === "object" && options !== null) {
         custom = !!options.customInspect;
+        getters = options.getters === "get" || options.getters === "set" ? options.getters : !!options.getters;
         digits = !!options.numericSeparator;
         if (options.sorted) {
           sorted = true;
@@ -2017,6 +2039,7 @@
 
     const hiddenBefore = showHidden;
     const customBefore = customInspect;
+    const gettersBefore = runGetters;
     const digitsBefore = separateDigits;
     const entriesBefore = maxEntries;
     const widthBefore = lineWidth;
@@ -2034,6 +2057,7 @@
     depthLimit = depth < MAX_NESTING ? depth : MAX_NESTING;
     showHidden = hidden;
     customInspect = custom;
+    runGetters = getters;
     separateDigits = digits;
     quoteStrings = true;
     try {
@@ -2042,6 +2066,7 @@
       depthLimit = MAX_DEPTH;
       showHidden = hiddenBefore;
       customInspect = customBefore;
+      runGetters = gettersBefore;
       separateDigits = digitsBefore;
       quoteStrings = false;
       maxEntries = entriesBefore;
