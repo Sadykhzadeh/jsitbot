@@ -23,7 +23,7 @@
 (function (original, owner, zoneInfo, builtins) {
   "use strict";
 
-  const ENGLISH = /^en(-(US|GB|AU|CA|NZ|IE))?$/i;
+  const ENGLISH = /^en(-(US|GB|AU|CA|NZ|IE|IN))?$/i;
 
   // The languages whose numbers are written with their own separators. Each is
   // the language alone or with its own region, the only tags Node writes the
@@ -568,7 +568,23 @@
     throw new builtins.RangeError("Value " + mode + " out of range for Intl.NumberFormat options property signDisplay");
   }
 
+  // Indian grouping: the last three digits, then pairs.
+  function groupIndian(text) {
+    const at = builtins.indexOf(text, ".");
+    const whole = builtins.replace(at === -1 ? text : builtins.slice(text, 0, at), /,/g, "");
+    let out = "";
+    for (let i = 0; i < whole.length; i++) {
+      const left = whole.length - i;
+      if (i > 0 && (left === 3 || (left > 3 && left % 2 === 1))) out += ",";
+      out += whole[i];
+    }
+    return at === -1 ? out : out + builtins.slice(text, at);
+  }
+
   function format(negative, magnitude, options, form, british, regional) {
+    if (regional !== undefined && regional.indian && (options.notation === "compact" || options.style === "unit" || options.currencySign === "accounting")) {
+      throw new builtins.RangeError("Unsupported options for this locale");
+    }
     if (form !== undefined && form.minimumGrouping && options.useGrouping === undefined) {
       options = builtins.assign({ __proto__: null }, options, { useGrouping: "min2" });
     }
@@ -607,6 +623,7 @@
     if (british && notation === "compact" && (options.compactDisplay !== "long" || style === "currency")) {
       text = builtins.replace(text, /[KMBT]$/, (letter) => COMPACT_GB[letter]);
     }
+    if (regional !== undefined && regional.indian && builtins.test(/^\d+,/, text)) text = groupIndian(text);
     const sign = signOf(negative, text, options);
     if (form !== undefined) text = localize(text, form);
     if (style === "percent") text = form === undefined ? text + "%" : form.percentFirst ? "%" + text : text + form.percent;
@@ -814,12 +831,12 @@
     "en-ca": { CAD: "$", USD: "US$", JPY: "JP\u00a5" },
     "en-nz": { NZD: "$", USD: "US$", JPY: "JP\u00a5" },
     "en-ie": { USD: "US$", JPY: "JP\u00a5" },
+    "en-in": { indian: true, JPY: "JP\u00a5" },
   };
 
-  function regionalSymbols(locales, options) {
-    if (options === undefined || options === null || options.style !== "currency") return undefined;
+  function regionalSymbols(locales) {
     const tag = builtins.isArray(locales) ? locales[0] : locales;
-    if (tag === undefined) return undefined;
+    if (tag === undefined || tag === "en-US" || tag === "en") return undefined;
     const key = builtins.toLowerCase(builtins.replace(builtins.string(tag), /-u-.*$/i, ""));
     return builtins.hasOwn(REGION_SYMBOLS, key) ? REGION_SYMBOLS[key] : undefined;
   }
@@ -838,7 +855,7 @@
     }
     if (!handled(locales, read)) return builtins.apply(original, value, [locales, read]);
 
-    return format(value < 0 || builtins.is(value, -0), builtins.abs(value), read, undefined, britishTag(locales, read), regionalSymbols(locales, read));
+    return format(value < 0 || builtins.is(value, -0), builtins.abs(value), read, undefined, britishTag(locales, read), regionalSymbols(locales));
   }
 
   function bigintToLocaleString(locales, options) {
@@ -855,7 +872,7 @@
     }
     if (!handled(locales, read)) return builtins.apply(original, value, [locales, read]);
 
-    return format(value < 0n, value < 0n ? -value : value, read, undefined, britishTag(locales, read), regionalSymbols(locales, read));
+    return format(value < 0n, value < 0n ? -value : value, read, undefined, britishTag(locales, read), regionalSymbols(locales));
   }
 
   return { toLocaleString: owner === builtins.BigInt.prototype ? bigintToLocaleString : numberToLocaleString };
