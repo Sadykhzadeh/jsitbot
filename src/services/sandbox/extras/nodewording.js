@@ -13,6 +13,7 @@
       if (message === "invalid value used as WeakSet key") return "Invalid value used in weak set";
       if (message === "object needs toISOString method") return "toISOString is not a function";
       if (message === "derived class constructor must return an object or undefined") return "Derived constructors may only return object or undefined";
+      if (message === "invalid property access") return "'caller', 'callee', and 'arguments' properties may not be accessed on strict mode functions or the arguments objects for calls to them";
       if (message === "toPrimitive") return "Cannot convert object to primitive value";
       if (message === "bigint operands are forbidden for >>>") return "BigInts have no unsigned right shift, use >> instead";
       const read = startsWith(message, "cannot read property '");

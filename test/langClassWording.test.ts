@@ -23,3 +23,12 @@ describe("super called twice", () => {
     expect(await failure("class B extends Object {\n  constructor() {\n    super();\n    super();\n  }\n}\nnew B();")).toBe("ReferenceError: Super constructor may only be called once");
   }, 30_000);
 });
+
+describe("caller, callee and arguments of a strict function", () => {
+  test("says they may not be accessed on strict mode functions", async () => {
+    const message = "TypeError: 'caller', 'callee', and 'arguments' properties may not be accessed on strict mode functions or the arguments objects for calls to them";
+    expect(await failure("\"use strict\";\n(function () {\n  return arguments.callee;\n})();")).toBe(message);
+    expect(await failure("class A {}\nA.caller;")).toBe(message);
+    expect(await failure("(() => {}).arguments;")).toBe(message);
+  }, 30_000);
+});
