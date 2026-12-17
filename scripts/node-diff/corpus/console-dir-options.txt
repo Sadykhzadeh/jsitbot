@@ -12,3 +12,5 @@ console.dir({ a: [1, 2, 3, 4] }, { maxArrayLength: 2 }); console.log({ a: [1, 2,
 const o = { [Symbol.for("nodejs.util.inspect.custom")]() { return "CUSTOM" }, a: 1 }; console.dir(o); console.dir([o]); console.dir(o, { customInspect: true }); console.log(o)
 ---8<---
 console.dir(Buffer.from("ab")); console.dir([Buffer.alloc(5)], { maxArrayLength: 2 }); console.dir(Buffer.alloc(3), { customInspect: true })
+---8<---
+console.dir([123456789n, -1234.5678, 1e21, 12345, 123, -1234567, 0.0001234, 1234.00001, 1e-7], { numericSeparator: true }); console.dir({ a: 1234567, b: [12345678n] }, { numericSeparator: true }); console.dir(-1234567.891, { numericSeparator: true }); console.dir(-0.5, { numericSeparator: true })

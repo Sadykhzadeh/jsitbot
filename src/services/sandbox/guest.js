@@ -24,6 +24,8 @@
   let showHidden = false;
   // Whether the inspect.custom method of a value is called. console.dir does not call it unless customInspect is asked for.
   let customInspect = true;
+  // Whether console.dir groups the digits of numbers with underscores.
+  let separateDigits = false;
   // Whether a string given to write on its own is quoted, as console.dir shows it.
   let quoteStrings = false;
   const MAX_ENTRIES = 100;
@@ -404,8 +406,25 @@
     return from === 0 ? source : out + stringSlice(source, from);
   }
 
+  function groupDigits(digits) {
+    const start = digits[0] === "-" ? 1 : 0;
+    let i = digits.length;
+    let grouped = "";
+    for (; i >= start + 4; i -= 3) grouped = "_" + stringSlice(digits, i - 3, i) + grouped;
+    return i === digits.length ? digits : stringSlice(digits, 0, i) + grouped;
+  }
+
   function formatNumber(n) {
-    return n === 0 && 1 / n < 0 ? "-0" : toText(n);
+    if (n === 0 && 1 / n < 0) return "-0";
+    const text = toText(n);
+    if (!separateDigits || n !== n || n === Infinity || n === -Infinity || stringIndexOf(text, "e") !== -1) return text;
+    const dot = stringIndexOf(text, ".");
+    if (dot === -1) return groupDigits(text);
+    const fraction = stringSlice(text, dot + 1);
+    let i = 0;
+    let grouped = "";
+    for (; i < fraction.length - 3; i += 3) grouped += stringSlice(fraction, i, i + 3) + "_";
+    return groupDigits(stringSlice(text, 0, dot)) + "." + (i === 0 ? fraction : grouped + stringSlice(fraction, i));
   }
 
   // The name of the constructor an object is an instance of, found along its
@@ -1497,7 +1516,7 @@
     switch (typeof value) {
       case "string": return value.length > 16 && value.length > lineWidth - stringIndent - 4 ? quoteLong(value, state) : quote(value, state);
       case "number": return formatNumber(value);
-      case "bigint": return bigintToString(value) + "n";
+      case "bigint": return (separateDigits ? groupDigits(bigintToString(value)) : bigintToString(value)) + "n";
       case "boolean": return value ? "true" : "false";
       case "undefined": return "undefined";
       case "symbol": return symbolToString(value);
@@ -1972,9 +1991,11 @@
     let sorted = false;
     let comparator;
     let custom = false;
+    let digits = false;
     try {
       if (typeof options === "object" && options !== null) {
         custom = !!options.customInspect;
+        digits = !!options.numericSeparator;
         if (options.sorted) {
           sorted = true;
           comparator = options.sorted === true ? undefined : options.sorted;
@@ -1996,6 +2017,7 @@
 
     const hiddenBefore = showHidden;
     const customBefore = customInspect;
+    const digitsBefore = separateDigits;
     const entriesBefore = maxEntries;
     const widthBefore = lineWidth;
     const compactBefore = compactLevel;
@@ -2012,6 +2034,7 @@
     depthLimit = depth < MAX_NESTING ? depth : MAX_NESTING;
     showHidden = hidden;
     customInspect = custom;
+    separateDigits = digits;
     quoteStrings = true;
     try {
       write(value);
@@ -2019,6 +2042,7 @@
       depthLimit = MAX_DEPTH;
       showHidden = hiddenBefore;
       customInspect = customBefore;
+      separateDigits = digitsBefore;
       quoteStrings = false;
       maxEntries = entriesBefore;
       lineWidth = widthBefore;

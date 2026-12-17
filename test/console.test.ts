@@ -591,3 +591,13 @@ describe("console.dir and a Buffer", () => {
     ]);
   });
 });
+
+describe("console.dir and numericSeparator", () => {
+  test("groups the digits of numbers and bigints with underscores, as Node does", async () => {
+    expect(await logs(`console.dir([123456789n, -1234.5678, 1e21, 12345, 123, -1234567, 0.0001234, 1234.00001, 1e-7], { numericSeparator: true }); console.dir({ a: 1234567, b: [12345678n] }, { numericSeparator: true }); console.dir(1234567.891)`)).toEqual([
+      "[\n  123_456_789n, -1_234.567_8,\n         1e+21,       12_345,\n           123,   -1_234_567,\n   0.000_123_4, 1_234.000_01,\n          1e-7\n]",
+      "{ a: 1_234_567, b: [ 12_345_678n ] }",
+      "1234567.891",
+    ]);
+  });
+});
