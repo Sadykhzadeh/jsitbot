@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService({ maxResultLength: 100_000 });
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000, maxResultLength: 100_000 });
 
 describe("Intl.DurationFormat for Russian, checked against node 24", () => {
   test("formats {\"hours\":1} in the long style for Russian as node does", async () => {

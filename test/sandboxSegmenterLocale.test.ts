@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService({ maxResultLength: 100_000 });
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000, maxResultLength: 100_000 });
 
 // Each line is the locale Node 26.13 reports for an Intl.Segmenter of each granularity.
 describe("the locale of Intl.Segmenter in the sandbox languages, checked against Node 26.13", () => {

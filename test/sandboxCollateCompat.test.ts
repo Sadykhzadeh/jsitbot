@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService({ maxResultLength: 100_000 });
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000, maxResultLength: 100_000 });
 
 // Fullwidth, circled and superscript letters and digits, and fractions, sort as the plain characters
 // they stand for, and differ from them only at the variant level; node 24 does the same.

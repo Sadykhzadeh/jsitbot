@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService({ maxResultLength: 100_000 });
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000, maxResultLength: 100_000 });
 
 describe("Russian and Ukrainian collation of Cyrillic and Latin letters, checked against node 24", () => {
   test("sorts the Cyrillic letters of Russian, with ё and the Ukrainian letters, as node does", async () => {

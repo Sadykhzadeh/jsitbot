@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService({ maxResultLength: 200_000 });
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000, maxResultLength: 200_000 });
 
 // Each line is what Node 26.13 gives for an hour and a second with no minute in English: the text for 13:07:09 on the
 // fifth of January 2024 and the resolved options, which name a day of "numeric" whether it was asked for or not, except

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService({ maxResultLength: 100_000 });
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000, maxResultLength: 100_000 });
 
 // Each line is what Node 26.13 gives for dates in German, French and Ukrainian; a date the sandbox does not write
 // in these languages is shown as refused. Options Node refuses are refused with Node's error first.

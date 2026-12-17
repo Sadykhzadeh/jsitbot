@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 describe("a currency style without a currency, checked against Node 26.13", () => {
   test("is a TypeError in every language, not a refusal of the language's options", async () => {

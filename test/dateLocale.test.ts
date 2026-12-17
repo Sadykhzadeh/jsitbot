@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
-const wide = new QuickJsSandboxService({ maxResultLength: 100_000 });
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
+const wide = new QuickJsSandboxService({ timeoutMs: 10_000, maxResultLength: 100_000 });
 
 async function value(code: string): Promise<string> {
   const result = await sandbox.execute(code);

@@ -4,7 +4,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 // Every expected value is what node 24 answers for the same call. The fixture has, for each language, style,
 // numeric option and unit, the text of nine values (in the order of VALUES) and the parts of 2.

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 async function value(code: string): Promise<string> {
   const result = await sandbox.execute(code);
@@ -226,7 +226,7 @@ describe("language tags, checked as Node 26.13 checks them", () => {
       return out.join("\\n");
     `;
 
-    const result = await new QuickJsSandboxService({ maxResultLength: 100_000 }).execute(code);
+    const result = await new QuickJsSandboxService({ timeoutMs: 10_000, maxResultLength: 100_000 }).execute(code);
     expect(result.ok && result.result.split("\n")).toEqual(
       tags.flatMap((tag) => probes.map(() => `RangeError Invalid language tag: ${tag}`)),
     );

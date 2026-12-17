@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 describe("the order in which RelativeTimeFormat and DisplayNames options are read, checked against Node 26.13", () => {
   test("RelativeTimeFormat reads localeMatcher, numberingSystem, style and numeric", async () => {

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService({ maxResultLength: 100_000 });
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000, maxResultLength: 100_000 });
 
 // Each line is what Node 26.13 gives for a weekday with a month and no day or year, which it writes with the month in
 // parentheses: the hour, the minute, the second and the hour cycle it resolves, and the text for 13:07:09 on the fifth of

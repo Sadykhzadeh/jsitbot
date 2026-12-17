@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService({ maxResultLength: 100_000 });
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000, maxResultLength: 100_000 });
 
 // Each line is what Node 26.13 gives for a weekday alone; a call the sandbox does not write in these languages is shown as refused, and so is a time method with a weekday alone, where Node joins the time to the weekday in ways that differ by language.
 describe("a weekday alone in the languages with their own dates, checked against Node 26.13", () => {

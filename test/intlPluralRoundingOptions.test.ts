@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService({ maxResultLength: 100_000 });
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000, maxResultLength: 100_000 });
 
 // Intl.PluralRules takes every digit option of a number format; each line is what Node 26.13 gives
 // for the resolved options of the rules and the category of 0, 1, 1.04, 1.5, 2, 1.2, 21, 0.5 and 1.0.

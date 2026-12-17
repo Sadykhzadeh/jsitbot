@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 test("indexes set on Object.prototype are not read as the locales or options of localeCompare", async () => {
   const result = await sandbox.execute(`

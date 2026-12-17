@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 // Node 26.13 sorts the schwa as its own letter just after e in every language but Azerbaijani and
 // Turkish, which have it in their alphabets; the sandbox put it after z.

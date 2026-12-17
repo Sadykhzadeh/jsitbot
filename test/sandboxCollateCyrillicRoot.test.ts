@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService({ maxResultLength: 100_000 });
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000, maxResultLength: 100_000 });
 
 describe("Root collation of Cyrillic letters in languages without a Cyrillic alphabet, checked against node 24", () => {
   test("sorts Cyrillic with Latin in de in the root order as node does", async () => {

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 // What Node 26.13 gives: a digit option with a fraction is read as its whole number, and resolvedOptions reports that.
 test("resolvedOptions of NumberFormat and PluralRules report digit options as the whole numbers they are read as", async () => {

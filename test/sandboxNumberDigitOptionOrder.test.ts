@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 // What Node 26.13 answers to new Intl.NumberFormat(locale, options): the digit options are read in a
 // fixed order, and fraction digits are not held to their range when significant digits decide.

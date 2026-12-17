@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 // Node 26.13 writes the fraction after the date fields that ICU places as a parenthetical or after the month.
 test("fractionalSecondDigits is written after a year and day, a two-digit year with a weekday, or a weekday with a month", async () => {

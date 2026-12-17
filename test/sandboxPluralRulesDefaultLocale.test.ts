@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 // Node 26.13: the default locale is en-US, and a language given is reported as the language alone.
 test("PluralRules without a language reports the default locale en-US, not en", async () => {

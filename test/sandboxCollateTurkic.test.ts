@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService({ maxResultLength: 100_000 });
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000, maxResultLength: 100_000 });
 
 describe("Turkish and Azerbaijani collation of dotted and dotless i and the letters ç ğ ö ş ü ə, checked against node 24", () => {
   test("compares the Turkish-letter pairs in tr with sensitivity base and caseFirst upper as node does", async () => {

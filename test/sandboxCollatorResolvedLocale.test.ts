@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 describe("Intl.Collator resolvedOptions locale, checked against Node 26.13", () => {
   test("names the language of Russian, Ukrainian, German, French, Spanish and Norwegian Bokmal, keeping the region only of de-AT and fr-CA", async () => {

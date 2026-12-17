@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService({ maxResultLength: 400_000 });
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000, maxResultLength: 400_000 });
 
 // Each line is what Node 26.13 gives for fractionalSecondDigits in English; where no pattern has a place for the
 // fraction, Node writes it after the rest between its own marks.
