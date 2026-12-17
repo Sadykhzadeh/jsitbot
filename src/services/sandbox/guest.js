@@ -3516,6 +3516,66 @@
     markBuiltIn(replacement, false);
     defineProperty(Array.prototype, name, { value: replacement, writable: true, configurable: true, enumerable: false });
   }
+  // A typed array of fewer than 64 elements sorted with a comparator is merged from the left halves, the way V8 does it,
+  // so a comparator that logs its arguments sees V8's calls. The engine's order of comparisons is a different one, and
+  // it is quicker for a long array, which is left to it.
+  function mergeSort(items, from, to, compare) {
+    const middle = from + ((to - from) >>> 1);
+    if (middle - from > 1) mergeSort(items, from, middle, compare);
+    if (to - middle > 1) mergeSort(items, middle, to, compare);
+    const merged = [];
+    let left = from;
+    let right = middle;
+    while (left < middle || right < to) {
+      if (left < middle && right >= to) merged[merged.length] = items[left++];
+      else if (left < middle) {
+        if (sortOrder(compare, items[left], items[right]) <= 0) merged[merged.length] = items[left++];
+        else merged[merged.length] = items[right++];
+      } else merged[merged.length] = items[right++];
+    }
+    for (let i = 0; i < merged.length; i++) items[from + i] = merged[i];
+  }
+
+  function isShortTypedArray(value) {
+    try {
+      return typedArrayLength(value) < SHORT_SORT;
+    } catch (ignored) {
+      return false;
+    }
+  }
+
+  function typedItems(array, compare) {
+    const length = typedArrayLength(array);
+    const items = [];
+    for (let i = 0; i < length; i++) items[i] = array[i];
+    if (length > 1) mergeSort(items, 0, length, compare);
+    return items;
+  }
+
+  const engineTypedSort = TypedArray.prototype.sort;
+  const engineTypedToSorted = TypedArray.prototype.toSorted;
+  const typedSorted = {
+    sort(compare) {
+      if (typeof compare !== "function" || !isShortTypedArray(this)) return reflectApply(engineTypedSort, this, arguments);
+      const items = typedItems(this, compare);
+      for (let i = 0; i < items.length; i++) this[i] = items[i];
+      return this;
+    },
+  }.sort;
+  const typedCopy = {
+    toSorted(compare) {
+      if (typeof compare !== "function" || !isShortTypedArray(this)) return reflectApply(engineTypedToSorted, this, arguments);
+      const items = typedItems(this, compare);
+      const copy = reflectApply(engineTypedToSorted, this, []);
+      for (let i = 0; i < items.length; i++) copy[i] = items[i];
+      return copy;
+    },
+  }.toSorted;
+  for (const [name, replacement, original] of [["sort", typedSorted, engineTypedSort], ["toSorted", typedCopy, engineTypedToSorted]]) {
+    defineProperty(replacement, "length", { value: original.length, configurable: true });
+    markBuiltIn(replacement, false);
+    defineProperty(TypedArray.prototype, name, { value: replacement, writable: true, configurable: true, enumerable: false });
+  }
   // RegExp.escape as the specification has it. The engine's escapes every character above
   // U+007F, where only white space, line terminators and half of a surrogate pair are escaped.
   const hexDigits = "0123456789abcdef";
