@@ -144,6 +144,7 @@
         phase: 0,
         canceled: false,
         stopped: false,
+        halted: false,
         passive: false,
         dispatching: false,
         timeStamp: now(),
@@ -206,11 +207,40 @@
     }
 
     stopPropagation() {
-      this.#state;
+      this.#state.halted = true;
     }
 
     stopImmediatePropagation() {
-      this.#state.stopped = true;
+      const state = this.#state;
+      state.stopped = true;
+      state.halted = true;
+    }
+
+    get cancelBubble() {
+      return this.#state.halted;
+    }
+
+    set cancelBubble(value) {
+      const state = this.#state;
+      if (value) state.halted = true;
+    }
+
+    get returnValue() {
+      return !this.#state.canceled;
+    }
+
+    set returnValue(value) {
+      if (!value) this.preventDefault();
+    }
+
+    initEvent(type, bubbles = false, cancelable = false) {
+      const state = this.#state;
+      if (arguments.length === 0) throw nodeError(builtins.TypeError, "ERR_MISSING_ARGS", 'The "type" argument must be specified');
+      if (state.dispatching) return;
+      state.type = builtins.string(type);
+      state.bubbles = !!bubbles;
+      state.cancelable = !!cancelable;
+      state.canceled = false;
     }
   }
 
@@ -218,7 +248,6 @@
   const PHASES = ["NONE", "CAPTURING_PHASE", "AT_TARGET", "BUBBLING_PHASE"];
   for (let value = 0; value < PHASES.length; value++) {
     defineProperty(Event, PHASES[value], { value, enumerable: true });
-    defineProperty(Event.prototype, PHASES[value], { value, enumerable: true });
   }
 
   class CustomEvent extends Event {
