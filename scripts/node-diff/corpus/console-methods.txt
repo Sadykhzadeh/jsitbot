@@ -129,3 +129,5 @@ console.log(Object.assign(() => {}, { x: 1 }), Object.assign(function f() {}, { 
 console.log([() => {}], { fn() {} })
 ---8<---
 console.log(Object.keys(console).join())
+---8<---
+console.count(1); console.countReset(1); console.count(1); console.count(null); console.countReset(null); console.count('null'); console.count('x'); console.countReset('x'); console.count('x'); console.countReset(); console.count(); console.countReset(undefined); console.count(); try { console.count(Symbol('s')) } catch (e) { console.log(e.name) }

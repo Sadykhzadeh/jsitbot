@@ -1950,13 +1950,15 @@
   const counts = Object.create(null);
 
   function count(label) {
-    const key = label === undefined ? "default" : toText(label);
+    const key = label === undefined ? "default" : `${label}`;
     counts[key] = (counts[key] || 0) + 1;
     write(key + ": " + counts[key]);
   }
 
   function countReset(label) {
-    counts[label === undefined ? "default" : toText(label)] = 0;
+    // Node looks the label up as it was given, so a number or null never matches the string it was counted under.
+    if (label === undefined) label = "default";
+    if (typeof label === "string" && counts[label]) counts[label] = 0;
   }
 
   function group() {

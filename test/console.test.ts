@@ -672,3 +672,11 @@ describe("console.dir and breakLength or compact set to undefined", () => {
     ]);
   });
 });
+
+describe("console.count and countReset with labels that are not strings", () => {
+  test("a number or null label is not found again by countReset, and a symbol label is refused, as in Node", async () => {
+    expect(await logs(`console.count(1); console.countReset(1); console.count(1); console.count(null); console.countReset(null); console.count("null"); console.count("x"); console.countReset("x"); console.count("x"); try { console.count(Symbol("s")) } catch (e) { console.log(e.name) }`)).toEqual([
+      "1: 1", "1: 2", "null: 1", "null: 2", "x: 1", "x: 1", "TypeError",
+    ]);
+  });
+});

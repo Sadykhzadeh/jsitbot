@@ -64,7 +64,7 @@ Not supported, and refused with one line:
 
 ## How Output Compares With Node
 
-Measured with `bun run compat` against Node 26.13.0: 1667 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 1647 match exactly (99.6%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
+Measured with `bun run compat` against Node 26.13.0: 1668 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 1647 match exactly (99.6%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
 
 | Group (corpus file) | Snippets | Exact |
 | --- | ---: | ---: |
@@ -78,7 +78,7 @@ Measured with `bun run compat` against Node 26.13.0: 1667 snippets in `scripts/n
 | Errors nested in containers: causes, aggregates, extra fields, classes (`errors-containers.txt`) | 41 | 41 |
 | Collections, iteration, sparse and long arrays, typed arrays, buffers (`collections.txt`) | 51 | 51 |
 | Primitives, quoting, numbers, boxed values, symbols, dates (`primitives.txt`) | 44 | 44 |
-| Console methods: format specifiers, groups, tables, counts, asserts (`console-methods.txt`) | 66 | 66 |
+| Console methods: format specifiers, groups, tables, counts, asserts (`console-methods.txt`) | 67 | 67 |
 | Custom inspect methods under `Symbol.for('nodejs.util.inspect.custom')` (`custom-inspect.txt`) | 17 | 17 |
 | Values in nested positions, binary data, functions, classes, globals (`values.txt`) | 132 | 132 |
 | Messages of the errors JSON.parse and JSON.stringify throw (`errors-json.txt`) | 11 | 11 |
@@ -128,7 +128,7 @@ Measured with `bun run compat` against Node 26.13.0: 1667 snippets in `scripts/n
 | Symbol.species and BigInt in arrays and formatting (`symbol-species-bigint.txt`) | 15 | 15 |
 | WeakRef and FinalizationRegistry (`weakref-finreg.txt`) | 6 | 6 |
 | Azerbaijani and Turkish alphabets in sorts, pairs, case and sensitivity (`collation-azerbaijani-turkish.txt`) | 14 | 14 |
-| Total | 1667 | 1660 |
+| Total | 1668 | 1661 |
 
 Deliberate differences, with the reason:
 
