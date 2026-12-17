@@ -64,14 +64,14 @@ Not supported, and refused with one line:
 
 ## How Output Compares With Node
 
-Measured with `bun run compat` against Node 26.13.0: 1659 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 1647 match exactly (99.6%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
+Measured with `bun run compat` against Node 26.13.0: 1660 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 1647 match exactly (99.6%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
 
 | Group (corpus file) | Snippets | Exact |
 | --- | ---: | ---: |
 | Basic: inspect and console inputs, containers, errors, formats (`basic.txt`) | 56 | 56 |
 | Built-ins, console forms, prototypes, text and numbers (`builtins.txt`) | 125 | 122 |
 | Options of console.dir: depth and showHidden (`console-options.txt`) | 26 | 26 |
-| Options of console.dir that set a limit: maxArrayLength, maxStringLength, compact, breakLength, and combinations (`console-dir-options.txt`) | 6 | 6 |
+| Options of console.dir that set a limit: maxArrayLength, maxStringLength, compact, breakLength, and combinations (`console-dir-options.txt`) | 7 | 7 |
 | Edge cases: prototypes, tagged objects, console table, dir, count (`edge.txt`) | 101 | 99 |
 | Targeted at single formatting rules (`targeted.txt`) | 89 | 87 |
 | Accessors and descriptors, frozen and sealed objects, key order and quoting (`accessors.txt`) | 65 | 65 |
@@ -128,7 +128,7 @@ Measured with `bun run compat` against Node 26.13.0: 1659 snippets in `scripts/n
 | Symbol.species and BigInt in arrays and formatting (`symbol-species-bigint.txt`) | 15 | 15 |
 | WeakRef and FinalizationRegistry (`weakref-finreg.txt`) | 6 | 6 |
 | Azerbaijani and Turkish alphabets in sorts, pairs, case and sensitivity (`collation-azerbaijani-turkish.txt`) | 14 | 14 |
-| Total | 1659 | 1652 |
+| Total | 1660 | 1653 |
 
 Deliberate differences, with the reason:
 

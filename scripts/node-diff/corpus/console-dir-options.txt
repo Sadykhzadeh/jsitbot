@@ -10,3 +10,5 @@ console.dir({ a: { b: { c: { d: 1 } } } }, { depth: 0, compact: false }); consol
 console.dir({ a: [1, 2, 3, 4] }, { maxArrayLength: 2 }); console.log({ a: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27] }); console.log("s".repeat(30), ["s".repeat(30)]);
 ---8<---
 const o = { [Symbol.for("nodejs.util.inspect.custom")]() { return "CUSTOM" }, a: 1 }; console.dir(o); console.dir([o]); console.dir(o, { customInspect: true }); console.log(o)
+---8<---
+console.dir(Buffer.from("ab")); console.dir([Buffer.alloc(5)], { maxArrayLength: 2 }); console.dir(Buffer.alloc(3), { customInspect: true })

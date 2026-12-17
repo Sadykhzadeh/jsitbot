@@ -580,3 +580,14 @@ describe("the methods of console that Node does not list", () => {
     ]);
   });
 });
+
+describe("console.dir and a Buffer", () => {
+  test("shows the bytes as a typed array, as Node does, unless customInspect is asked for", async () => {
+    expect(await logs(`console.dir(Buffer.from("ab")); console.dir([Buffer.alloc(2)]); console.dir(Buffer.from("ab"), { customInspect: true }); console.log(Buffer.from("ab"))`)).toEqual([
+      "Buffer(2) [Uint8Array] [ 97, 98 ]",
+      "[ Buffer(2) [Uint8Array] [ 0, 0 ] ]",
+      "<Buffer 61 62>",
+      "<Buffer 61 62>",
+    ]);
+  });
+});

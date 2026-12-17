@@ -1402,7 +1402,8 @@
       return cutName(value, "Object");
     }
 
-    const inspect = findInspector(value);
+    // console.dir leaves the inspect method of a Buffer uncalled, as it does any other, and shows the bytes as a typed array.
+    const inspect = customInspect || !isTextClass(value) ? findInspector(value) : undefined;
     if (inspect !== undefined) return formatInspected(inspect, label, value, depth, state);
 
     if (isArray(value)) return formatArray(value, depth, state);
