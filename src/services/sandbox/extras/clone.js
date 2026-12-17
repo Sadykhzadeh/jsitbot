@@ -177,8 +177,9 @@
           builtins.mapSet(seen, source, out);
           copyProperties(source, out);
           return out;
-        case "[object Object]":
         case "[object Arguments]":
+          throw cloneError("#<Object>");
+        case "[object Object]":
           out = {};
           builtins.mapSet(seen, source, out);
           copyProperties(source, out);
