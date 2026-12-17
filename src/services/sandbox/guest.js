@@ -3417,6 +3417,8 @@
   // comparisons makes of it. Longer arrays, array-likes and calls without a comparator
   // go to the engine.
   const SHORT_SORT = 64;
+  // Below this length sort in place does not look for a run first: V8 inserts every element, starting with the second. toSorted always looks.
+  const RUN_SORT = 8;
 
   // The comparator's answer as a number, with NaN taken as 0, as V8 takes it.
   function sortOrder(compare, a, b) {
@@ -3424,11 +3426,11 @@
     return answer !== answer ? 0 : answer;
   }
 
-  function insertionSort(items, compare) {
+  function insertionSort(items, compare, minimumRun) {
     const length = items.length;
     // The run the array starts with, which is reversed in place when it goes down.
     let run = 1;
-    if (length > 1) {
+    if (length >= minimumRun) {
       run = 2;
       let previous = items[1];
       const descending = sortOrder(compare, previous, items[0]) < 0;
@@ -3481,7 +3483,7 @@
         if (value === undefined) undefineds++;
         else items[items.length] = value;
       }
-      insertionSort(items, compare);
+      insertionSort(items, compare, RUN_SORT);
       let at = 0;
       for (; at < items.length; at++) this[at] = items[at];
       for (let end = at + undefineds; at < end; at++) this[at] = undefined;
@@ -3503,7 +3505,7 @@
         if (value === undefined) undefineds++;
         else items[items.length] = value;
       }
-      insertionSort(items, compare);
+      insertionSort(items, compare, 2);
       for (let i = 0; i < undefineds; i++) items[items.length] = undefined;
       return items;
     },
