@@ -80,7 +80,7 @@ Measured with `bun run compat` against Node 26.13.0: 1656 snippets in `scripts/n
 | Primitives, quoting, numbers, boxed values, symbols, dates (`primitives.txt`) | 44 | 44 |
 | Console methods: format specifiers, groups, tables, counts, asserts (`console-methods.txt`) | 65 | 65 |
 | Custom inspect methods under `Symbol.for('nodejs.util.inspect.custom')` (`custom-inspect.txt`) | 17 | 17 |
-| Values in nested positions, binary data, functions, classes, globals (`values.txt`) | 129 | 129 |
+| Values in nested positions, binary data, functions, classes, globals (`values.txt`) | 130 | 130 |
 | Messages of the errors JSON.parse and JSON.stringify throw (`errors-json.txt`) | 11 | 11 |
 | Other errors the engine words differently: BigInt, constructors, weak collections (`errors-engine.txt`) | 38 | 38 |
 | Programs of the kind beginners send: string, array, object, number, loop and function methods, JSON, dates, regular expressions, circular values (`beginner-methods.txt`) | 47 | 47 |

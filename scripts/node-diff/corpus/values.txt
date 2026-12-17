@@ -255,3 +255,5 @@ class S extends Array {}; class M extends Map {}; class T extends Set {}; class 
 class P extends Promise {}; class AB extends ArrayBuffer {}; class DV extends DataView {}; class W extends WeakMap {}; console.log({ a: { b: { c: { p: new P(() => {}), ab: new AB(2), dv: new DV(new ArrayBuffer(1)), w: new W(), v: new WeakSet(), x: new WeakMap() } } } })
 ---8<---
 class O { x = 1; get [Symbol.toStringTag]() { return "Tag" } } class Tagged { x = 1 } Tagged.prototype[Symbol.toStringTag] = "Own"; console.log({ a: { b: { c: { d: new O(), e: new Tagged(), f: { x: 1, [Symbol.toStringTag]: "Mine" } } } } })
+---8<---
+console.log({ a: { b: { c: { d: 1 } } } }, new Promise(() => {})); console.log({ a: { b: { c: new Promise(() => {}) } } }); console.log([[[new WeakSet()]]], { a: { b: { c: new WeakMap() } } })

@@ -1237,13 +1237,11 @@
     const name = constructorName(promise);
     const tag = tagOf(promise);
     const prefix = tag !== "" && tag !== "Promise" && tag !== name ? prefixFor(name, tag, "Promise", "") : name === "Promise" || name === null ? "Promise " : name + " [Promise] ";
-    const before = enter(depth);
+    enter(depth);
     const settled = promiseState(promise);
     let part = "<pending>";
     if (settled[0] !== "pending") {
       part = (settled[0] === "rejected" ? "<rejected> " : "") + format(settled[1], depth + 1, state);
-    } else {
-      currentDepth = before;
     }
     return layout(reference(promise, state) + prefix, "{", [part], "}", depth);
   }
@@ -1383,8 +1381,12 @@
     if (tag === "[object BigInt]") return withProperties("[BigInt: " + bigintToString(bigintValueOf(value)) + "n]", value, depth, state);
     if (tag === "[object Symbol]") return withProperties("[Symbol: " + symbolToString(symbolValueOf(value)) + "]", value, depth, state);
     if (tag === "[object Promise]") return formatPromise(value, depth, state);
-    if (tag === "[object WeakMap]") return depth > depthLimit ? cutName(value, "WeakMap") : "WeakMap { <items unknown> }";
-    if (tag === "[object WeakSet]") return depth > depthLimit ? cutName(value, "WeakSet") : "WeakSet { <items unknown> }";
+    if (tag === "[object WeakMap]" || tag === "[object WeakSet]") {
+      const kind = tag === "[object WeakMap]" ? "WeakMap" : "WeakSet";
+      if (depth > depthLimit) return cutName(value, kind);
+      currentDepth = depth;
+      return kind + " { <items unknown> }";
+    }
     if (tag === "[object ArrayBuffer]") return depth > depthLimit ? cutName(value, "ArrayBuffer") : formatArrayBuffer(value, depth, state);
     if (tag === "[object SharedArrayBuffer]" && isSharedBuffer(value)) return depth > depthLimit ? cutName(value, "SharedArrayBuffer") : formatArrayBuffer(value, depth, state);
     if (tag === "[object DataView]") return depth > depthLimit ? cutName(value, "DataView") : formatDataView(value, depth, state);
@@ -1454,7 +1456,12 @@
     const remaining = depthLimit - depth;
     const options = { depth: remaining, showHidden, colors: false, stylize: identityStylize, compact: 3, breakLength: LINE_WIDTH };
     const inspectValue = function inspect(item) {
-      return format(item, 0, { left: maxLogLength, cut: false, stack: [] });
+      const outer = currentDepth;
+      try {
+        return format(item, 0, { left: maxLogLength, cut: false, stack: [] });
+      } finally {
+        currentDepth = outer;
+      }
     };
     let result;
     try {
@@ -1471,7 +1478,10 @@
   // The one entry point for turning any value into text. state.left is the
   // remaining character budget; state.cut records that something was dropped.
   function format(value, depth, state) {
-    if (depth === 0) state.circular = undefined;
+    if (depth === 0) {
+      state.circular = undefined;
+      currentDepth = 0;
+    }
     switch (typeof value) {
       case "string": return value.length > 16 && value.length > lineWidth - stringIndent - 4 ? quoteLong(value, state) : quote(value, state);
       case "number": return formatNumber(value);

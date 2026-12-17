@@ -42,3 +42,25 @@ describe("a promise that is printed", () => {
     expect(execution.logs).toEqual(["Promise { <pending> }", "Promise { 'done' }"]);
   });
 });
+
+// How many levels an object holds decides whether it fits on one line, and a promise or a weak
+// collection counts as a level of its own, as in Node.
+describe("the layout around a promise and a weak collection", () => {
+  test("a pending promise after a deep argument stays on one line", async () => {
+    const execution = await sandbox.execute(`console.log({ a: { b: { c: { d: 1 } } } }, new Promise(() => {}), { a: { b: { c: { d: 1 } } } }, Promise.resolve(2))`);
+
+    expect(execution.logs).toEqual(["{\n  a: { b: { c: { d: 1 } } }\n} Promise { <pending> } {\n  a: { b: { c: { d: 1 } } }\n} Promise { 2 }"]);
+  });
+
+  test("a pending promise three levels down makes the outer object break", async () => {
+    const execution = await sandbox.execute(`console.log({ a: { b: { c: new Promise(() => {}) } } }); console.log([[[new Promise(() => {})]]])`);
+
+    expect(execution.logs).toEqual(["{\n  a: { b: { c: Promise { <pending> } } }\n}", "[\n  [ [ Promise { <pending> } ] ]\n]"]);
+  });
+
+  test("a weak collection three levels down does the same", async () => {
+    const execution = await sandbox.execute(`console.log({ a: { b: { c: new WeakMap() } } }); console.log([[[new WeakSet()]]])`);
+
+    expect(execution.logs).toEqual(["{\n  a: { b: { c: WeakMap { <items unknown> } } }\n}", "[\n  [ [ WeakSet { <items unknown> } ] ]\n]"]);
+  });
+});
