@@ -539,6 +539,16 @@
 
   tag(AbortController, "AbortController");
 
+  // Node lists the members of these classes when a program loops over them.
+  function expose(Class, names) {
+    for (let i = 0; i < names.length; i++) defineProperty(Class.prototype, names[i], { enumerable: true });
+  }
+  expose(Event, ["type", "target", "srcElement", "currentTarget", "eventPhase", "bubbles", "cancelable", "composed", "defaultPrevented", "isTrusted", "timeStamp", "composedPath", "preventDefault", "stopPropagation", "stopImmediatePropagation", "cancelBubble", "returnValue", "initEvent"]);
+  expose(CustomEvent, ["detail"]);
+  expose(EventTarget, ["addEventListener", "removeEventListener", "dispatchEvent"]);
+  expose(AbortSignal, ["aborted", "onabort"]);
+  expose(AbortController, ["signal", "abort"]);
+
   register(Event, function (event) {
     return {
       entries: [
