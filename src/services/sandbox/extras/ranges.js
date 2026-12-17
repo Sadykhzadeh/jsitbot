@@ -57,8 +57,9 @@
 
   // The digits of a number that is not a whole number below 2 to the power of 53, in a
   // radix that is not 10, the way V8 writes them: the fraction stops when the digits
-  // that are left are less than half the gap to the next number, and the digits of a
-  // whole number that has no more precision are written as zeros. The engine ends the
+  // that are left are less than half the gap to the next number, and a whole number is
+  // divided by the radix, writing a zero each time, while the result is still at least
+  // 2 to the power of 53. The engine ends the
   // digits one place off for many of them, such as (0.3).toString(36).
   function radixDigits(value, radix) {
     const negative = value < 0;
@@ -98,7 +99,7 @@
       } while (fraction >= delta);
     }
     let text = "";
-    while (integer >= 72057594037927936) {
+    while (integer / radix >= TWO_TO_53) {
       integer /= radix;
       text = "0" + text;
     }
@@ -120,7 +121,7 @@
     const r = integer(radix);
     if (r < 2 || r > 36) throw new RangeError("toString() radix argument must be between 2 and 36");
     const value = builtins.numberValueOf(this);
-    if (r !== 10 && builtins.numberIsFinite(value) && !builtins.numberIsInteger(value) && value < TWO_TO_53 && value > -TWO_TO_53) return radixDigits(value, r);
+    if (r !== 10 && builtins.numberIsFinite(value) && (!builtins.numberIsInteger(value) || value >= TWO_TO_53 || value <= -TWO_TO_53)) return radixDigits(value, r);
     return builtins.apply(original, this, [r]);
   }
 
