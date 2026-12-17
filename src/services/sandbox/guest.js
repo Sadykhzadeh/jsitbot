@@ -75,6 +75,7 @@
     return descriptor;
   };
   const isArray = Array.isArray;
+  const isExtensible = Object.isExtensible;
   const freeze = Object.freeze;
   const functionPrototype = Function.prototype;
   const getKeys = Object.keys;
@@ -3316,6 +3317,8 @@
   const sortedInPlace = {
     sort(compare) {
       if (typeof compare !== "function" || !isArray(this) || this.length < 2 || this.length >= SHORT_SORT) {
+        // V8 writes the elements back even when they are in order, so a frozen array throws; the engine only writes what moved.
+        if (isArray(this) && this.length >= 2 && !isExtensible(this)) this[0] = this[0];
         return reflectApply(engineSort, this, arguments);
       }
       const length = this.length;
