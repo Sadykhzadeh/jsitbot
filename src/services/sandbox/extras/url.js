@@ -18,8 +18,8 @@
   function invalidUrl(input, base) {
     const error = new builtins.TypeError("Invalid URL");
     error.code = "ERR_INVALID_URL";
-    error.input = builtins.toWellFormed(builtins.string(input));
-    if (base !== undefined) error.base = builtins.toWellFormed(builtins.string(base));
+    error.input = builtins.toWellFormed(asText(input));
+    if (base !== undefined) error.base = builtins.toWellFormed(asText(base));
     return error;
   }
 
@@ -32,6 +32,12 @@
 
   function missingArgument(names) {
     return nodeError("ERR_MISSING_ARGS", names.length === 1 ? 'The "' + names[0] + '" argument must be specified' : 'The "' + names[0] + '" and "' + names[1] + '" arguments must be specified');
+  }
+
+  // The text of a value a program gave, which a symbol cannot turn into.
+  function asText(value) {
+    if (typeof value === "symbol") throw new builtins.TypeError("Cannot convert a Symbol value to a string");
+    return builtins.string(value);
   }
 
   // What Node says about the value it refused, as in "Received type string ('x')".
@@ -446,7 +452,7 @@
 
   // The basic URL parser. Returns the record of the URL, or null when the input is not a URL.
   function parse(input, base) {
-    const raw = builtins.toWellFormed(builtins.string(input));
+    const raw = builtins.toWellFormed(asText(input));
     let start = 0;
     let end = raw.length;
     while (start < end && builtins.charCodeAt(raw, start) <= 0x20) start++;
@@ -879,7 +885,7 @@
   function formEncode(text) {
     return builtins.replace(
       builtins.replace(
-        builtins.encodeURIComponent(builtins.toWellFormed(builtins.string(text))),
+        builtins.encodeURIComponent(builtins.toWellFormed(asText(text))),
         /[!'()~]/g,
         (char) => hex(builtins.charCodeAt(char, 0)),
       ),
@@ -929,7 +935,7 @@
             if (items.length !== 2) {
               throw nodeError("ERR_INVALID_TUPLE", "Each query pair must be an iterable [name, value] tuple");
             }
-            builtins.push(list, [builtins.toWellFormed(builtins.string(items[0])), builtins.toWellFormed(builtins.string(items[1]))]);
+            builtins.push(list, [builtins.toWellFormed(asText(items[0])), builtins.toWellFormed(asText(items[1]))]);
           }
         } else {
           const symbols = builtins.ownSymbols(init);
@@ -939,11 +945,11 @@
           const keys = builtins.keys(init);
           for (let i = 0; i < keys.length; i++) {
             const key = keys[i];
-            builtins.push(list, [builtins.toWellFormed(key), builtins.toWellFormed(builtins.string(init[key]))]);
+            builtins.push(list, [builtins.toWellFormed(key), builtins.toWellFormed(asText(init[key]))]);
           }
         }
       } else {
-        const text = builtins.toWellFormed(builtins.string(init));
+        const text = builtins.toWellFormed(asText(init));
         list = parseQuery(builtins.startsWith(text, "?") ? builtins.slice(text, 1) : text);
       }
 
@@ -956,42 +962,42 @@
 
     append(name, value) {
       if (arguments.length < 2) throw missingArgument(["name", "value"]);
-      builtins.push(builtins.weakMapGet(lists, this), [builtins.toWellFormed(builtins.string(name)), builtins.toWellFormed(builtins.string(value))]);
+      builtins.push(builtins.weakMapGet(lists, this), [builtins.toWellFormed(asText(name)), builtins.toWellFormed(asText(value))]);
       changed(this);
     }
 
     delete(name, value) {
       if (arguments.length < 1) throw missingArgument(["name"]);
-      const key = builtins.toWellFormed(builtins.string(name));
-      const wanted = value === undefined ? undefined : builtins.toWellFormed(builtins.string(value));
+      const key = builtins.toWellFormed(asText(name));
+      const wanted = value === undefined ? undefined : builtins.toWellFormed(asText(value));
       builtins.weakMapSet(lists, this, builtins.filter(builtins.weakMapGet(lists, this), (pair) => !(pair[0] === key && (wanted === undefined || pair[1] === wanted))));
       changed(this);
     }
 
     get(name) {
       if (arguments.length < 1) throw missingArgument(["name"]);
-      const key = builtins.toWellFormed(builtins.string(name));
+      const key = builtins.toWellFormed(asText(name));
       const found = builtins.find(builtins.weakMapGet(lists, this), (pair) => pair[0] === key);
       return found === undefined ? null : found[1];
     }
 
     getAll(name) {
       if (arguments.length < 1) throw missingArgument(["name"]);
-      const key = builtins.toWellFormed(builtins.string(name));
+      const key = builtins.toWellFormed(asText(name));
       return builtins.map(builtins.filter(builtins.weakMapGet(lists, this), (pair) => pair[0] === key), (pair) => pair[1]);
     }
 
     has(name, value) {
       if (arguments.length < 1) throw missingArgument(["name"]);
-      const key = builtins.toWellFormed(builtins.string(name));
-      const wanted = value === undefined ? undefined : builtins.toWellFormed(builtins.string(value));
+      const key = builtins.toWellFormed(asText(name));
+      const wanted = value === undefined ? undefined : builtins.toWellFormed(asText(value));
       return builtins.some(builtins.weakMapGet(lists, this), (pair) => pair[0] === key && (wanted === undefined || pair[1] === wanted));
     }
 
     set(name, value) {
       if (arguments.length < 2) throw missingArgument(["name", "value"]);
-      const key = builtins.toWellFormed(builtins.string(name));
-      const text = builtins.toWellFormed(builtins.string(value));
+      const key = builtins.toWellFormed(asText(name));
+      const text = builtins.toWellFormed(asText(value));
       const list = builtins.weakMapGet(lists, this);
       const first = builtins.findIndex(list, (pair) => pair[0] === key);
 
@@ -1075,7 +1081,7 @@
 
   // The text of a value given to a setter, without the tabs and line breaks that a URL never holds.
   function withoutBreaks(value) {
-    return builtins.replace(builtins.toWellFormed(builtins.string(value)), /[\t\n\r]/g, "");
+    return builtins.replace(builtins.toWellFormed(asText(value)), /[\t\n\r]/g, "");
   }
 
   // The index of the colon that starts the port of a host, which is the first one outside brackets.
@@ -1112,6 +1118,7 @@
         new URL(url, base);
         return true;
       } catch (error) {
+        if (error.code !== "ERR_INVALID_URL") throw error;
         return false;
       }
     }
@@ -1131,6 +1138,7 @@
       try {
         return new URL(url, base);
       } catch (error) {
+        if (error.code !== "ERR_INVALID_URL") throw error;
         return null;
       }
     }
@@ -1183,7 +1191,7 @@
 
     set username(value) {
       if (this.#record.host === null || this.#record.host === "" || this.#record.scheme === "file") return;
-      this.#update({ username: pct(builtins.toWellFormed(builtins.string(value)), USERINFO_SET) });
+      this.#update({ username: pct(builtins.toWellFormed(asText(value)), USERINFO_SET) });
     }
 
     get password() {
@@ -1192,7 +1200,7 @@
 
     set password(value) {
       if (this.#record.host === null || this.#record.host === "" || this.#record.scheme === "file") return;
-      this.#update({ password: pct(builtins.toWellFormed(builtins.string(value)), USERINFO_SET) });
+      this.#update({ password: pct(builtins.toWellFormed(asText(value)), USERINFO_SET) });
     }
 
     get host() {
