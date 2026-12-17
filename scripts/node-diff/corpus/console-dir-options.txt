@@ -20,3 +20,5 @@ console.dir({ get a() { return 1 }, get b() { throw new Error("x") }, set c(v) {
 for (const compact of ["x", null, {}, -1, false, 0, 2.5]) console.dir({ a: [1], b: { c: 2 } }, { compact })
 ---8<---
 console.dir(function f() {}, { showHidden: true, depth: 0 }); console.dir([function f() {}], { showHidden: true, depth: 0 }); console.dir({ a: {} }, { showHidden: true, depth: 0 }); console.dir(class K { m() {} }, { showHidden: true, depth: 0 })
+---8<---
+class A { constructor() { this.x = 1 } m() {} get g() { return 1 } set s(v) {} } class B extends A { get h() { return 2 } } function F() { this.a = 1 } F.prototype.v = 5; class M extends Map { get size2() { return this.size } } class R extends Array { get first() { return this[0] } } console.dir(new B(), { showHidden: true }); console.dir(new B(), { showHidden: true, getters: true }); console.dir(new F(), { showHidden: true }); console.dir(new M([[1, 2]]), { showHidden: true }); console.dir(Object.assign(new R(), [1, 2]), { showHidden: true }); console.dir(Object.create({ p: 1, q() {} }), { showHidden: true }); console.dir([new B()], { showHidden: true, depth: 0 }); console.dir(new B())

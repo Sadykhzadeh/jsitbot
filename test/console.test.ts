@@ -629,6 +629,27 @@ describe("console.dir and a compact option that is not a number", () => {
   });
 });
 
+describe("console.dir with showHidden and the prototypes of an object", () => {
+  const classes = `class A { constructor() { this.x = 1 } m() {} get g() { return 1 } set s(v) {} } class B extends A { get h() { return 2 } get g() { return 3 } } function F() { this.a = 1 } F.prototype.v = 5; class M extends Map { get size2() { return this.size } };`;
+  test("lists the accessors and plain values of the prototypes after the own ones, as Node does, and not the methods", async () => {
+    expect(await logs(`${classes} console.dir(new B(), { showHidden: true }); console.dir(new F(), { showHidden: true }); console.dir(new M([[1, 2]]), { showHidden: true }); console.dir(Object.create({ p: 1, q() {} }), { showHidden: true }); console.dir({ a: 1 }, { showHidden: true })`)).toEqual([
+      "B { x: 1, [h]: [Getter], [g]: [Getter], [s]: [Setter] }",
+      "F { a: 1, v: 5 }",
+      "M(1) [Map] { 1 => 2, [size2]: [Getter] }",
+      "{ p: 1 }",
+      "{ a: 1 }",
+    ]);
+  });
+
+  test("runs the getters of the prototypes when asked, and leaves them out without showHidden", async () => {
+    expect(await logs(`${classes} console.dir(new B(), { showHidden: true, getters: true }); console.dir(new B()); console.dir([new B()], { showHidden: true, depth: 0 })`)).toEqual([
+      "B { x: 1, [h]: [Getter: 2], [g]: [Getter: 3], [s]: [Setter] }",
+      "B { x: 1 }",
+      "[ [B], [length]: 1 ]",
+    ]);
+  });
+});
+
 describe("console.dir with showHidden past the depth", () => {
   test("cuts an object that has only hidden properties, as Node does", async () => {
     expect(await logs(`console.dir(function f() {}, { showHidden: true, depth: 0 }); console.dir([function f() {}], { showHidden: true, depth: 0 }); console.dir({ a: {} }, { showHidden: true, depth: 0 })`)).toEqual([

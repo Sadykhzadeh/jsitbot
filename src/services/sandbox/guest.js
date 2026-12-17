@@ -180,6 +180,7 @@
   const booleanPrototype = Boolean.prototype;
   const weakSetHas = uncurry(WeakSet.prototype.has);
   const isPrototypeOfObject = uncurry(Object.prototype.isPrototypeOf);
+  const reflectOwnKeys = Reflect.ownKeys;
   const brandProbe = {};
 
   function hasSlotsOf(value, tag) {
@@ -1169,6 +1170,76 @@
     return value < limit;
   }
 
+  // The text of one property: its label, then its value or accessor. The key is shown in brackets when it is hidden.
+  function propertyPart(holder, object, key, isSymbol, hidden, diff, depth, state) {
+    const descriptor = getOwnPropertyDescriptor(holder, key);
+    const label = isSymbol ? escapeBody(symbolToString(key), "'")
+      : key === "__proto__" ? "['__proto__']"
+      : isIdentifier(key) ? key
+      : quote(key, state);
+    // An object's property is indented three places more than the object, an array's extra key two.
+    const outer = indentLevel;
+    indentLevel = outer + diff;
+    stringIndent += 2;
+    const value = propertyText(descriptor, depth + 1, state, object);
+    stringIndent -= 2;
+    indentLevel = outer;
+    const shownLabel = hidden ? "[" + label + "]" : label;
+    // Under compact true, Node takes a property value wider than the line to the line after its key,
+    // indented three places more than the key. Only the properties of an object do this, not an array's.
+    if (compactLevel === true && diff === 3 && value.length > lineWidth) return shownLabel + ":\n" + blanks(outer + 3) + value;
+    return shownLabel + ": " + value;
+  }
+
+  // With showHidden, the data properties and accessors the prototypes of an object hold, up to three
+  // layers and not past a built-in one, follow its own, as Node lists them. Methods are left out.
+  function addInheritedProperties(object, parts, depth, state) {
+    let current = object;
+    let first;
+    let from;
+    while (current !== null) {
+      const descriptor = getOwnPropertyDescriptor(current, "constructor");
+      if (descriptor !== undefined && typeof descriptor.value === "function" && descriptor.value.name !== "" && isPrototypeOfObject(descriptor.value.prototype, object)) {
+        if (first !== current || mapGet(builtInNames, descriptor.value.name) !== true) from = first || object;
+        break;
+      }
+      current = getPrototypeOf(current);
+      if (first === undefined) first = current;
+    }
+    if (from === undefined) return;
+    // Node formats these values one level shallower than the properties of the object itself.
+    depthLimit++;
+    try {
+      listInherited(object, from, parts, depth, state);
+    } finally {
+      depthLimit--;
+    }
+  }
+
+  function listInherited(object, from, parts, depth, state) {
+    let layer = from;
+    let keys;
+    let seenKeys;
+    for (let level = 0; level < 3; level++) {
+      if (level !== 0 || layer === object) {
+        layer = getPrototypeOf(layer);
+        if (layer === null) return;
+        const own = getOwnPropertyDescriptor(layer, "constructor");
+        if (own !== undefined && typeof own.value === "function" && mapGet(builtInNames, own.value.name) === true) return;
+      }
+      if (level === 0) seenKeys = new Set();
+      else for (let i = 0; i < keys.length; i++) seenKeys.add(keys[i]);
+      keys = reflectOwnKeys(layer);
+      for (let i = 0; i < keys.length; i++) {
+        const key = keys[i];
+        if (key === "constructor" || hasOwn(object, key) || (level !== 0 && seenKeys.has(key))) continue;
+        const descriptor = getOwnPropertyDescriptor(layer, key);
+        if (typeof descriptor.value === "function") continue;
+        parts[parts.length] = propertyPart(layer, object, key, typeof key === "symbol", !descriptor.enumerable, 3, depth, state);
+      }
+    }
+  }
+
   // Adds "key: value" for each enumerable own property to parts, and says how
   // many it left out for want of room. The indexes below `indexLimit` are
   // skipped for the objects that list their items on their own.
@@ -1202,26 +1273,7 @@
           continue;
         }
 
-        const descriptor = getOwnPropertyDescriptor(object, key);
-        const label = pass === 1 ? escapeBody(symbolToString(key), "'")
-          : key === "__proto__" ? "['__proto__']"
-          : isIdentifier(key) ? key
-          : quote(key, state);
-        // An object's property is indented three places more than the object, an array's extra key two.
-        const outer = indentLevel;
-        const diff = typeof indexLimit === "number" ? 2 : 3;
-        indentLevel = outer + diff;
-        stringIndent += 2;
-        const value = propertyText(descriptor, depth + 1, state, object);
-        stringIndent -= 2;
-        indentLevel = outer;
-        const shownLabel = hidden ? "[" + label + "]" : label;
-        // Under compact true, Node takes a property value wider than the line to the line after its key,
-        // indented three places more than the key. Only the properties of an object do this, not an array's.
-        let part = shownLabel + ": " + value;
-        if (compactLevel === true && diff === 3 && value.length > lineWidth) {
-          part = shownLabel + ":\n" + blanks(outer + 3) + value;
-        }
+        const part = propertyPart(object, object, key, pass === 1, hidden, typeof indexLimit === "number" ? 2 : 3, depth, state);
         parts[parts.length] = part;
         state.left -= part.length;
       }
@@ -1231,6 +1283,7 @@
       state.cut = true;
       parts[parts.length] = more(seen, "property", "properties");
     }
+    if (showHidden && depth <= depthLimit) addInheritedProperties(object, parts, depth, state);
   }
 
   function formatProperties(object, prefix, depth, state) {
