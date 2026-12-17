@@ -252,6 +252,10 @@
       if (value.type === "Buffer" && builtins.isArray(value.data)) {
         return asBuffer(bytesOfList(value.data));
       }
+      if (typeof value[builtins.symbolToPrimitive] === "function") {
+        const primitive = value[builtins.symbolToPrimitive]("string");
+        if (typeof primitive === "string") return asBuffer(bytesOfString(primitive, encodingOf(encodingOrOffset)));
+      }
     }
     throw nodeError(
       builtins.TypeError,

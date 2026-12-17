@@ -2974,6 +2974,7 @@
     string: String,
     boolean: Boolean,
     symbolIterator,
+    symbolToPrimitive,
     symbolToStringTag,
     RangeError,
     TypeError,
