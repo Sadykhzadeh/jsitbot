@@ -449,8 +449,8 @@ describe("AbortSignal", () => {
   });
 
   test("timeout() takes only a number from zero up", async () => {
-    expect(await value(`AbortSignal.timeout(-1)`)).toMatch(/^error: TypeError/);
-    expect(await value(`AbortSignal.timeout(NaN)`)).toMatch(/^error: TypeError/);
+    expect(await value(`AbortSignal.timeout(-1)`)).toMatch(/^error: RangeError/);
+    expect(await value(`AbortSignal.timeout(NaN)`)).toMatch(/^error: RangeError/);
     expect(await value(`AbortSignal.timeout()`)).toMatch(/^error: TypeError/);
     expect(await value(`return AbortSignal.timeout(0).aborted`)).toBe("false");
   });

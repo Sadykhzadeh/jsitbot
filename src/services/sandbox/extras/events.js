@@ -37,6 +37,20 @@
     return "type " + typeof value + " (" + builtins.string(value) + (typeof value === "bigint" ? "n" : "") + ")";
   }
 
+  // A number the way Node prints it in a range error: thousands set apart by underscores above 2 ** 32.
+  function grouped(number) {
+    let text = builtins.string(number < 0 ? -number : number);
+    if (number > 4294967296 || number < -4294967296) {
+      let out = "";
+      for (let i = 0; i < text.length; i++) {
+        if (i > 0 && (text.length - i) % 3 === 0) out += "_";
+        out += text[i];
+      }
+      text = out;
+    }
+    return (number < 0 ? "-" : "") + text;
+  }
+
   function checkListener(callback) {
     if (callback !== null && callback !== undefined && typeof callback !== "function" && typeof callback !== "object") {
       throw nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", 'The "listener" argument must be an instance of EventListener. Received ' + describe(callback));
@@ -420,9 +434,15 @@
     }
 
     static timeout(delay) {
-      const milliseconds = builtins.floor(builtins.number(delay));
-      if (!(milliseconds >= 0) || milliseconds === Infinity) {
-        throw new builtins.TypeError("The \"delay\" argument must be a number from 0 up");
+      if (typeof delay !== "number") {
+        throw nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", 'The "delay" argument must be of type number. Received ' + describe(delay));
+      }
+      const milliseconds = delay;
+      if (!builtins.numberIsInteger(milliseconds)) {
+        throw nodeError(builtins.RangeError, "ERR_OUT_OF_RANGE", 'The value of "delay" is out of range. It must be an integer. Received ' + builtins.string(milliseconds));
+      }
+      if (milliseconds < 0 || milliseconds > 4294967295) {
+        throw nodeError(builtins.RangeError, "ERR_OUT_OF_RANGE", 'The value of "delay" is out of range. It must be >= 0 && <= 4294967295. Received ' + grouped(milliseconds));
       }
       const signal = newSignal();
       setTimeout(
@@ -433,10 +453,16 @@
     }
 
     static any(signals) {
+      if (signals === null || typeof signals !== "object" || typeof signals[builtins.symbolIterator] !== "function") {
+        throw nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", "signals cannot be converted to sequence.");
+      }
       const list = [];
       for (const signal of signals) {
-        // throws a TypeError for anything that is not a signal
-        signalIsAborted(signal);
+        try {
+          signalIsAborted(signal);
+        } catch (ignored) {
+          throw nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", "signals[" + list.length + "] is not of type AbortSignal.");
+        }
         list[list.length] = signal;
       }
 
