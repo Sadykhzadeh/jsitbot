@@ -628,3 +628,13 @@ describe("console.dir and a compact option that is not a number", () => {
     ]);
   });
 });
+
+describe("console.dir with showHidden past the depth", () => {
+  test("cuts an object that has only hidden properties, as Node does", async () => {
+    expect(await logs(`console.dir(function f() {}, { showHidden: true, depth: 0 }); console.dir([function f() {}], { showHidden: true, depth: 0 }); console.dir({ a: {} }, { showHidden: true, depth: 0 })`)).toEqual([
+      "[Function: f] { [length]: 0, [name]: 'f', [prototype]: [Object] }",
+      "[ [Function], [length]: 1 ]",
+      "{ a: {} }",
+    ]);
+  });
+});

@@ -1370,6 +1370,7 @@
   // the depth limit, since there is nothing in it to go down into.
   function hasEnumerableKeys(value) {
     if (getKeys(value).length !== 0) return true;
+    if (showHidden && (getOwnPropertyNames(value).length !== 0 || getOwnPropertySymbols(value).length !== 0)) return true;
     const symbols = getOwnPropertySymbols(value);
     for (let i = 0; i < symbols.length; i++) {
       if (isEnumerable(value, symbols[i])) return true;

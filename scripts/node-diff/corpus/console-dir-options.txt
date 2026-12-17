@@ -18,3 +18,5 @@ console.dir([123456789n, -1234.5678, 1e21, 12345, 123, -1234567, 0.0001234, 1234
 console.dir({ get a() { return 1 }, get b() { throw new Error("x") }, set c(v) {}, get d() { return { x: 1 } }, get e() { return "str" }, get f() { return [1, 2] }, get g() { return undefined } }, { getters: true }); console.dir({ get a() { return 1 }, set a(v) {} }, { getters: "get" }); console.dir({ get a() { return 1 }, set a(v) {} }, { getters: "set" }); console.dir({ get a() { return { n: { m: { k: 1 } } } } }, { getters: true })
 ---8<---
 for (const compact of ["x", null, {}, -1, false, 0, 2.5]) console.dir({ a: [1], b: { c: 2 } }, { compact })
+---8<---
+console.dir(function f() {}, { showHidden: true, depth: 0 }); console.dir([function f() {}], { showHidden: true, depth: 0 }); console.dir({ a: {} }, { showHidden: true, depth: 0 }); console.dir(class K { m() {} }, { showHidden: true, depth: 0 })
