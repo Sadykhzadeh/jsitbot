@@ -944,7 +944,7 @@
     if (parts.length === 0) currentDepth = before;
 
     let numeric = true;
-    for (let i = 0; numeric && i < parts.length; i++) {
+    for (let i = 0, n = parts.length > 6 ? parts.length : 0; numeric && i < n; i++) {
       const descriptor = getOwnPropertyDescriptor(array, i);
       const value = descriptor !== undefined && hasOwn(descriptor, "value") ? descriptor.value : undefined;
       numeric = typeof value === "number" || typeof value === "bigint";
