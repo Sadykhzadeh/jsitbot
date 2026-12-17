@@ -1722,13 +1722,19 @@
     return "e\n" + where + "\n" + flags(cutShort) + "\n" + text;
   }
 
+  // The host reports a value that is not a promise as settled with itself, so only a promise has its constructor set.
+  function isGenuinePromise(value) {
+    const settled = promiseState(value);
+    return !(settled[0] === "fulfilled" && settled[1] === value);
+  }
+
   // Settles with a packed string whether the code returned or threw.
   async function finish(pending) {
     let value;
     let failed = false;
     // Awaiting a promise whose constructor is not the engine's own looks that constructor up, so one the
     // program changed on Promise.prototype would end the run; the promise gets the engine's own.
-    if (typeof pending === "object" && pending !== null) {
+    if (typeof pending === "object" && pending !== null && isGenuinePromise(pending)) {
       nativeDefineOwn(pending, "constructor", { __proto__: null, value: Promise, writable: true, configurable: true });
     }
     try {
