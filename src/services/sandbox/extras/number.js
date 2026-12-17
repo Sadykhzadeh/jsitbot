@@ -568,7 +568,7 @@
     throw new builtins.RangeError("Value " + mode + " out of range for Intl.NumberFormat options property signDisplay");
   }
 
-  function format(negative, magnitude, options, form, british) {
+  function format(negative, magnitude, options, form, british, regional) {
     if (form !== undefined && form.minimumGrouping && options.useGrouping === undefined) {
       options = builtins.assign({ __proto__: null }, options, { useGrouping: "min2" });
     }
@@ -617,7 +617,9 @@
         const names = (british ? currencyNames(true, currency) : undefined) || currencyNames(false, currency);
         text += " " + (names === undefined ? currency : names[text === "1" ? 0 : 1]);
       } else {
-        const symbol = display === "code" ? undefined : display === "narrowSymbol" ? NARROW_SYMBOLS[currency] : british && builtins.hasOwn(SYMBOLS_GB, currency) ? SYMBOLS_GB[currency] : SYMBOLS[currency];
+        const symbol = display === "code" ? undefined : display === "narrowSymbol" ? NARROW_SYMBOLS[currency]
+          : regional !== undefined ? (builtins.hasOwn(regional, currency) ? regional[currency] : regional.codeOnly ? undefined : SYMBOLS[currency])
+          : british && builtins.hasOwn(SYMBOLS_GB, currency) ? SYMBOLS_GB[currency] : SYMBOLS[currency];
         const label = symbol === undefined ? currency : symbol;
         // A label that ends in a letter or a point, such as the code or F CFA, is set apart from the digits by a no-break space.
         const gap = builtins.test(/^\d/, text) && !builtins.test(/\p{S}$/u, label) ? "\u00a0" : "";
@@ -805,6 +807,23 @@
     return tag !== undefined && builtins.test(/^en-GB(?:-u-.*)?$/i, builtins.string(tag));
   }
 
+  // The symbols the regions of English that write currencies their own way give their own dollar and the
+  // American one; en-AU writes the code for every currency but its own.
+  const REGION_SYMBOLS = {
+    "en-au": { codeOnly: true, AUD: "$" },
+    "en-ca": { CAD: "$", USD: "US$", JPY: "JP\u00a5" },
+    "en-nz": { NZD: "$", USD: "US$", JPY: "JP\u00a5" },
+    "en-ie": { USD: "US$", JPY: "JP\u00a5" },
+  };
+
+  function regionalSymbols(locales, options) {
+    if (options === undefined || options === null || options.style !== "currency") return undefined;
+    const tag = builtins.isArray(locales) ? locales[0] : locales;
+    if (tag === undefined) return undefined;
+    const key = builtins.toLowerCase(builtins.replace(builtins.string(tag), /-u-.*$/i, ""));
+    return builtins.hasOwn(REGION_SYMBOLS, key) ? REGION_SYMBOLS[key] : undefined;
+  }
+
   function numberToLocaleString(locales, options) {
     const value = builtins.numberValueOf(this);
     checkLocales(locales);
@@ -819,7 +838,7 @@
     }
     if (!handled(locales, read)) return builtins.apply(original, value, [locales, read]);
 
-    return format(value < 0 || builtins.is(value, -0), builtins.abs(value), read, undefined, britishTag(locales, read));
+    return format(value < 0 || builtins.is(value, -0), builtins.abs(value), read, undefined, britishTag(locales, read), regionalSymbols(locales, read));
   }
 
   function bigintToLocaleString(locales, options) {
@@ -836,7 +855,7 @@
     }
     if (!handled(locales, read)) return builtins.apply(original, value, [locales, read]);
 
-    return format(value < 0n, value < 0n ? -value : value, read, undefined, britishTag(locales, read));
+    return format(value < 0n, value < 0n ? -value : value, read, undefined, britishTag(locales, read), regionalSymbols(locales, read));
   }
 
   return { toLocaleString: owner === builtins.BigInt.prototype ? bigintToLocaleString : numberToLocaleString };
