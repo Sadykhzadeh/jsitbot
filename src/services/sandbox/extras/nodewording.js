@@ -62,6 +62,7 @@
       if (startsWith(message, "'") && endsWith(message, "' is not defined")) {
         return stringSlice(message, 1, message.length - "' is not defined".length) + " is not defined";
       }
+      if (message === "'this' can be initialized only once") return "Super constructor may only be called once";
       if (endsWith(message, " is not initialized")) {
         const variable = stringSlice(message, 0, message.length - " is not initialized".length);
         return variable === "this"

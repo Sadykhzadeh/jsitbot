@@ -17,3 +17,9 @@ describe("a derived constructor that returns a value that is not an object", () 
     expect(await failure("class B extends Object {\n  constructor() {\n    super();\n    return null;\n  }\n}\nnew B();")).toBe("TypeError: Derived constructors may only return object or undefined");
   }, 30_000);
 });
+
+describe("super called twice", () => {
+  test("says the super constructor may only be called once", async () => {
+    expect(await failure("class B extends Object {\n  constructor() {\n    super();\n    super();\n  }\n}\nnew B();")).toBe("ReferenceError: Super constructor may only be called once");
+  }, 30_000);
+});
