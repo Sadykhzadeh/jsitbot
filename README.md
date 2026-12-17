@@ -64,7 +64,7 @@ Not supported, and refused with one line:
 
 ## How Output Compares With Node
 
-Measured with `bun run compat` against Node 26.13.0: 1656 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 1647 match exactly (99.6%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
+Measured with `bun run compat` against Node 26.13.0: 1657 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 1647 match exactly (99.6%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
 
 | Group (corpus file) | Snippets | Exact |
 | --- | ---: | ---: |
@@ -121,14 +121,14 @@ Measured with `bun run compat` against Node 26.13.0: 1656 snippets in `scripts/n
 | Object.groupBy, Map.groupBy and Promise.withResolvers (`groupby-withresolvers.txt`) | 16 | 16 |
 | Date edges: the range limits, invalid dates, leap days and ISO output (`intl-date-edges.txt`) | 23 | 23 |
 | Iterator helpers, Iterator.from and reductions over iterators (`iterators-clone-text.txt`) | 20 | 20 |
-| JSON.stringify with replacers, key lists, indentation and toJSON (`json-replacers.txt`) | 22 | 22 |
+| JSON.stringify with replacers, key lists, indentation and toJSON (`json-replacers.txt`) | 23 | 23 |
 | Negative zero, number formatting and conversion, and regular expressions (`numbers-regex-typed-text.txt`) | 69 | 69 |
 | Proxy traps and reflection, including the order of key listing (`proxy-reflect.txt`) | 15 | 15 |
 | structuredClone of dates, maps, sets, classes and cycles (`structured-clone.txt`) | 5 | 5 |
 | Symbol.species and BigInt in arrays and formatting (`symbol-species-bigint.txt`) | 15 | 15 |
 | WeakRef and FinalizationRegistry (`weakref-finreg.txt`) | 6 | 6 |
 | Azerbaijani and Turkish alphabets in sorts, pairs, case and sensitivity (`collation-azerbaijani-turkish.txt`) | 14 | 14 |
-| Total | 1656 | 1649 |
+| Total | 1657 | 1650 |
 
 Deliberate differences, with the reason:
 
@@ -170,7 +170,7 @@ Known gaps, not fixed yet:
 - A caught `e.message` of the engine keeps the engine's wording for the arguments of the newer built-ins (the iterator helpers, the Set methods, `Object.groupBy`); Node's wording is only given when the error is printed, turned into text with `String(error)`, a template or `+`, or uncaught, as for the other built-ins above.
 - `Atomics`, the legacy `RegExp.$1` to `$9` and `RegExp.lastMatch`, `Error.stackTraceLimit`, `Error.prepareStackTrace`, `Iterator.prototype[Symbol.dispose]` and the web streams, `fetch`, `Performance*` and `Crypto*` classes of Node are not provided.
 - A `Float16Array` holding NaN stores the engine's NaN bits (`7c01`), where Node stores `7e00`; the printed values are the same.
-- `Temporal`, `JSON.rawJSON` and `JSON.isRawJSON` are not provided yet. `Math.sumPrecise` is provided, which Node 26 does not have.
+- `Temporal` is not provided yet. `Math.sumPrecise` is provided, which Node 26 does not have.
 
 ### Running the comparison
 

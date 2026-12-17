@@ -2775,6 +2775,7 @@
     find: uncurry(Array.prototype.find),
     flatMap: uncurry(Array.prototype.flatMap),
     isArray,
+    freeze,
     arrayFrom: Array.from.bind(Array),
     from: toCharacters,
     functionText: functionToString,
@@ -3211,6 +3212,10 @@
   lazyMethod("ranges", Number.prototype, "toExponential");
   lazyMethod("ranges", Number.prototype, "toString");
   lazyMethod("jsonparse", JSON, "parse");
+  lazyMethods("rawjson", [
+    [JSON, "rawJSON", 1],
+    [JSON, "isRawJSON", 1],
+  ]);
   // JSON.stringify says "circular reference" and no more. When it does, the value is
   // walked again by an extra that finds the circle and words it as Node does. The
   // call itself goes straight to the engine's method.
@@ -3219,6 +3224,7 @@
   const stringify = {
     stringify(value) {
       try {
+        if (captured.rawJsonStringify !== undefined) return captured.rawJsonStringify(engineStringify, this, arguments);
         return reflectApply(engineStringify, this, arguments);
       } catch (error) {
         if (isPrototypeOfObject(TypeError.prototype, error) && error.message === "circular reference") {
