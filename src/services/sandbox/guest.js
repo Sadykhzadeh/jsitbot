@@ -642,6 +642,7 @@
       if ((message === "abstract class not constructable" || message === "cannot be called") && (method === "Iterator" || method === "TypedArray")) return "Abstract class " + method + " not directly constructable";
       if (message === "constructor requires 'new'" && method === "Iterator") return "Constructor Iterator requires 'new'";
       if (message === "invalid descriptor flags" && method === "freeze") return "Cannot freeze array buffer views with elements";
+      if (message === "not a Date object" && stringIndexOf(" getDate getDay getFullYear getHours getMilliseconds getMinutes getMonth getSeconds getTime getTimezoneOffset getUTCDate getUTCDay getUTCFullYear getUTCHours getUTCMilliseconds getUTCMinutes getUTCMonth getUTCSeconds valueOf ", " " + method + " ") !== -1) return "this is not a Date object.";
     }
     // A Set method given a value that is not a set reads its size, and Node names the method and says the argument must be an object.
     if (name === "TypeError" && message === ".size is not a number" && stringIndexOf(firstFrame(error), "(native)") !== -1) {
