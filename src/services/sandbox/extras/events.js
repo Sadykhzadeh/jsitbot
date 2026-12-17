@@ -412,6 +412,7 @@
     #reason = undefined;
     #handler = null;
     #wrapped = false;
+    #dependents = [];
 
     static {
       signalIsAborted = (signal) => signal.#aborted;
@@ -420,6 +421,8 @@
         signal.#aborted = true;
         signal.#reason = reason;
         dispatch(signal, new Event("abort"));
+        const dependents = signal.#dependents;
+        for (let i = 0; i < dependents.length; i++) signalAbort(dependents[i], reason);
       };
     }
 
@@ -509,8 +512,7 @@
         }
       }
       for (let i = 0; i < list.length; i++) {
-        const signal = list[i];
-        addListener(signal, "abort", () => signalAbort(result, signal.reason), false, true, false);
+        list[i].#dependents[list[i].#dependents.length] = result;
       }
       return result;
     }
