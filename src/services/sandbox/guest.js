@@ -2032,6 +2032,7 @@
         if (options.compact === false) compact = 0;
         else if (typeof options.compact === "number") compact = options.compact;
         else if (options.compact === true) compact = true;
+        else if (options.compact !== undefined) compact = 0;
         if (options.maxStringLength === null) stringLength = -1;
         else if (options.maxStringLength !== undefined) stringLength = limitOf(options.maxStringLength, -1);
       }

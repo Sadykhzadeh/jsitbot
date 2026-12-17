@@ -619,3 +619,12 @@ describe("console.dir and getters", () => {
     ]);
   });
 });
+
+describe("console.dir and a compact option that is not a number", () => {
+  test("lays every object out over several lines for a string, null or an object, as Node does for 0", async () => {
+    expect(await logs(`for (const compact of ["x", null, {}, -1, false]) console.dir({ a: [1] }, { compact }); console.dir({ a: [1] }, { compact: 2.5 })`)).toEqual([
+      ...Array(5).fill("{\n  a: [\n    1\n  ]\n}"),
+      "{ a: [ 1 ] }",
+    ]);
+  });
+});
