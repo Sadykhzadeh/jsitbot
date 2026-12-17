@@ -571,3 +571,12 @@ describe("console.dir and custom inspect methods", () => {
     ]);
   });
 });
+
+describe("the methods of console that Node does not list", () => {
+  test("profile, profileEnd and timeStamp stay callable but are not listed, as in Node", async () => {
+    expect(await logs(`console.log(Object.keys(console).join(), Object.keys(console).length); console.profile(); console.profileEnd(); console.timeStamp(); console.log(typeof console.profile)`)).toEqual([
+      "log,info,debug,warn,error,dir,time,timeEnd,timeLog,trace,assert,clear,count,countReset,group,groupEnd,table,dirxml,groupCollapsed 19",
+      "function",
+    ]);
+  });
+});

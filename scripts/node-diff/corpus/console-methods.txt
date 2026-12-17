@@ -127,3 +127,5 @@ console.log("line", "two", 3, [4], { five: 5 }, null, undefined, 6n, Symbol("sev
 console.log(Object.assign(() => {}, { x: 1 }), Object.assign(function f() {}, { y: 2 }))
 ---8<---
 console.log([() => {}], { fn() {} })
+---8<---
+console.log(Object.keys(console).join())
