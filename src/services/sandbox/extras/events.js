@@ -75,11 +75,15 @@
     defineProperty(Class.prototype, builtins.symbolToStringTag, { value: name, configurable: true });
   }
 
+  let domStateOf;
+
   const CODES = [
     ["IndexSizeError", 1, "INDEX_SIZE_ERR"],
+    ["", 2, "DOMSTRING_SIZE_ERR"],
     ["HierarchyRequestError", 3, "HIERARCHY_REQUEST_ERR"],
     ["WrongDocumentError", 4, "WRONG_DOCUMENT_ERR"],
     ["InvalidCharacterError", 5, "INVALID_CHARACTER_ERR"],
+    ["", 6, "NO_DATA_ALLOWED_ERR"],
     ["NoModificationAllowedError", 7, "NO_MODIFICATION_ALLOWED_ERR"],
     ["NotFoundError", 8, "NOT_FOUND_ERR"],
     ["NotSupportedError", 9, "NOT_SUPPORTED_ERR"],
@@ -89,6 +93,7 @@
     ["InvalidModificationError", 13, "INVALID_MODIFICATION_ERR"],
     ["NamespaceError", 14, "NAMESPACE_ERR"],
     ["InvalidAccessError", 15, "INVALID_ACCESS_ERR"],
+    ["", 16, "VALIDATION_ERR"],
     ["TypeMismatchError", 17, "TYPE_MISMATCH_ERR"],
     ["SecurityError", 18, "SECURITY_ERR"],
     ["NetworkError", 19, "NETWORK_ERR"],
@@ -101,21 +106,53 @@
   ];
 
   class DOMException extends builtins.Error {
+    #name;
+    #message;
+    #code;
+
     constructor(message = "", options = "Error") {
       const detailed = typeof options === "object" && options !== null;
-      const name = builtins.string(detailed && options.name !== undefined ? options.name : detailed ? "Error" : options);
+      const name = builtins.string(detailed ? options.name : options);
       super(builtins.string(message), detailed && "cause" in options ? { cause: options.cause } : undefined);
 
       let code = 0;
       for (let i = 0; i < CODES.length; i++) {
-        if (CODES[i][0] === name) code = CODES[i][1];
+        if (CODES[i][0] === name && name !== "") code = CODES[i][1];
       }
-      define(this, "name", name);
-      define(this, "code", code);
+      // Node keeps these on the prototype, so only the stack (and the cause) are the error's own.
+      this.#message = this.message;
+      delete this.message;
+      this.#name = name;
+      this.#code = code;
+    }
+
+    get name() {
+      return domState(this)[0];
+    }
+
+    get message() {
+      return domState(this)[1];
+    }
+
+    get code() {
+      return domState(this)[2];
+    }
+
+    static {
+      domStateOf = (error) => (isObject(error) && #name in error ? [error.#name, error.#message, error.#code] : undefined);
     }
   }
 
+  function domState(error) {
+    const state = domStateOf(error);
+    if (state === undefined) throw nodeError(builtins.TypeError, "ERR_INVALID_THIS", 'Value of "this" must be of DOMException');
+    return state;
+  }
+
   tag(DOMException, "DOMException");
+  defineProperty(DOMException.prototype, "name", { enumerable: true });
+  defineProperty(DOMException.prototype, "message", { enumerable: true });
+  defineProperty(DOMException.prototype, "code", { enumerable: true });
   for (let i = 0; i < CODES.length; i++) {
     const constant = { value: CODES[i][1], enumerable: true };
     defineProperty(DOMException, CODES[i][2], constant);
