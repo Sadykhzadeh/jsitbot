@@ -56,7 +56,7 @@ function cloneInRealm(context) {
     else if (types.isNativeError(value)) {
       const kind = kinds.includes(value.name) ? value.name : "Error";
       copy = new realm[kind](value.message);
-      if ("cause" in value) Object.defineProperty(copy, "cause", { value: rebuild(value.cause, memo), writable: true, enumerable: true, configurable: true });
+      if ("cause" in value) Object.defineProperty(copy, "cause", { value: rebuild(value.cause, memo), writable: true, enumerable: false, configurable: true });
     } else if (Array.isArray(value)) {
       copy = new realm.Array(value.length); memo.set(value, copy);
       for (const key of Object.keys(value)) copy[key] = rebuild(value[key], memo);
