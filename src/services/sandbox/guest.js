@@ -2082,11 +2082,12 @@
         }
         hidden = !!options.showHidden;
         entries = limitOf(options.maxArrayLength, MAX_ENTRIES);
-        width = limitOf(options.breakLength, LINE_WIDTH);
+        // A breakLength that is undefined on purpose or not a number never breaks a line, as every comparison with it is false.
+        width = options.breakLength === undefined ? (hasOwn(options, "breakLength") ? Infinity : LINE_WIDTH) : options.breakLength === null ? 0 : limitOf(options.breakLength, Infinity);
         if (options.compact === false) compact = 0;
         else if (typeof options.compact === "number") compact = options.compact;
         else if (options.compact === true) compact = true;
-        else if (options.compact !== undefined) compact = 0;
+        else if (options.compact !== undefined || hasOwn(options, "compact")) compact = 0;
         if (options.maxStringLength === null) stringLength = -1;
         else if (options.maxStringLength !== undefined) stringLength = limitOf(options.maxStringLength, -1);
       }

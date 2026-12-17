@@ -659,3 +659,16 @@ describe("console.dir with showHidden past the depth", () => {
     ]);
   });
 });
+
+describe("console.dir and breakLength or compact set to undefined", () => {
+  test("never breaks a line for a breakLength that is undefined or NaN and lays out like 0 for a compact that is undefined, as Node does", async () => {
+    const wide = `const w = ["a".repeat(30), "b".repeat(30), "c".repeat(30)];`;
+    expect(await logs(`${wide} console.dir(w, { breakLength: undefined }); console.dir(w, { breakLength: NaN }); console.dir(w, { breakLength: null }); console.dir({ a: [1] }, { compact: undefined }); console.dir({ a: [1] }, {})`)).toEqual([
+      `[ '${"a".repeat(30)}', '${"b".repeat(30)}', '${"c".repeat(30)}' ]`,
+      `[ '${"a".repeat(30)}', '${"b".repeat(30)}', '${"c".repeat(30)}' ]`,
+      `[\n  '${"a".repeat(30)}',\n  '${"b".repeat(30)}',\n  '${"c".repeat(30)}'\n]`,
+      "{\n  a: [\n    1\n  ]\n}",
+      "{ a: [ 1 ] }",
+    ]);
+  });
+});
