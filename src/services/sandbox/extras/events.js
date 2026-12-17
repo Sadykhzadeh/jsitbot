@@ -289,9 +289,11 @@
     const listeners = listenersOf(target);
     const list = builtins.mapGet(listeners, type);
     if (list === undefined) {
-      builtins.mapSet(listeners, type, [{ callback, capture, once, passive, removed: false }]);
+      builtins.mapSet(listeners, type, [{ callback, capture, once, passive, removed: false, next: undefined }]);
     } else if (find(list, callback, capture) === -1) {
-      list[list.length] = { callback, capture, once, passive, removed: false };
+      const record = { callback, capture, once, passive, removed: false, next: undefined };
+      if (list.length > 0) list[list.length - 1].next = record;
+      list[list.length] = record;
     }
   }
 
@@ -300,7 +302,9 @@
     if (list === undefined) return;
     const at = find(list, callback, capture);
     if (at === -1) return;
-    list[at].removed = true;
+    const record = list[at];
+    record.removed = true;
+    if (at > 0) list[at - 1].next = record.next;
     builtins.splice(list, at, 1);
   }
 
@@ -323,9 +327,12 @@
     state.stopped = false;
 
     const list = builtins.mapGet(listenersOf(target), state.type);
-    const snapshot = list === undefined ? [] : builtins.sliceOf(list);
-    for (let i = 0; i < snapshot.length && !state.stopped; i++) {
-      const listener = snapshot[i];
+    // The list is walked as it is while the listeners run, as Node does: one added by a listener
+    // that is not the last is run in this dispatch, and the next one is read before each runs.
+    let listener = list === undefined || list.length === 0 ? undefined : list[0];
+    let following;
+    for (; listener !== undefined && !state.stopped; listener = following) {
+      following = listener.next;
       if (listener.removed) continue;
       if (listener.once) removeListener(target, state.type, listener.callback, listener.capture);
 
