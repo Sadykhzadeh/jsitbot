@@ -282,6 +282,7 @@
     if (!builtins.isArray(list)) throw argumentError("list", "must be an instance of Array", list);
     if (list.length === 0) return asBuffer(new builtins.Uint8Array(0));
     let total = 0;
+    if (totalLength !== undefined) checkPosition(totalLength, "length", 0, MAX_SAFE);
     for (let i = 0; i < list.length; i++) {
       const item = list[i];
       if (!(builtins.isInstance(item, builtins.Uint8Array))) {
@@ -289,9 +290,7 @@
       }
       total += item.length;
     }
-    if (totalLength !== undefined) {
-      total = checkPosition(totalLength, "length", 0, MAX_SAFE);
-    }
+    if (totalLength !== undefined) total = totalLength;
     const out = new builtins.Uint8Array(total);
     let at = 0;
     for (let i = 0; i < list.length && at < total; i++) {
