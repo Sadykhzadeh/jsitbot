@@ -2930,6 +2930,7 @@
     arrayFrom: Array.from.bind(Array),
     from: toCharacters,
     functionText: functionToString,
+    objectProtoToString: Object.prototype.toString,
     constructorName,
     numberValueOf,
     hasSlots: hasSlotsOf,
@@ -3056,6 +3057,17 @@
   // The tag of a built-in class or of Object.prototype can be replaced too, and does not make
   // a Map or a plain object into something else: a tag that no built-in class has is believed
   // only while the slots say nothing and the tag is not the one Object.prototype hands out.
+  // Generators, iterators and Intl objects hold state that cannot be cloned. Their tag is the
+  // read-only, configurable one of a built-in, which one the program set is not.
+  function refusedTag(value, tag) {
+    if (!/^\[object (Intl\.|(Async)?Generator\]|Iterator Helper\]|.* Iterator\])/.test(tag)) return false;
+    let holder = value;
+    while (holder !== null && !hasOwn(holder, symbolToStringTag)) holder = getPrototypeOf(holder);
+    if (holder === null || holder === value) return false;
+    const descriptor = getOwnPropertyDescriptor(holder, symbolToStringTag);
+    return descriptor.writable === false && descriptor.enumerable === false && descriptor.configurable === true;
+  }
+
   function cloneKind(value) {
     let tag;
     try {
@@ -3064,6 +3076,7 @@
       return slotKind(value);
     }
     const kind = programDefined(value, symbolToStringTag) ? slotKind(value) : kindOf(value, tag);
+    if (tag !== "[object Object]" && kind === "[object Object]" && refusedTag(value, tag)) return tag;
     if (mapGet(knownTags, kind) === true) return kind;
     const bySlots = slotKind(value);
     if (bySlots !== "[object Object]") return bySlots;

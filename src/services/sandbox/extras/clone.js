@@ -217,7 +217,25 @@
         return out;
       }
       if (tag === "[object URL]" || tag === "[object URLSearchParams]") throw dataCloneError("Cannot clone object of unsupported type.");
-      throw cloneError("#<" + builtins.slice(tag, 8, -1) + ">");
+      throw cloneError(refusedName(source, tag));
+    }
+
+    // What V8 calls an object it cannot clone: the name of its constructor when its toString is
+    // Object.prototype.toString, and its tag otherwise.
+    function dataProperty(object, name) {
+      for (let holder = object; holder !== null; holder = builtins.getPrototypeOf(holder)) {
+        const descriptor = builtins.getOwnPropertyDescriptor(holder, name);
+        if (descriptor !== undefined) return builtins.hasOwn(descriptor, "value") ? descriptor.value : undefined;
+      }
+      return undefined;
+    }
+
+    function refusedName(source, tag) {
+      const constructor = dataProperty(source, "constructor");
+      if (dataProperty(source, "toString") === builtins.objectProtoToString && typeof constructor === "function" && constructor.name !== "") {
+        return "#<" + constructor.name + ">";
+      }
+      return tag;
     }
 
     function copyProperties(source, out) {
