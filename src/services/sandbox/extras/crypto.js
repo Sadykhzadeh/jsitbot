@@ -46,6 +46,11 @@
 
   class Crypto {
     getRandomValues(array) {
+      if (arguments.length === 0) {
+        const error = new builtins.TypeError("Failed to execute 'getRandomValues' on 'Crypto': 1 argument required, but only 0 present.");
+        error.code = "ERR_MISSING_ARGS";
+        throw error;
+      }
       if (!builtins.arrayBufferIsView(array)) {
         const error = new builtins.TypeError("Failed to execute 'getRandomValues' on 'Crypto': 1st argument is not an ArrayBufferView.");
         error.code = "ERR_INVALID_ARG_TYPE";
@@ -80,7 +85,18 @@
   // that has them, which is only evaluated when a hash is asked for.
   class SubtleCrypto {
     digest(algorithm, data) {
+      const given = arguments.length;
       return new Promise((resolve) => {
+        if (given < 2) {
+          const error = new builtins.TypeError("Failed to execute 'digest' on 'SubtleCrypto': 2 arguments required, but only " + given + " present.");
+          error.code = "ERR_MISSING_ARGS";
+          throw error;
+        }
+        if (!builtins.hasSlots(data, "[object ArrayBuffer]") && !builtins.arrayBufferIsView(data)) {
+          const error = new builtins.TypeError("Failed to execute 'digest' on 'SubtleCrypto': 2nd argument is not instance of ArrayBuffer, Buffer, TypedArray, or DataView.");
+          error.code = "ERR_INVALID_ARG_TYPE";
+          throw error;
+        }
         const name = builtins.toUpperCase(builtins.string(algorithm !== null && typeof algorithm === "object" ? algorithm.name : algorithm));
         if (builtins.indexOfIn(["SHA-1", "SHA-256", "SHA-384", "SHA-512"], name) === -1) {
           throw new (host.extra("events").DOMException)("Unrecognized algorithm name", "NotSupportedError");
@@ -88,8 +104,7 @@
 
         let bytes;
         if (builtins.hasSlots(data, "[object ArrayBuffer]")) bytes = new builtins.Uint8Array(data);
-        else if (builtins.arrayBufferIsView(data)) bytes = new builtins.Uint8Array(data.buffer, data.byteOffset, data.byteLength);
-        else throw new builtins.TypeError("The data argument must be an instance of ArrayBuffer or ArrayBufferView");
+        else bytes = new builtins.Uint8Array(data.buffer, data.byteOffset, data.byteLength);
 
         resolve(host.extra("digest")(name, bytes).buffer);
       });
