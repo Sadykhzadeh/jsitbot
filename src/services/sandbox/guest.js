@@ -22,6 +22,8 @@
   let depthLimit = MAX_DEPTH;
   // Whether non-enumerable properties are shown in brackets, as %o shows them.
   let showHidden = false;
+  // Whether the inspect.custom method of a value is called. console.dir does not call it unless customInspect is asked for.
+  let customInspect = true;
   // Whether a string given to write on its own is quoted, as console.dir shows it.
   let quoteStrings = false;
   const MAX_ENTRIES = 100;
@@ -1439,7 +1441,7 @@
   // as that method returns it: a string as it is, anything else formatted in turn.
   // The method gets the depth left, the options and an inspect function, as in Node.
   function customText(value, depth, state) {
-    if (value === null) return undefined;
+    if (value === null || !customInspect) return undefined;
     let custom;
     try {
       custom = value[inspectCustomSymbol];
@@ -1942,8 +1944,10 @@
     let stringLength = -1;
     let sorted = false;
     let comparator;
+    let custom = false;
     try {
       if (typeof options === "object" && options !== null) {
+        custom = !!options.customInspect;
         if (options.sorted) {
           sorted = true;
           comparator = options.sorted === true ? undefined : options.sorted;
@@ -1964,6 +1968,7 @@
     } catch (ignored) {}
 
     const hiddenBefore = showHidden;
+    const customBefore = customInspect;
     const entriesBefore = maxEntries;
     const widthBefore = lineWidth;
     const compactBefore = compactLevel;
@@ -1979,12 +1984,14 @@
     sortRefusal = undefined;
     depthLimit = depth < MAX_NESTING ? depth : MAX_NESTING;
     showHidden = hidden;
+    customInspect = custom;
     quoteStrings = true;
     try {
       write(value);
     } finally {
       depthLimit = MAX_DEPTH;
       showHidden = hiddenBefore;
+      customInspect = customBefore;
       quoteStrings = false;
       maxEntries = entriesBefore;
       lineWidth = widthBefore;

@@ -549,3 +549,25 @@ describe("console methods", () => {
     expect(await logs(`console.log(); console.info("a", 1); console.warn({ b: 2 })`)).toEqual(["", "a 1", "{ b: 2 }"]);
   });
 });
+
+describe("console.dir and custom inspect methods", () => {
+  const custom = `const o = { [Symbol.for("nodejs.util.inspect.custom")]() { return "CUSTOM" }, a: 1 };`;
+
+  test("does not call the method, as Node does, unless customInspect is asked for", async () => {
+    expect(await logs(`${custom} console.dir(o); console.dir([o]); console.dir(o, { customInspect: false }); console.dir(o, { depth: 0 })`)).toEqual([
+      "{\n  a: 1,\n  Symbol(nodejs.util.inspect.custom): [Function: [nodejs.util.inspect.custom]]\n}",
+      "[\n  {\n    a: 1,\n    Symbol(nodejs.util.inspect.custom): [Function: [nodejs.util.inspect.custom]]\n  }\n]",
+      "{\n  a: 1,\n  Symbol(nodejs.util.inspect.custom): [Function: [nodejs.util.inspect.custom]]\n}",
+      "{\n  a: 1,\n  Symbol(nodejs.util.inspect.custom): [Function: [nodejs.util.inspect.custom]]\n}",
+    ]);
+  });
+
+  test("calls it with customInspect: true, and console.log still calls it", async () => {
+    expect(await logs(`${custom} console.dir(o, { customInspect: true }); console.log(o); console.dir(o, { customInspect: false }); console.log([o])`)).toEqual([
+      "CUSTOM",
+      "CUSTOM",
+      "{\n  a: 1,\n  Symbol(nodejs.util.inspect.custom): [Function: [nodejs.util.inspect.custom]]\n}",
+      "[ CUSTOM ]",
+    ]);
+  });
+});

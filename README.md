@@ -64,14 +64,14 @@ Not supported, and refused with one line:
 
 ## How Output Compares With Node
 
-Measured with `bun run compat` against Node 26.13.0: 1654 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 1647 match exactly (99.6%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
+Measured with `bun run compat` against Node 26.13.0: 1656 snippets in `scripts/node-diff/corpus`, run once by Node with `console.log` and once by the sandbox, both at a depth of 3 (what the sandbox shows; Node's own default is 2). 1647 match exactly (99.6%). The corpus covers the inspect and console test inputs, hand-picked containers, errors and iterators, generated runs of line width, grouping, nesting and numbers, template literals, JSON, dates, null-prototype objects, generators, classes, proxies, reflection, weak references, namespaces, functions and the console forms. To reproduce it, see [Running the comparison](#running-the-comparison).
 
 | Group (corpus file) | Snippets | Exact |
 | --- | ---: | ---: |
 | Basic: inspect and console inputs, containers, errors, formats (`basic.txt`) | 56 | 56 |
 | Built-ins, console forms, prototypes, text and numbers (`builtins.txt`) | 125 | 122 |
 | Options of console.dir: depth and showHidden (`console-options.txt`) | 26 | 26 |
-| Options of console.dir that set a limit: maxArrayLength, maxStringLength, compact, breakLength, and combinations (`console-dir-options.txt`) | 5 | 5 |
+| Options of console.dir that set a limit: maxArrayLength, maxStringLength, compact, breakLength, and combinations (`console-dir-options.txt`) | 6 | 6 |
 | Edge cases: prototypes, tagged objects, console table, dir, count (`edge.txt`) | 101 | 99 |
 | Targeted at single formatting rules (`targeted.txt`) | 89 | 87 |
 | Accessors and descriptors, frozen and sealed objects, key order and quoting (`accessors.txt`) | 65 | 65 |
@@ -128,7 +128,7 @@ Measured with `bun run compat` against Node 26.13.0: 1654 snippets in `scripts/n
 | Symbol.species and BigInt in arrays and formatting (`symbol-species-bigint.txt`) | 15 | 15 |
 | WeakRef and FinalizationRegistry (`weakref-finreg.txt`) | 6 | 6 |
 | Azerbaijani and Turkish alphabets in sorts, pairs, case and sensitivity (`collation-azerbaijani-turkish.txt`) | 14 | 14 |
-| Total | 1654 | 1647 |
+| Total | 1656 | 1649 |
 
 Deliberate differences, with the reason:
 
@@ -153,7 +153,7 @@ Known gaps, not fixed yet:
 - A recursion that goes through a callback of a built-in is cut sooner than a plain one, which runs at least 2,000 calls deep: about 800 levels through `forEach` or `map`, 760 through `reduce` and 470 through the function given to `replace`. The stack of the host runs out before the engine's own limit does, so the run ends with `RangeError: Maximum call stack size exceeded`, and a `try` around the call does not always catch it (it caught it once in six runs of `function f() { [1].forEach(f) } try { f() } catch (e) {}`); a plain recursion is always caught.
 - A closure made in a default parameter, such as `function f(a, c = () => a) { a = 10; return c(); }`, sees the value the argument had when the function was called (1 here), where Node returns 10. The engine keeps a separate copy of the parameter for the body.
 - Spreading a string into an object, `{ ..."hi" }`, gives `{}`, where Node gives `{ '0': 'h', '1': 'i' }`. `Object.assign({}, "hi")` is right.
-- `console.dir` reads `depth`, `showHidden`, `maxArrayLength`, `maxStringLength`, `breakLength` and `compact` as a number, `false` or `true` (with `true`, a property value of an object wider than 80 characters goes on the line after its key, as in Node), and `sorted` as a flag or a comparator (any other value throws, as in Node); `getters` is ignored.
+- `console.dir` reads `depth`, `showHidden`, `maxArrayLength`, `maxStringLength`, `breakLength` and `compact` as a number, `false` or `true` (with `true`, a property value of an object wider than 80 characters goes on the line after its key, as in Node), `sorted` as a flag or a comparator (any other value throws, as in Node), and `customInspect` as a flag (off unless asked for, as in Node, so `console.dir` shows an object that has an inspect.custom method as it is); `getters` is ignored.
 - A whole number of 2^53 or more in a radix other than 2, 4, 8, 16 and 32 keeps the engine's digits, which differ from Node's in the last ones: `(1e21).toString(36)` is `5v1j4f4ds7a000` here and `5v1j4f4ds7c000` in Node. Numbers with a fraction are written as Node writes them.
 - The wording of a frozen object, a private method and a Set method is taken from the line the error was thrown from, and is left to the engine where the line does not name the key or the class once: a line with a quote does not name a property assigned to, a class with two private methods of the same name is not named, and a Set method given an object whose size is not a number is worded as given a value that is not an object.
 - A write to a read-only property keeps the engine's `'a' is read-only` where the object is not a `const` declared once with a literal, an array or `new` of a class on the same program: a parameter, a `let` that is assigned, a function, or a string. Node names the object by its constructor there.
