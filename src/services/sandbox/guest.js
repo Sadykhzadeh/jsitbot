@@ -1865,6 +1865,11 @@
 
   let tableOf;
   function table(data, only) {
+    if (only !== undefined && !isArray(only)) {
+      const error = new NativeTypeError('The "properties" argument must be an instance of Array. Received ' + receivedText(only));
+      error.code = "ERR_INVALID_ARG_TYPE";
+      throw error;
+    }
     if (tableOf === undefined) {
       tableOf = evalExtra("table")({
         render, write, getKeys, objectToString, hasSlotsOf, isArray, toText, hasOwn, numberToString, mapForEach, setForEach,
@@ -2207,13 +2212,17 @@
   }
 
   // The error Node throws for a callback that is not a function, with its message and code.
-  function callbackError(value) {
+  function receivedText(value) {
     let received;
     if (value === undefined || value === null) received = toText(value);
-    else if (typeof value === "object") received = "an instance of " + (constructorName(value) || "Object");
+    else if (typeof value === "function") received = "function " + (value.name || "");
+    else if (typeof value === "object") received = constructorName(value) === null ? "[Object: null prototype] {}" : "an instance of " + constructorName(value);
     else if (typeof value === "string") received = "type string ('" + (value.length > 25 ? stringSlice(value, 0, 25) + "..." : value) + "')";
     else received = "type " + typeof value + " (" + toText(value) + (typeof value === "bigint" ? "n" : "") + ")";
-    const error = new NativeTypeError('The "callback" argument must be of type function. Received ' + received);
+    return received;
+  }
+  function callbackError(value) {
+    const error = new NativeTypeError('The "callback" argument must be of type function. Received ' + receivedText(value));
     error.code = "ERR_INVALID_ARG_TYPE";
     return error;
   }
