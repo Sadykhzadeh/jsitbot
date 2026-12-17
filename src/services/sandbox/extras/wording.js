@@ -38,6 +38,7 @@
   const DECLARATION_BEFORE = /(?:^|[^\w$.])(?:const|let|var)\s+$/;
   // What follows a name that is assigned to: an update, or an assignment that is not a comparison.
   const ASSIGNED_AFTER = /^\s*(?:\+\+|--|(?:\*\*|<<|>>>|>>|&&|\|\||\?\?|[-+*/%&|^])?=(?!=))/;
+  const DECLARED_PATTERN = /(?:^|[^\w$.])(?:const|let|var)\s*\[/;
   const OBJECT_CALL = /\bObject\.\w+\s*\(/;
   const DESTRUCTURING = /\{[^{}]*\}\s*=(?!=)|\(\s*\{/;
   // What a line iterates: the object of a for-of loop, a spread in an array literal, and the
@@ -368,11 +369,14 @@
   // What the line of an error iterates, when it has exactly one such place over a name or a
   // chain of names: "obj" for for (const x of obj), for [...obj] and const [a] = obj. A line
   // with more than one spread is not named, since the place it failed at is not known.
-  function iteratedName(error) {
+  // V8 names a null or undefined value of an array pattern only for a name in a declaration; for a
+  // property or an assignment it says the value, so those are left to the caller.
+  function iteratedName(error, nullish) {
     const from = thrownFrom(error);
     if (from === undefined || !isPlainCode(from.text) || countOf(from.text, "...") > 1) return undefined;
     let count = 0;
     let found;
+    let inPattern = false;
     for (let i = 0; i < ITERATED.length; i++) {
       const pattern = ITERATED[i];
       pattern.lastIndex = 0;
@@ -380,9 +384,11 @@
       while ((match = exec(pattern, from.text)) !== null) {
         count++;
         found = match[1];
+        inPattern = i === ITERATED.length - 1;
       }
     }
     if (count !== 1) return undefined;
+    if (nullish && inPattern && (indexOf(found, ".") !== -1 || !matches(DECLARED_PATTERN, from.text))) return undefined;
     if (slice(found, 0, 1) === "{") return literalName(found);
     return matches(NUMBER_LITERAL, found) ? numberName(found) : found;
   }
@@ -633,9 +639,13 @@
           if (message === NOT_ITERABLE) return SPREAD_NEEDS_ITERATOR;
           return spread + " is not iterable (cannot read property " + slice(message, NOT_ITERABLE_READ.length) + ")";
         }
-        const iterated = iteratedName(error);
+        const iterated = iteratedName(error, message !== NOT_ITERABLE);
         if (iterated !== undefined) return iterated + " is not iterable";
-        return message === NOT_ITERABLE ? undefined : slice(message, NOT_ITERABLE_READ.length) + " is not iterable";
+        if (message === NOT_ITERABLE) return undefined;
+        // Anywhere else Node says the value, and for null its type before it.
+        const value = slice(message, NOT_ITERABLE_READ.length);
+        if (nativeMethod(error) === "fromEntries") return "undefined is not iterable";
+        return (value === "null" ? "object null" : value) + " is not iterable (cannot read property Symbol(Symbol.iterator))";
       }
       if (message === NOT_CONVERTIBLE) {
         // Only a call of Object.keys and the like on the line, and no destructuring there:
