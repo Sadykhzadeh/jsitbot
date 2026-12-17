@@ -368,7 +368,13 @@
 
       const { capture, once, passive, signal } = normalize(options);
       if (signal !== undefined) {
-        if (signalIsAborted(signal)) return;
+        let aborted;
+        try {
+          aborted = signalIsAborted(signal);
+        } catch (ignored) {
+          throw nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", 'The "options.signal" property must be an instance of AbortSignal. Received ' + describe(signal));
+        }
+        if (aborted) return;
         const name = builtins.string(type);
         addListener(this, name, callback, capture, once, passive);
         addListener(signal, "abort", () => removeListener(this, name, callback, capture), false, true, false);
