@@ -22,7 +22,22 @@
       const name = value.constructor && value.constructor.name;
       return "an instance of " + (name ? name : "Object");
     }
-    return "type " + typeof value + " (" + (value === 0 && 1 / value < 0 ? "-0" : builtins.string(value)) + ")";
+    if (typeof value === "string") return "type string ('" + (value.length > 25 ? builtins.slice(value, 0, 25) + "..." : value) + "')";
+    return "type " + typeof value + " (" + (value === 0 && 1 / value < 0 ? "-0" : builtins.string(value)) + (typeof value === "bigint" ? "n" : "") + ")";
+  }
+
+  // The text of a value, refusing a symbol as the language does.
+  function textOf(value) {
+    if (typeof value === "symbol") throw new builtins.TypeError("Cannot convert a Symbol value to a string");
+    return builtins.string(value);
+  }
+
+  // The number of a slice index, refusing a bigint or a symbol in Node's words.
+  function indexOf(value, name) {
+    if (typeof value === "bigint" || typeof value === "symbol") {
+      throw nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", name + " is a " + (typeof value === "bigint" ? "BigInt" : "Symbol") + " and cannot be converted to a number.");
+    }
+    return value;
   }
 
   function isBlob(value) {
@@ -35,7 +50,7 @@
 
   // The type of a blob: the text, lower case, when every character is printable ASCII.
   function normalizeType(value) {
-    const text = builtins.string(value);
+    const text = textOf(value);
     for (let i = 0; i < text.length; i++) {
       const code = builtins.charCodeAt(text, i);
       if (code < 0x20 || code > 0x7e) return "";
@@ -65,7 +80,7 @@
     const settings = options || { __proto__: null };
     let endings = "transparent";
     if (settings.endings !== undefined) {
-      endings = builtins.string(settings.endings);
+      endings = textOf(settings.endings);
       if (endings !== "transparent" && endings !== "native") {
         throw nodeError(
           builtins.TypeError,
@@ -95,6 +110,7 @@
       } else if (builtins.arrayBufferIsView(item)) {
         chunk = new builtins.Uint8Array(item.buffer.slice(item.byteOffset, item.byteOffset + item.byteLength));
       } else {
+        if (typeof item === "symbol") throw nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", "Value[" + i + "] is a Symbol and cannot be converted to a string.");
         chunk = encodeText(builtins.string(item), endings);
       }
       builtins.push(chunks, chunk);
@@ -122,8 +138,9 @@
     }
     const file = create(new.target, parts, options);
     const settings = options || { __proto__: null };
-    names.set(file, builtins.string(name));
-    lastModified.set(file, settings.lastModified === undefined ? builtins.dateNow() : builtins.number(settings.lastModified));
+    names.set(file, textOf(name));
+    const modified = settings.lastModified === undefined ? builtins.dateNow() : builtins.number(settings.lastModified);
+    lastModified.set(file, modified === modified ? modified : 0);
     return file;
   }
 
@@ -157,8 +174,8 @@
     if (!bytesOf.has(this)) throw invalidThis();
     const bytes = bytesOf.get(this);
     const size = bytes.length;
-    const from = start === undefined ? 0 : relative(start, size);
-    const to = end === undefined ? size : relative(end, size);
+    const from = start === undefined ? 0 : relative(indexOf(start, "start"), size);
+    const to = end === undefined ? size : relative(indexOf(end, "end"), size);
     const span = builtins.max(to - from, 0);
     const copy = new builtins.Uint8Array(span);
     builtins.typedArraySet(copy, builtins.typedArrayView(bytes, from, from + span));
@@ -204,6 +221,7 @@
   builtins.defineProperty(Blob.prototype, builtins.symbolToStringTag, { value: "Blob", configurable: true });
   builtins.defineProperty(File.prototype, builtins.symbolToStringTag, { value: "File", configurable: true });
   builtins.defineProperty(Blob, "length", { value: 0, configurable: true });
+  builtins.defineProperty(Blob.prototype.slice, "length", { value: 0, configurable: true });
   builtins.defineProperty(File, "length", { value: 2, configurable: true });
 
   // Node prints a blob as its size and type, and a file with its name and time too.
