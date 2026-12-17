@@ -48,7 +48,7 @@
       return "an instance of " + (name ? name : "Object");
     }
     if (typeof value === "string") return "type string ('" + (value.length > 25 ? builtins.slice(value, 0, 25) + "..." : value) + "')";
-    return "type " + typeof value + " (" + builtins.string(value) + (typeof value === "bigint" ? "n" : "") + ")";
+    return "type " + typeof value + " (" + (value === 0 && 1 / value < 0 ? "-0" : builtins.string(value)) + (typeof value === "bigint" ? "n" : "") + ")";
   }
 
   function hex(code) {

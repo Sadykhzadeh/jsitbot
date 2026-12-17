@@ -43,7 +43,7 @@
       const shown = value.length > 25 ? builtins.slice(value, 0, 25) + "..." : value;
       return "type string ('" + shown + "')";
     }
-    return "type " + typeof value + " (" + builtins.string(value) + ")";
+    return "type " + typeof value + " (" + (value === 0 && 1 / value < 0 ? "-0" : builtins.string(value)) + ")";
   }
 
   function argumentError(name, expected, value) {
@@ -51,7 +51,7 @@
   }
 
   function unknownEncoding(encoding) {
-    return nodeError(builtins.TypeError, "ERR_UNKNOWN_ENCODING", "Unknown encoding: " + builtins.string(encoding));
+    return nodeError(builtins.TypeError, "ERR_UNKNOWN_ENCODING", "Unknown encoding: " + (encoding === 0 && 1 / encoding < 0 ? "-0" : typeof encoding === "bigint" ? builtins.string(encoding) + "n" : builtins.string(encoding)));
   }
 
   function hasEncoding(name) {

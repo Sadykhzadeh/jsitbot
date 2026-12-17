@@ -20,7 +20,7 @@
     } else if (typeof value === "object" || typeof value === "function") {
       received = "Received an instance of " + (value.constructor && value.constructor.name ? value.constructor.name : "Object");
     } else {
-      received = "Received type " + typeof value + " (" + builtins.string(value) + ")";
+      received = "Received type " + typeof value + " (" + (value === 0 && 1 / value < 0 ? "-0" : builtins.string(value)) + ")";
     }
     return nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", 'The "' + name + '" argument must be ' + expected + ". " + received);
   }

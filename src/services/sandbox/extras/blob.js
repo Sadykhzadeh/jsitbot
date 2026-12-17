@@ -22,7 +22,7 @@
       const name = value.constructor && value.constructor.name;
       return "an instance of " + (name ? name : "Object");
     }
-    return "type " + typeof value + " (" + builtins.string(value) + ")";
+    return "type " + typeof value + " (" + (value === 0 && 1 / value < 0 ? "-0" : builtins.string(value)) + ")";
   }
 
   function isBlob(value) {

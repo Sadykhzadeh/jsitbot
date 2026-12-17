@@ -2342,7 +2342,7 @@
     else if (typeof value === "function") received = "function " + (value.name || "");
     else if (typeof value === "object") received = constructorName(value) === null ? "[Object: null prototype] {}" : "an instance of " + constructorName(value);
     else if (typeof value === "string") received = "type string ('" + (value.length > 25 ? stringSlice(value, 0, 25) + "..." : value) + "')";
-    else received = "type " + typeof value + " (" + toText(value) + (typeof value === "bigint" ? "n" : "") + ")";
+    else received = "type " + typeof value + " (" + (value === 0 && 1 / value < 0 ? "-0" : toText(value)) + (typeof value === "bigint" ? "n" : "") + ")";
     return received;
   }
   function callbackError(value) {
