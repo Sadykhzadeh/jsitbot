@@ -76,6 +76,8 @@
     return out;
   }
 
+  const PLAIN_IN_NODE = ["[object Event]", "[object CustomEvent]", "[object EventTarget]", "[object AbortSignal]", "[object AbortController]", "[object TextEncoder]", "[object TextDecoder]"];
+
   function structuredClone(value, options) {
     if (arguments.length === 0) {
       const error = new builtins.TypeError("The \"The value argument must be specified\" argument must be specified");
@@ -195,6 +197,15 @@
         return out;
       }
 
+      // Node keeps the state of these in objects of its own, so they come out as plain objects with only
+      // their own properties, apart from the URL classes, which it refuses in words of its own.
+      if (builtins.indexOfIn(PLAIN_IN_NODE, tag) !== -1) {
+        out = {};
+        builtins.mapSet(seen, source, out);
+        copyProperties(source, out);
+        return out;
+      }
+      if (tag === "[object URL]" || tag === "[object URLSearchParams]") throw dataCloneError("Cannot clone object of unsupported type.");
       throw cloneError("#<" + builtins.slice(tag, 8, -1) + ">");
     }
 
