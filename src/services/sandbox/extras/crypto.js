@@ -44,8 +44,21 @@
     }
   }
 
+  function invalidThis(name) {
+    const error = new builtins.TypeError('Value of "this" must be of type ' + name);
+    error.code = "ERR_INVALID_THIS";
+    return error;
+  }
+
   class Crypto {
+    #brand = true;
+
+    static check(value) {
+      if (value === null || (typeof value !== "object" && typeof value !== "function") || !(#brand in value)) throw invalidThis("Crypto");
+    }
+
     getRandomValues(array) {
+      Crypto.check(this);
       if (arguments.length === 0) {
         const error = new builtins.TypeError("Failed to execute 'getRandomValues' on 'Crypto': 1 argument required, but only 0 present.");
         error.code = "ERR_MISSING_ARGS";
@@ -67,6 +80,7 @@
     }
 
     randomUUID() {
+      Crypto.check(this);
       const bytes = new builtins.Uint8Array(16);
       fill(bytes);
       bytes[6] = (bytes[6] & 0x0f) | 0x40;
@@ -84,9 +98,12 @@
   // SHA-1, SHA-256, SHA-384 and SHA-512 are what it hashes with, from the part
   // that has them, which is only evaluated when a hash is asked for.
   class SubtleCrypto {
+    #brand = true;
+
     digest(algorithm, data) {
       const given = arguments.length;
       return new Promise((resolve) => {
+        if (this === null || (typeof this !== "object" && typeof this !== "function") || !(#brand in this)) throw invalidThis("SubtleCrypto");
         if (given < 2) {
           const error = new builtins.TypeError("Failed to execute 'digest' on 'SubtleCrypto': 2 arguments required, but only " + given + " present.");
           error.code = "ERR_MISSING_ARGS";
@@ -115,7 +132,7 @@
   builtins.defineProperty(Crypto.prototype, builtins.symbolToStringTag, { value: "Crypto", configurable: true });
 
   const subtle = new SubtleCrypto();
-  builtins.defineProperty(Crypto.prototype, "subtle", { get() { return subtle; }, enumerable: true, configurable: true });
+  builtins.defineProperty(Crypto.prototype, "subtle", { get() { Crypto.check(this); return subtle; }, enumerable: true, configurable: true });
 
   return { crypto: new Crypto() };
 })

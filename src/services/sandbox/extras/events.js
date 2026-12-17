@@ -51,6 +51,14 @@
     return (number < 0 ? "-" : "") + text;
   }
 
+  function invalidThis(name) {
+    return nodeError(builtins.TypeError, "ERR_INVALID_THIS", 'Value of "this" must be of type ' + name);
+  }
+
+  function isObject(value) {
+    return value !== null && (typeof value === "object" || typeof value === "function");
+  }
+
   function checkListener(callback) {
     if (callback !== null && callback !== undefined && typeof callback !== "function" && typeof callback !== "object") {
       throw nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", 'The "listener" argument must be an instance of EventListener. Received ' + describe(callback));
@@ -126,7 +134,10 @@
     #state;
 
     static {
-      eventState = (event) => event.#state;
+      eventState = (event) => {
+        if (isObject(event) && #state in event) return event.#state;
+        throw invalidThis("Event");
+      };
     }
 
     constructor(type, init) {
@@ -152,81 +163,80 @@
     }
 
     get type() {
-      return this.#state.type;
+      return eventState(this).type;
     }
 
     get target() {
-      return this.#state.target;
+      return eventState(this).target;
     }
 
     get srcElement() {
-      return this.#state.target;
+      return eventState(this).target;
     }
 
     get currentTarget() {
-      return this.#state.currentTarget;
+      return eventState(this).currentTarget;
     }
 
     get eventPhase() {
-      return this.#state.phase;
+      return eventState(this).phase;
     }
 
     get bubbles() {
-      return this.#state.bubbles;
+      return eventState(this).bubbles;
     }
 
     get cancelable() {
-      return this.#state.cancelable;
+      return eventState(this).cancelable;
     }
 
     get composed() {
-      return this.#state.composed;
+      return eventState(this).composed;
     }
 
     get defaultPrevented() {
-      return this.#state.canceled;
+      return eventState(this).canceled;
     }
 
     get isTrusted() {
-      this.#state;
       return false;
     }
 
     get timeStamp() {
-      return this.#state.timeStamp;
+      return eventState(this).timeStamp;
     }
 
     composedPath() {
-      const state = this.#state;
+      const state = eventState(this);
       return state.dispatching ? [state.currentTarget] : [];
     }
 
     preventDefault() {
-      const state = this.#state;
+      const state = eventState(this);
       if (state.cancelable && !state.passive) state.canceled = true;
     }
 
     stopPropagation() {
-      this.#state.halted = true;
+      eventState(this).halted = true;
     }
 
     stopImmediatePropagation() {
-      const state = this.#state;
+      const state = eventState(this);
       state.stopped = true;
       state.halted = true;
     }
 
     get cancelBubble() {
-      return this.#state.halted;
+      return eventState(this).halted;
     }
 
     set cancelBubble(value) {
-      const state = this.#state;
+      const state = eventState(this);
       if (value) state.halted = true;
     }
 
     get returnValue() {
-      return !this.#state.canceled;
+      return !eventState(this).canceled;
     }
 
     set returnValue(value) {
@@ -234,7 +244,7 @@
     }
 
     initEvent(type, bubbles = false, cancelable = false) {
-      const state = this.#state;
+      const state = eventState(this);
       if (arguments.length === 0) throw nodeError(builtins.TypeError, "ERR_MISSING_ARGS", 'The "type" argument must be specified');
       if (state.dispatching) return;
       state.type = builtins.string(type);
@@ -260,6 +270,7 @@
     }
 
     get detail() {
+      if (!(isObject(this) && #detail in this)) throw invalidThis("CustomEvent");
       return this.#detail;
     }
   }
@@ -362,11 +373,14 @@
     #listeners = new builtins.SafeMap();
 
     static {
-      listenersOf = (target) => target.#listeners;
+      listenersOf = (target) => {
+        if (isObject(target) && #listeners in target) return target.#listeners;
+        throw invalidThis("EventTarget");
+      };
     }
 
     addEventListener(type, callback, options) {
-      this.#listeners;
+      listenersOf(this);
       if (arguments.length < 2) {
         throw nodeError(builtins.TypeError, "ERR_MISSING_ARGS", 'The "type" and "listener" arguments must be specified');
       }
@@ -391,7 +405,7 @@
     }
 
     removeEventListener(type, callback, options) {
-      this.#listeners;
+      listenersOf(this);
       if (arguments.length < 2) {
         throw nodeError(builtins.TypeError, "ERR_MISSING_ARGS", 'The "type" and "listener" arguments must be specified');
       }
@@ -401,7 +415,7 @@
     }
 
     dispatchEvent(event) {
-      this.#listeners;
+      listenersOf(this);
       if (arguments.length === 0) throw nodeError(builtins.TypeError, "ERR_MISSING_ARGS", 'The "event" argument must be specified');
       if (!(event instanceof Event)) {
         throw nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", 'The "event" argument must be an instance of Event. Received ' + describe(event));
@@ -439,18 +453,22 @@
     }
 
     get aborted() {
+      if (!(isObject(this) && #aborted in this)) throw invalidThis("AbortSignal");
       return this.#aborted;
     }
 
     get reason() {
+      if (!(isObject(this) && #aborted in this)) throw invalidThis("AbortSignal");
       return this.#reason;
     }
 
     get onabort() {
+      if (!(isObject(this) && #aborted in this)) throw invalidThis("EventTarget");
       return this.#handler;
     }
 
     set onabort(handler) {
+      if (!(isObject(this) && #aborted in this)) throw invalidThis("EventTarget");
       this.#handler = typeof handler === "function" ? handler : null;
       if (this.#handler !== null && !this.#wrapped) {
         this.#wrapped = true;
@@ -469,6 +487,7 @@
     }
 
     throwIfAborted() {
+      if (!(isObject(this) && #aborted in this)) throw invalidThis("AbortSignal");
       if (this.#aborted) throw this.#reason;
     }
 
