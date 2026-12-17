@@ -864,7 +864,6 @@
     }
 
     write(string, offsetArgument, lengthArgument, encodingArgument) {
-      if (typeof string !== "string") throw nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", "argument must be a string");
       let offset = 0;
       let length = this.length;
       let encoding = "utf8";
@@ -885,7 +884,9 @@
           encoding = encodingArgument === undefined ? "utf8" : encodingArgument;
         }
       }
-      return writeInto(this, string, strictEncodingOf(encoding), offset, length);
+      const checked = strictEncodingOf(encoding);
+      if (typeof string !== "string") throw nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", "argument must be a string");
+      return writeInto(this, string, checked, offset, length);
     }
 
     toJSON() {
