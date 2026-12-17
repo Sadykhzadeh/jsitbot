@@ -350,6 +350,16 @@
   }
 
   // A write to a property that has only a getter, in strict code: Node names the property and the object.
+  // A delete of a property that cannot be deleted, in strict code: Node names the key and the object, from the one delete on the line.
+  const DELETED = /(?:^|[^\w$.])delete\s+([A-Za-z_$][\w$]*)\.([A-Za-z_$][\w$]*)\s*(?:;|\)|$)/;
+  function deleteWording(error) {
+    const from = thrownFrom(error);
+    if (from === undefined || !isPlainCode(from.text) || countOf(from.text, "delete ") !== 1) return undefined;
+    const deleted = exec(DELETED, from.text);
+    const description = deleted === null ? undefined : objectDescription(deleted[1]);
+    return description === undefined ? undefined : "Cannot delete property '" + deleted[2] + "' of " + description;
+  }
+
   function getterOnlyWording(error) {
     const from = thrownFrom(error);
     if (from === undefined || !isPlainCode(from.text)) return undefined;
@@ -734,6 +744,7 @@
       }
       if (message === "not an object") return nonObjectWording(error);
       if (message === "no setter for property") return getterOnlyWording(error);
+      if (message === "could not delete property") return deleteWording(error);
       if (message === BRAND) return brandWording(error);
       if (message === NOT_EXTENSIBLE) return extensionWording(error);
       if (indexOf(message, PRIVATE_HEAD) === 0 && slice(message, message.length - PRIVATE_TAIL.length) === PRIVATE_TAIL) return privateWording(error, message);
