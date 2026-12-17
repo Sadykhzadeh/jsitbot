@@ -546,6 +546,16 @@
     return "Cannot add property " + length + ", object is not extensible";
   }
 
+  // A defineProperty that changes what cannot be changed: Node names the key, which the line gives as a string literal.
+  const DEFINED_KEY = /Object\.defineProperty\(\s*[^,()]*,\s*(["'])([^"'\\]*)\1\s*,/;
+  function redefineWording(error) {
+    if (nativeMethod(error) !== "defineProperty") return undefined;
+    const line = codeLine(error);
+    if (line === undefined || countOf(line.text, "Object.defineProperty(") !== 1) return undefined;
+    const found = exec(DEFINED_KEY, line.text);
+    return found === null ? undefined : "Cannot redefine property: " + found[2];
+  }
+
   // The name of a property that an object does not take, written as Node words it. The engine says only that the
   // object is not extensible: Node names the key, from the defineProperty call or the assignment on the line.
   function extensionWording(error) {
@@ -819,6 +829,7 @@
         const frozen = frozenArrayWording(error);
         if (frozen !== undefined) return frozen;
       }
+      if (message === "property is not configurable") return redefineWording(error);
       if (message === "not an object") return nonObjectWording(error);
       if (message === "no setter for property") return getterOnlyWording(error);
       if (message === "could not delete property") return deleteWording(error);
