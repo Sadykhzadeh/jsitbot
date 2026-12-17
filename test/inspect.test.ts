@@ -183,6 +183,7 @@ describe("result formatting", () => {
     ["an object with a tag of a collection is not one", `({ [Symbol.toStringTag]: "Map" })`, "{ Symbol(Symbol.toStringTag): 'Map' }"],
     ["a class instance with a tag of a collection shows the tag", `class Fake { get [Symbol.toStringTag]() { return "Map" } } new Fake()`, "Fake [Map] {}"],
     ["an object without a prototype is named by its own tag", `Object.setPrototypeOf({ [Symbol.toStringTag]: "Map" }, null)`, "[Map: null prototype] { Symbol(Symbol.toStringTag): 'Map' }"],
+    ["an object without a prototype is named Object when its tag is not an own enumerable value", `[Object.create(null, { [Symbol.toStringTag]: { value: "NP" } }), Object.create(null, { [Symbol.toStringTag]: { get() { return "G" }, enumerable: true } }), Object.create(null, { [Symbol.toStringTag]: { value: "E", enumerable: true } })]`, "[\n  [Object: null prototype] [NP] {},\n  [Object: null prototype] { Symbol(Symbol.toStringTag): [Getter] },\n  [E: null prototype] { Symbol(Symbol.toStringTag): 'E' }\n]"],
     ["an object with a tag of an error is not an error", `({ [Symbol.toStringTag]: "Error" })`, "{ Symbol(Symbol.toStringTag): 'Error' }"],
     ["subclasses of Map and Set",`class Registry extends Map {} class Tags extends Set {} [new Registry([[1, 2]]), new Tags([3])]`, "[ Registry(1) [Map] { 1 => 2 }, Tags(1) [Set] { 3 } ]"],
     ["a function that holds itself", `const f = () => {}; f.self = f; f`, "<ref *1> [Function: f] { self: [Circular *1] }"],

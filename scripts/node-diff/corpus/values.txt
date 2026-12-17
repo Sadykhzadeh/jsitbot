@@ -259,3 +259,5 @@ class O { x = 1; get [Symbol.toStringTag]() { return "Tag" } } class Tagged { x 
 console.log({ a: { b: { c: { d: 1 } } } }, new Promise(() => {})); console.log({ a: { b: { c: new Promise(() => {}) } } }); console.log([[[new WeakSet()]]], { a: { b: { c: new WeakMap() } } })
 ---8<---
 console.log({ a: { b: { c: new URLSearchParams("a=1") } } }, [[[new Blob(["abc"])]]])
+---8<---
+console.log(Object.create(null, { [Symbol.toStringTag]: { value: "NP" } }), Object.create(null, { [Symbol.toStringTag]: { value: "NP", enumerable: true } }), Object.create(null, { [Symbol.toStringTag]: { get() { return "G" } } }), Object.create(null, { [Symbol.toStringTag]: { get() { return "G" }, enumerable: true } }))

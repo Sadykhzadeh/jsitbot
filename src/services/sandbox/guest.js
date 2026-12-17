@@ -468,7 +468,7 @@
   // has one, as V8 names it, and Object otherwise.
   function nullPrototypeName(value) {
     const descriptor = getOwnPropertyDescriptor(value, Symbol.toStringTag);
-    return descriptor !== undefined && typeof descriptor.value === "string" ? descriptor.value : "Object";
+    return descriptor !== undefined && descriptor.enumerable && typeof descriptor.value === "string" ? descriptor.value : "Object";
   }
 
   // Node tells a class from a function by its source. The head of a class has no
@@ -1442,7 +1442,7 @@
     if (tag === "[object DataView]") return depth > depthLimit ? cutName(value, "DataView") : formatDataView(value, depth, state);
 
     const name = constructorName(value);
-    const label = name === null ? "[" + (tag === "[object Object]" ? nullPrototypeName(value) : stringSlice(tag, 8, tag.length - 1)) + ": null prototype]" : name;
+    const label = name === null ? "[" + (tag === "[object Object]" || (!isArray(value) && getOwnPropertyDescriptor(value, Symbol.toStringTag) !== undefined) ? nullPrototypeName(value) : stringSlice(tag, 8, tag.length - 1)) + ": null prototype]" : name;
 
     if (depth > depthLimit && !isEmptyContainer(value, tag) && !isTextClass(value)) {
       if (name === null) return isArray(value) ? "[Array: null prototype]" : label;
