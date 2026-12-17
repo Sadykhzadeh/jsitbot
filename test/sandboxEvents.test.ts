@@ -260,7 +260,7 @@ describe("EventTarget", () => {
         t.dispatchEvent(new Event("x"));
         return name;
       `),
-    ).toBe("InvalidStateError");
+    ).toBe("Error");
   });
 
   test("an event can be dispatched again once it is done", async () => {

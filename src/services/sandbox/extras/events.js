@@ -284,7 +284,7 @@
   function dispatch(target, event) {
     const state = eventState(event);
     if (state.dispatching) {
-      throw new DOMException("The event is already being dispatched", "InvalidStateError");
+      throw nodeError(builtins.Error, "ERR_EVENT_RECURSION", 'The event "' + state.type + '" is already being dispatched');
     }
 
     state.dispatching = true;
