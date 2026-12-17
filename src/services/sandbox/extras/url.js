@@ -920,6 +920,10 @@
     if (link) link(params.toString());
   }
 
+  function checkParams(value) {
+    if (!lists.has(value)) throw nodeError("ERR_INVALID_THIS", 'Value of "this" must be of type URLSearchParams');
+  }
+
   class URLSearchParams {
     constructor(init) {
       let list = [];
@@ -957,16 +961,19 @@
     }
 
     get size() {
+      checkParams(this);
       return builtins.weakMapGet(lists, this).length;
     }
 
     append(name, value) {
+      checkParams(this);
       if (arguments.length < 2) throw missingArgument(["name", "value"]);
       builtins.push(builtins.weakMapGet(lists, this), [builtins.toWellFormed(asText(name)), builtins.toWellFormed(asText(value))]);
       changed(this);
     }
 
     delete(name, value) {
+      checkParams(this);
       if (arguments.length < 1) throw missingArgument(["name"]);
       const key = builtins.toWellFormed(asText(name));
       const wanted = value === undefined ? undefined : builtins.toWellFormed(asText(value));
@@ -975,6 +982,7 @@
     }
 
     get(name) {
+      checkParams(this);
       if (arguments.length < 1) throw missingArgument(["name"]);
       const key = builtins.toWellFormed(asText(name));
       const found = builtins.find(builtins.weakMapGet(lists, this), (pair) => pair[0] === key);
@@ -982,12 +990,14 @@
     }
 
     getAll(name) {
+      checkParams(this);
       if (arguments.length < 1) throw missingArgument(["name"]);
       const key = builtins.toWellFormed(asText(name));
       return builtins.map(builtins.filter(builtins.weakMapGet(lists, this), (pair) => pair[0] === key), (pair) => pair[1]);
     }
 
     has(name, value) {
+      checkParams(this);
       if (arguments.length < 1) throw missingArgument(["name"]);
       const key = builtins.toWellFormed(asText(name));
       const wanted = value === undefined ? undefined : builtins.toWellFormed(asText(value));
@@ -995,6 +1005,7 @@
     }
 
     set(name, value) {
+      checkParams(this);
       if (arguments.length < 2) throw missingArgument(["name", "value"]);
       const key = builtins.toWellFormed(asText(name));
       const text = builtins.toWellFormed(asText(value));
@@ -1011,6 +1022,7 @@
     }
 
     sort() {
+      checkParams(this);
       const list = builtins.weakMapGet(lists, this);
       const order = builtins.map(list, (pair, index) => [pair, index]);
       builtins.sort(order, (a, b) => (a[0][0] < b[0][0] ? -1 : a[0][0] > b[0][0] ? 1 : a[1] - b[1]));
@@ -1019,6 +1031,7 @@
     }
 
     forEach(callback, thisArg) {
+      checkParams(this);
       if (typeof callback !== "function") throw nodeError("ERR_INVALID_ARG_TYPE", 'The "callback" argument must be of type function. Received ' + describe(callback));
       for (let i = 0; i < builtins.weakMapGet(lists, this).length; i++) {
         const pair = builtins.weakMapGet(lists, this)[i];
@@ -1027,18 +1040,22 @@
     }
 
     keys() {
+      checkParams(this);
       return new ParamsIterator(this, "key");
     }
 
     values() {
+      checkParams(this);
       return new ParamsIterator(this, "value");
     }
 
     entries() {
+      checkParams(this);
       return new ParamsIterator(this, "key+value");
     }
 
     toString() {
+      checkParams(this);
       return builtins.join(builtins.map(builtins.weakMapGet(lists, this), (pair) => formEncode(pair[0]) + "=" + formEncode(pair[1])), "&");
     }
   }
@@ -1320,10 +1337,12 @@
     }
 
     toString() {
+      if (!(this !== null && (typeof this === "object" || typeof this === "function") && #record in this)) throw new builtins.TypeError("Receiver must be an instance of class URL");
       return this.href;
     }
 
     toJSON() {
+      if (!(this !== null && (typeof this === "object" || typeof this === "function") && #record in this)) throw new builtins.TypeError("Receiver must be an instance of class URL");
       return this.href;
     }
   }

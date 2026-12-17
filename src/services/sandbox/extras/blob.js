@@ -29,8 +29,8 @@
     return value !== null && (typeof value === "object" || typeof value === "function") && bytesOf.has(value);
   }
 
-  function invalidThis() {
-    return nodeError(builtins.TypeError, "ERR_INVALID_THIS", 'Value of "this" must be of type Blob');
+  function invalidThis(type = "Blob") {
+    return nodeError(builtins.TypeError, "ERR_INVALID_THIS", 'Value of "this" must be of type ' + type);
   }
 
   // The type of a blob: the text, lower case, when every character is printable ASCII.
@@ -137,10 +137,10 @@
     builtins.defineProperty(target, name, { value, writable: true, configurable: true, enumerable: false });
   }
 
-  function getter(target, name, read) {
+  function getter(target, name, read, brand = bytesOf, type = "Blob") {
     builtins.defineProperty(target, name, {
       get() {
-        if (!bytesOf.has(this)) throw invalidThis();
+        if (!brand.has(this)) throw invalidThis(type);
         return read(this);
       },
       configurable: true,
@@ -150,8 +150,8 @@
 
   getter(Blob.prototype, "size", (blob) => bytesOf.get(blob).length);
   getter(Blob.prototype, "type", (blob) => types.get(blob));
-  getter(File.prototype, "name", (file) => names.get(file));
-  getter(File.prototype, "lastModified", (file) => lastModified.get(file));
+  getter(File.prototype, "name", (file) => names.get(file), names, "File");
+  getter(File.prototype, "lastModified", (file) => lastModified.get(file), lastModified, "File");
 
   define(Blob.prototype, "slice", function slice(start, end, contentType) {
     if (!bytesOf.has(this)) throw invalidThis();
