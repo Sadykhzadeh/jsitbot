@@ -608,6 +608,68 @@
     return isStaticDeclaration(chars, declared) ? "Receiver must be class " + named : "Receiver must be an instance of class " + named;
   }
 
+  // A destructuring of null or undefined that the program gives exactly. The place the engine reports for it is not the
+  // statement, so the program is read as a whole: it has one object pattern with an initializer or one in the parameters
+  // of a function, and nothing else that looks like another. The value is then the literal null or undefined, a name
+  // declared once with one of them and used nowhere else, or the first parameter of a function that is called once with
+  // nothing, undefined or null. Node reads the first property of the pattern; a pattern with none names no property; a
+  // first property with a default or a pattern of its own is read in another way, left to the engine.
+  const OBJECT_PATTERN = /(?:^|[^\w$.])(?:const|let|var)\s*\{([^{}()]*)\}\s*=\s*([A-Za-z_$][\w$]*)\s*(?:;|\n|$)/;
+  const PARAMETER_PATTERN = /(?:^|[^\w$.])function\s+([A-Za-z_$][\w$]*)\s*\(\s*\{([^{}()]*)\}\s*[,)]|(?:^|[^\w$.])(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*\(\s*\{([^{}()]*)\}\s*[,)][^{}]*=>/;
+  const DECLARED_BRACE = /(?:^|[^\w$.])(?:const|let|var)\s*\{/g;
+  const INITIALIZED_BRACE = /\}\s*=(?![=>])/g;
+  const OPEN_BRACE_AFTER = /[\[(,]\s*\{/g;
+  const FIRST_PROPERTY = /^\s*([A-Za-z_$][\w$]*)\s*(?:,|:\s*[A-Za-z_$][\w$]*\s*(?:,|$)|$)/;
+  const NO_PROPERTY = /^\s*(?:\.\.\.[A-Za-z_$][\w$]*\s*)?$/;
+  const WORD_START = "(?:^|[^\\w$.])";
+
+  function countGlobal(pattern, text) {
+    pattern.lastIndex = 0;
+    let count = 0;
+    while (exec(pattern, text) !== null) count++;
+    return count;
+  }
+
+  function wordCount(text, name) {
+    return countGlobal(new RegExp(WORD_START + name + "(?![\\w$])", "g"), text);
+  }
+
+  function destructureText(body, source, value) {
+    let head;
+    if (matches(NO_PROPERTY, body)) head = "Cannot destructure '" + source + "'";
+    else {
+      const first = exec(FIRST_PROPERTY, body);
+      if (first === null) return undefined;
+      head = "Cannot destructure property '" + first[1] + "' of '" + source + "'";
+    }
+    return head + " as it is " + value + ".";
+  }
+
+  function destructureWording(error) {
+    if (nativeMethod(error) !== undefined) return undefined;
+    const program = host.source();
+    const stray = countGlobal(OPEN_BRACE_AFTER, program);
+    if (countGlobal(DECLARED_BRACE, program) === 1 && countGlobal(INITIALIZED_BRACE, program) === 1 && stray === 0) {
+      const declared = exec(OBJECT_PATTERN, program);
+      if (declared === null) return undefined;
+      const source = declared[2];
+      if (source === "null" || source === "undefined") return destructureText(declared[1], source, source);
+      if (wordCount(program, source) !== 2) return undefined;
+      const init = exec(new RegExp(WORD_START + "(?:const|let|var)\\s+" + source + "\\s*(?:=\\s*(null|undefined))?\\s*(?:;|\\n|$)"), program);
+      if (init === null) return undefined;
+      return destructureText(declared[1], source, init[1] === undefined ? "undefined" : init[1]);
+    }
+    if (countGlobal(DECLARED_BRACE, program) !== 0 || countGlobal(INITIALIZED_BRACE, program) !== 0 || stray !== 1) return undefined;
+    const header = exec(PARAMETER_PATTERN, program);
+    if (header === null) return undefined;
+    const name = header[1] === undefined ? header[3] : header[1];
+    const body = header[1] === undefined ? header[4] : header[2];
+    if (wordCount(program, name) !== 2) return undefined;
+    const call = exec(new RegExp(WORD_START + name + "\\s*\\(\\s*(undefined|null)?\\s*\\)"), program);
+    if (call === null) return undefined;
+    return destructureText(body, call[1] === "null" ? "object null" : "undefined", call[1] === "null" ? "null" : "undefined");
+  }
+
   // The Reflect methods whose target must be an object. Object.getPrototypeOf gives null and undefined a different message,
   // and takes any other value. The line has to call the method by one of the two names, once.
   const REFLECT_TARGETS = " getPrototypeOf has isExtensible ownKeys get set deleteProperty getOwnPropertyDescriptor preventExtensions ";
@@ -663,6 +725,8 @@
         return (value === "null" ? "object null" : value) + " is not iterable (cannot read property Symbol(Symbol.iterator))";
       }
       if (message === NOT_CONVERTIBLE) {
+        const destructured = destructureWording(error);
+        if (destructured !== undefined) return destructured;
         // Only a call of Object.keys and the like on the line, and no destructuring there:
         // Node words a destructuring by the property it reads.
         const line = codeLine(error);
