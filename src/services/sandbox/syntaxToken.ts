@@ -103,3 +103,26 @@ export function unexpectedToken(code: string, offset: number, message: string): 
   const operator = OPERATOR.exec(rest);
   return operator ? `Unexpected token '${operator[0]}'` : undefined;
 }
+
+const REDEFINED = /^invalid redefinition of (?:lexical identifier|global identifier|parameter name)$/;
+
+/**
+ * Node's message for an error about the meaning of the code and not about a token: a name
+ * declared twice, or a break or a continue outside a loop. The engine reports a redeclaration
+ * at the token after the name, so the name is the one just before the offset (in code points);
+ * undefined when the message is another kind or the name is not there to read.
+ */
+export function misplacedStatement(code: string, offset: number, message: string): { text: string; offset: number } | undefined {
+  if (message === "break must be inside loop or switch") return { text: "Illegal break statement", offset };
+  if (message === "continue must be inside loop") return { text: "Illegal continue statement: no surrounding iteration statement", offset };
+  if (!REDEFINED.test(message)) return undefined;
+
+  const points = Array.from(code);
+  let end = Math.min(offset, points.length);
+  while (end > 0 && /\s/.test(points[end - 1])) end--;
+  let start = end;
+  while (start > 0 && /[\w$]/.test(points[start - 1])) start--;
+  const name = points.slice(start, end).join("");
+  if (!NAME.test(name) || KEYWORDS.has(name)) return undefined;
+  return { text: `Identifier '${name}' has already been declared`, offset: start };
+}

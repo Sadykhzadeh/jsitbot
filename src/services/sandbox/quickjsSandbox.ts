@@ -22,7 +22,7 @@ import {
   type SandboxService,
 } from "./types";
 import { truncateText } from "../../utils/markdownV2";
-import { unexpectedToken } from "./syntaxToken";
+import { misplacedStatement, unexpectedToken } from "./syntaxToken";
 import { zoneInfo } from "./timeZone";
 import { blankEmptyExports, sourceLine, stripTypes } from "./typescript";
 import { createCappedModule, isHeapExhausted, isHeapGrown, isHeapNearlyFull } from "./wasmHeap";
@@ -193,7 +193,15 @@ function unfinished(code: string, line: number, column: number, message: string)
   const end = { line: trimmedLines.length, column: Array.from(trimmedLines.at(-1) ?? "").length + 1 };
   const endOfInput = { ok: false, text: "SyntaxError: Unexpected end of input", line: end.line, column: end.column, truncated: false } as const;
 
-  if (offsetOf(code, line, column) >= Array.from(trimmed).length || /end of (?:file|input)|found end of/.test(message)) {
+  // The engine reports these after the statement, which can be the end of the code.
+  const here = offsetOf(code, line, column);
+  const misplaced = misplacedStatement(code, here, message);
+  if (misplaced) {
+    const before = Array.from(code).slice(0, misplaced.offset).join("").split("\n");
+    return { ok: false, text: `SyntaxError: ${misplaced.text}`, line: before.length, column: Array.from(before.at(-1) ?? "").length + 1, truncated: false };
+  }
+
+  if (here >= Array.from(trimmed).length || /end of (?:file|input)|found end of/.test(message)) {
     return endOfInput;
   }
 
