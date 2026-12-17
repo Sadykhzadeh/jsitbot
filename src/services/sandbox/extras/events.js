@@ -18,6 +18,37 @@
     defineProperty(object, name, { value, writable: true, configurable: true, enumerable: false });
   }
 
+  // An error of the kind Node throws, with the code it sets on it.
+  function nodeError(Type, code, message) {
+    const error = new Type(message);
+    error.code = code;
+    return error;
+  }
+
+  // What Node says about the value it refused, as in "Received type string ('x')".
+  function describe(value) {
+    if (value === undefined || value === null) return builtins.string(value);
+    if (typeof value === "function") return "function " + value.name;
+    if (typeof value === "object") {
+      const name = value.constructor && value.constructor.name;
+      return "an instance of " + (name ? name : "Object");
+    }
+    if (typeof value === "string") return "type string ('" + (value.length > 25 ? builtins.slice(value, 0, 25) + "..." : value) + "')";
+    return "type " + typeof value + " (" + builtins.string(value) + (typeof value === "bigint" ? "n" : "") + ")";
+  }
+
+  function checkListener(callback) {
+    if (callback !== null && callback !== undefined && typeof callback !== "function" && typeof callback !== "object") {
+      throw nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", 'The "listener" argument must be an instance of EventListener. Received ' + describe(callback));
+    }
+  }
+
+  function checkInit(init) {
+    if (init !== undefined && init !== null && typeof init !== "object") {
+      throw nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", 'The "options" argument must be of type object. Received ' + describe(init));
+    }
+  }
+
   function tag(Class, name) {
     defineProperty(Class.prototype, builtins.symbolToStringTag, { value: name, configurable: true });
   }
@@ -86,11 +117,9 @@
 
     constructor(type, init) {
       if (arguments.length === 0) {
-        throw new builtins.TypeError("The \"type\" argument must be specified");
+        throw nodeError(builtins.TypeError, "ERR_MISSING_ARGS", 'The "type" argument must be specified');
       }
-      if (init !== undefined && init !== null && typeof init !== "object" && typeof init !== "function") {
-        throw new builtins.TypeError("The \"eventInitDict\" argument must be of type object");
-      }
+      checkInit(init);
       this.#state = {
         type: builtins.string(type),
         bubbles: !!(init && init.bubbles),
@@ -289,12 +318,10 @@
     addEventListener(type, callback, options) {
       this.#listeners;
       if (arguments.length < 2) {
-        throw new builtins.TypeError("The \"type\" and \"listener\" arguments must be specified");
+        throw nodeError(builtins.TypeError, "ERR_MISSING_ARGS", 'The "type" and "listener" arguments must be specified');
       }
+      checkListener(callback);
       if (callback === null || callback === undefined) return;
-      if (typeof callback !== "function" && typeof callback !== "object") {
-        throw new builtins.TypeError("The \"listener\" argument must be of type function or an object with handleEvent");
-      }
 
       const { capture, once, passive, signal } = normalize(options);
       if (signal !== undefined) {
@@ -310,16 +337,18 @@
     removeEventListener(type, callback, options) {
       this.#listeners;
       if (arguments.length < 2) {
-        throw new builtins.TypeError("The \"type\" and \"listener\" arguments must be specified");
+        throw nodeError(builtins.TypeError, "ERR_MISSING_ARGS", 'The "type" and "listener" arguments must be specified');
       }
+      checkListener(callback);
       if (callback === null || callback === undefined) return;
       removeListener(this, builtins.string(type), callback, normalize(options).capture);
     }
 
     dispatchEvent(event) {
       this.#listeners;
+      if (arguments.length === 0) throw nodeError(builtins.TypeError, "ERR_MISSING_ARGS", 'The "event" argument must be specified');
       if (!(event instanceof Event)) {
-        throw new builtins.TypeError("The \"event\" argument must be an instance of Event");
+        throw nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", 'The "event" argument must be an instance of Event. Received ' + describe(event));
       }
       return dispatch(this, event);
     }
@@ -346,7 +375,7 @@
     }
 
     constructor() {
-      if (!constructing) throw new builtins.TypeError("Illegal constructor");
+      if (!constructing) throw nodeError(builtins.TypeError, "ERR_ILLEGAL_CONSTRUCTOR", "Illegal constructor");
       super();
     }
 

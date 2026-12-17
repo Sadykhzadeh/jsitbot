@@ -418,7 +418,7 @@ describe("AbortController", () => {
   });
 
   test("a signal cannot be built directly", async () => {
-    expect(await value(`new AbortSignal()`)).toMatch(/^error: TypeError: Illegal constructor/);
+    expect(await value(`new AbortSignal()`)).toMatch(/^error: TypeError \[ERR_ILLEGAL_CONSTRUCTOR\]: Illegal constructor/);
     expect(await value(`return Object.getOwnPropertyDescriptor(AbortSignal.prototype, "aborted").get.call({})`)).toMatch(
       /^error: TypeError/,
     );
