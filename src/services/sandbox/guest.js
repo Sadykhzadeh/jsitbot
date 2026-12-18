@@ -1362,7 +1362,9 @@
     if (settled[0] !== "pending") {
       part = (settled[0] === "rejected" ? "<rejected> " : "") + format(settled[1], depth + 1, state);
     }
-    return layout(reference(promise, state) + prefix, "{", [part], "}", depth);
+    const parts = [part];
+    addProperties(promise, parts, depth, state, false);
+    return layout(reference(promise, state) + prefix, "{", parts, "}", depth);
   }
 
   // The prefix Node puts before an object: its constructor name, then its tag when

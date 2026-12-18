@@ -23,6 +23,8 @@ describe("a promise that is printed", () => {
     ["names a subclass", `new (class Foo extends Promise {})(() => {})`, "Foo [Promise] { <pending> }"],
     ["shows the value of a promise that was resolved with a promise", `Promise.resolve(Promise.resolve(1))`, "Promise { 1 }"],
     ["shows a promise held by an object", `({ p: Promise.resolve(1) })`, "{ p: Promise { 1 } }"],
+    ["shows properties the program added after the state", `Object.assign(Promise.resolve(1), { x: 1 })`, "Promise { 1, x: 1 }"],
+    ["shows added properties of a pending promise, symbols too", `Object.assign(new Promise(() => {}), { a: { b: 1 }, [Symbol("s")]: 2 })`, "Promise { <pending>, a: { b: 1 }, Symbol(s): 2 }"],
   ];
 
   for (const [name, code, expected] of cases) {
