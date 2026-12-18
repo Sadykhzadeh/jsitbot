@@ -1500,6 +1500,7 @@
       const bySlots = slotKind(value);
       if (bySlots !== "[object Object]") reported = bySlots;
       else if (hasSlotsOf(value, "[object Promise]")) reported = "[object Promise]";
+      else if (hasSlotsOf(value, "[object Error]")) reported = "[object Error]";
     }
     const tag = kindOf(value, reported);
 

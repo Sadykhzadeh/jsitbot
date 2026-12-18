@@ -37,3 +37,9 @@ describe("an object whose prototype chain names no constructor", () => {
     );
   });
 });
+
+describe("an error that carries a Symbol.toStringTag", () => {
+  test("is still printed as an error, with its message", async () => {
+    expect(await logged('const e = new Error("x"); e[Symbol.toStringTag] = "Tag"; console.log(e)')).toBe("Error: x { Symbol(Symbol.toStringTag): 'Tag' }");
+  });
+});
