@@ -43,3 +43,5 @@ try { JSON.parse("tru"); } catch (e) { console.log(String(e)); }
 console.log(JSON.stringify(-0), JSON.stringify([NaN, -Infinity]), JSON.stringify(1e21), JSON.stringify(0.1 + 0.2));
 ---8<---
 console.log(JSON.stringify({ a: JSON.rawJSON("1e1000"), b: [JSON.rawJSON('"x"')] }, null, 1), JSON.rawJSON("12"), JSON.isRawJSON(JSON.rawJSON("1")))
+---8<---
+console.log(JSON.parse("[1,2.50,\"a\"]", (k, v, c) => (c.source ? c.source : v)), JSON.parse("{\"a\":12345678901234567890}", (k, v, c) => (c.source ? BigInt(c.source) : v)))

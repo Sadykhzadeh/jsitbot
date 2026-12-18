@@ -2977,6 +2977,7 @@
     object: Object,
     objectCreate: Object.create,
     reflectConstruct: Reflect.construct,
+    deleteProperty: Reflect.deleteProperty,
     symbolDispose: undefined,
     symbolAsyncDispose: undefined,
     string: String,

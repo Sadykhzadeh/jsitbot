@@ -203,10 +203,98 @@
     return "Unexpected token '" + token + "', " + before + '"' + text.slice(start, end) + '"' + after + " is not valid JSON";
   }
 
+  // The source text of every primitive in valid JSON, laid out like the value it makes, so
+  // a reviver can be told which text a number or string came from.
+  function sourceTree(text) {
+    const len = text.length;
+    let at = 0;
+
+    function skip() {
+      while (at < len && isSpace(text[at])) at++;
+    }
+
+    function stringEnd() {
+      at++;
+      while (text[at] !== '"') at += text[at] === "\\" ? 2 : 1;
+      at++;
+    }
+
+    function value() {
+      skip();
+      const char = text[at];
+      if (char === "[") {
+        const items = [];
+        at++;
+        skip();
+        if (text[at] === "]") {
+          at++;
+          return { items };
+        }
+        while (true) {
+          builtins.push(items, value());
+          skip();
+          at++;
+          if (text[at - 1] === "]") return { items };
+        }
+      }
+      if (char === "{") {
+        const map = builtins.objectCreate(null);
+        at++;
+        skip();
+        if (text[at] === "}") {
+          at++;
+          return { map };
+        }
+        while (true) {
+          skip();
+          const from = at;
+          stringEnd();
+          const key = builtins.apply(original, undefined, [builtins.slice(text, from, at)]);
+          skip();
+          at++;
+          map[key] = value();
+          skip();
+          at++;
+          if (text[at - 1] === "}") return { map };
+        }
+      }
+      const from = at;
+      if (char === '"') stringEnd();
+      else while (at < len && ",]} \t\n\r".indexOf(text[at]) === -1) at++;
+      const source = builtins.slice(text, from, at);
+      return { value: builtins.apply(original, undefined, [source]), source };
+    }
+
+    return value();
+  }
+
+  // The reviver walk of the specification, with the third argument Node passes: an object
+  // that names the source text of a primitive the reviver has not changed.
+  function revive(holder, key, tree, reviver) {
+    const current = holder[key];
+    const context = {};
+    if (current !== null && typeof current === "object") {
+      const names = builtins.isArray(current) ? null : builtins.keys(current);
+      const count = names === null ? current.length : names.length;
+      const children = tree === undefined ? undefined : names === null ? tree.items : tree.map;
+      for (let i = 0; i < count; i++) {
+        const name = names === null ? builtins.string(i) : names[i];
+        const child = revive(current, name, children === undefined ? undefined : children[name], reviver);
+        if (child === undefined) builtins.deleteProperty(current, name);
+        else builtins.defineProperty(current, name, { value: child, writable: true, enumerable: true, configurable: true });
+      }
+    } else if (tree !== undefined && tree.source !== undefined && builtins.is(tree.value, current)) {
+      context.source = tree.source;
+    }
+    return builtins.apply(reviver, holder, [key, current, context]);
+  }
+
   function parse(text, reviver) {
     const source = builtins.string(text);
     try {
-      return builtins.apply(original, this, [source, reviver]);
+      if (typeof reviver !== "function") return builtins.apply(original, this, [source, reviver]);
+      const parsed = builtins.apply(original, this, [source]);
+      return revive({ "": parsed }, "", sourceTree(source), reviver);
     } catch (error) {
       if (!(builtins.isInstance(error, builtins.SyntaxError))) throw error;
       let failure = null;
