@@ -469,6 +469,19 @@
     }
   }
 
+  // What Node shows for the first prototype of an object whose chain has no constructor.
+  function describeBareChain(proto) {
+    const next = getPrototypeOf(proto);
+    if (next !== null) return "Object <" + describeBareChain(next) + ">";
+    return getOwnPropertyNames(proto).length + getOwnPropertySymbols(proto).length === 0 ? "[Object: null prototype] {}" : "[Object: null prototype]";
+  }
+
+  // The kind of a boxed primitive, with the class that stands in for it when that is another one.
+  function boxedName(kind, value) {
+    const name = constructorName(value);
+    return name === kind ? kind : name === null ? kind + " (null prototype)" : kind + " (" + name + ")";
+  }
+
   // The name a prefix gives an object without a prototype: its own tag when it
   // has one, as V8 names it, and Object otherwise.
   function nullPrototypeName(value) {
@@ -1494,12 +1507,12 @@
     if (slot === "Date") return formatDate(value, depth, state);
     if (slot === "RegExp") return formatRegExp(value, depth, state);
     if (tag === "[object Error]" || tag === "[object DOMException]") return formatError(value, depth, state);
-    if (tag === "[object Number]") return withProperties("[Number: " + formatNumber(numberValueOf(value)) + "]", value, depth, state);
+    if (tag === "[object Number]") return withProperties("[" + boxedName("Number", value) + ": " + formatNumber(numberValueOf(value)) + "]", value, depth, state);
     if (tag === "[object String]") {
       const text = stringValueOf(value);
-      return withProperties("[String: " + quote(text, state) + "]", value, depth, state, text.length);
+      return withProperties("[" + boxedName("String", value) + ": " + quote(text, state) + "]", value, depth, state, text.length);
     }
-    if (tag === "[object Boolean]") return withProperties("[Boolean: " + booleanValueOf(value) + "]", value, depth, state);
+    if (tag === "[object Boolean]") return withProperties("[" + boxedName("Boolean", value) + ": " + booleanValueOf(value) + "]", value, depth, state);
     if (tag === "[object BigInt]") return withProperties("[BigInt: " + bigintToString(bigintValueOf(value)) + "n]", value, depth, state);
     if (tag === "[object Symbol]") return withProperties("[Symbol: " + symbolToString(symbolValueOf(value)) + "]", value, depth, state);
     if (tag === "[object Promise]") return formatPromise(value, depth, state);
@@ -1535,6 +1548,7 @@
     // A tag the object has as an own property is shown as a property already.
     const tagName = tagOf(value);
     let prefix = (name === null ? label : name) + " ";
+    if (name === null && tagName === "" && tag === "[object Object]" && getPrototypeOf(value) !== null) prefix = "Object <" + describeBareChain(getPrototypeOf(value)) + "> ";
     if (reported === "[object Arguments]" && name === "Object") prefix = "[Arguments] ";
     else if (tagName !== "" && tagName !== name) prefix = namesClass(name, tagName) ? tagName + " " : prefix + "[" + tagName + "] ";
     else if (name === "Object") prefix = "";
