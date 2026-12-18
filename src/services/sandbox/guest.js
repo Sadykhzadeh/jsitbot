@@ -688,7 +688,7 @@
       if (typeof n === "string" && n) name = stringSlice(n, 0, 100);
       const m = error.message;
       if (typeof m === "string") message = cut(wordingOf(error, name, m), maxResultLength, state);
-      if (name === "RangeError" && message === STACK_OVERFLOW && getPrototypeOf(error) === InternalError.prototype) {
+      if (name === "RangeError" && message === STACK_OVERFLOW && getPrototypeOf(error) === internalErrorPrototype) {
         message = "Maximum call stack size exceeded";
       } else if (endsWith(name, "Error") && inherits(error, errorPrototype)) {
         // A subclass that did not name itself is shown by its class, as Node does:
@@ -1295,7 +1295,7 @@
         const hidden = !isEnumerable(object, key);
         if (hidden && !showHidden) continue;
         if (indexLimit && pass === 0 && isIndexKey(key, indexLimit)) continue;
-        if (skipErrorFields && pass === 0 && (key === "name" || key === "message" || key === "stack")) continue;
+        if (skipErrorFields && pass === 0 && (key === "name" || key === "message" || key === "stack" || (hidden && (key === "fileName" || key === "lineNumber" || key === "columnNumber")))) continue;
         if ((parts.length >= MAX_ENTRIES && !uncapped) || state.left <= 0) {
           seen++;
           continue;
@@ -3244,8 +3244,9 @@
   // The engine reports a stack overflow as an InternalError. Node has a RangeError
   // for it, which is what programs test for, so the engine's errors are made to
   // look like one in that case.
-  Object.setPrototypeOf(InternalError.prototype, RangeError.prototype);
-  defineProperty(InternalError.prototype, "name", {
+  const internalErrorPrototype = InternalError.prototype;
+  Object.setPrototypeOf(internalErrorPrototype, RangeError.prototype);
+  defineProperty(internalErrorPrototype, "name", {
     get() {
       return this.message === STACK_OVERFLOW ? "RangeError" : "InternalError";
     },
@@ -3255,6 +3256,11 @@
     configurable: true,
     enumerable: false,
   });
+  // Node has no InternalError, and no source position on every function.
+  delete globalThis.InternalError;
+  delete Function.prototype.fileName;
+  delete Function.prototype.lineNumber;
+  delete Function.prototype.columnNumber;
 
   // A program that turns an error into text, with String(error), a template or +,
   // reaches the engine's words through this method. It gives the ones Node gives, as
@@ -3269,7 +3275,7 @@
         const message = own.value;
         const prefix = stringSlice(text, 0, text.length - message.length);
         const name = prefix === "" ? "" : stringSlice(prefix, 0, prefix.length - 2);
-        const words = name === "RangeError" && message === STACK_OVERFLOW && getPrototypeOf(this) === InternalError.prototype
+        const words = name === "RangeError" && message === STACK_OVERFLOW && getPrototypeOf(this) === internalErrorPrototype
           ? "Maximum call stack size exceeded"
           : wordingOf(this, name, message);
         return words === message ? text : prefix + words;
