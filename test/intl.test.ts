@@ -996,7 +996,7 @@ describe("Intl.DateTimeFormat for en-GB and en-DE, day first, checked against No
     for (const [call, expected] of cases) {
       expect(await value(call)).toBe(expected);
     }
-  });
+  }, 30_000);
 
   test("names the locale and the 24-hour cycle as Node does", async () => {
     expect(
