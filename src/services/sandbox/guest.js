@@ -137,6 +137,7 @@
   const typedArrayByteOffset = uncurry(getOwnPropertyDescriptor(TypedArray.prototype, "byteOffset").get);
   const typedArrayBuffer = uncurry(getOwnPropertyDescriptor(TypedArray.prototype, "buffer").get);
   const arrayBufferLength = uncurry(getOwnPropertyDescriptor(ArrayBuffer.prototype, "byteLength").get);
+  const arrayBufferDetached = uncurry(getOwnPropertyDescriptor(ArrayBuffer.prototype, "detached").get);
   const sharedArrayBufferLength = uncurry(getOwnPropertyDescriptor(SharedArrayBuffer.prototype, "byteLength").get);
   const dataViewLength = uncurry(getOwnPropertyDescriptor(DataView.prototype, "byteLength").get);
   const dataViewOffset = uncurry(getOwnPropertyDescriptor(DataView.prototype, "byteOffset").get);
@@ -200,7 +201,7 @@
         case "[object Symbol]": symbolValueOf(value); return true;
         case "[object ArrayBuffer]": arrayBufferLength(value); return true;
         case "[object SharedArrayBuffer]": sharedArrayBufferLength(value); return true;
-        case "[object DataView]": dataViewLength(value); return true;
+        case "[object DataView]": dataViewBuffer(value); return true;
         case "[object Promise]": {
           // The host reports a value that is not a promise as settled with itself.
           const settled = promiseState(value);
@@ -1010,6 +1011,14 @@
   // The first bytes of a buffer, then the length of it and what was added to it.
   function formatArrayBuffer(buffer, depth, state) {
     const shared = isSharedBuffer(buffer);
+    if (!shared && arrayBufferDetached(buffer)) {
+      const parts = ["(detached)", "[byteLength]: 0"];
+      enter(depth);
+      addProperties(buffer, parts, depth, state, false);
+      const name = constructorName(buffer);
+      const prefix = name === "ArrayBuffer" || name === null ? "ArrayBuffer " : name + " [ArrayBuffer] ";
+      return layout(reference(buffer, state) + prefix, "{", parts, "}", depth);
+    }
     const length = shared ? sharedArrayBufferLength(buffer) : arrayBufferLength(buffer);
     const shown = length < maxEntries ? length : maxEntries;
     const bytes = new NativeUint8Array(buffer, 0, shown);
@@ -1030,7 +1039,9 @@
   }
 
   function formatDataView(view, depth, state) {
-    const parts = ["[byteLength]: " + dataViewLength(view), "[byteOffset]: " + dataViewOffset(view)];
+    const viewBuffer = dataViewBuffer(view);
+    const detached = !isSharedBuffer(viewBuffer) && arrayBufferDetached(viewBuffer);
+    const parts = ["[byteLength]: " + (detached ? 0 : dataViewLength(view)), "[byteOffset]: " + (detached ? "undefined" : dataViewOffset(view))];
     enter(depth);
     parts[parts.length] = "[buffer]: " + format(dataViewBuffer(view), depth + 1, state);
     addProperties(view, parts, depth, state, false);
