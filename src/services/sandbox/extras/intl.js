@@ -51,6 +51,90 @@
     es: { group: ".", percent: "\u00a0%", nan: "NaN", minimumGrouping: true },
   };
   const LOCAL_LANGUAGES = ["ru", "uk", "az", "tr", "de", "fr", "es"];
+  // The other languages whose numbers are written (see number.js), as the language alone or with its home region.
+  const NUMBER_TAG = /^(?:it|it-IT|pt|pt-BR|ja|ja-JP|zh|zh-CN|ko|ko-KR|nl|nl-NL|pl|pl-PL|sv|sv-SE|da|da-DK|cs|cs-CZ|id|id-ID|vi|vi-VN|th|th-TH|el|el-GR|ro|ro-RO|hu|hu-HU|fi|fi-FI|nb|nb-NO|hi|hi-IN)$/i;
+
+  function numberTag(locales) {
+    const tag = builtins.isArray(locales) ? locales[0] : locales;
+    return tag !== undefined && builtins.test(NUMBER_TAG, builtins.string(tag)) ? builtins.string(tag) : undefined;
+  }
+
+  // The locale a number format reports for such a tag, written as the tag is.
+  function numberLocale(locales) {
+    const tag = numberTag(locales);
+    if (tag === undefined) return localLocale(locales);
+    const parts = builtins.split(tag, "-");
+    return parts.length === 1 ? builtins.toLowerCase(parts[0]) : builtins.toLowerCase(parts[0]) + "-" + builtins.toUpperCase(parts[1]);
+  }
+
+  // Whether the formatter wrote a number of these languages itself: only the options below are written, and in
+  // Norwegian not an accounting amount; the rest is what the engine writes.
+  function numberWritten(layout, tag) {
+    if (layout.notation !== undefined && layout.notation !== "standard") return false;
+    if (layout.style === "unit") return false;
+    if (layout.style !== "currency") return true;
+    if (layout.currencyDisplay === "name" || layout.currencyDisplay === "narrowSymbol") return false;
+    return !(layout.currencySign === "accounting" && builtins.test(/^nb/i, tag));
+  }
+
+  // The parts of a number in one of these languages, read from the text: the separators are found by writing a number
+  // that has all of them, and a character is one of them only between digits.
+  function numberTextParts(text, tag) {
+    const probe = builtins.numberToLocaleString(-1234567.5, tag, { minimumFractionDigits: 1 });
+    let at = 0;
+    while (!builtins.test(/\d/, probe[at])) at++;
+    const minus = builtins.slice(probe, 0, at);
+    let end = at;
+    while (builtins.test(/\d/, probe[end])) end++;
+    const group = probe[end];
+    const decimal = probe[probe.length - 2];
+    const nan = builtins.numberToLocaleString(NaN, tag);
+    const parts = [];
+    let seenDecimal = false;
+    let i = 0;
+    const digit = (c) => c !== undefined && c >= "0" && c <= "9";
+    while (i < text.length) {
+      const c = text[i];
+      const last = parts.length === 0 ? "" : parts[parts.length - 1].type;
+      if (digit(c)) {
+        let end = i;
+        while (digit(text[end])) end++;
+        builtins.push(parts, { type: seenDecimal ? "fraction" : "integer", value: builtins.slice(text, i, end) });
+        i = end;
+      } else if (c === decimal && (last === "integer" || last === "fraction") && digit(text[i + 1])) {
+        seenDecimal = true;
+        builtins.push(parts, { type: "decimal", value: c });
+        i++;
+      } else if (c === group && last === "integer" && digit(text[i + 1])) {
+        builtins.push(parts, { type: "group", value: c });
+        i++;
+      } else if (builtins.startsWith(text, nan, i)) {
+        builtins.push(parts, { type: "nan", value: nan });
+        i += nan.length;
+      } else if (minus !== "" && builtins.startsWith(text, minus, i)) {
+        builtins.push(parts, { type: "minusSign", value: minus });
+        i += minus.length;
+      } else if (c === "+") {
+        builtins.push(parts, { type: "plusSign", value: c });
+        i++;
+      } else if (c === "%") {
+        builtins.push(parts, { type: "percentSign", value: c });
+        i++;
+      } else if (c === "\u221e") {
+        builtins.push(parts, { type: "infinity", value: c });
+        i++;
+      } else if (c === "(" || c === ")" || c === " " || c === "\u00a0") {
+        builtins.push(parts, { type: "literal", value: c });
+        i++;
+      } else {
+        let end = i;
+        while (end < text.length && !digit(text[end]) && !builtins.test(/[ \u00a0()+%\u221e]/, text[end]) && !(minus !== "" && builtins.startsWith(text, minus, end)) && !builtins.startsWith(text, nan, end)) end++;
+        builtins.push(parts, { type: "currency", value: builtins.slice(text, i, end) });
+        i = end;
+      }
+    }
+    return parts;
+  }
 
   // The parts of a number in one of those languages, from the parts of the same
   // number in English with the separators, the percent sign and the NaN word swapped.
@@ -240,7 +324,7 @@
     constructor(locales, options) {
       checkLocales(locales);
       if (options === null) throw new builtins.TypeError("Intl.NumberFormat called on null or undefined");
-      const reported = localLocale(locales);
+      const reported = numberLocale(locales);
       checkMatcher(options, "NumberFormat");
       checkNumbering(locales, options);
       options = snapshot(options, NUMBER_OPTION_NAMES);
@@ -278,6 +362,7 @@
           const local = localParts(english, form);
           return layout.style === "currency" ? currencyParts(text, local) : local;
         }
+        if (numberTag(locales) !== undefined && numberWritten(layout, numberTag(locales))) return numberTextParts(text, numberTag(locales));
         if (layout.style === "unit") return unitStyleParts(text, formatWith(value, bareOptions));
         if (layout.style === "currency" && layout.currencyDisplay === "name") {
           // The number has no space in it, so the name is everything after the first one, as one part.

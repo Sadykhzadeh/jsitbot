@@ -74,6 +74,31 @@
     fr: { group: "\u202f", percent: "\u00a0%", nan: "NaN", symbols: FR_SYMBOLS },
     es: { group: ".", percent: "\u00a0%", nan: "NaN", minimumGrouping: true, symbols: ES_SYMBOLS, plainAccounting: true },
   };
+  // More languages, each the language alone or with its home region. A tag of one of these languages in any other region is
+  // left to the engine, as before. The symbols are packed as CODE=symbol pairs and read when a currency is first written.
+  const OTHER_FORMS = {
+    it: { prefixed: "ITL", group: ".", decimal: ",", percent: "%", nan: "NaN", minimumGrouping: true, currencyFirst: false, plainAccounting: true, packed: "AUD=A$;CAD=CA$;CNY=CN¥;EUR=€;GBP=£;ILS=₪;NZD=NZ$;PHP=₱;THB=฿;XAF=FCFA;XCD=EC$;XCG=Cf;XOF=F\u202fCFA;XPF=CFPF;XXX=¤" },
+    pt: { group: ".", decimal: ",", percent: "%", nan: "NaN", currencyFirst: true, alwaysGap: true, plainAccounting: true, packed: "AUD=AU$;BRL=R$;CAD=CA$;CNY=CN¥;EUR=€;GBP=£;HKD=HK$;ILS=₪;INR=₹;JPY=JP¥;KRW=₩;MXN=MX$;NZD=NZ$;PTE=Esc.;THB=฿;TWD=NT$;USD=US$;VND=₫;XAF=FCFA;XCD=EC$;XCG=Cg.;XOF=F\u202fCFA;XPF=CFPF;XXX=¤" },
+    ja: { group: ",", decimal: ".", percent: "%", nan: "NaN", currencyFirst: true, packed: "AUD=A$;BRL=R$;CAD=CA$;CNY=元;EUR=€;GBP=£;HKD=HK$;ILS=₪;INR=₹;JPY=￥;KRW=₩;MXN=MX$;NZD=NZ$;TWD=NT$;USD=$;VND=₫;XAF=FCFA;XCD=EC$;XCG=Cg;XOF=F\u202fCFA;XPF=CFPF" },
+    zh: { group: ",", decimal: ".", percent: "%", nan: "NaN", currencyFirst: true, packed: "AUD=AU$;BRL=R$;CAD=CA$;CNY=¥;EUR=€;GBP=£;HKD=HK$;ILR=ILS;ILS=₪;INR=₹;JPY=JP¥;KRW=₩;MXN=MX$;NZD=NZ$;TWD=NT$;USD=US$;VND=₫;XAF=FCFA;XCD=EC$;XCG=Cg.;XOF=F\u202fCFA;XPF=CFPF" },
+    ko: { group: ",", decimal: ".", percent: "%", nan: "NaN", currencyFirst: true, packed: "AUD=AU$;BRL=R$;CAD=CA$;CNY=CN¥;EUR=€;GBP=£;HKD=HK$;ILS=₪;INR=₹;JPY=JP¥;KRW=₩;MXN=MX$;NZD=NZ$;TWD=NT$;USD=US$;VND=₫;XAF=FCFA;XCD=EC$;XCG=Cg.;XOF=F\u202fCFA;XPF=CFPF;XXX=¤" },
+    nl: { group: ".", decimal: ",", percent: "%", nan: "NaN", currencyFirst: true, signInside: true, alwaysGap: true, packed: "AUD=AU$;BRL=R$;CAD=C$;CNY=CN¥;EUR=€;FJD=FJ$;GBP=£;HKD=HK$;ILS=₪;INR=₹;JPY=JP¥;KRW=₩;MXN=MX$;NZD=NZ$;SBD=SI$;THB=฿;TWD=NT$;USD=US$;VND=₫;XAF=FCFA;XCD=EC$;XCG=Cg.;XOF=F\u202fCFA;ZWG=ZiG" },
+    pl: { group: "\u00a0", decimal: ",", percent: "%", nan: "NaN", minimumGrouping: true, currencyFirst: false, packed: "BRL=R$;EUR=€;PLN=zł;XAF=FCFA;XCD=EC$;XOF=F\u202fCFA;XPF=CFPF;XXX=¤" },
+    sv: { group: "\u00a0", decimal: ",", percent: "\u00a0%", nan: "NaN", minus: "\u2212", currencyFirst: false, plainAccounting: true, packed: "BBD=Bds$;BMD=BM$;BRL=BR$;BSD=BS$;BZD=BZ$;CAD=CA$;DKK=Dkr;DOP=RD$;EEK=Ekr;EGP=EG£;EUR=€;IEP=IE£;ILS=₪;ISK=Ikr;JMD=JM$;MXN=MX$;NOK=Nkr;SEK=kr;USD=US$;XAF=FCFA;XCD=EC$;XOF=F\u202fCFA;XPF=CFPF;XXX=¤" },
+    da: { group: ".", decimal: ",", percent: "\u00a0%", nan: "NaN", currencyFirst: false, plainAccounting: true, packed: "AUD=AU$;BRL=R$;CAD=CA$;CNY=CN¥;DKK=kr.;EUR=€;GBP=£;HKD=HK$;ILS=₪;INR=₹;JPY=JP¥;KRW=₩;MXN=MX$;NZD=NZ$;THB=฿;TWD=NT$;USD=US$;VND=₫;XAF=FCFA;XCD=EC$;XCG=Cg.;XOF=F\u202fCFA;XPF=CFPF;XXX=¤" },
+    cs: { group: "\u00a0", decimal: ",", percent: "\u00a0%", nan: "NaN", currencyFirst: false, plainAccounting: true, packed: "AUD=AU$;BRL=R$;CAD=CA$;CNY=CN¥;CSK=Kčs;CZK=Kč;EUR=€;GBP=£;HKD=HK$;JPY=JP¥;KRW=₩;MXN=MX$;NZD=NZ$;TWD=NT$;USD=US$;XAF=FCFA;XCD=EC$;XCG=Cg.;XEU=ECU;XOF=F\u202fCFA;XPF=CFPF" },
+    id: { group: ".", decimal: ",", percent: "%", nan: "NaN", currencyFirst: true, plainAccounting: true, packed: "AUD=AU$;BRL=R$;CAD=CA$;CNY=CN¥;EUR=€;GBP=£;HKD=HK$;IDR=Rp;ILS=₪;INR=Rs;JPY=JP¥;KRW=₩;MXN=MX$;NZD=NZ$;THB=฿;TWD=NT$;USD=US$;VND=₫;XAF=FCFA;XCD=EC$;XCG=Cg.;XOF=F\u202fCFA;XPF=CFPF" },
+    vi: { group: ".", decimal: ",", percent: "%", nan: "NaN", currencyFirst: false, plainAccounting: true, packed: "AUD=AU$;BRL=R$;CAD=CA$;CNY=CN¥;EUR=€;GBP=£;HKD=HK$;ILS=₪;INR=₹;JPY=¥;KRW=₩;MXN=MX$;NZD=NZ$;THB=฿;TWD=NT$;USD=US$;VND=₫;XAF=FCFA;XCD=EC$;XCG=Cg.;XOF=F\u202fCFA;XPF=CFPF" },
+    th: { group: ",", decimal: ".", percent: "%", nan: "NaN", currencyFirst: true, packed: "AUD=AU$;BRL=R$;CAD=CA$;CNY=CN¥;EUR=€;GBP=£;HKD=HK$;ILS=₪;INR=₹;JPY=¥;KRW=₩;MXN=MX$;NZD=NZ$;THB=฿;TWD=NT$;USD=US$;VND=₫;XAF=FCFA;XCD=EC$;XCG=Cg.;XOF=F\u202fCFA;XPF=CFPF" },
+    el: { group: ".", decimal: ",", percent: "%", nan: "NaN", currencyFirst: false, plainAccounting: true, packed: "AUD=A$;BRL=R$;CAD=CA$;CNY=CN¥;EUR=€;GBP=£;GRD=Δρχ;HKD=HK$;ILS=₪;INR=₹;JPY=JP¥;KRW=₩;MXN=MX$;NZD=NZ$;THB=฿;TWD=NT$;USD=$;VND=₫;XAF=FCFA;XCD=EC$;XCG=Cg.;XOF=F\u202fCFA;XPF=CFPF;XXX=¤" },
+    ro: { group: ".", decimal: ",", percent: "\u00a0%", nan: "NaN", currencyFirst: false, packed: "XAF=FCFA;XCG=Cg.;XOF=F\u202fCFA;XPF=CFPF;XXX=¤" },
+    hu: { group: "\u00a0", decimal: ",", percent: "%", nan: "NaN", minimumGrouping: true, currencyFirst: false, plainAccounting: true, packed: "HUF=Ft;JPY=¥;XAF=FCFA;XCG=Cg.;XOF=F\u202fCFA;XPF=CFPF;XXX=¤" },
+    fi: { group: "\u00a0", decimal: ",", percent: "\u00a0%", nan: "epäluku", minus: "\u2212", currencyFirst: false, plainAccounting: true, packed: "EUR=€;FIM=mk;GBP=£;JPY=¥;USD=$;XAF=FCFA;XCG=Cg.;XOF=F\u202fCFA" },
+    nb: { group: "\u00a0", decimal: ",", percent: "\u00a0%", nan: "NaN", minus: "\u2212", currencyFirst: false, noAccounting: true, packed: "EUR=€;GBP=£;NOK=kr;XCG=Cg.;XOF=F\u202fCFA" },
+    hi: { group: ",", decimal: ".", percent: "%", nan: "NaN", indian: true, currencyFirst: true, plainAccounting: true, packed: "AUD=A$;BRL=R$;CAD=CA$;CNY=CN¥;EUR=€;GBP=£;HKD=HK$;ILS=₪;INR=₹;JPY=JP¥;KRW=₩;MXN=MX$;NZD=NZ$;THB=฿;TWD=NT$;USD=$;VND=₫;XAF=FCFA;XCD=EC$;XCG=Cg.;XOF=F\u202fCFA;XPF=CFPF;XXX=¤" },
+  };
+  const OTHER_TAG = /^(?:it|it-IT|pt|pt-BR|ja|ja-JP|zh|zh-CN|ko|ko-KR|nl|nl-NL|pl|pl-PL|sv|sv-SE|da|da-DK|cs|cs-CZ|id|id-ID|vi|vi-VN|th|th-TH|el|el-GR|ro|ro-RO|hu|hu-HU|fi|fi-FI|nb|nb-NO|hi|hi-IN)$/i;
+
   // Turkish with its own region writes an accounting amount as a plain one for every currency.
   const TR_TR_FORM = builtins.assign({ __proto__: null }, LOCAL_FORMS.tr, { plainAccounting: true });
   const LOCAL_TAG = /^(?:ru(?:-RU)?|uk(?:-UA)?|az(?:-AZ)?|tr(?:-TR)?|de(?:-DE)?|fr(?:-FR)?|es(?:-ES)?)$/i;
@@ -663,8 +688,12 @@
     if (british && notation === "compact" && (options.compactDisplay !== "long" || style === "currency")) {
       text = builtins.replace(text, /[KMBT]$/, (letter) => COMPACT_GB[letter]);
     }
-    if (regional !== undefined && regional.indian && builtins.test(/^\d+,/, text)) text = groupIndian(text);
-    const sign = signOf(negative, text, options);
+    if (((regional !== undefined && regional.indian) || (form !== undefined && form.indian)) && builtins.test(/^\d+,/, text)) text = groupIndian(text);
+    let sign = signOf(negative, text, options);
+    const minused = sign === "-";
+    if (form !== undefined && form.minus !== undefined && minused) sign = form.minus;
+    const bracketed = minused && style === "currency" && options.currencySign === "accounting" && options.currencyDisplay !== "name" && options.notation !== "compact"
+      && !(form !== undefined && (form.plainAccounting === true || form.plainAccounting === currency));
     if (form !== undefined) text = localize(text, form);
     if (style === "percent") text = form === undefined ? text + "%" : form.percentFirst ? "%" + text : text + form.percent;
     if (style === "unit") text += unitSuffix(options, text, british);
@@ -680,15 +709,18 @@
           : british && builtins.hasOwn(SYMBOLS_GB, currency) ? SYMBOLS_GB[currency] : SYMBOLS[currency];
         const label = symbol === undefined ? currency : symbol;
         // A label that ends in a letter or a point, such as the code or F CFA, is set apart from the digits by a no-break space.
-        const gap = builtins.test(/^\d/, text) && !builtins.test(/\p{S}$/u, label) ? "\u00a0" : "";
+        const gap = (form !== undefined && (form.alwaysGap || form.prefixed === currency)) || (builtins.test(/^\d/, text) && !builtins.test(/\p{S}$/u, label)) ? "\u00a0" : "";
         // The languages that set the currency after the number always put a no-break space between them.
-        text = form !== undefined && !form.currencyFirst ? text + "\u00a0" + label : label + gap + text;
+        if (form !== undefined && !form.currencyFirst && form.prefixed !== currency) text = text + "\u00a0" + label;
+        else if (form !== undefined && form.signInside && sign !== "" && options.currencySign !== "accounting") {
+          // Dutch writes the sign between the symbol and the number, but not in an accounting amount.
+          text = label + gap + sign + text;
+          sign = "";
+        } else text = label + gap + text;
       }
     }
     // A compact number keeps its minus sign, as ICU writes it. A currency name is not put in brackets.
-    if (sign === "-" && style === "currency" && options.currencySign === "accounting" && options.currencyDisplay !== "name" && options.notation !== "compact" && !(form !== undefined && (form.plainAccounting === true || form.plainAccounting === currency))) {
-      return "(" + text + ")";
-    }
+    if (bracketed) return "(" + text + ")";
     return sign + text;
   }
 
@@ -708,22 +740,34 @@
     return form;
   }
   const NO_FORM = { __proto__: null };
+  // The symbols of a form are read from their packed text the first time a currency is written.
+  function unpack(form) {
+    if (form.symbols === undefined) {
+      const symbols = { __proto__: null };
+      const pairs = builtins.split(form.packed, ";");
+      for (let i = 0; i < pairs.length; i++) symbols[builtins.slice(pairs[i], 0, 3)] = builtins.slice(pairs[i], 4);
+      form.symbols = symbols;
+    }
+    return form;
+  }
+
   function localFormOf(tag) {
     const text = builtins.string(tag);
     const language = builtins.toLowerCase(builtins.split(text, "-")[0]);
-    if (!builtins.hasOwn(LOCAL_FORMS, language)) return undefined;
+    if (!builtins.hasOwn(LOCAL_FORMS, language)) return builtins.hasOwn(OTHER_FORMS, language) && builtins.test(OTHER_TAG, text) ? unpack(OTHER_FORMS[language]) : undefined;
     if (!builtins.test(LOCAL_TAG, text)) throw new builtins.RangeError("Unsupported locale: " + text);
     return language === "tr" && builtins.test(/^tr-TR$/i, text) ? TR_TR_FORM : LOCAL_FORMS[language];
   }
 
   // Only decimal, percent and currency numbers in standard notation are written in these languages, a
   // currency by its symbol or its code.
-  function localHandled(options) {
+  function localHandled(options, form) {
     const style = options.style;
     const notation = options.notation;
     if (notation !== undefined && notation !== "standard") return false;
     if (style === "currency") {
-      return (options.currencyDisplay === undefined || options.currencyDisplay === "symbol" || options.currencyDisplay === "code");
+      return (options.currencyDisplay === undefined || options.currencyDisplay === "symbol" || options.currencyDisplay === "code")
+        && !(options.currencySign === "accounting" && form.noAccounting === true);
     }
     return style === undefined || style === "decimal" || style === "percent";
   }
@@ -740,7 +784,7 @@
     let out = "";
     for (let i = 0; i < text.length; i++) {
       const c = text[i];
-      out += c === "," ? form.group : c === "." ? "," : c;
+      out += c === "," ? form.group : c === "." ? (form.decimal === undefined ? "," : form.decimal) : c;
     }
     return out;
   }
@@ -897,7 +941,11 @@
     checkOptions(read, "Number.prototype.toLocaleString");
     const form = localForm(locales);
     if (form !== undefined) {
-      if (!localHandled(read)) refuseLocalOptions(read);
+      if (!localHandled(read, form)) {
+        // The languages added after the first seven keep what the engine writes for the options they do not write.
+        if (form.packed !== undefined) return builtins.apply(original, value, [locales, read]);
+        refuseLocalOptions(read);
+      }
       return format(value < 0 || builtins.is(value, -0), builtins.abs(value), read, form);
     }
     if (!handled(locales, read)) return builtins.apply(original, value, [locales, read]);
@@ -914,7 +962,11 @@
     checkOptions(read, "BigInt.prototype.toLocaleString");
     const form = localForm(locales);
     if (form !== undefined) {
-      if (!localHandled(read)) refuseLocalOptions(read);
+      if (!localHandled(read, form)) {
+        // The languages added after the first seven keep what the engine writes for the options they do not write.
+        if (form.packed !== undefined) return builtins.apply(original, value, [locales, read]);
+        refuseLocalOptions(read);
+      }
       return format(value < 0n, value < 0n ? -value : value, read, form);
     }
     if (!handled(locales, read)) return builtins.apply(original, value, [locales, read]);
