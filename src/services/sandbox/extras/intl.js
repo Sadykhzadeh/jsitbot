@@ -322,7 +322,7 @@
 
   class NumberFormat {
     constructor(locales, options) {
-      checkLocales(locales);
+      locales = checkLocales(locales);
       if (options === null) throw new builtins.TypeError("Intl.NumberFormat called on null or undefined");
       const reported = numberLocale(locales);
       checkMatcher(options, "NumberFormat");
@@ -447,7 +447,7 @@
 
   class Collator {
     constructor(locales, options) {
-      checkLocales(locales);
+      locales = checkLocales(locales);
       if (options === null) throw new builtins.TypeError("Intl.Collator called on null or undefined");
       options = snapshot(options, COLLATOR_OPTION_NAMES);
       checkMatcher(options, "Collator");
@@ -528,7 +528,7 @@
 
   class DateTimeFormat {
     constructor(locales, options) {
-      checkLocales(locales);
+      locales = checkLocales(locales);
       const asked = localLocale(locales);
       if (options === null) throw new builtins.TypeError("Intl.DateTimeFormat called on null or undefined");
       checkMatcher(options, "DateTimeFormat");
@@ -724,8 +724,11 @@
   const checkedTags = { __proto__: null };
   let checkedCount = 0;
   function checkLocales(locales) {
-    if (typeof locales === "string" && checkedTags[locales] === true) return;
-    const tags = builtins.isArray(locales) ? locales : [locales];
+    if (typeof locales === "string" && checkedTags[locales] === true) return locales;
+    if (locales === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
+    // Anything but a string, an array or an Intl.Locale is read as an array-like that holds no tags, which Node ignores.
+    const tags = builtins.isArray(locales) ? locales : typeof locales === "string" || locales === undefined || (typeof locales === "object" && locales.baseName !== undefined) ? [locales] : [];
+    if (tags.length === 0 && !builtins.isArray(locales)) return undefined;
     for (let i = 0; i < tags.length; i++) {
       if (tags[i] === undefined) continue;
       const tag = builtins.string(tags[i]);
@@ -738,12 +741,13 @@
       checkedTags[locales] = true;
       checkedCount++;
     }
+    return locales;
   }
 
   // PluralRules and ListFormat know English and the languages in PLURAL_RULES and LIST_PATTERNS.
   // ListFormat takes a language alone, and English also as en-US. Any other tag is refused rather than answered with English rules.
   function checkLocale(locales, ending) {
-    checkLocales(locales);
+    locales = checkLocales(locales);
     const tag = builtins.isArray(locales) ? locales[0] : locales;
     if (tag === undefined) return "en-US";
     if (!builtins.test(ending, builtins.string(tag))) throw new builtins.RangeError("Incorrect locale information provided");
@@ -1038,7 +1042,7 @@
     #shown;
 
     constructor(locales, options) {
-      checkLocales(locales);
+      locales = checkLocales(locales);
       if (options === null) throw new builtins.TypeError("Intl.PluralRules called on null or undefined");
       const given = options === undefined ? { __proto__: null } : Object(options);
       choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "PluralRules");
@@ -1314,7 +1318,7 @@
     #spanish;
 
     constructor(locales, options) {
-      checkLocales(locales);
+      locales = checkLocales(locales);
       if (options === null) throw new builtins.TypeError("invalid_argument");
       const given = options === undefined ? { __proto__: null } : Object(options);
       choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "ListFormat");
@@ -1536,7 +1540,7 @@
     #numeric;
 
     constructor(locales, options) {
-      checkLocales(locales);
+      locales = checkLocales(locales);
       if (options === null) throw new builtins.TypeError("Intl.RelativeTimeFormat called on null or undefined");
       const given = options === undefined ? { __proto__: null } : Object(options);
       choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "RelativeTimeFormat");
@@ -1724,7 +1728,7 @@
     #granularity;
 
     constructor(locales, options) {
-      checkLocales(locales);
+      locales = checkLocales(locales);
       this.#locale = segmenterLocale(locales);
       if (options === null) throw new builtins.TypeError("invalid_argument");
       const asked = options === undefined ? { __proto__: null } : Object(options);
@@ -1892,7 +1896,7 @@
     #fractionalDigits;
 
     constructor(locales, options) {
-      checkLocales(locales);
+      locales = checkLocales(locales);
       if (options === null) throw new builtins.TypeError("invalid_argument");
       const given = options === undefined ? { __proto__: null } : Object(options);
       choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "DurationFormat");
@@ -2576,7 +2580,7 @@
     #fields;
 
     constructor(locales, options) {
-      checkLocales(locales);
+      locales = checkLocales(locales);
       if (options === null) throw new builtins.TypeError("invalid_argument");
       const given = options === undefined ? { __proto__: null } : Object(options);
       choose(given, "localeMatcher", ["lookup", "best fit"], undefined, "DisplayNames");

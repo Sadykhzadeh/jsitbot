@@ -120,8 +120,11 @@
   }
 
   function checkLocales(locales) {
-    if (typeof locales === "string" && checkedTags[locales] === true) return;
-    const tags = builtins.isArray(locales) ? locales : [locales];
+    if (typeof locales === "string" && checkedTags[locales] === true) return locales;
+    if (locales === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
+    // Anything but a string, an array or an Intl.Locale is read as an array-like that holds no tags, which Node ignores.
+    const tags = builtins.isArray(locales) ? locales : typeof locales === "string" || locales === undefined || (typeof locales === "object" && locales.baseName !== undefined) ? [locales] : [];
+    if (tags.length === 0 && !builtins.isArray(locales)) return undefined;
     for (let i = 0; i < tags.length; i++) {
       if (tags[i] === undefined) continue;
       const tag = builtins.string(tags[i]);
@@ -131,6 +134,7 @@
       }
     }
     if (typeof locales === "string") remember(checkedTags, locales, true);
+    return locales;
   }
   const SYMBOLS = {
     XXX: "\u00a4", USD: "$", EUR: "€", GBP: "£", JPY: "¥", INR: "₹", KRW: "₩", CNY: "CN¥", CAD: "CA$", AUD: "A$",
@@ -934,7 +938,7 @@
 
   function numberToLocaleString(locales, options) {
     const value = builtins.numberValueOf(this);
-    checkLocales(locales);
+    locales = checkLocales(locales);
     if (options === null) throw new builtins.TypeError("Number.prototype.toLocaleString called on null or undefined");
     const read = readOnce(options);
     checkNumbering(locales, read);
@@ -955,7 +959,7 @@
 
   function bigintToLocaleString(locales, options) {
     const value = builtins.bigintValueOf(this);
-    checkLocales(locales);
+    locales = checkLocales(locales);
     if (options === null) throw new builtins.TypeError("BigInt.prototype.toLocaleString called on null or undefined");
     const read = readOnce(options);
     checkNumbering(locales, read);

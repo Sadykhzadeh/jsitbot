@@ -235,8 +235,11 @@
   const checkedTags = { __proto__: null };
   let checkedCount = 0;
   function checkLocales(locales) {
-    if (typeof locales === "string" && checkedTags[locales] === true) return;
-    const tags = builtins.isArray(locales) ? locales : [locales];
+    if (typeof locales === "string" && checkedTags[locales] === true) return locales;
+    if (locales === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
+    // Anything but a string, an array or an Intl.Locale is read as an array-like that holds no tags, which Node ignores.
+    const tags = builtins.isArray(locales) ? locales : typeof locales === "string" || locales === undefined || (typeof locales === "object" && locales.baseName !== undefined) ? [locales] : [];
+    if (tags.length === 0 && !builtins.isArray(locales)) return undefined;
     for (let i = 0; i < tags.length; i++) {
       if (tags[i] === undefined) continue;
       const tag = builtins.string(tags[i]);
@@ -246,6 +249,7 @@
       }
     }
     if (typeof locales === "string") rememberTag(checkedTags, locales, true);
+    return locales;
   }
 
   function rememberTag(table, tag, value) {
@@ -973,7 +977,7 @@
 
   function layoutParts(date, method, locales, options) {
     options = h24Fraction(options);
-    checkLocales(locales);
+    locales = checkLocales(locales);
     checkNumbering(locales, options);
     refuseCalendarKeyword(locales);
     // The options are checked first, so that the layouts below that read them directly cannot skip a check.
@@ -1130,7 +1134,7 @@
   function format(date, method, locales, given) {
     if (builtins.getTime(date) !== builtins.getTime(date)) return "Invalid Date";
     if (given === null) {
-      checkLocales(locales);
+      locales = checkLocales(locales);
       throw new builtins.TypeError(METHODS[method].owner + " called on null or undefined");
     }
     const options = readOnce(given);

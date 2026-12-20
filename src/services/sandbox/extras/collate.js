@@ -381,8 +381,11 @@
   const checkedTags = { __proto__: null };
   let checkedCount = 0;
   function checkLocales(locales) {
-    if (typeof locales === "string" && checkedTags[locales] === true) return;
-    const tags = builtins.isArray(locales) ? locales : [locales];
+    if (typeof locales === "string" && checkedTags[locales] === true) return locales;
+    if (locales === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
+    // Anything but a string, an array or an Intl.Locale is read as an array-like that holds no tags, which Node ignores.
+    const tags = builtins.isArray(locales) ? locales : typeof locales === "string" || locales === undefined || (typeof locales === "object" && locales.baseName !== undefined) ? [locales] : [];
+    if (tags.length === 0 && !builtins.isArray(locales)) return undefined;
     for (let i = 0; i < tags.length; i++) {
       if (tags[i] === undefined) continue;
       const tag = builtins.string(tags[i]);
@@ -395,6 +398,7 @@
       checkedTags[locales] = true;
       checkedCount++;
     }
+    return locales;
   }
 
   // The values the options of a collator take, as Node 26 reads them.
@@ -447,8 +451,8 @@
     }
 
     // an argument that was not passed is not read from the prototype
-    const locales = arguments.length > 1 ? arguments[1] : undefined;
-    checkLocales(locales);
+    let locales = arguments.length > 1 ? arguments[1] : undefined;
+    locales = checkLocales(locales);
     const options = readOnce(arguments.length > 2 ? arguments[2] : undefined);
     checkCollatorOptions(options);
     const keywords = keywordsOf(locales);
