@@ -94,7 +94,7 @@
     ro: { group: ".", decimal: ",", percent: "\u00a0%", nan: "NaN", currencyFirst: false, packed: "XAF=FCFA;XCG=Cg.;XOF=F\u202fCFA;XPF=CFPF;XXX=¤" },
     hu: { group: "\u00a0", decimal: ",", percent: "%", nan: "NaN", minimumGrouping: true, currencyFirst: false, plainAccounting: true, packed: "HUF=Ft;JPY=¥;XAF=FCFA;XCG=Cg.;XOF=F\u202fCFA;XPF=CFPF;XXX=¤" },
     fi: { group: "\u00a0", decimal: ",", percent: "\u00a0%", nan: "epäluku", minus: "\u2212", currencyFirst: false, plainAccounting: true, packed: "EUR=€;FIM=mk;GBP=£;JPY=¥;USD=$;XAF=FCFA;XCG=Cg.;XOF=F\u202fCFA" },
-    nb: { group: "\u00a0", decimal: ",", percent: "\u00a0%", nan: "NaN", minus: "\u2212", currencyFirst: false, noAccounting: true, packed: "EUR=€;GBP=£;NOK=kr;XCG=Cg.;XOF=F\u202fCFA" },
+    nb: { group: "\u00a0", decimal: ",", percent: "\u00a0%", nan: "NaN", minus: "\u2212", currencyFirst: false, accountingFirst: true, packed: "EUR=€;GBP=£;NOK=kr;XCG=Cg.;XOF=F\u202fCFA" },
     hi: { group: ",", decimal: ".", percent: "%", nan: "NaN", indian: true, currencyFirst: true, plainAccounting: true, packed: "AUD=A$;BRL=R$;CAD=CA$;CNY=CN¥;EUR=€;GBP=£;HKD=HK$;ILS=₪;INR=₹;JPY=JP¥;KRW=₩;MXN=MX$;NZD=NZ$;THB=฿;TWD=NT$;USD=$;VND=₫;XAF=FCFA;XCD=EC$;XCG=Cg.;XOF=F\u202fCFA;XPF=CFPF;XXX=¤" },
   };
   const OTHER_TAG = /^(?:it|it-IT|pt|pt-BR|ja|ja-JP|zh|zh-CN|ko|ko-KR|nl|nl-NL|pl|pl-PL|sv|sv-SE|da|da-DK|cs|cs-CZ|id|id-ID|vi|vi-VN|th|th-TH|el|el-GR|ro|ro-RO|hu|hu-HU|fi|fi-FI|nb|nb-NO|hi|hi-IN)$/i;
@@ -715,7 +715,8 @@
         // A label that ends in a letter or a point, such as the code or F CFA, is set apart from the digits by a no-break space.
         const gap = (form !== undefined && (form.alwaysGap || form.prefixed === currency)) || (builtins.test(/^\d/, text) && !builtins.test(/\p{S}$/u, label)) ? "\u00a0" : "";
         // The languages that set the currency after the number always put a no-break space between them.
-        if (form !== undefined && !form.currencyFirst && form.prefixed !== currency) text = text + "\u00a0" + label;
+        // Norwegian sets it first, with the same space, in an accounting amount.
+        if (form !== undefined && !form.currencyFirst && form.prefixed !== currency && !(form.accountingFirst === true && options.currencySign === "accounting")) text = text + "\u00a0" + label;
         else if (form !== undefined && form.signInside && sign !== "" && options.currencySign !== "accounting") {
           // Dutch writes the sign between the symbol and the number, but not in an accounting amount.
           text = label + gap + sign + text;
@@ -765,14 +766,11 @@
 
   // Only decimal, percent and currency numbers in standard notation are written in these languages, a
   // currency by its symbol or its code.
-  function localHandled(options, form) {
+  function localHandled(options) {
     const style = options.style;
     const notation = options.notation;
     if (notation !== undefined && notation !== "standard") return false;
-    if (style === "currency") {
-      return (options.currencyDisplay === undefined || options.currencyDisplay === "symbol" || options.currencyDisplay === "code")
-        && !(options.currencySign === "accounting" && form.noAccounting === true);
-    }
+    if (style === "currency") return options.currencyDisplay === undefined || options.currencyDisplay === "symbol" || options.currencyDisplay === "code";
     return style === undefined || style === "decimal" || style === "percent";
   }
 
@@ -945,7 +943,7 @@
     checkOptions(read, "Number.prototype.toLocaleString");
     const form = localForm(locales);
     if (form !== undefined) {
-      if (!localHandled(read, form)) {
+      if (!localHandled(read)) {
         // The languages added after the first seven keep what the engine writes for the options they do not write.
         if (form.packed !== undefined) return builtins.apply(original, value, [locales, read]);
         refuseLocalOptions(read);
@@ -966,7 +964,7 @@
     checkOptions(read, "BigInt.prototype.toLocaleString");
     const form = localForm(locales);
     if (form !== undefined) {
-      if (!localHandled(read, form)) {
+      if (!localHandled(read)) {
         // The languages added after the first seven keep what the engine writes for the options they do not write.
         if (form.packed !== undefined) return builtins.apply(original, value, [locales, read]);
         refuseLocalOptions(read);

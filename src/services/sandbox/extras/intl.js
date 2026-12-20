@@ -68,14 +68,14 @@
     return parts.length === 1 ? builtins.toLowerCase(parts[0]) : builtins.toLowerCase(parts[0]) + "-" + builtins.toUpperCase(parts[1]);
   }
 
-  // Whether the formatter wrote a number of these languages itself: only the options below are written, and in
-  // Norwegian not an accounting amount; the rest is what the engine writes.
-  function numberWritten(layout, tag) {
+  // Whether the formatter wrote a number of these languages itself: only the options below are written; the rest is
+  // what the engine writes.
+  function numberWritten(layout) {
     if (layout.notation !== undefined && layout.notation !== "standard") return false;
     if (layout.style === "unit") return false;
     if (layout.style !== "currency") return true;
     if (layout.currencyDisplay === "name" || layout.currencyDisplay === "narrowSymbol") return false;
-    return !(layout.currencySign === "accounting" && builtins.test(/^nb/i, tag));
+    return true;
   }
 
   // The parts of a number in one of these languages, read from the text: the separators are found by writing a number
@@ -363,7 +363,7 @@
           const local = localParts(english, form);
           return layout.style === "currency" ? currencyParts(text, local) : local;
         }
-        if (numberTag(locales) !== undefined && numberWritten(layout, numberTag(locales))) return numberTextParts(text, numberTag(locales));
+        if (numberTag(locales) !== undefined && numberWritten(layout)) return numberTextParts(text, numberTag(locales));
         if (layout.style === "unit") return unitStyleParts(text, formatWith(value, bareOptions));
         if (layout.style === "currency" && layout.currencyDisplay === "name") {
           // The number has no space in it, so the name is everything after the first one, as one part.

@@ -55,4 +55,15 @@ describe("Norwegian", () => {
 
     expect(result.ok ? result.result : result.error).toBe(JSON.stringify(["nb", "nb", "nb"]));
   }, 30_000);
+
+  test("write an accounting amount with the currency first and a negative one in brackets", async () => {
+    const accounting = (extra: string) => `new Intl.NumberFormat("nb-NO", { style: "currency", currency: "NOK", currencySign: "accounting"${extra} })`;
+    const result = await sandbox.execute(
+      `JSON.stringify([${accounting("")}.format(1234.5), ${accounting("")}.format(-1234.5), ${accounting(', signDisplay: "always"')}.format(1234.5), ${accounting(', currencyDisplay: "code"')}.format(0), ${accounting("")}.formatToParts(-5).map((p) => p.type + ":" + p.value)])`,
+    );
+
+    expect(result.ok ? result.result : result.error).toBe(
+      JSON.stringify(["kr\u00a01\u00a0234,50", "(kr\u00a01\u00a0234,50)", "+kr\u00a01\u00a0234,50", "NOK\u00a00,00", ["literal:(", "currency:kr", "literal:\u00a0", "integer:5", "decimal:,", "fraction:00", "literal:)"]]),
+    );
+  }, 30_000);
 });
