@@ -97,3 +97,16 @@ describe("Intl.NumberFormat formatToParts with a compact unit, checked against N
     );
   });
 });
+
+describe("a currency symbol with a narrow no-break space in it", () => {
+  test("is one currency part, and a program that asks for the parts is not left running", async () => {
+    // from the browser engine: [["currency","F CFA"],["literal"," "],["integer","5"]]
+    expect(await value(`return JSON.stringify(new Intl.NumberFormat("en-US", { style: "currency", currency: "XOF" }).formatToParts(5).map((part) => [part.type, part.value]))`)).toBe(
+      JSON.stringify([
+        ["currency", "F\u202fCFA"],
+        ["literal", "\u00a0"],
+        ["integer", "5"],
+      ]),
+    );
+  });
+});

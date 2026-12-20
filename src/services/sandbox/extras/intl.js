@@ -120,7 +120,8 @@
         add("exponentSeparator", c);
       } else {
         let end = i;
-        while (end < text.length && !builtins.test(/[\d\s\u00a0()+\-.,%\u221e]/, text[end]) && !builtins.startsWith(text, "NaN", end)) end++;
+        // A narrow no-break space can sit inside a symbol (F CFA), so only a plain space ends a run.
+        while (end < text.length && !builtins.test(/[\d \u00a0()+\-.,%\u221e]/, text[end]) && !builtins.startsWith(text, "NaN", end)) end++;
         const run = builtins.slice(text, i, end);
         const afterNumber = last === "integer" || last === "fraction" || (last === "literal" && parts.length > 1 && parts[parts.length - 2].type !== "currency");
         add(afterNumber && builtins.indexOfIn(COMPACT_WORDS, run) !== -1 ? "compact" : "currency", run);
