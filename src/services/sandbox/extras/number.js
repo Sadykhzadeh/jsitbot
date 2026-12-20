@@ -25,18 +25,57 @@
 
   const ENGLISH = /^en(-(US|GB|AU|CA|NZ|IE|IN))?$/i;
 
+  // The symbols these languages write for a currency; a currency that is not listed is written with its code.
+  // In an accounting amount a language writes the minus sign as it does in a plain one (plainAccounting), for
+  // every currency or for the one named; the others put a negative amount in brackets.
+  const RU_SYMBOLS = {
+    AUD: "A$", BRL: "R$", CAD: "CA$", CNY: "CN¥", EUR: "€", GBP: "£", HKD: "HK$", ILS: "₪", INR: "₹", JPY: "¥",
+    KRW: "₩", MXN: "MX$", NZD: "NZ$", RUB: "₽", RUR: "р.", THB: "฿", TMT: "ТМТ", TWD: "NT$", UAH: "₴", USD: "$",
+    VND: "₫", XAF: "FCFA", XCD: "EC$", XCG: "Cg", XOF: "F\u202fCFA", XPF: "CFPF", XXX: "XXXX",
+  };
+  const UK_SYMBOLS = {
+    JPY: "¥", UAH: "₴", UAK: "крб.", XAF: "FCFA", XCG: "Cg.", XOF: "F\u202fCFA", XPF: "CFPF", XXX: "¤",
+  };
+  const AZ_SYMBOLS = {
+    AUD: "A$", AZN: "₼", BRL: "R$", CAD: "CA$", CNY: "CN¥", EUR: "€", GBP: "£", HKD: "HK$", ILS: "₪", INR: "₹",
+    JPY: "JP¥", KRW: "₩", MXN: "MX$", NZD: "NZ$", THB: "฿", TWD: "NT$", USD: "US$", VND: "₫", XAF: "FCFA",
+    XCD: "EC$", XCG: "Cg.", XOF: "F\u202fCFA", XPF: "CFPF", XXX: "¤",
+  };
+  const TR_SYMBOLS = {
+    AUD: "AU$", BRL: "R$", CAD: "CA$", CNY: "CN¥", EUR: "€", GBP: "£", HKD: "HK$", ILS: "₪", INR: "₹", JPY: "¥",
+    KRW: "₩", MXN: "MX$", NZD: "NZ$", THB: "฿", TRY: "₺", TWD: "NT$", USD: "$", VND: "₫", XAF: "FCFA", XCD: "EC$",
+    XCG: "Cg.", XOF: "F\u202fCFA", XPF: "CFPF", XXX: "¤",
+  };
+  const DE_SYMBOLS = {
+    ATS: "öS", AUD: "AU$", BGM: "BGK", BGO: "BGJ", BRL: "R$", CAD: "CA$", CNY: "CN¥", DEM: "DM", EUR: "€", GBP: "£",
+    HKD: "HK$", ILS: "₪", INR: "₹", JPY: "¥", KRW: "₩", MXN: "MX$", NZD: "NZ$", THB: "฿", TWD: "NT$", USD: "$",
+    VND: "₫", XAF: "FCFA", XCD: "EC$", XCG: "Cg.", XOF: "F\u202fCFA", XPF: "CFPF",
+  };
+  const FR_SYMBOLS = {
+    ARS: "$AR", AUD: "$AU", BEF: "FB", BMD: "$BM", BND: "$BN", BRL: "R$", BZD: "$BZ", CAD: "$CA", CLP: "$CL",
+    COP: "$CO", CYP: "£CY", EUR: "€", FJD: "$FJ", FKP: "£FK", FRF: "F", GBP: "£GB", GIP: "£GI", IEP: "£IE",
+    ILP: "£IL", ILS: "₪", INR: "₹", ITL: "₤IT", KRW: "₩", LBP: "£LB", MTP: "£MT", MXN: "$MX", NAD: "$NA", NZD: "$NZ",
+    RHD: "$RH", SBD: "$SB", SGD: "$SG", SRD: "$SR", TTD: "$TT", USD: "$US", UYU: "$UY", VND: "₫", WST: "$WS",
+    XAF: "FCFA", XCG: "Cg.", XOF: "F\u202fCFA", XPF: "FCFP", XXX: "¤",
+  };
+  const ES_SYMBOLS = {
+    ESP: "₧", EUR: "€", THB: "฿", USD: "US$", VND: "₫", XCG: "Cg.", XPF: "CFPF", XXX: "¤",
+  };
+
   // The languages whose numbers are written with their own separators. Each is
   // the language alone or with its own region, the only tags Node writes the
   // same way; any other region of these languages is refused.
   const LOCAL_FORMS = {
-    ru: { group: "\u00a0", percent: "\u00a0%", nan: "не\u00a0число" },
-    uk: { group: "\u00a0", percent: "%", nan: "NaN" },
-    az: { group: ".", percent: "%", nan: "NaN" },
-    tr: { group: ".", percent: "%", percentFirst: true, nan: "NaN" },
-    de: { group: ".", percent: "\u00a0%", nan: "NaN" },
-    fr: { group: "\u202f", percent: "\u00a0%", nan: "NaN" },
-    es: { group: ".", percent: "\u00a0%", nan: "NaN", minimumGrouping: true },
+    ru: { group: "\u00a0", percent: "\u00a0%", nan: "не\u00a0число", symbols: RU_SYMBOLS, plainAccounting: true },
+    uk: { group: "\u00a0", percent: "%", nan: "NaN", symbols: UK_SYMBOLS, plainAccounting: true },
+    az: { group: ".", percent: "%", nan: "NaN", symbols: AZ_SYMBOLS, plainAccounting: true },
+    tr: { group: ".", percent: "%", percentFirst: true, nan: "NaN", symbols: TR_SYMBOLS, currencyFirst: true, plainAccounting: "TRY" },
+    de: { group: ".", percent: "\u00a0%", nan: "NaN", symbols: DE_SYMBOLS, plainAccounting: true },
+    fr: { group: "\u202f", percent: "\u00a0%", nan: "NaN", symbols: FR_SYMBOLS },
+    es: { group: ".", percent: "\u00a0%", nan: "NaN", minimumGrouping: true, symbols: ES_SYMBOLS, plainAccounting: true },
   };
+  // Turkish with its own region writes an accounting amount as a plain one for every currency.
+  const TR_TR_FORM = builtins.assign({ __proto__: null }, LOCAL_FORMS.tr, { plainAccounting: true });
   const LOCAL_TAG = /^(?:ru(?:-RU)?|uk(?:-UA)?|az(?:-AZ)?|tr(?:-TR)?|de(?:-DE)?|fr(?:-FR)?|es(?:-ES)?)$/i;
 
   // The grammar of a language tag, as the engine reads it, with no singleton given twice.
@@ -636,16 +675,18 @@
         text += " " + (names === undefined ? currency : names[text === "1" ? 0 : 1]);
       } else {
         const symbol = display === "code" ? undefined : display === "narrowSymbol" ? NARROW_SYMBOLS[currency]
+          : form !== undefined ? (builtins.hasOwn(form.symbols, currency) ? form.symbols[currency] : undefined)
           : regional !== undefined ? (builtins.hasOwn(regional, currency) ? regional[currency] : regional.codeOnly ? undefined : SYMBOLS[currency])
           : british && builtins.hasOwn(SYMBOLS_GB, currency) ? SYMBOLS_GB[currency] : SYMBOLS[currency];
         const label = symbol === undefined ? currency : symbol;
         // A label that ends in a letter or a point, such as the code or F CFA, is set apart from the digits by a no-break space.
         const gap = builtins.test(/^\d/, text) && !builtins.test(/\p{S}$/u, label) ? "\u00a0" : "";
-        text = label + gap + text;
+        // The languages that set the currency after the number always put a no-break space between them.
+        text = form !== undefined && !form.currencyFirst ? text + "\u00a0" + label : label + gap + text;
       }
     }
     // A compact number keeps its minus sign, as ICU writes it. A currency name is not put in brackets.
-    if (sign === "-" && style === "currency" && options.currencySign === "accounting" && options.currencyDisplay !== "name" && options.notation !== "compact") {
+    if (sign === "-" && style === "currency" && options.currencySign === "accounting" && options.currencyDisplay !== "name" && options.notation !== "compact" && !(form !== undefined && (form.plainAccounting === true || form.plainAccounting === currency))) {
       return "(" + text + ")";
     }
     return sign + text;
@@ -672,14 +713,19 @@
     const language = builtins.toLowerCase(builtins.split(text, "-")[0]);
     if (!builtins.hasOwn(LOCAL_FORMS, language)) return undefined;
     if (!builtins.test(LOCAL_TAG, text)) throw new builtins.RangeError("Unsupported locale: " + text);
-    return LOCAL_FORMS[language];
+    return language === "tr" && builtins.test(/^tr-TR$/i, text) ? TR_TR_FORM : LOCAL_FORMS[language];
   }
 
-  // Only decimal and percent numbers in standard notation are written in these languages.
+  // Only decimal, percent and currency numbers in standard notation are written in these languages, a
+  // currency by its symbol or its code.
   function localHandled(options) {
     const style = options.style;
     const notation = options.notation;
-    return (style === undefined || style === "decimal" || style === "percent") && (notation === undefined || notation === "standard");
+    if (notation !== undefined && notation !== "standard") return false;
+    if (style === "currency") {
+      return (options.currencyDisplay === undefined || options.currencyDisplay === "symbol" || options.currencyDisplay === "code");
+    }
+    return style === undefined || style === "decimal" || style === "percent";
   }
 
   // Options these languages do not write are refused, but only once Node would have accepted them: a

@@ -79,6 +79,35 @@
     return out;
   }
 
+  // The parts of a currency amount in one of those languages. The number is what localParts made of it; the
+  // symbol, the signs, the brackets and the spaces round it are read from the text the formatter wrote, as the
+  // symbol and its place are the language's own.
+  function currencyParts(text, local) {
+    const number = builtins.filter(local, (part) => part.type !== "currency" && part.type !== "literal" && part.type !== "minusSign" && part.type !== "plusSign");
+    const at = builtins.indexOf(text, builtins.join(builtins.map(number, (part) => part.value), ""));
+    const parts = [];
+    function around(piece) {
+      let run = "";
+      for (let i = 0; i <= piece.length; i++) {
+        const c = piece[i];
+        const sign = c === "-" || c === "+";
+        const literal = c === "(" || c === ")" || c === " " || c === "\u00a0";
+        if (c !== undefined && !sign && !literal) {
+          run += c;
+          continue;
+        }
+        if (run !== "") builtins.push(parts, { type: "currency", value: run });
+        run = "";
+        if (sign) builtins.push(parts, { type: c === "-" ? "minusSign" : "plusSign", value: c });
+        else if (literal) builtins.push(parts, { type: "literal", value: c });
+      }
+    }
+    around(builtins.slice(text, 0, at));
+    for (let i = 0; i < number.length; i++) builtins.push(parts, number[i]);
+    around(builtins.slice(text, at + builtins.join(builtins.map(number, (part) => part.value), "").length));
+    return parts;
+  }
+
   function numberParts(text) {
     const parts = [];
     let point = false;
@@ -246,7 +275,8 @@
           const form = LOCAL_SEPARATORS[builtins.toLowerCase(builtins.split(reported, "-")[0])];
           const grouped = form.minimumGrouping && options.useGrouping === undefined ? builtins.assign({ __proto__: null }, options, { useGrouping: "min2" }) : options;
           const english = typeof value === "bigint" ? builtins.bigintToLocaleString(value, "en-US", grouped) : builtins.numberToLocaleString(builtins.number(value), "en-US", grouped);
-          return localParts(english, form);
+          const local = localParts(english, form);
+          return layout.style === "currency" ? currencyParts(text, local) : local;
         }
         if (layout.style === "unit") return unitStyleParts(text, formatWith(value, bareOptions));
         if (layout.style === "currency" && layout.currencyDisplay === "name") {

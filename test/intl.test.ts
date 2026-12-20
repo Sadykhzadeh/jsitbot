@@ -784,7 +784,7 @@ describe("NumberFormat in the seven languages with their own separators, checked
 
   test("refuses another region of these languages, and the styles and notations it does not write", async () => {
     expect(await value(`new Intl.NumberFormat("de-CH")`)).toMatch(/^error: RangeError/);
-    expect(await value(`new Intl.NumberFormat("ru", { style: "currency", currency: "USD" })`)).toMatch(/^error: RangeError/);
+    expect(await value(`new Intl.NumberFormat("ru", { style: "currency", currency: "USD", currencyDisplay: "name" })`)).toMatch(/^error: RangeError/);
     expect(await value(`(1234).toLocaleString("fr", { notation: "compact" })`)).toMatch(/^error: RangeError/);
   });
 });
