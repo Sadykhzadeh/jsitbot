@@ -48,3 +48,11 @@ describe("numbers in the languages Node writes with their own separators", () =>
     expect(result.ok ? result.result : result.error).toBe(JSON.stringify(["it-IT"]));
   }, 30_000);
 });
+
+describe("Norwegian", () => {
+  test("report nb for nb-NO, as Node does", async () => {
+    const result = await sandbox.execute(`JSON.stringify(["nb-NO", "NB-no", "nb"].map((t) => new Intl.NumberFormat(t).resolvedOptions().locale))`);
+
+    expect(result.ok ? result.result : result.error).toBe(JSON.stringify(["nb", "nb", "nb"]));
+  }, 30_000);
+});

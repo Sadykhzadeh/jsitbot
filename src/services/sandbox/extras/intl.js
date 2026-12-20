@@ -63,6 +63,7 @@
   function numberLocale(locales) {
     const tag = numberTag(locales);
     if (tag === undefined) return localLocale(locales);
+    if (builtins.test(/^nb-NO$/i, tag)) return "nb";
     const parts = builtins.split(tag, "-");
     return parts.length === 1 ? builtins.toLowerCase(parts[0]) : builtins.toLowerCase(parts[0]) + "-" + builtins.toUpperCase(parts[1]);
   }
