@@ -71,4 +71,19 @@ describe("Array.fromAsync", () => {
       `),
     ).toBe("0,fromAsync,1,false");
   });
+
+  test("is a plain function that prints as one, and returns a promise that rejects for a bad argument", async () => {
+    expect(
+      await value(`
+        const rejected = await Array.fromAsync(null).then(() => "no", (e) => e.name);
+        return [Object.prototype.toString.call(Array.fromAsync), String(Array.fromAsync), rejected].join("|");
+      `),
+    ).toBe("[object Function]|function fromAsync() { [native code] }|TypeError");
+  });
+
+  test("prints as a function in the log", async () => {
+    const result = await sandbox.execute("console.log(Array.fromAsync, [Array.fromAsync])");
+
+    expect(result.ok ? result.logs.join("\n") : result.error).toBe("[Function: fromAsync] [ [Function: fromAsync] ]");
+  });
 });

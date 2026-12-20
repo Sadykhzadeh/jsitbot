@@ -3303,34 +3303,40 @@
   });
 
   // Array.fromAsync, which the engine does not have. It always builds an Array.
-  defineProperty(Array, "fromAsync", {
-    value: {
-      async fromAsync(items, mapfn, thisArg) {
-        if (items === null || items === undefined) {
-          throw new NativeTypeError("Array.fromAsync requires an iterable, async iterable or array-like object");
-        }
-        if (mapfn !== undefined && typeof mapfn !== "function") {
-          throw new NativeTypeError("Array.fromAsync: the mapper is not a function");
-        }
+  const collectAsync = {
+    async collect(items, mapfn, thisArg) {
+      if (items === null || items === undefined) {
+        throw new NativeTypeError("Array.fromAsync requires an iterable, async iterable or array-like object");
+      }
+      if (mapfn !== undefined && typeof mapfn !== "function") {
+        throw new NativeTypeError("Array.fromAsync: the mapper is not a function");
+      }
 
-        const result = [];
-        let k = 0;
-        if (items[symbolAsyncIterator] != null || items[symbolIterator] != null) {
-          for await (const item of items) {
-            result[k] = mapfn === undefined ? item : await reflectApply(mapfn, thisArg, [item, k]);
-            k++;
-          }
-          return result;
-        }
-
-        const source = toObject(items);
-        const count = mathTrunc(+source.length) || 0;
-        const length = count < 0 ? 0 : count > MAX_SAFE_INTEGER ? MAX_SAFE_INTEGER : count;
-        for (; k < length; k++) {
-          const item = await source[k];
+      const result = [];
+      let k = 0;
+      if (items[symbolAsyncIterator] != null || items[symbolIterator] != null) {
+        for await (const item of items) {
           result[k] = mapfn === undefined ? item : await reflectApply(mapfn, thisArg, [item, k]);
+          k++;
         }
         return result;
+      }
+
+      const source = toObject(items);
+      const count = mathTrunc(+source.length) || 0;
+      const length = count < 0 ? 0 : count > MAX_SAFE_INTEGER ? MAX_SAFE_INTEGER : count;
+      for (; k < length; k++) {
+        const item = await source[k];
+        result[k] = mapfn === undefined ? item : await reflectApply(mapfn, thisArg, [item, k]);
+      }
+      return result;
+    },
+  }.collect;
+  // A plain function that returns the promise, since the engine would call an async one an AsyncFunction.
+  defineProperty(Array, "fromAsync", {
+    value: {
+      fromAsync(items, mapfn, thisArg) {
+        return collectAsync(items, mapfn, thisArg);
       },
     }.fromAsync,
     writable: true,
@@ -3338,6 +3344,7 @@
     enumerable: false,
   });
   defineProperty(Array.fromAsync, "length", { value: 1, configurable: true });
+  markBuiltIn(Array.fromAsync, false);
 
   // Closing an iterator helper (map, filter, drop and the others) whose source is
   // an Array, Map, Set or String iterator throws "not a function" in the engine,
