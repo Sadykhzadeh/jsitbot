@@ -3202,7 +3202,10 @@
           const owner = entries[i][0];
           const name = entries[i][1];
           markBuiltIn(exported[name], false);
-          defineProperty(owner, name, { value: exported[name], writable: true, configurable: true, enumerable: false });
+          // A frozen owner keeps its stub, which hands the call on to the method of the extra.
+          try {
+            defineProperty(owner, name, { value: exported[name], writable: true, configurable: true, enumerable: false });
+          } catch (ignored) {}
         }
       }
       return exported;
@@ -3212,8 +3215,7 @@
       const [owner, name, length] = entries[i];
       const stub = {
         [name]() {
-          load();
-          return reflectApply(owner[name], this, arguments);
+          return reflectApply(load()[name], this, arguments);
         },
       }[name];
       defineProperty(stub, "length", { value: length, configurable: true });
