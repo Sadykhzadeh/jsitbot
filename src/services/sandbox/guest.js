@@ -3171,8 +3171,11 @@
 
     for (let i = 0; i < names.length; i++) {
       const name = names[i];
+      // A program that froze or sealed the global object has left the getter in place: it hands out the value each time.
       const settle = function (value) {
-        defineProperty(globalThis, name, { value, writable: true, configurable: true, enumerable: false });
+        try {
+          defineProperty(globalThis, name, { value, writable: true, configurable: true, enumerable: false });
+        } catch (ignored) {}
         return value;
       };
       defineProperty(globalThis, name, {
