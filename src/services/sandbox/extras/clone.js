@@ -157,7 +157,7 @@
           });
           return out;
         case "[object Error]": {
-          const Type = errorTypes[source.name] || builtins.Error;
+          const Type = typeof source.name === "string" && builtins.hasOwn(errorTypes, source.name) ? errorTypes[source.name] : builtins.Error;
           // Like V8, read the message and the cause only from own data properties.
           const messageProperty = builtins.getOwnPropertyDescriptor(source, "message");
           let message = "";
