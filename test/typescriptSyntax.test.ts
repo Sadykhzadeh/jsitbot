@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 // The sandbox's answer as one string: the result, or the error with its prefix.
 async function answer(code: string): Promise<string> {

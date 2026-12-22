@@ -308,7 +308,7 @@ describe("with the real handlers", () => {
 
   /** The real sandbox, slowed down so a run is still going when the next update arrives. */
   function slowSandbox(delayMs: number): SandboxService {
-    const real = new QuickJsSandboxService();
+    const real = new QuickJsSandboxService({ timeoutMs: 10_000 });
     return {
       async execute(code) {
         await sleep(delayMs);

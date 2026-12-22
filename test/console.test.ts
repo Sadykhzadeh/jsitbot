@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
+import { withFrozenClock } from "./helpers/frozenClock";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 async function logs(code: string): Promise<string[]> {
   const result = await sandbox.execute(code);
@@ -328,17 +329,18 @@ describe("console.dir showHidden", () => {
 
 describe("console.time", () => {
   test("prints the time since console.time on the sandbox clock, so a sleep shows", async () => {
-    const [short, long] = await logs(`
-      console.time("a");
-      console.time();
-      await new Promise((resolve) => setTimeout(resolve, 250));
-      console.timeEnd("a");
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-      console.timeEnd();
-    `);
+    const lines = await withFrozenClock(() =>
+      logs(`
+        console.time("a");
+        console.time();
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        console.timeEnd("a");
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        console.timeEnd();
+      `),
+    );
 
-    expect(short).toMatch(/^a: 25\d\.\d{3}ms$/);
-    expect(long).toMatch(/^default: 1\.7\d\ds$/);
+    expect(lines).toEqual(["a: 250.000ms", "default: 1.750s"]);
   });
 
   test("timeLog keeps the timer running and adds the values after the time", async () => {
@@ -353,17 +355,16 @@ describe("console.time", () => {
   });
 
   test("starting a timer again does not restart it", async () => {
-    const [line] = await logs(`
-      console.time("t");
-      await new Promise((resolve) => setTimeout(resolve, 100));
-      console.time("t");
-      console.timeEnd("t");
-    `);
+    const lines = await withFrozenClock(() =>
+      logs(`
+        console.time("t");
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        console.time("t");
+        console.timeEnd("t");
+      `),
+    );
 
-    // A restart would show a few milliseconds; the upper bound only has to rule out a hang.
-    const [, ms] = line.match(/^t: (\d+)\.\d{3}ms$/) ?? [];
-    expect(Number(ms)).toBeGreaterThanOrEqual(100);
-    expect(Number(ms)).toBeLessThan(1000);
+    expect(lines).toEqual(["t: 100.000ms"]);
   });
 });
 

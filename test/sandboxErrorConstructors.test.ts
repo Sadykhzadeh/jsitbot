@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 // Each row is a program that throws and the line Node 26.13.0 printed for it.
 const CASES: Array<[string, string]> = [
@@ -23,12 +23,12 @@ const CASES: Array<[string, string]> = [
 ];
 
 describe("a constructor called without new", () => {
-  test("ends the run with the line Node prints", async () => {
-    for (const [code, expected] of CASES) {
+  for (const [code, expected] of CASES) {
+    test(`ends the run with the line Node prints: ${code}`, async () => {
       const result = await sandbox.execute(code);
-      expect(result.ok ? "OK" : result.error, code).toBe(expected);
-    }
-  });
+      expect(result.ok ? "OK" : result.error).toBe(expected);
+    });
+  }
 
   test("keeps the words of a program that throws them from its own function", async () => {
     const result = await sandbox.execute(

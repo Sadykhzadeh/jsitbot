@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService({ timeoutMs: 300 });
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 async function lineOf(code: string): Promise<number | undefined> {
   const execution = await sandbox.execute(code);
@@ -66,13 +66,14 @@ describe("error line numbers", () => {
   });
 
   test("limits are not blamed on a line", async () => {
-    const timeout = await sandbox.execute("const a = 1;\nwhile (true) {}");
+    const quick = new QuickJsSandboxService({ timeoutMs: 250 });
+    const timeout = await quick.execute("const a = 1;\nwhile (true) {}");
     expect(timeout.ok).toBe(false);
     expect(timeout.timedOut).toBe(true);
     expect(timeout.ok ? undefined : timeout.line).toBeUndefined();
 
     const bomb = await sandbox.execute("const kept = [];\nwhile (true) kept.push('x'.repeat(1 << 20));");
-    expect(bomb.ok).toBe(false);
+    expect(bomb.ok ? undefined : bomb.error).toBe("Sandbox exceeded its memory limit.");
     expect(bomb.ok ? undefined : bomb.line).toBeUndefined();
   });
 

@@ -36,7 +36,7 @@ describe("replacing what regular expressions are read and run through", () => {
 });
 
 test("a cloned regular expression keeps its source and flags whatever the getters of RegExp.prototype say", async () => {
-  const result = await new QuickJsSandboxService().execute(`
+  const result = await new QuickJsSandboxService({ timeoutMs: 10_000 }).execute(`
     const original = /a+(?<n>b)/dgimsuy;
     const source = Object.getOwnPropertyDescriptor(RegExp.prototype, "source").get;
     const flags = Object.getOwnPropertyDescriptor(RegExp.prototype, "flags").get;

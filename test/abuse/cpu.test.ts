@@ -2,10 +2,9 @@ import { afterAll, describe, test } from "bun:test";
 
 import {
   type AbuseCase,
-  createPool,
+  createPools,
   eitherLimit,
   failsWith,
-  failsWithOrTime,
   result,
   runCase,
   timeLimit,
@@ -51,7 +50,7 @@ const cases: AbuseCase[] = [
   {
     name: "proxy trap that calls itself",
     code: `const p = new Proxy({}, { get(t, k, r) { return r[k]; } }); p.x`,
-    outcome: failsWithOrTime(/Maximum call stack size exceeded/),
+    outcome: failsWith(/Maximum call stack size exceeded/),
   },
   {
     name: "getter that calls itself, printed",
@@ -83,12 +82,12 @@ const cases: AbuseCase[] = [
   { name: "setInterval with no delay", code: `setInterval(() => {}, 0); 1`, outcome: timeLimit },
 ];
 
-const pool = createPool();
+const pools = createPools();
 
-afterAll(() => pool.dispose(), 20_000);
+afterAll(() => pools.dispose(), 20_000);
 
 describe("cpu abuse", () => {
   for (const abuse of cases) {
-    test(abuse.name, () => runCase(pool, abuse), 20_000);
+    test(abuse.name, () => runCase(pools.for(abuse.outcome), abuse), 20_000);
   }
 });

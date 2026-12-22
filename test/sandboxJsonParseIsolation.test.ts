@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 test("replacing RegExp.prototype.test or exec does not move the position JSON.parse reports for a bad unicode escape", async () => {
   const result = await sandbox.execute(`

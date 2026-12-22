@@ -4,7 +4,7 @@ import { formatExecutionMessage } from "../src/bot/formatters/telegramExecutionM
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 import { sourceLine } from "../src/services/sandbox/typescript";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 // Code points before a position, plus one: the column the sandbox reports.
 const columnAfter = (text: string) => Array.from(text).length + 1;

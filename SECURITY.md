@@ -29,7 +29,7 @@ Run your own instance (see the README) and attack that. Do not run exploits, flo
 - Escapes: the constructor and Function routes to the global object, eval, dynamic import and require, `Atomics.wait`, `Error.prepareStackTrace`, and changes to built-ins that must not reach the next run.
 - Protocol: code at and one character over the length limit, whitespace and comment-only messages, bursts of edits, fifty users at once, a flood from one user, inline queries with hostile text, and commands in odd places.
 
-It does not cover: input that is generated rather than written down (there is no fuzzing), the real Telegram API (the suite uses fakes), the behaviour of Bun, QuickJS or the Emscripten build beyond the cases listed, memory exhaustion of the machine beyond the 64 MB cap, timing side channels, or load beyond fifty users. Its time limits are the production values, so one case that prints a million lines may end at the time limit on a busy machine; it still has to keep its output bounded and leave the pool healthy. No one outside this project has reviewed the suite or the cases.
+It does not cover: input that is generated rather than written down (there is no fuzzing), the real Telegram API (the suite uses fakes), the behaviour of Bun, QuickJS or the Emscripten build beyond the cases listed, memory exhaustion of the machine beyond the 64 MB cap, timing side channels, or load beyond fifty users. The cases that end at the time limit run with the production one; the others get a longer clock, so that they come out the same on a machine that is busy with other work. No one outside this project has reviewed the suite or the cases.
 
 ## In scope
 

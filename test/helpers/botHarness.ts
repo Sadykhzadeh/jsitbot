@@ -133,7 +133,7 @@ export function createHarness(options: HarnessOptions = {}) {
     bot.use(concurrency);
   }
 
-  const sandbox = options.sandbox ?? new QuickJsSandboxService();
+  const sandbox = options.sandbox ?? new QuickJsSandboxService({ timeoutMs: 10_000 });
   const rateLimiter = new SlidingWindowRateLimiter();
   const rateLimitPolicy = { windowMs: options.rateWindowMs ?? 10_000, maxRequests: options.maxRequests ?? 1_000 };
   const timeBudget = new SandboxTimeBudget();

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 // Each row is a program that does not parse, and the first line Node 26.13.0 printed for it:
 // it names the token that the parser met where it did not expect one.
@@ -39,12 +39,12 @@ const CASES: Array<[string, string]> = [
 ];
 
 describe("a syntax error that names the token", () => {
-  test("is worded as Node words it", async () => {
-    for (const [code, expected] of CASES) {
+  for (const [code, expected] of CASES) {
+    test(`is worded as Node words it: ${code}`, async () => {
       const result = await sandbox.execute(code);
-      expect(result.ok ? "OK" : result.error.split("\n")[0], code).toBe(expected);
-    }
-  });
+      expect(result.ok ? "OK" : result.error.split("\n")[0]).toBe(expected);
+    });
+  }
 
   test("keeps the line and the column of the error", async () => {
     const result = await sandbox.execute("const a = 1;\nconsole.log(a b)");

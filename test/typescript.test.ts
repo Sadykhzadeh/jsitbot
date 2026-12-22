@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 import { stripTypes } from "../src/services/sandbox/typescript";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 async function show(code: string): Promise<string> {
   const execution = await sandbox.execute(code);

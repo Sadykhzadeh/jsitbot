@@ -5,8 +5,8 @@ import { type AbuseCase, createPool, eitherLimit, failsWith, memoryLimit, result
 // Code that tries to use up the guest's memory. Each run has a heap capped at
 // 64 MB, so every case ends at the memory limit or with an error from the
 // engine that refuses the allocation, and the next run starts from nothing.
-// Cases that fill the heap slowly may end at the time limit on a busy machine
-// instead; those accept either ending.
+// Cases that fill the heap slowly may end at the time limit instead; those
+// accept either ending.
 const cases: AbuseCase[] = [
   {
     name: "array doubled until it fails",
@@ -70,9 +70,9 @@ const cases: AbuseCase[] = [
   },
 ];
 
-// A clock that a loaded machine does not run out of first, so a case that
-// fills the heap ends on the memory cap. The time limit has its own cases.
-const pool = createPool({ timeoutMs: 10_000 });
+// On the patient clock, so a case that fills the heap ends on the memory cap. The
+// time limit has its own cases.
+const pool = createPool();
 
 afterAll(() => pool.dispose(), 20_000);
 

@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, spyOn, test as bunTest } from "bun:test";
+import { afterAll, describe, expect, setDefaultTimeout, spyOn, test as bunTest } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -6,35 +6,35 @@ import { join } from "node:path";
 import { createSandbox } from "../src/services/sandbox/createSandbox";
 import { ProcessSandboxService, childCommand, childEnvironment } from "../src/services/sandbox/processSandbox";
 
+// These wait for child processes to start, be killed and be replaced.
+setDefaultTimeout(30_000);
+
 // Starting, killing and replacing processes takes a loaded machine a good while,
 // and the default of five seconds a test is not about how long that takes.
 const test = (name: string, run: () => void | Promise<void>) => bunTest(name, run, 30_000);
 
+// The clock of a run counts real time, so a run that has to give an answer gets
+// one that a machine busy with other work does not run out for it.
 const options = {
-  timeoutMs: 300,
+  timeoutMs: 3_000,
   memoryLimitBytes: 64 * 1024 * 1024,
 };
 const sandbox = new ProcessSandboxService(options);
+// For runs that are there to run out of time.
+const quickOptions = { ...options, timeoutMs: 300 };
+const quick = new ProcessSandboxService(quickOptions);
 
-afterAll(() => sandbox.dispose());
+afterAll(async () => {
+  await sandbox.dispose();
+  await quick.dispose();
+});
 
-/** Longest stretch the event loop of this thread went without getting a turn. */
-function watchEventLoop(): { stop(): number } {
-  let longest = 0;
-  let last = performance.now();
-  const interval = setInterval(() => {
-    const now = performance.now();
-    longest = Math.max(longest, now - last - 5);
-    last = now;
-  }, 5);
+// One native loop: QuickJS never gets a chance to interrupt it, and on its own
+// it holds the thread for minutes.
+const STUCK = `new Array(2 ** 32 - 1).join("ab").length`;
 
-  return {
-    stop() {
-      clearInterval(interval);
-      // A stall that is still going on when we stop has not been counted yet.
-      return Math.max(longest, performance.now() - last - 5);
-    },
-  };
+async function childOf(service: ProcessSandboxService): Promise<Bun.Subprocess> {
+  return (await (service as unknown as { child: Promise<{ process: Bun.Subprocess }> }).child).process;
 }
 
 describe("ProcessSandboxService", () => {
@@ -70,52 +70,43 @@ describe("ProcessSandboxService", () => {
   });
 
   test("keeps the limits that hold in-process", async () => {
-    const loop = await sandbox.execute("while (true) {}");
+    const loop = await quick.execute("while (true) {}");
     expect(loop.ok).toBe(false);
     expect(loop.timedOut).toBe(true);
 
-    // Filling the memory takes about 250 ms, so a clock as short as the one the
-    // other tests use would sometimes win the race on a busy machine.
-    const roomy = new ProcessSandboxService({ ...options, timeoutMs: 3_000 });
-    try {
-      const bomb = await roomy.execute(`
-        const kept = [];
-        while (true) kept.push("x".repeat(1024 * 1024));
-      `);
-      expect(bomb.ok).toBe(false);
-      if (!bomb.ok) {
-        expect(bomb.error).toBe("Sandbox exceeded its memory limit.");
-      }
-    } finally {
-      await roomy.dispose();
+    const bomb = await sandbox.execute(`
+      const kept = [];
+      while (true) kept.push("x".repeat(1024 * 1024));
+    `);
+    expect(bomb.ok).toBe(false);
+    if (!bomb.ok) {
+      expect(bomb.error).toBe("Sandbox exceeded its memory limit.");
     }
   });
 
   test("does not freeze the bot while guest code spins", async () => {
-    const watcher = watchEventLoop();
+    // A guest that spun in this process would leave the event loop no turn at all.
+    let turns = 0;
+    const interval = setInterval(() => turns++, 5);
     const result = await sandbox.execute("while (true) {}");
-    const longestStall = watcher.stop();
+    clearInterval(interval);
 
     expect(result.timedOut).toBe(true);
-    expect(longestStall).toBeLessThan(300);
+    expect(turns).toBeGreaterThan(5);
   });
 
   test("kills a native call that ignores the interrupt handler, then recovers", async () => {
-    // One native loop of 2**28 iterations: QuickJS never gets a chance to
-    // interrupt it, and on its own it holds the thread for several seconds.
-    const watcher = watchEventLoop();
-    const startedAt = performance.now();
-    const result = await sandbox.execute(`new Array(2 ** 28).join("ab").length`);
-    const wallMs = performance.now() - startedAt;
-    const longestStall = watcher.stop();
+    await sandbox.warmUp();
+    const child = await childOf(sandbox);
 
+    const result = await sandbox.execute(STUCK);
     expect(result.ok).toBe(false);
     expect(result.timedOut).toBe(true);
     if (!result.ok) {
       expect(result.error).toBe("Sandbox execution timed out.");
     }
-    expect(wallMs).toBeLessThan(1_500);
-    expect(longestStall).toBeLessThan(300);
+    await child.exited;
+    expect(child.signalCode).toBe("SIGKILL");
 
     const next = await sandbox.execute("21 * 2");
     expect(next.ok).toBe(true);
@@ -125,42 +116,51 @@ describe("ProcessSandboxService", () => {
   });
 
   test("gives up on a stuck native call soon after the guest's clock ran out", async () => {
-    // The child says when the guest's clock starts, so the wait after the
-    // timeout is short. Waiting from the moment the run was sent took the
-    // timeout plus 400 ms.
-    // The old wait could never be shorter than the timeout plus 400 ms, so any
-    // run that is over sooner shows the new one. A busy machine can stretch one
-    // attempt past that; it is unlikely to stretch three in a row.
-    let shortest = Infinity;
-    for (let attempt = 0; attempt < 3 && shortest >= options.timeoutMs + 390; attempt++) {
-      await sandbox.execute("1"); // a replacement for the process the last attempt killed may still be starting
-      const startedAt = performance.now();
-      const result = await sandbox.execute(`new Array(2 ** 28).join("ab").length`);
-      const wallMs = performance.now() - startedAt;
+    // The bot waits 400 ms past the timeout from the moment it sent the run, and once
+    // the child has said that the guest's clock started, 150 ms past it from there. How
+    // late a timer fires is up to the machine, so this looks at which of the two waits
+    // ended the run and how long it was. The first is held back, so that a child that is
+    // slow to say it started cannot lose to it.
+    await quick.warmUp();
+    const setTimer = globalThis.setTimeout;
+    const waits: number[] = [];
+    let endedBy: number | undefined;
+    const schedule = spyOn(globalThis, "setTimeout").mockImplementation(((wake: () => void, ms: number) => {
+      const isFirst = waits.push(ms) === 1;
+      return setTimer(() => {
+        endedBy = ms;
+        wake();
+      }, isFirst ? 20_000 : ms);
+    }) as typeof setTimeout);
+
+    try {
+      const result = await quick.execute(STUCK);
 
       expect(result.timedOut).toBe(true);
-      expect(wallMs).toBeGreaterThanOrEqual(options.timeoutMs);
-      shortest = Math.min(shortest, wallMs);
+      expect(waits.slice(0, 2)).toEqual([quickOptions.timeoutMs + 400, quickOptions.timeoutMs + 150]);
+      expect(endedBy).toBe(quickOptions.timeoutMs + 150);
+    } finally {
+      schedule.mockRestore();
     }
-
-    expect(shortest).toBeLessThan(options.timeoutMs + 390);
   });
 
-  test("a killed run does not eat into the budget of the next one", async () => {
-    const killed = sandbox.execute(`new Array(2 ** 28).join("ab").length`);
-    // Little to do: all that is looked at is whether the wait for the replacement was charged to
-    // this run, and a busy machine must not be able to run out its clock by just being slow.
-    const next = sandbox.execute(`
-      let total = 0;
-      for (let i = 0; i < 2000; i++) total += i;
-      return total;
-    `);
+  test("killed runs do not eat into the budget of the next one", async () => {
+    // Two of them take longer than the next run may wait for its answer.
+    const service = new ProcessSandboxService({ ...options, timeoutMs: 1_500 });
+    const killed = [service.execute(STUCK), service.execute(STUCK)];
+    const next = service.execute("6 * 7");
 
-    expect((await killed).timedOut).toBe(true);
-    const result = await next;
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.result).toBe("1999000");
+    try {
+      for (const run of killed) {
+        expect((await run).timedOut).toBe(true);
+      }
+      const result = await next;
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.result).toBe("42");
+      }
+    } finally {
+      await service.dispose();
     }
   });
 });
@@ -181,16 +181,10 @@ describe("createSandbox", () => {
 });
 
 describe("the child process", () => {
-  async function childOf(service: ProcessSandboxService): Promise<{ process: Bun.Subprocess }> {
-    return (service as unknown as { child: Promise<{ process: Bun.Subprocess }> }).child as Promise<{
-      process: Bun.Subprocess;
-    }>;
-  }
-
   test("is a separate process that goes away when the service is disposed", async () => {
     const service = new ProcessSandboxService(options);
     await service.warmUp();
-    const { process: child } = await childOf(service);
+    const child = await childOf(service);
 
     expect(child.pid).not.toBe(process.pid);
     expect(child.killed).toBe(false);
@@ -202,7 +196,7 @@ describe("the child process", () => {
   test("reports a crash and recovers", async () => {
     const service = new ProcessSandboxService(options);
     await service.warmUp();
-    const { process: child } = await childOf(service);
+    const child = await childOf(service);
 
     const running = service.execute("while (true) {}");
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -223,7 +217,7 @@ describe("the child process", () => {
   test("is replaced as soon as it dies, not when the next run asks", async () => {
     const service = new ProcessSandboxService(options);
     await service.warmUp();
-    const { process: child } = await childOf(service);
+    const child = await childOf(service);
 
     // Only a process that has been running a while is replaced right away.
     await new Promise((resolve) => setTimeout(resolve, 2_100));
@@ -251,7 +245,7 @@ describe("the child process", () => {
   test("is started again if it died while idle", async () => {
     const service = new ProcessSandboxService(options);
     await service.warmUp();
-    const { process: child } = await childOf(service);
+    const child = await childOf(service);
 
     child.kill("SIGKILL");
     await child.exited;
@@ -334,15 +328,15 @@ describe("the child process", () => {
   });
 
   test("a killed native loop leaves nothing behind to eat the memory", async () => {
-    const service = new ProcessSandboxService(options);
+    const service = new ProcessSandboxService(quickOptions);
     await service.warmUp();
     const exits: Array<Promise<number>> = [];
 
     for (let round = 0; round < 3; round++) {
-      const { process: child } = await childOf(service);
+      const child = await childOf(service);
       exits.push(child.exited);
 
-      const result = await service.execute(`new Array(2 ** 28).join("ab").length`);
+      const result = await service.execute(STUCK);
       expect(result.timedOut).toBe(true);
     }
 

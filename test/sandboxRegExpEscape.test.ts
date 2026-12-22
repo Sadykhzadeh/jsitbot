@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 // Each row is the argument and what RegExp.escape gave in Node 26.13.0.
 const CASES: Array<[string, string]> = [
@@ -21,12 +21,12 @@ const CASES: Array<[string, string]> = [
 ];
 
 describe("RegExp.escape", () => {
-  test("escapes what the specification says and leaves other characters alone", async () => {
-    for (const [argument, expected] of CASES) {
+  for (const [argument, expected] of CASES) {
+    test(`escapes what the specification says and leaves other characters alone: ${argument}`, async () => {
       const result = await sandbox.execute(`console.log(RegExp.escape(${argument}))`);
-      expect(result.logs, argument).toEqual([expected]);
-    }
-  });
+      expect(result.logs).toEqual([expected]);
+    });
+  }
 
   test("throws the TypeError Node throws for anything but a string", async () => {
     const result = await sandbox.execute(`try { RegExp.escape(5) } catch (e) { console.log(e.name + ": " + e.message) }`);

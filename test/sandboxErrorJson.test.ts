@@ -2,7 +2,7 @@
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 // Each row is a text given to JSON.parse and what Node 26.13.0 said of it: the error's
 // name and message, or "OK" and the value when the text is valid JSON. The positions are
@@ -50,11 +50,11 @@ const CASES: Array<[string, string]> = [
 ];
 
 describe("JSON.parse errors, as Node words them", () => {
-  test("names the place and what was found, as Node does", async () => {
-    for (const [text, expected] of CASES) {
+  for (const [text, expected] of CASES) {
+    test(`names the place and what was found, as Node does: ${text}`, async () => {
       const result = await sandbox.execute("return JSON.stringify(JSON.parse(" + JSON.stringify(text) + "))");
       const got = result.ok ? "OK " + result.result : result.error;
-      expect(got, text).toBe(expected);
-    }
-  });
+      expect(got).toBe(expected);
+    });
+  }
 });
