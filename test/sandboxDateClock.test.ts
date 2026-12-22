@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
+import { withFrozenClock } from "./helpers/frozenClock";
 
 const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
@@ -9,19 +10,22 @@ async function logged(code: string): Promise<string> {
   return result.logs.join("\n");
 }
 
+// The programs that say how much time has passed: what the machine took over the run is left out.
+const onFrozenClock = (code: string) => withFrozenClock(() => logged(code));
+
 const sleep = "const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));";
 
 // A sleep takes none of the real time in the sandbox, so the clock a program reads
 // has to move with it, or a program that times a wait finds it took no time.
 describe("Date moves with the timers", () => {
   test("Date.now() shows the time a sleep took", async () => {
-    const out = await logged(`${sleep} (async () => { const start = Date.now(); await sleep(1000); const took = Date.now() - start; console.log(took >= 1000 && took < 1200, Number.isInteger(took)); })()`);
-    expect(out).toBe("true true");
+    const out = await onFrozenClock(`${sleep} (async () => { const start = Date.now(); await sleep(1000); console.log(Date.now() - start); })()`);
+    expect(out).toBe("1000");
   });
 
   test("new Date() shows it too, as a difference and as a time", async () => {
-    const out = await logged(`${sleep} (async () => { const start = new Date(); await sleep(500); const end = new Date(); console.log(end - start >= 500 && end - start < 700, end.getTime() >= start.getTime() + 500, end > start); })()`);
-    expect(out).toBe("true true true");
+    const out = await onFrozenClock(`${sleep} (async () => { const start = new Date(); await sleep(500); const end = new Date(); console.log(end - start, end.getTime() - start.getTime(), end > start); })()`);
+    expect(out).toBe("500 500 true");
   });
 
   test("Date() as a function does as well", async () => {
@@ -30,12 +34,12 @@ describe("Date moves with the timers", () => {
   });
 
   test("a timer callback reads the time it was set for", async () => {
-    const out = await logged(`const start = Date.now(); const seen = []; setTimeout(() => seen.push(Date.now() - start), 100); setTimeout(() => { seen.push(Date.now() - start); console.log(seen.map((n) => Math.floor(n / 100)).join()); }, 300)`);
-    expect(out).toBe("1,3");
+    const out = await onFrozenClock(`const start = Date.now(); const seen = []; setTimeout(() => seen.push(Date.now() - start), 100); setTimeout(() => { seen.push(Date.now() - start); console.log(seen.join()); }, 300)`);
+    expect(out).toBe("100,300");
   });
 
   test("a throttle that reads the clock lets calls through only when time has passed", async () => {
-    const out = await logged(`${sleep}
+    const out = await onFrozenClock(`${sleep}
       (async () => {
         let last = 0, passed = 0;
         const throttled = () => { const now = Date.now(); if (now - last >= 100) { last = now; passed++; } };
@@ -46,8 +50,8 @@ describe("Date moves with the timers", () => {
   });
 
   test("the clock is the same one performance.timeOrigin and performance.now() give", async () => {
-    const out = await logged(`${sleep} (async () => { await sleep(10000); const drift = Math.abs(Date.now() - (performance.timeOrigin + performance.now())); console.log(drift < 50); })()`);
-    expect(out).toBe("true");
+    const out = await onFrozenClock(`${sleep} (async () => { await sleep(10000); console.log(Date.now() - (performance.timeOrigin + performance.now())); })()`);
+    expect(out).toBe("0");
   });
 });
 
