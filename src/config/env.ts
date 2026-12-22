@@ -74,8 +74,16 @@ export function loadEnv(source: Record<string, string | undefined>) {
     );
   }
 
+  // For development and tests, where there is no sandbox container. Anything but
+  // the one value is a mistake, and a mistake must not decide how code is run.
+  const unsafeLocalSandbox = source.UNSAFE_LOCAL_SANDBOX?.trim() ?? "";
+  if (unsafeLocalSandbox !== "" && unsafeLocalSandbox !== "1") {
+    throw new ConfigError("UNSAFE_LOCAL_SANDBOX is either 1 or not set. Leave it unset where the bot serves other people.");
+  }
+
   return {
     botToken,
+    unsafeLocalSandbox: unsafeLocalSandbox === "1",
     sandbox: {
       timeoutMs: DEFAULT_TIMEOUT_MS,
       memoryLimitBytes: DEFAULT_MEMORY_LIMIT_BYTES,

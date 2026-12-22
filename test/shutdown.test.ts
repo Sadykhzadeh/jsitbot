@@ -309,7 +309,7 @@ describe.skipIf(process.platform === "win32")("the bot process", () => {
   async function start(telegramUrl: string) {
     const bot = Bun.spawn([process.execPath, "--preload", "./scripts/useFakeTelegram.ts", "src/index.ts"], {
       cwd: root,
-      env: { ...process.env, BOT_TOKEN: "123456:test-token-0123456789", FAKE_TELEGRAM: telegramUrl },
+      env: { ...process.env, BOT_TOKEN: "123456:test-token-0123456789", UNSAFE_LOCAL_SANDBOX: "1", FAKE_TELEGRAM: telegramUrl },
       stdout: "pipe",
       stderr: "pipe",
     });

@@ -8,7 +8,7 @@
 flowchart LR
     A["Telegram update"] --> B["Bot layer"]
     B --> C["Guards"]
-    C --> D["Sandbox process (QuickJS)"]
+    C --> D["Sandbox container (QuickJS)"]
     D --> E["Formatter"]
     E --> F["Telegram response"]
 ```
@@ -17,7 +17,7 @@ flowchart LR
 
 - Bot layer: receives Telegram updates and routes them to the right handler
 - Guard layer: applies basic validation and rate limiting
-- Sandbox layer: runs untrusted JavaScript in isolation, in a separate process
+- Sandbox layer: runs untrusted JavaScript in isolation, in a separate container
 - Formatting layer: converts output into Telegram-safe text
 
 ## Private Message Flow
@@ -74,16 +74,35 @@ Notes:
 
 ```mermaid
 flowchart TD
-    A["User code"] --> B["Sandbox process"]
+    A["User code"] --> R["Request file"]
+    R --> S["Supervisor in the sandbox container"]
+    S --> B["Confined worker process of this user"]
     B --> C["Fresh WebAssembly instance, capped heap"]
     C --> D["Guest runtime: console, formatter"]
     D --> E["Read the code: expression, script, function body, or TypeScript with types removed"]
     E --> F["Execute with interrupt handler"]
     F --> G["Bounded result string"]
-    G --> H["Back to the bot over IPC"]
+    G --> H["Answer file, checked by the bot"]
 ```
 
-- The child process holds the QuickJS engine and one spare runtime: a WebAssembly instance with a QuickJS runtime and context in it that already carry the guest runtime, built while the process is idle. Every run takes the spare, evaluates the user's code in it and drops it afterwards without tearing it down; the next spare is built once the reply is on its way. Nothing runs in a spare before the run that takes it. At start, the warm-up runs its four programs on one shared instance and builds one spare at the end, so a start builds two instances instead of five: 437 ms of CPU before and 265 ms after (medians of 20 starts, measured with `process.cpuUsage` around the warm-up on Windows). It is started with a minimal environment and without Bun's automatic `.env` loading, so it never sees the bot token, and it exits when the bot goes away.
+### The container
+
+The bot and the sandbox are two containers of one image and one checkout (`src/services/sandbox/container/`). The sandbox runs under gVisor and has no network, so the two share two small directories: `requests`, which only the bot can write, and `responses`, which only the sandbox can write.
+
+- The bot (`client.ts`) puts a request in place whole, by renaming it, and looks every 1 to 4 ms for a file of the same name in `responses`. The name is 128 random bits. It takes its request away when it has the answer or has given up, which also tells the sandbox to stop the run and drop the answer. The sandbox looks for requests every 20 ms, or every 3 ms for three seconds after something happened, because gVisor does not report changes that another container makes. A unix socket would need no looking, but gVisor lets a container share one only with a flag for every container of the server. An idle sandbox uses about 3% of a processor.
+- `status.json` is renewed every second and says which start of the sandbox this is and whether it refuses. The bot reads it before every run and during one: a status that is missing or over 5 s old means there is no sandbox, and another start than before means that the runs in progress are lost. A sandbox that has just gone away is waited for up to 8 s, so a run asked for during a restart is still done; after that the answer is that the code was not run.
+- `isolation.ts` has the sandbox refuse when it is not under gVisor, is root, has capabilities, a network interface or something named like a secret in its environment. The bot refuses on its own account when the sandbox has the same kernel, or its files the same owner, as itself.
+- The supervisor (`supervisor.ts`) keeps three workers. A worker belongs to the user whose code it ran first and is never given to another. It is kept 15 s for that user's next run, since an engine that has been used is faster, and 60 s at most, and then killed. One worker that nobody has used is kept ready. The bot does not send the sandbox any Telegram id, only a tag made with a random key.
+- A worker (`worker.ts`) reads what it needs, warms up, and installs a system call filter (`confine.ts`) before it says that it is ready. What is left is memory, threads, clocks and its two pipes, so killing it leaves nothing behind, and the workers and the supervisor are out of its reach although they have one uid. Starting one takes about half a second, and none is started next to somebody's run unless another user waits.
+- The supervisor passes on what a worker says without looking into it, up to 512 KB. The bot checks it (`protocol.ts`).
+
+With `UNSAFE_LOCAL_SANDBOX=1` (`processSandbox.ts`, `sandboxChild.ts`) the bot starts one child process itself and talks to it over IPC. That is for development, for the benchmark and for the tests of the engine.
+
+### The engine
+
+In the text below, the child is a worker of the container, or the bot's child process in development.
+
+- The child process holds the QuickJS engine and one spare runtime: a WebAssembly instance with a QuickJS runtime and context in it that already carry the guest runtime, built while the process is idle. Every run takes the spare, evaluates the user's code in it and drops it afterwards without tearing it down; the next spare is built once the reply is on its way. Nothing runs in a spare before the run that takes it. At start, the warm-up runs its four programs on one shared instance and builds one spare at the end, so a start builds two instances instead of five: 437 ms of CPU before and 265 ms after (medians of 20 starts, measured with `process.cpuUsage` around the warm-up on Windows). It is started without Bun's automatic `.env` loading.
 - A dropped instance is freed when the garbage collector gets to it, and the collector counts every instance as 16 MB however much of it was used. After a run that filled more than a few megabytes, or one around which the size of the process could not be read, the child collects at once, so a series of heavy runs does not pile up hundreds of megabytes of dead instances.
 - The instance's memory has a hard maximum. QuickJS's own memory limit counts allocations rather than bytes in the Emscripten build, so it is not what stops a memory bomb.
 - The guest runtime (`guest.js`) is evaluated when the spare is built, before any user code, with its comments and indentation removed first since QuickJS would only parse and discard them (a third less to parse). Parsing it is most of the cost of building a spare. Compile-only timings on Windows (medians of 8 blocks of 100 contexts) were 4.53 ms before and 4.22 ms after the console.table and error-wording parts moved out, and 6.72 ms before and 5.48 ms after in a second run on a loaded machine. It captures the built-ins it relies on, installs `console`, and turns results, errors and log lines into short strings, so nothing the guest controls is walked by the host.
@@ -91,8 +110,7 @@ flowchart TD
 - Text crosses the boundary as a C string, so the guest runtime makes it safe first: a NUL or another control character (except tab and line breaks) is written as `\xNN`, and a lone surrogate becomes U+FFFD. Without that, `"a\0b"` came back as `a`.
 - The code is tried as one expression, then as a script (the last statement's value is the result), then as a function body (`return`, top-level `await`), whose last statement is returned when it is an expression, as a script's is (`executionWrapper.ts` finds where it starts with the transpiler's REPL mode, and leaves the code where it is so line numbers hold). Code that parses as a script and awaits outside a function is read as a function body all the same: `x = await (y)` is also a script that calls something named `await`. If none parses, the types are stripped with Bun's transpiler and the same readings are tried again. The transpilers run outside the guest, so their macros are switched off: a macro import would otherwise execute there while the types are being removed.
 - `setTimeout`, `setInterval` and their `clear` functions live in the guest runtime, as do `queueMicrotask` and `performance.now()`, which adds the virtual time to the real time that has passed. The engine reads the time from `Date.now` of the process, so while the timers run the host adds the time they skipped to that function, and `Date` moves with the clock at no cost to a program that never sleeps. Once the promise queue is empty the host asks the guest to fire the earliest timer, repeating until none is left, so a sleep costs no real time and a run never holds the sandbox while it waits. A timer that keeps rescheduling itself, and an interval that is never cleared, run into the time limit like any other loop. What the callback of `queueMicrotask` or of a `FinalizationRegistry` throws is not the run's result: the guest runtime logs it as a browser does and the run goes on.
-- The child tells the bot when the guest's clock starts, and the bot waits for the timeout plus 150 ms from then (400 ms from the moment the run was sent if the child never says). If the child is still busy after that, it is killed and replaced (a replacement is ready in about 130 to 170 ms, measured on Windows and on Linux), and the run is reported as timed out. A process is killed outright; a worker thread kept running a stuck native call, and its memory, for seconds after being terminated.
-- If a process cannot be started in the environment, the bot logs it and runs QuickJS inside itself, which keeps the interrupt handler and the memory cap but not the hard kill.
+- The child says when the guest's clock starts, and the supervisor (the bot, in development) waits for the timeout plus 150 ms from then (400 ms from the moment the run was sent if the child never says). If the child is still busy after that, it is killed and replaced (a replacement is ready in about 130 to 170 ms, measured on Windows and on Linux), and the run is reported as timed out. A process is killed outright; a worker thread kept running a stuck native call, and its memory, for seconds after being terminated.
 
 ## Starting and Stopping
 
@@ -103,9 +121,11 @@ flowchart TD
 
 ## Security Model
 
-- Each execution is isolated: its own WebAssembly instance, runtime and context
+- Each execution is isolated: its own WebAssembly instance, runtime and context, in a confined process that serves one user, in a container under gVisor without a network. [SECURITY.md](SECURITY.md) says what each of these is for
+- Code is run in that container or not at all
 - CPU time is limited by the engine's interrupt handler and, as a backstop, by killing the process; memory is limited by the instance's maximum size
 - Host APIs are not exposed inside guest code
+- What comes back from the container is not trusted: its size, its fields and their limits are checked before anything is shown
 - Output size is bounded inside the sandbox
 - Per-user rate limits apply to private messages, edits and inline queries; a run that times out is charged extra
 - Each user also has a budget of sandbox time per window, counted in the milliseconds their runs took and shared by private messages and inline queries. The request limits count runs, and a run can cost a millisecond or the whole timeout; the budget is what stops one account from holding the sandbox for a large share of the time

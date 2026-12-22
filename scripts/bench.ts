@@ -115,7 +115,7 @@ function peakMb(process_: Bun.Subprocess): number {
 const cpuMs = (process: Bun.Subprocess) => Number(process.resourceUsage()?.cpuTime.total ?? 0n) / 1000;
 
 const startedAt = performance.now();
-const sandbox = await createSandbox({});
+const sandbox = await createSandbox({}, true);
 const readyMs = performance.now() - startedAt;
 console.log(`runtime: ${sandbox.constructor.name}, bun ${Bun.version}, ${process.platform}`);
 
@@ -147,7 +147,7 @@ for (const [name, code] of [PROGRAMS[0], PROGRAMS[1], PROGRAMS[7]]) {
 }
 
 console.log(`\nchild process over ${SOAK_RUNS} runs of the programs above, mixed:`);
-const soak = await createSandbox({});
+const soak = await createSandbox({}, true);
 const child = await childProcess(soak);
 if (child) {
   const rssBefore = residentMb(child.pid);
@@ -168,7 +168,7 @@ if (child) {
   // one costs far more than a run, so the cost of a run is the difference
   // between two children that did different numbers of them.
   const cpuAfter = async (runs: number): Promise<number> => {
-    const counted = await createSandbox({});
+    const counted = await createSandbox({}, true);
     const countedChild = await childProcess(counted);
     for (let run = 1; run <= runs; run++) {
       await counted.execute(PROGRAMS[run % PROGRAMS.length][1]);
@@ -186,7 +186,7 @@ if (child) {
 
 console.log(`\nruns that each fill a good part of the memory cap, ${HEAVY_RUNS} back to back:`);
 {
-  const heavy = await createSandbox({});
+  const heavy = await createSandbox({}, true);
   const heavyChild = await childProcess(heavy);
   if (heavyChild) {
     const before = residentMb(heavyChild.pid);

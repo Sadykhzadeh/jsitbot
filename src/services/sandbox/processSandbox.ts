@@ -84,7 +84,8 @@ interface Child {
 }
 
 /**
- * Runs guest code in a child process so a stuck run can be killed. The
+ * For development and tests: the bot that serves people uses the sandbox
+ * container (container/client.ts). Runs guest code in a child process so a stuck run can be killed. The
  * interrupt handler cannot stop a native call that never returns to the
  * interpreter (joining a 2**28-element array), and a worker thread cannot be
  * taken out of one either. A run that has not reported back shortly after its

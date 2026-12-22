@@ -16,7 +16,7 @@ function fail(message: string): never {
 
 const [unknownArgument] = Bun.argv.slice(2);
 if (unknownArgument !== undefined) {
-  console.error(`Unknown argument "${unknownArgument}". The bot takes no arguments; its only setting is BOT_TOKEN in .env.`);
+  console.error(`Unknown argument "${unknownArgument}". The bot takes no arguments; it is set up in .env, see .env.example.`);
   process.exit(2);
 }
 

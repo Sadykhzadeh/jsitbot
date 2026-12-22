@@ -1,9 +1,10 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 
 import { createBot } from "../src/bot/createBot";
 import { loadEnv } from "../src/config/env";
 import { createRunStats } from "../src/runtime/stats";
 import { createApiGuard } from "../src/runtime/telegramApi";
+import { ContainerSandboxService } from "../src/services/sandbox/container/client";
 
 const TOKEN = "123456789:AAHsecretValue0123456789abcdefghijk";
 const BOT_ID = 999;
@@ -38,7 +39,7 @@ describe("a bot from createBot", () => {
   });
 
   test("answers a message that arrives before its sandbox is ready", async () => {
-    const env = loadEnv({ BOT_TOKEN: TOKEN });
+    const env = loadEnv({ BOT_TOKEN: TOKEN, UNSAFE_LOCAL_SANDBOX: "1" });
     const { bot, sandboxReady } = await createBot(env, createRunStats(), createApiGuard(env.telegramApi), `http://127.0.0.1:${server.port}`);
     // What bot.start does before it polls.
     await bot.init();
@@ -64,8 +65,40 @@ describe("a bot from createBot", () => {
     await (await sandboxReady).dispose?.();
   });
 
-  test("reports a sandbox that cannot start", async () => {
+  test("keeps answering, and says that the code was not run, while there is no sandbox", async () => {
+    const quiet = spyOn(console, "error").mockImplementation(() => undefined);
     const env = loadEnv({ BOT_TOKEN: TOKEN });
+    const { bot } = await createBot(
+      env,
+      createRunStats(),
+      createApiGuard(env.telegramApi),
+      `http://127.0.0.1:${server.port}`,
+      async () => new ContainerSandboxService({ directory: "/nowhere", restartGraceMs: 0 }),
+    );
+    await bot.init();
+    sent.length = 0;
+
+    await bot.handleUpdate({
+      update_id: 2,
+      message: {
+        message_id: 2,
+        date: 0,
+        chat: { id: 43, type: "private", first_name: "T" },
+        from: { id: 43, is_bot: false, first_name: "T" },
+        text: "6 * 7",
+      },
+    });
+    for (let waited = 0; sent.length === 0 && waited < 5_000; waited += 10) {
+      await Bun.sleep(10);
+    }
+    quiet.mockRestore();
+
+    expect(sent).toHaveLength(1);
+    expect(sent[0].text).toContain("The sandbox is unavailable, so the code was not run");
+  });
+
+  test("reports a sandbox that cannot start", async () => {
+    const env = loadEnv({ BOT_TOKEN: TOKEN, UNSAFE_LOCAL_SANDBOX: "1" });
     const { sandboxReady } = await createBot(
       env,
       createRunStats(),

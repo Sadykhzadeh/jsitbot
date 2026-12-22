@@ -15,7 +15,7 @@ function variablesRead(): string[] {
       if (typeof key === "string") {
         read.add(key);
       }
-      return VALID_TOKEN;
+      return key === "BOT_TOKEN" ? VALID_TOKEN : undefined;
     },
   });
 

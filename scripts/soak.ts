@@ -105,7 +105,7 @@ async function startBot(telegram: FakeTelegram): Promise<Started> {
   const bot = Bun.spawn(
     [process.execPath, "--preload", "./scripts/useFakeTelegram.ts", "src/index.ts"],
     {
-      env: { ...process.env, BOT_TOKEN: "123456:fake-token", FAKE_TELEGRAM: telegram.url },
+      env: { ...process.env, BOT_TOKEN: "123456:fake-token", UNSAFE_LOCAL_SANDBOX: "1", FAKE_TELEGRAM: telegram.url },
       stdout: "pipe",
       stderr: "pipe",
     },

@@ -185,8 +185,10 @@ To add snippets, append them to a corpus file, separated by a line that holds on
 
 ## Security
 
-- Fresh WebAssembly instance and QuickJS runtime per execution; nothing survives into the next run
-- Runs in a separate process that has none of the bot's configuration. A run that has not reported back 150 ms after its timeout gets the process killed and replaced (400 ms if the process has not yet started it), so even a single native call that never returns cannot hold the bot or keep eating memory
+- Runs in a container of its own under [gVisor](https://gvisor.dev), which has no network, no part of the bot's configuration, its files or its processes, and another user. The bot and the container share two directories for requests and answers and nothing else; the bot has no access to Docker
+- When that container is missing, or is not under gVisor, the bot answers that the code was not run. There is no less safe way it falls back to
+- Fresh WebAssembly instance and QuickJS runtime per execution, in a process that serves one user and cannot open files, make connections or start or touch other processes; nothing survives into the run of another user
+- A run that has not reported back 150 ms after its timeout gets its process killed and replaced (400 ms if the process has not yet started it), so even a single native call that never returns cannot hold the sandbox or keep eating memory
 - Hard memory cap on the WebAssembly heap (QuickJS's own limit does not see large allocations in the Emscripten build)
 - Timeout enforced by the engine's interrupt handler, with a clock that starts when the guest does
 - Output is bounded inside the sandbox: at most 50 console lines of 2000 characters and a 4000-character result, whatever the code prints
@@ -220,10 +222,11 @@ bun install
 cp .env.example .env
 ```
 
-Put your token in `.env`:
+Put your token in `.env`, and say that this bot is for development, since it has no [sandbox container](#the-sandbox-container):
 
 ```env
 BOT_TOKEN=your_telegram_bot_token
+UNSAFE_LOCAL_SANDBOX=1
 ```
 
 Start the bot:
@@ -232,7 +235,7 @@ Start the bot:
 bun run start
 ```
 
-It prints `Bot started as @your_bot_name` once it is polling. Bun loads `.env` from the directory it is started in, so start the bot from the project folder, or name the file with `bun --env-file=/path/to/.env src/index.ts`. The sandbox process is started without `.env` and without the rest of the bot's environment.
+It prints `Bot started as @your_bot_name` once it is polling. Bun loads `.env` from the directory it is started in, so start the bot from the project folder, or name the file with `bun --env-file=/path/to/.env src/index.ts`. The sandbox process is started without `.env` and without the rest of the bot's environment. It is a child process of the bot all the same, with the bot's user and its network, so do not let strangers use a bot that is started like this.
 
 ### Getting a bot token
 
@@ -248,7 +251,26 @@ bun test
 bun run typecheck
 ```
 
-The tests need no token and no network.
+The tests need no token and no network. Those in `test/gvisor` need a container under gVisor and are skipped, with a line that says so, everywhere else. To run them, with `runsc` installed as a Docker runtime:
+
+```bash
+docker run --rm --runtime runsc --network none --user 1000:1000 -e HOME=/tmp -e REQUIRE_GVISOR=1 \
+  -v "$PWD":/w:ro -w /w oven/bun:1.4.4-slim bun test test/gvisor
+```
+
+## The sandbox container
+
+A bot that other people use needs a second container, started from the same checkout, that runs their code:
+
+- command `bun run --no-env-file src/services/sandbox/container/main.ts`, with a Bun image for linux x64
+- runtime `runsc`, no network, a uid that is not the bot's, a read-only root, no capabilities, `no-new-privileges`, no variables of the bot, and limits on memory, processors and processes (640 MB, 2 processors and 256 processes are enough: a hundred programs that fill their memory, four users at a time, took it to 395 MB)
+- the code read-only: `src` and `node_modules` are all it needs
+- two volumes, best on a tmpfs with a size limit: `/sandbox/requests`, owned by the bot's uid, writable in the bot's container and read-only in this one, and `/sandbox/responses`, owned by the sandbox's uid, the other way round
+- health check `bun run --no-env-file src/services/sandbox/container/health.ts`
+
+The container checks at its start that it is under gVisor, has no network and is not root, and the bot checks that it has another kernel and another user than its own. When one of these does not hold, the bot logs `Code is not being run: ...` and tells whoever sends code that it was not run. The two containers can be started and restarted in any order.
+
+`scripts/containers.ts` measures what a run costs between two such containers and searches the sandbox for the bot's token; the comment at its top says how to start it.
 
 ## Scripts
 
@@ -258,17 +280,18 @@ The tests need no token and no network.
 | `bun run start` | Runs `src/index.ts` |
 | `bun run test` | Runs the test suite (`bun test`) |
 | `bun run typecheck` | Type-checks `src`, `test` and `scripts` with `tsc --noEmit` |
-| `bun run bench` | Starts the sandbox the way the bot does and prints startup time, first-run latency and warm p50/p95 for a few typical programs. `--runs=150` sets how many runs each latency measurement takes |
+| `bun run bench` | Starts the sandbox in a child process, as in development, and prints startup time, first-run latency and warm p50/p95 for a few typical programs. `--runs=150` sets how many runs each latency measurement takes |
 | `bun run soak` | Starts the real bot against a local stand-in for the Telegram API and prints start-up time, the memory of the bot and its sandbox process, and how a burst of messages is answered. `--starts=7` sets how many starts are timed, `--messages=300` the size of the burst, `--users=60` how many users send it, `--latency=30` the milliseconds each call to the stand-in takes, and `--limit=30` makes it refuse sends above 30 a second, as Telegram does |
 | `bun run compat` | Compares the sandbox output with Node 26 for every snippet in `scripts/node-diff/corpus`; needs `NODE26`, see [Running the comparison](#running-the-comparison) |
 
 ## Configuration
 
-The only setting read from the environment is the token:
+Two settings are read from the environment:
 
 | Variable | Required | Meaning |
 | --- | --- | --- |
 | `BOT_TOKEN` | yes | Telegram bot token from @BotFather, as `<digits>:<letters, digits, _ and ->`. The bot stops at start with a one-line message when it is missing, malformed, refused by Telegram or when Telegram cannot be reached |
+| `UNSAFE_LOCAL_SANDBOX` | no | `1` runs code in a child process of the bot instead of the [sandbox container](#the-sandbox-container). For development and tests only; leave it unset where the bot serves other people |
 
 Everything else is a constant in the source, so a change to a limit is a code change and goes through review and tests:
 
@@ -278,13 +301,14 @@ Everything else is a constant in the source, so a change to a limit is a code ch
 | Console lines, console line length, result length | `src/bot/createBot.ts` |
 | Defaults used by the sandbox on its own (the benchmark, the tests) | `src/services/sandbox/types.ts` |
 
-If the sandbox process cannot be started on your machine, the bot logs it and runs QuickJS inside its own process instead. That keeps the interrupt handler and the memory cap but not the hard kill, so look for `Sandbox process is unavailable` in the log before you expose a bot to other people.
+With `UNSAFE_LOCAL_SANDBOX=1` the bot says so in the log at every start, and stops when the process cannot be started or when there is a sandbox container it should use.
 
 ## What It Prints
 
 One line per event, and never the code people send or the answers built from it:
 
 - `Bot started as @name`, once it is polling
+- `Code is not being run: ...`, once, when the sandbox container is missing or not shut in as it should be, and `The sandbox is available again` when that is over
 - `Last 60s: ...`, a line of counts (updates, the most calls to Telegram waiting at once, waits for a 429, retries, runs, timeouts, the slowest run, memory) every minute while the bot is busy, and nothing while it is idle
 - `Bot error in message#123: sendMessage failed with 429: ...`, when an update could not be handled: the kind of update and what failed, not what was in it
 - `Could not publish the command menu: setMyCommands failed with ...`, when the menu cannot be published at startup; the bot keeps running without it
@@ -298,7 +322,7 @@ One line per event, and never the code people send or the answers built from it:
 src/bot/               grammY handlers, message formatting
 src/security/          rate limiter and input guards
 src/runtime/           calls to Telegram (spacing, retries), shutdown, logs
-src/services/sandbox/  the QuickJS sandbox, its child process and the guest runtime
+src/services/sandbox/  the QuickJS sandbox, the container it runs in and the guest runtime
 src/config/            limits and environment
 src/utils/             MarkdownV2 escaping and text helpers
 test/                  tests, run with bun test

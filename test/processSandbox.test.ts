@@ -166,8 +166,8 @@ describe("ProcessSandboxService", () => {
 });
 
 describe("createSandbox", () => {
-  test("hands back a process-backed sandbox that is ready to answer", async () => {
-    const created = await createSandbox(options);
+  test("hands back a process-backed sandbox that is ready to answer, when told to", async () => {
+    const created = await createSandbox(options, true);
 
     try {
       expect(created).toBeInstanceOf(ProcessSandboxService);

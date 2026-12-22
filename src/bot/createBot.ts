@@ -35,7 +35,7 @@ export async function createBot(
     maxLogs: 50,
     maxLogLength: 2_000,
     maxResultLength: 4_000,
-  }).then((service) => countRuns(service, runStats));
+  }, config.unsafeLocalSandbox).then((service) => countRuns(service, runStats));
   // A failure while the token is checked is not an unhandled rejection: the
   // caller still gets it from sandboxReady.
   sandboxReady.catch(() => undefined);
@@ -43,7 +43,7 @@ export async function createBot(
   const botUsername = me.username ?? "jsitbot";
 
   const sandbox: SandboxService = {
-    execute: async (code) => (await sandboxReady).execute(code),
+    execute: async (code, owner) => (await sandboxReady).execute(code, owner),
   };
   const rateLimiter = new SlidingWindowRateLimiter();
   const timeBudget = new SandboxTimeBudget();
