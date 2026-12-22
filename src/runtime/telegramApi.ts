@@ -1,4 +1,4 @@
-import { GrammyError, type Transformer } from "grammy";
+import { GrammyError, HttpError, type Transformer } from "grammy";
 
 import { describeAnyError } from "./logError";
 
@@ -52,6 +52,16 @@ const REPEATABLE = new Set([
   "getMe",
   "deleteWebhook",
 ]);
+
+// What a failed connection is called, by the runtime or by the system.
+const NOT_CONNECTED = new Set(["ConnectionRefused", "FailedToOpenSocket", "ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN"]);
+
+/** Whether a call failed before there was a connection to send it on, so Telegram cannot have seen it. */
+function neverSent(error: unknown): boolean {
+  const cause = error instanceof HttpError ? error.error : error;
+  const code = cause instanceof Error ? (cause as Error & { code?: unknown }).code : undefined;
+  return typeof code === "string" && NOT_CONNECTED.has(code);
+}
 
 const SERVER_ERROR_BACKOFF_MS = 250;
 
@@ -190,7 +200,7 @@ export function createApiGuard(
         try {
           response = await previous(method, payload, combined as never);
         } catch (error) {
-          if (attempt >= policy.attempts || !REPEATABLE.has(method) || signal?.aborted) {
+          if (attempt >= policy.attempts || !(REPEATABLE.has(method) || neverSent(error)) || signal?.aborted) {
             throw error;
           }
           stats.failedOver++;
