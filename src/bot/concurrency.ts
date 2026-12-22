@@ -15,11 +15,25 @@ interface UserQueue {
   count: number;
 }
 
-interface PendingEdit {
-  /** The arrival number of the newest edit of this message. */
+/** Updates of which each one makes the ones before it pointless. */
+interface Series {
+  /** The arrival number of the newest update of the series. */
   latest: number;
-  /** Edits of this message that have arrived and are not finished. */
+  /** Updates of the series that have arrived and are not finished. */
   pending: number;
+}
+
+/**
+ * The series an update belongs to: the edits of one message, or the inline
+ * queries of one user, who gets one with every keystroke and is only shown the
+ * answer to the last.
+ */
+function seriesOf(ctx: Context): string | undefined {
+  if (ctx.editedMessage !== undefined) {
+    return `edit:${ctx.editedMessage.chat.id}:${ctx.editedMessage.message_id}`;
+  }
+
+  return ctx.inlineQuery !== undefined ? `inline:${ctx.inlineQuery.from.id}` : undefined;
 }
 
 /**
@@ -37,7 +51,8 @@ interface PendingEdit {
  * an edit waiting is not dropped, since it replaces that one: an edit that was
  * dropped would leave the answer to the message showing an earlier version of
  * it. Of several edits of one message only the newest is handled, when its turn
- * comes. When `limit` updates are in progress, polling waits for a free place.
+ * comes. The same holds for the inline queries of a user: dropping one would leave
+ * what they typed last without an answer. When `limit` updates are in progress, polling waits for a free place.
  */
 export type ConcurrentMiddleware<C extends Context> = MiddlewareFn<C> & {
   /**
@@ -55,7 +70,7 @@ export function handleConcurrently<C extends Context>(
   policy: ConcurrencyPolicy,
 ): ConcurrentMiddleware<C> {
   const users = new Map<number, UserQueue>();
-  const editsPending = new Map<string, PendingEdit>();
+  const pendingSeries = new Map<string, Series>();
   const waiting: Array<() => void> = [];
   let running = 0;
   let arrivals = 0;
@@ -93,14 +108,13 @@ export function handleConcurrently<C extends Context>(
     }
 
     const userId = ctx.from?.id;
-    const editKey =
-      ctx.editedMessage !== undefined ? `${ctx.editedMessage.chat.id}:${ctx.editedMessage.message_id}` : undefined;
-    const pendingEdit = editKey === undefined ? undefined : editsPending.get(editKey);
+    const seriesKey = seriesOf(ctx);
+    const pending = seriesKey === undefined ? undefined : pendingSeries.get(seriesKey);
 
     let own: UserQueue | undefined;
     if (userId !== undefined) {
       own = users.get(userId);
-      if (own && own.count >= policy.perUser && !pendingEdit) {
+      if (own && own.count >= policy.perUser && !pending) {
         return;
       }
       if (!own) {
@@ -109,14 +123,14 @@ export function handleConcurrently<C extends Context>(
       }
     }
 
-    let edit: PendingEdit | undefined;
+    let series: Series | undefined;
     let arrival = 0;
-    if (editKey !== undefined) {
-      edit = pendingEdit ?? { latest: 0, pending: 0 };
-      edit.pending++;
+    if (seriesKey !== undefined) {
+      series = pending ?? { latest: 0, pending: 0 };
+      series.pending++;
       arrival = ++arrivals;
-      edit.latest = arrival;
-      editsPending.set(editKey, edit);
+      series.latest = arrival;
+      pendingSeries.set(seriesKey, series);
     }
 
     taken++;
@@ -129,12 +143,12 @@ export function handleConcurrently<C extends Context>(
     const place = earlier ? earlier.then(takePlace) : takePlace();
 
     const finished = place
-      .then(() => (edit && edit.latest !== arrival ? undefined : next()))
+      .then(() => (series && series.latest !== arrival ? undefined : next()))
       .catch((error) => report(error, ctx))
       .finally(() => {
         taken--;
-        if (edit && editKey !== undefined && --edit.pending === 0) {
-          editsPending.delete(editKey);
+        if (series && seriesKey !== undefined && --series.pending === 0) {
+          pendingSeries.delete(seriesKey);
         }
         if (own && --own.count === 0 && userId !== undefined) {
           users.delete(userId);

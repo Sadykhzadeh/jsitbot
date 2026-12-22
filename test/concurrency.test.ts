@@ -343,6 +343,33 @@ describe("with the real handlers", () => {
     expect(harness.callsTo("sendMessage")).toHaveLength(1);
   });
 
+  test("an inline query typed while an earlier one runs is answered, and the ones in between are not run", async () => {
+    let letGo!: () => void;
+    const hold = new Promise<void>((resolve) => (letGo = resolve));
+    const ran: string[] = [];
+    const real = new QuickJsSandboxService({ timeoutMs: 10_000 });
+    const sandbox: SandboxService = {
+      async execute(code) {
+        ran.push(code);
+        await hold;
+        return real.execute(code);
+      },
+    };
+    const harness = createHarness({ concurrency: policy, sandbox });
+
+    // Each keystroke is a query of its own, and there are more of them than a user may have waiting.
+    const typed = ["6 *", "6 * 7", "6 * 70", "6 * 700", "6 * 7000"];
+    for (const query of typed) {
+      await harness.inlineQuery(query);
+    }
+    letGo();
+    await harness.settled();
+
+    expect(ran).toEqual(["6 *", "6 * 7000"]);
+    const last = harness.callsTo("answerInlineQuery").at(-1)?.payload.results[0];
+    expect(last.input_message_content.message_text).toContain("42000");
+  });
+
   test("answers many users in the time Telegram needs for a few", async () => {
     // A reply is only taken by Telegram once eight are waiting for it together (or a second has
     // passed), so the groups are of eight only if the eight places are in use at once.
