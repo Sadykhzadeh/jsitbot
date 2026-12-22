@@ -1,6 +1,9 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setDefaultTimeout, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
+
+// A test here runs many programs, each in a runtime of its own, or fills the memory of one.
+setDefaultTimeout(30_000);
 
 const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 

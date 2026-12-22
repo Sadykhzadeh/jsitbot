@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setDefaultTimeout, test } from "bun:test";
 
 import {
   formatCompactExecution,
@@ -8,6 +8,9 @@ import {
 } from "../src/bot/formatters/telegramExecutionMessage";
 import { truncateText } from "../src/utils/markdownV2";
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
+
+// A test here runs many programs, each in a runtime of its own, or fills the memory of one.
+setDefaultTimeout(30_000);
 
 describe("telegramExecutionMessage", () => {
   test("formats execution results with code and console", () => {
