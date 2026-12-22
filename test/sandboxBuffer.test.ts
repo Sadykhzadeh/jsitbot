@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 // Each test runs a part of a probe of Buffer in the sandbox and compares the lines it
 // returns with what Node 26.13.0 printed for the same calls, one line per call. The

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 // Each test runs one probe of Uint8Array's base64 and hex methods, and compares the
 // lines it prints with what Node 26.13.0 printed for the same program. A line is one

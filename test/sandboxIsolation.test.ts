@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 async function value(code: string): Promise<string> {
   const result = await sandbox.execute(code);

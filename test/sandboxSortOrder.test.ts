@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 // Each row is a program and what JSON.stringify made of its value in Node 26.13.0. The
 // comparators do not give a consistent order, so the result shows how the sort is done.

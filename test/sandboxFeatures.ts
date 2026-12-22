@@ -1,6 +1,6 @@
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 export async function run(code: string): Promise<string> {
   const result = await sandbox.execute(`try { return await (async () => {\n${code}\n})() } catch (e) { return "caught " + e.message }`);

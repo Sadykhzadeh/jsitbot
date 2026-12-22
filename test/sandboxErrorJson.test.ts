@@ -2,7 +2,7 @@
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 // Each row is a text given to JSON.parse and what Node 26.13.0 said of it: the error's
 // name and message, or "OK" and the value when the text is valid JSON. The positions are

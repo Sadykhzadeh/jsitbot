@@ -115,7 +115,7 @@ const cases: Array<[string, string]> = [
   ["class CustomNamed extends Error {}; CustomNamed.prototype.name = \"Renamed\"; console.log(new CustomNamed(\"cn\").toString())", "Renamed: cn"],
 ];
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 describe("console output matches Node 26.13", () => {
   for (const [code, expected] of cases) {

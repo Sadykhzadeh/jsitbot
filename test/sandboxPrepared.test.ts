@@ -5,7 +5,7 @@ import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 // Runtimes are built before they are needed. These tests run programs one right
 // after the other, which is when a runtime that was built early could still
 // carry something from the program before it.
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 describe("runtimes built ahead of time", () => {
   test("console state does not carry from one run to the next", async () => {

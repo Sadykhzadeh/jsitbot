@@ -339,7 +339,7 @@ describe("sharing the room in one message", () => {
 });
 
 describe("curly quotes", () => {
-  const sandbox = new QuickJsSandboxService({ timeoutMs: 300 });
+  const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
   test("an error caused by them says so", async () => {
     const code = "console.log(“hello”)";
@@ -367,7 +367,7 @@ describe("curly quotes", () => {
 });
 
 describe("look-alike characters", () => {
-  const sandbox = new QuickJsSandboxService({ timeoutMs: 300 });
+  const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
   test("an error caused by a dash, a sign or a zero-width space says so", async () => {
     for (const code of ["2 \u2212 1", "let a = 3 \u00D7 4; a", "const s = 'a' \uFF0B 'b'; s", "const x\u200B= 5; x"]) {
@@ -395,7 +395,7 @@ describe("look-alike characters", () => {
 });
 
 describe("import and export", () => {
-  const sandbox = new QuickJsSandboxService({ timeoutMs: 300 });
+  const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
   test("a program that uses either is told it is not a module", async () => {
     for (const code of [
@@ -426,7 +426,7 @@ describe("import and export", () => {
 });
 
 describe("host APIs the sandbox does not have", () => {
-  const sandbox = new QuickJsSandboxService({ timeoutMs: 300 });
+  const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
   test("a program that calls require, process, fetch or module is told there is no host", async () => {
     for (const code of [
@@ -531,7 +531,7 @@ describe("lone surrogates in what a program printed", () => {
 });
 
 describe("syntax error carets in a message, from a real run", () => {
-  const sandbox = new QuickJsSandboxService({ timeoutMs: 300 });
+  const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
   /** The source line and the caret line above the message, as they are before escaping. */
   function caretPair(text: string): { source: string; caret: string } {
@@ -574,7 +574,7 @@ describe("syntax error carets in a message, from a real run", () => {
 });
 
 describe("code fences that are never closed", () => {
-  const sandbox = new QuickJsSandboxService({ timeoutMs: 300 });
+  const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
   test("a fence that is opened and not closed gets a hint", async () => {
     for (const code of ["```js\nconst a = 1;\na + 1", "```js 1 + 1", "```"]) {

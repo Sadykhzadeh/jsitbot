@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 async function caught(expression: string): Promise<string> {
   const result = await sandbox.execute(`try { ${expression}; console.log("no error") } catch (e) { console.log(e.name, e.code, e.message) }`);

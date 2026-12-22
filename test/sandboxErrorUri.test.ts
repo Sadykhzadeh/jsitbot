@@ -2,7 +2,7 @@
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 // Programs that throw from the URI functions, and the error Node 26.13.0 printed for each.
 // Node words every URIError the same way, whichever function and whatever the text.

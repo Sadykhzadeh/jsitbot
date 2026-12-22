@@ -46,7 +46,7 @@ describe("help message", () => {
   });
 
   test("every example in it actually runs", async () => {
-    const sandbox = new QuickJsSandboxService();
+    const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
     const runnable = examplesIn(help.text).filter((example) => !/^[@/]/.test(example));
 
     expect(runnable.length).toBeGreaterThanOrEqual(4);

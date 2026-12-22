@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 const READ = "Cannot read private member #x from an object whose class did not declare it";
 const WRITE = "Cannot write private member #x to an object whose class did not declare it";

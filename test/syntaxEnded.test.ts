@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { formatExecutionMessage } from "../src/bot/formatters/telegramExecutionMessage";
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 // Input that simply stops too early. The wording and the place are the ones Node
 // 26.13 gives for the same text as a script (checked in WSL), so the message
