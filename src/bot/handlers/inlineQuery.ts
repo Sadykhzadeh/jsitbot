@@ -151,7 +151,7 @@ export function registerInlineQueryHandler(bot: Bot, options: InlineQueryHandler
       return;
     }
 
-    const execution = await options.sandbox.execute(code);
+    const execution = await options.sandbox.execute(code, String(ctx.from.id));
     options.timeBudget.record(budgetKey, execution.durationMs, options.timeBudgetPolicy);
     if (execution.timedOut) {
       options.rateLimiter.charge(

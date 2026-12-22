@@ -23,7 +23,11 @@ export interface SandboxExecutionFailure {
 export type SandboxExecution = SandboxExecutionSuccess | SandboxExecutionFailure;
 
 export interface SandboxService {
-  execute(code: string): Promise<SandboxExecution>;
+  /**
+   * `owner` tells the users apart: a sandbox that keeps a process between runs
+   * keeps one per owner, and a run without one shares its process with nobody.
+   */
+  execute(code: string, owner?: string): Promise<SandboxExecution>;
   /** Gets everything the first run would otherwise pay for out of the way. */
   warmUp?(): Promise<void>;
   /** Releases processes or instances held by the service. */

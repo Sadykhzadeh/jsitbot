@@ -338,8 +338,11 @@ export class QuickJsSandboxService implements SandboxService {
     return prepared;
   }
 
-  /** `onStart` is called when the guest's clock starts, just before its code does. */
-  async execute(code: string, onStart?: () => void): Promise<SandboxExecution> {
+  /**
+   * Every run has an instance of its own, so the owner makes no difference here.
+   * `onStart` is called when the guest's clock starts, just before its code does.
+   */
+  async execute(code: string, _owner?: string, onStart?: () => void): Promise<SandboxExecution> {
     return this.run(code, onStart, () => this.takePrepared());
   }
 

@@ -29,13 +29,13 @@ function compact(source: string): string {
   }
 }
 
-const read = (path: string) => compact(readFileSync(new URL(path, import.meta.url), "utf8"));
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
 let runtimeSource: string | undefined;
 
 /** Source of the runtime that is installed in every context before user code. */
 export function guestRuntimeSource(): string {
-  runtimeSource ??= read("./guest.js");
+  runtimeSource ??= compact(read("./guest.js"));
   return runtimeSource;
 }
 
@@ -46,7 +46,26 @@ export function guestRuntimeSource(): string {
  * that does not use them does not pay for parsing them.
  */
 const EXTRA_NAMES = ["nodewording", "table", "clone", "encoding", "url", "crypto", "collate", "date", "datestring", "number", "intl", "events", "proxy", "digest", "width", "bytes", "weakref", "buffer", "disposable", "blob", "arrays", "casing", "wording", "ranges", "bigint", "jsonparse", "circular", "relativetime", "rawjson"];
+const extraFiles = new Map<string, string>();
 const extraSources = new Map<string, string>();
+
+function readExtra(name: string): string {
+  let text = extraFiles.get(name);
+  if (text === undefined) {
+    text = read(`./extras/${name}.js`);
+    extraFiles.set(name, text);
+  }
+  return text;
+}
+
+/**
+ * Does now what is otherwise done at the first use, for a process that is about
+ * to lose its access to files: a new transpiler looks at the file system too.
+ */
+export function prepareToLoseFiles(): void {
+  EXTRA_NAMES.forEach(readExtra);
+  readAsRepl("0");
+}
 
 /** Source of the part called `name`, or undefined for a name that is not one. */
 export function guestExtra(name: string): string | undefined {
@@ -56,7 +75,7 @@ export function guestExtra(name: string): string | undefined {
 
   let source = extraSources.get(name);
   if (source === undefined) {
-    source = read(`./extras/${name}.js`);
+    source = compact(readExtra(name));
     if (name === "intl") {
       // The guest's dates are in the time zone of this process, so that is the zone
       // Intl.DateTimeFormat reports. QuickJS cannot tell the name of it.

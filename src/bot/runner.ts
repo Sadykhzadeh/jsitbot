@@ -79,7 +79,7 @@ export function createRunner(options: RunnerOptions) {
       );
     }
 
-    const execution = await options.sandbox.execute(code);
+    const execution = await options.sandbox.execute(code, String(userId));
     options.timeBudget.record(budgetKey, execution.durationMs, options.timeBudgetPolicy);
     if (execution.timedOut) {
       options.rateLimiter.charge(rateKey(userId), options.rateLimitPolicy, TIMEOUT_PENALTY_REQUESTS);

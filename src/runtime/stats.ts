@@ -23,8 +23,8 @@ export function createRunStats(): RunStats {
 /** Hands every run to `sandbox` and counts it in `stats`. */
 export function countRuns(sandbox: SandboxService, stats: RunStats): SandboxService {
   return {
-    async execute(code: string): Promise<SandboxExecution> {
-      const execution = await sandbox.execute(code);
+    async execute(code: string, owner?: string): Promise<SandboxExecution> {
+      const execution = await sandbox.execute(code, owner);
       stats.runs++;
       if (execution.timedOut) {
         stats.timedOut++;
