@@ -3,14 +3,14 @@ import { Bot, GrammyError } from "grammy";
 import { inspect } from "node:util";
 import type { Update, UserFromGetMe } from "grammy/types";
 
-import { handleConcurrently } from "../src/bot/concurrency";
+import { type ConcurrencyPolicy, handleConcurrently } from "../src/bot/concurrency";
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 import type { SandboxService } from "../src/services/sandbox/types";
 import { createHarness } from "./helpers/botHarness";
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function createBot(policy: { limit: number; perUser: number }) {
+function createBot(policy: ConcurrencyPolicy) {
   const bot = new Bot("1:test", {
     botInfo: { id: 1, is_bot: true, first_name: "B", username: "b" } as UserFromGetMe,
   });
@@ -21,12 +21,15 @@ function createBot(policy: { limit: number; perUser: number }) {
   bot.use(handleConcurrently(bot, policy));
 
   let nextId = 1;
-  const message = (userId: number, text: string): Update => ({
+  const message = (userId: number, text: string, groupId?: number): Update => ({
     update_id: nextId++,
     message: {
       message_id: nextId,
       date: 0,
-      chat: { id: userId, type: "private", first_name: "U" },
+      chat:
+        groupId === undefined
+          ? { id: userId, type: "private", first_name: "U" }
+          : { id: groupId, type: "supergroup", title: "G" },
       from: { id: userId, is_bot: false, first_name: "U" },
       text,
     },
@@ -251,6 +254,34 @@ describe("handling updates concurrently", () => {
     await until(() => started.length === 5);
 
     expect(started).toEqual(["a1", "b1", "c1", "a2", "a3"]);
+  });
+
+  test("a group whose answers are held up does not keep the other chats from theirs", async () => {
+    const { bot, message, poll } = createBot({ limit: 4, perUser: 3, perChat: 2 });
+    const finished: string[] = [];
+    let mostOfGroup = 0;
+    let ofGroup = 0;
+    let letGo!: () => void;
+    const hold = new Promise<void>((resolve) => (letGo = resolve));
+    bot.on("message:text", async (ctx) => {
+      if (ctx.chat.type === "supergroup") {
+        mostOfGroup = Math.max(mostOfGroup, ++ofGroup);
+        await hold;
+        ofGroup--;
+      }
+      finished.push(ctx.message.text);
+    });
+
+    // As many as there are places, each from a different member. The poll goes on past them.
+    const group = [1, 2, 3, 4, 5].map((userId) => message(userId, `group ${userId}`, -100));
+    await poll(...group, message(6, "private"));
+    await until(() => finished.length === 1);
+    expect(finished).toEqual(["private"]);
+
+    letGo();
+    await until(() => finished.length === 6);
+    expect(finished).toEqual(["private", "group 1", "group 2", "group 3", "group 4", "group 5"]);
+    expect(mostOfGroup).toBe(2);
   });
 
   test("a user can send again once earlier updates have finished", async () => {

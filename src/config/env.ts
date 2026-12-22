@@ -3,10 +3,12 @@ const DEFAULT_MEMORY_LIMIT_BYTES = 64 * 1024 * 1024;
 const DEFAULT_MAX_STACK_SIZE_BYTES = 512 * 1024;
 const DEFAULT_MAX_CODE_LENGTH = 2000;
 const DEFAULT_INLINE_MIN_LENGTH = 3;
-// Updates handled at once, and how many one user may have going or waiting.
+// Updates handled at once, how many one user may have going or waiting, and how
+// many of the ones handled at once may be from the same chat.
 const DEFAULT_CONCURRENCY = {
   limit: 8,
   perUser: 3,
+  perChat: 4,
 };
 const DEFAULT_PRIVATE_RATE_LIMIT = {
   windowMs: 10_000,

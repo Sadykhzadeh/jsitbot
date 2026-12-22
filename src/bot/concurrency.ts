@@ -7,6 +7,38 @@ export interface ConcurrencyPolicy {
   limit: number;
   /** How many of them one user may have in progress or waiting; the rest are dropped. */
   perUser: number;
+  /** How many places the updates of one chat may take, so a busy group leaves some to everybody else. No bound when left out. */
+  perChat?: number;
+}
+
+/** A number of places, handed out in the order they were asked for. */
+class Places {
+  private readonly waiting: Array<() => void> = [];
+  private taken = 0;
+
+  constructor(private readonly limit: number) {}
+
+  /** Takes a place, or gets in line for one: then it gives a promise that resolves once the place is taken. */
+  take(): Promise<void> | undefined {
+    if (this.taken < this.limit) {
+      this.taken++;
+      return undefined;
+    }
+    return new Promise<void>((resolve) => this.waiting.push(resolve));
+  }
+
+  release(): void {
+    const next = this.waiting.shift();
+    if (next) {
+      next();
+    } else {
+      this.taken--;
+    }
+  }
+
+  get empty(): boolean {
+    return this.taken === 0;
+  }
 }
 
 interface UserQueue {
@@ -52,7 +84,12 @@ function seriesOf(ctx: Context): string | undefined {
  * dropped would leave the answer to the message showing an earlier version of
  * it. Of several edits of one message only the newest is handled, when its turn
  * comes. The same holds for the inline queries of a user: dropping one would leave
- * what they typed last without an answer. When `limit` updates are in progress, polling waits for a free place.
+ * what they typed last without an answer.
+ *
+ * When `limit` updates are in progress, polling waits for a free place. An update
+ * of a chat that has `perChat` in progress waits for one of those first, without
+ * holding up polling: an answer to a group that Telegram asked to slow down keeps
+ * its place until the wait is over, and a few of them would stop the bot for all.
  */
 export type ConcurrentMiddleware<C extends Context> = MiddlewareFn<C> & {
   /**
@@ -71,27 +108,23 @@ export function handleConcurrently<C extends Context>(
 ): ConcurrentMiddleware<C> {
   const users = new Map<number, UserQueue>();
   const pendingSeries = new Map<string, Series>();
-  const waiting: Array<() => void> = [];
-  let running = 0;
+  const places = new Places(policy.limit);
+  const chats = new Map<number, Places>();
   let arrivals = 0;
   let closed = false;
   let taken = 0;
 
-  function takePlace(): Promise<void> {
-    if (running < policy.limit) {
-      running++;
-      return Promise.resolve();
+  /** The places of the chat an update is from, when there is a bound on them. */
+  function placesOf(chatId: number | undefined): Places | undefined {
+    if (chatId === undefined || policy.perChat === undefined) {
+      return undefined;
     }
-    return new Promise<void>((resolve) => waiting.push(resolve));
-  }
-
-  function release(): void {
-    const next = waiting.shift();
-    if (next) {
-      next();
-    } else {
-      running--;
+    let chat = chats.get(chatId);
+    if (!chat) {
+      chat = new Places(policy.perChat);
+      chats.set(chatId, chat);
     }
+    return chat;
   }
 
   async function report(error: unknown, ctx: C): Promise<void> {
@@ -140,9 +173,16 @@ export function handleConcurrently<C extends Context>(
       own.count++;
     }
 
-    const place = earlier ? earlier.then(takePlace) : takePlace();
+    const chatId = ctx.chat?.id;
+    let chat: Places | undefined;
+    const takeChatPlace = () => {
+      chat = placesOf(chatId);
+      return chat?.take();
+    };
+    const inLine = earlier ? earlier.then(takeChatPlace) : takeChatPlace();
+    const place = inLine ? inLine.then(() => places.take()) : places.take();
 
-    const finished = place
+    const finished = Promise.resolve(place)
       .then(() => (series && series.latest !== arrival ? undefined : next()))
       .catch((error) => report(error, ctx))
       .finally(() => {
@@ -153,7 +193,11 @@ export function handleConcurrently<C extends Context>(
         if (own && --own.count === 0 && userId !== undefined) {
           users.delete(userId);
         }
-        release();
+        places.release();
+        chat?.release();
+        if (chat?.empty && chatId !== undefined) {
+          chats.delete(chatId);
+        }
       });
 
     // Recorded before the wait below: a later update of this user has to queue
@@ -161,7 +205,7 @@ export function handleConcurrently<C extends Context>(
     if (own) {
       own.tail = finished;
     }
-    if (!earlier) {
+    if (!inLine) {
       await place;
     }
   };
