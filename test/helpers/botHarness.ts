@@ -227,6 +227,21 @@ export function createHarness(options: HarnessOptions = {}) {
       await bot.handleUpdate(update);
     },
 
+    /** Replaces the file of a message that was sent with one, or its caption when the file is the same. */
+    async editFile(fileName: string, size?: number, messageId = 1, userId = USER_ID): Promise<void> {
+      const update: Update = {
+        update_id: nextUpdateId++,
+        edited_message: {
+          message_id: messageId,
+          date: 0,
+          edit_date: 1,
+          ...sender(userId),
+          document: { file_id: `edited-${messageId}`, file_unique_id: `e${messageId}`, file_name: fileName, file_size: size },
+        },
+      };
+      await bot.handleUpdate(update);
+    },
+
     async inlineQuery(query: string, userId = USER_ID): Promise<void> {
       const update: Update = {
         update_id: nextUpdateId++,
