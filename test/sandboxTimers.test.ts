@@ -1,28 +1,25 @@
 import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
+import { withFrozenClock } from "./helpers/frozenClock";
+import { measure } from "./helpers/measure";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 const quickSandbox = new QuickJsSandboxService({ timeoutMs: 250 });
-// A real sleep of the minutes the cases below ask for could not finish in this clock.
-const patient = new QuickJsSandboxService({ timeoutMs: 10_000 });
-// About twice the default limit: the twenty thousand timers take most of the default on a busy CI runner, and a
-// scheduler that went quadratic would still take far longer than this.
-const roomy = new QuickJsSandboxService({ timeoutMs: 1_500 });
+// Twenty thousand timers take a third of a second of CPU time, and a scheduler that went quadratic takes far longer
+// than this. The clock says less: a busy machine stretches it past the time limit.
+const MANY_TIMERS_CPU_MS = 1_500;
 
-async function value(code: string, service = sandbox): Promise<string> {
-  const result = await service.execute(code);
+async function value(code: string): Promise<string> {
+  const result = await sandbox.execute(code);
 
   return result.ok ? result.result : `error: ${result.error}`;
 }
 
 describe("setTimeout", () => {
   test("a sleep finishes at once, however long it asks for", async () => {
-    const startedAt = performance.now();
-    const result = await value(`await new Promise((resolve) => setTimeout(resolve, 60_000)); return "woke"`, patient);
-
-    expect(result).toBe("woke");
-    expect(performance.now() - startedAt).toBeLessThan(30_000);
+    // Longer than the time limit, so a sleep that took real time could not finish.
+    expect(await value(`await new Promise((resolve) => setTimeout(resolve, 60_000)); return "woke"`)).toBe("woke");
   });
 
   test("fires timers by delay, then in the order they were set", async () => {
@@ -131,12 +128,11 @@ describe("setTimeout", () => {
   });
 
   test("a timer that keeps rescheduling itself hits the time limit", async () => {
-    const startedAt = performance.now();
-    const result = await quickSandbox.execute(`(function again() { setTimeout(again, 1); })()`);
+    const { value: result, cpuMs } = await measure(() => quickSandbox.execute(`(function again() { setTimeout(again, 1); })()`));
 
     expect(result.ok).toBe(false);
     expect(result.timedOut).toBe(true);
-    expect(performance.now() - startedAt).toBeLessThan(1_500);
+    expect(cpuMs).toBeLessThan(1_000);
   });
 
   test("a thousand timers are fine", async () => {
@@ -172,20 +168,19 @@ describe("setTimeout", () => {
 
 describe("setInterval", () => {
   test("repeats until it is cleared, on the virtual clock", async () => {
-    const startedAt = performance.now();
-    const result = await patient.execute(`
+    // The sleep at the end is longer than the time limit, so none of it can have been real.
+    const result = await sandbox.execute(`
       let runs = 0;
       const id = setInterval(() => {
         console.log("tick", ++runs);
         if (runs === 3) clearInterval(id);
       }, 1000);
-      await new Promise((resolve) => setTimeout(resolve, 10_000));
+      await new Promise((resolve) => setTimeout(resolve, 60_000));
       return runs;
     `);
 
     expect(result.ok && result.result).toBe("3");
     expect(result.logs).toEqual(["tick 1", "tick 2", "tick 3"]);
-    expect(performance.now() - startedAt).toBeLessThan(5_000);
   });
 
   test("interleaves with timeouts by time", async () => {
@@ -278,29 +273,29 @@ describe("a FinalizationRegistry callback that throws", () => {
   });
 
   test("does not keep the host busy past the time limit with what it throws", async () => {
-    const result = await quickSandbox.execute(`
+    const { cpuMs } = await measure(() => quickSandbox.execute(`
       const big = [];
       for (let i = 0; i < 300000; i++) big.push(i);
       ${collected(`() => { throw { name: "N", message: "M", a: big, b: big, c: big, d: big, e: big, f: big } }`)}
-    `);
+    `));
 
-    // Either it was over in time or it was stopped for taking too long. Reading what the
-    // callback throws, a few megabytes, would take seconds; a busy CI runner adds tens of
-    // milliseconds to any run, so the bound leaves room for that and nothing more.
-    expect(result.timedOut || result.durationMs <= 400).toBe(true);
+    // Whether the run was over in time or was stopped for taking too long. Reading what
+    // the callback throws, a few megabytes, would take seconds.
+    expect(cpuMs).toBeLessThan(1_000);
   });
 });
 
 describe("performance.now", () => {
   test("includes the time a sleep skipped", async () => {
-    const elapsed = Number(await value(`
-      const before = performance.now();
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      return Math.round(performance.now() - before);
-    `));
+    const elapsed = await withFrozenClock(() =>
+      value(`
+        const before = performance.now();
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        return performance.now() - before;
+      `),
+    );
 
-    expect(elapsed).toBeGreaterThanOrEqual(500);
-    expect(elapsed).toBeLessThan(600);
+    expect(elapsed).toBe("500");
   });
 
   test("moves with real time while code is running, and never goes back", async () => {
@@ -401,9 +396,9 @@ describe("this in a timer callback", () => {
 });
 
 describe("many timers", () => {
-  test("twenty thousand timers all fire, in order, within the time limit", async () => {
-    expect(
-      await value(`
+  test("twenty thousand timers all fire, in order, without the scheduler going quadratic", async () => {
+    const { value: result, cpuMs } = await measure(() =>
+      value(`
         const order = [];
         for (let i = 0; i < 20000; i++) setTimeout(() => order.push(i), ((i * 7) % 13) + 1);
         await new Promise((resolve) => setTimeout(resolve, 50));
@@ -413,13 +408,16 @@ describe("many timers", () => {
           if (a > b || (a === b && order[i - 1] > order[i])) sorted = false;
         }
         return order.length + " " + sorted;
-      `, roomy),
-    ).toBe("20000 true");
+      `),
+    );
+
+    expect(result).toBe("20000 true");
+    expect(cpuMs).toBeLessThan(MANY_TIMERS_CPU_MS);
   });
 
   test("twenty thousand timers can be cleared by handle and by number", async () => {
-    expect(
-      await value(`
+    const { value: result, cpuMs } = await measure(() =>
+      value(`
         let fired = 0;
         const handles = [];
         for (let i = 0; i < 20000; i++) handles.push(setTimeout(() => fired++, 10 + (i % 5)));
@@ -428,7 +426,10 @@ describe("many timers", () => {
         await new Promise((resolve) => setTimeout(resolve, 50));
         return fired;
       `),
-    ).toBe("5000");
+    );
+
+    expect(result).toBe("5000");
+    expect(cpuMs).toBeLessThan(MANY_TIMERS_CPU_MS);
   });
 });
 
