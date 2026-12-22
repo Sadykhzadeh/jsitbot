@@ -110,66 +110,70 @@
       }
     }
 
-    function value() {
+    // A property name and the colon after it.
+    function key() {
+      string();
       skip();
-      if (at >= len) fail("end", at);
-      const char = text[at];
-      if (char === "{") return object();
-      if (char === "[") return array();
-      if (char === '"') return string();
-      if (char === "-" || isDigit(char)) return number();
-      if (char === "t") return literal("true");
-      if (char === "f") return literal("false");
-      if (char === "n") return literal("null");
-      fail("token", at);
-    }
-
-    function object() {
+      if (text[at] !== ":") throw atPlace("Expected ':' after property name");
       at++;
-      skip();
-      if (text[at] === "}") {
-        at++;
-        return;
-      }
-      if (text[at] !== '"') throw atPlace("Expected property name or '}'");
-      while (true) {
-        string();
-        skip();
-        if (text[at] !== ":") throw atPlace("Expected ':' after property name");
-        at++;
-        value();
-        skip();
-        if (text[at] === "}") {
-          at++;
-          return;
-        }
-        if (text[at] !== ",") throw atPlace("Expected ',' or '}' after property value");
-        at++;
-        skip();
-        if (text[at] !== '"') throw atPlace("Expected double-quoted property name");
-      }
     }
 
-    function array() {
-      at++;
-      skip();
-      if (text[at] === "]") {
-        at++;
-        return;
-      }
-      while (true) {
-        value();
+    // Walks the text with a stack of the open objects and arrays instead of calling itself,
+    // so the depth of the text does not matter.
+    const open = [];
+    let wanted = true;
+    while (true) {
+      if (wanted) {
         skip();
-        if (text[at] === "]") {
+        if (at >= len) fail("end", at);
+        const char = text[at];
+        if (char === "{") {
           at++;
-          return;
-        }
-        if (text[at] !== ",") throw atPlace("Expected ',' or ']' after array element");
-        at++;
+          skip();
+          if (text[at] !== "}") {
+            if (text[at] !== '"') throw atPlace("Expected property name or '}'");
+            builtins.push(open, "{");
+            key();
+            continue;
+          }
+          at++;
+        } else if (char === "[") {
+          at++;
+          skip();
+          if (text[at] !== "]") {
+            builtins.push(open, "[");
+            continue;
+          }
+          at++;
+        } else if (char === '"') string();
+        else if (char === "-" || isDigit(char)) number();
+        else if (char === "t") literal("true");
+        else if (char === "f") literal("false");
+        else if (char === "n") literal("null");
+        else fail("token", at);
       }
+      // A value is complete: close what ends here, or go on to the next one.
+      wanted = false;
+      while (open.length > 0) {
+        skip();
+        const inObject = open[open.length - 1] === "{";
+        if (text[at] === (inObject ? "}" : "]")) {
+          at++;
+          builtins.pop(open);
+          continue;
+        }
+        if (text[at] !== ",") throw atPlace(inObject ? "Expected ',' or '}' after property value" : "Expected ',' or ']' after array element");
+        at++;
+        if (inObject) {
+          skip();
+          if (text[at] !== '"') throw atPlace("Expected double-quoted property name");
+          key();
+        }
+        wanted = true;
+        break;
+      }
+      if (!wanted) break;
     }
-
-    value();
     skip();
     if (at < len) throw atPlace("Unexpected non-whitespace character after JSON");
   }
@@ -296,7 +300,8 @@
       const parsed = builtins.apply(original, this, [source]);
       return revive({ "": parsed }, "", sourceTree(source), reviver);
     } catch (error) {
-      if (!(builtins.isInstance(error, builtins.SyntaxError))) throw error;
+      // The engine runs out of stack on a text nested too deep, where Node reads on to the mistake.
+      if (!builtins.isInstance(error, builtins.SyntaxError) && !builtins.isInstance(error, builtins.RangeError)) throw error;
       let failure = null;
       try {
         parseText(source);
