@@ -21,6 +21,12 @@ const HEALTHY_WALL_MS = 5_000;
 const HEALTHY_GUEST_MS = 1_000;
 
 /**
+ * The clock of a run counts real time, so a run that is not there to run out of it
+ * gets one that a machine busy with other work does not run out for it.
+ */
+const PATIENT: Partial<SandboxOptions> = { timeoutMs: 10_000 };
+
+/**
  * What a case should end with. `time` and `memory` are the sandbox's own limits;
  * `limit` accepts either, for a case whose cost is shared between them on a
  * given machine. `result` is a value the run returns, and `error` is a message
@@ -28,12 +34,10 @@ const HEALTHY_GUEST_MS = 1_000;
  */
 export type Outcome =
   | { kind: "result"; value: string | RegExp; truncated?: boolean }
-  | { kind: "result-or-time"; value: string | RegExp; truncated?: boolean }
   | { kind: "time" }
   | { kind: "memory" }
   | { kind: "limit" }
-  | { kind: "error"; message: RegExp }
-  | { kind: "error-or-time"; message: RegExp };
+  | { kind: "error"; message: RegExp };
 
 export interface AbuseCase {
   name: string;
@@ -42,18 +46,28 @@ export interface AbuseCase {
 }
 
 export const result = (value: string | RegExp, truncated?: boolean): Outcome => ({ kind: "result", value, truncated });
-/** A run that prints a lot may also reach the time limit on a loaded machine: either ending is within the limits. */
-export const resultOrTime = (value: string | RegExp, truncated?: boolean): Outcome => ({ kind: "result-or-time", value, truncated });
 export const timeLimit: Outcome = { kind: "time" };
 export const memoryLimit: Outcome = { kind: "memory" };
 export const eitherLimit: Outcome = { kind: "limit" };
 export const failsWith = (message: RegExp): Outcome => ({ kind: "error", message });
-/** A run that fails with a message, or that the time limit ends first on a machine that was starved of CPU. */
-export const failsWithOrTime = (message: RegExp): Outcome => ({ kind: "error-or-time", message });
 
 /** One sandbox process shared by a file's cases, as the bot shares one. */
-export function createPool(options?: Partial<SandboxOptions>): ProcessSandboxService {
+export function createPool(options: Partial<SandboxOptions> = PATIENT): ProcessSandboxService {
   return new ProcessSandboxService(options);
+}
+
+/** Two of them: one with the time limit the bot has, for the cases that may end at it, and a patient one for the rest. */
+export function createPools(): { for(outcome: Outcome): ProcessSandboxService; dispose(): Promise<void> } {
+  const timed = createPool({});
+  const patient = createPool();
+
+  return {
+    for: (outcome) => (outcome.kind === "time" || outcome.kind === "limit" ? timed : patient),
+    async dispose() {
+      await timed.dispose();
+      await patient.dispose();
+    },
+  };
 }
 
 /** The output limits every run keeps to, whatever the code did. */
@@ -84,14 +98,6 @@ export function expectOutcome(execution: SandboxExecution, outcome: Outcome): vo
       }
       return;
     }
-    case "result-or-time": {
-      if (!execution.ok && execution.timedOut) {
-        expectOutcome(execution, timeLimit);
-        return;
-      }
-      expectOutcome(execution, { kind: "result", value: outcome.value, truncated: outcome.truncated });
-      return;
-    }
     case "time": {
       expect(execution.ok).toBe(false);
       if (execution.ok) return;
@@ -117,14 +123,6 @@ export function expectOutcome(execution: SandboxExecution, outcome: Outcome): vo
       if (execution.ok) return;
       expect(execution.timedOut).toBe(false);
       expect(execution.error).toMatch(outcome.message);
-      return;
-    }
-    case "error-or-time": {
-      if (!execution.ok && execution.timedOut) {
-        expectOutcome(execution, timeLimit);
-        return;
-      }
-      expectOutcome(execution, { kind: "error", message: outcome.message });
       return;
     }
   }

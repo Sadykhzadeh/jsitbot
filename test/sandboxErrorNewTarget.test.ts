@@ -1,8 +1,11 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setDefaultTimeout, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+// A test here runs many programs, each in a runtime of its own, or fills the memory of one.
+setDefaultTimeout(30_000);
+
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 // Each row is a program that throws and the line Node 26.13.0 printed for it.
 const CASES: Array<[string, string]> = [

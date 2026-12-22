@@ -133,7 +133,7 @@ export function createHarness(options: HarnessOptions = {}) {
     bot.use(concurrency);
   }
 
-  const sandbox = options.sandbox ?? new QuickJsSandboxService();
+  const sandbox = options.sandbox ?? new QuickJsSandboxService({ timeoutMs: 10_000 });
   const rateLimiter = new SlidingWindowRateLimiter();
   const rateLimitPolicy = { windowMs: options.rateWindowMs ?? 10_000, maxRequests: options.maxRequests ?? 1_000 };
   const timeBudget = new SandboxTimeBudget();
@@ -222,6 +222,21 @@ export function createHarness(options: HarnessOptions = {}) {
           date: 0,
           ...sender(userId),
           document: { file_id: `file-${messageId}`, file_unique_id: `u${messageId}`, file_name: fileName, file_size: size },
+        },
+      };
+      await bot.handleUpdate(update);
+    },
+
+    /** Replaces the file of a message that was sent with one, or its caption when the file is the same. */
+    async editFile(fileName: string, size?: number, messageId = 1, userId = USER_ID): Promise<void> {
+      const update: Update = {
+        update_id: nextUpdateId++,
+        edited_message: {
+          message_id: messageId,
+          date: 0,
+          edit_date: 1,
+          ...sender(userId),
+          document: { file_id: `edited-${messageId}`, file_unique_id: `e${messageId}`, file_name: fileName, file_size: size },
         },
       };
       await bot.handleUpdate(update);

@@ -31,6 +31,46 @@ describe("code files sent in a private chat", () => {
     expect(harness.callsTo("sendMessage")[0].payload.text).toContain("10");
   });
 
+  test("runs the file that replaces the one in a message and updates the answer", async () => {
+    let contents = "6 * 7";
+    const harness = createHarness({ readFile: async () => encode(contents) });
+
+    await harness.sendFile("answer.js", 10, 5);
+    contents = "7 * 7";
+    await harness.editFile("answer.js", 10, 5);
+
+    expect(harness.callsTo("sendMessage")).toHaveLength(1);
+    const edits = harness.callsTo("editMessageText");
+    expect(edits).toHaveLength(1);
+    expect(edits[0].payload.text).toContain("49");
+  });
+
+  test("a file that is replaced by one that cannot be run does not leave the old output in place", async () => {
+    const harness = createHarness({ readFile: async () => encode("6 * 7") });
+
+    await harness.sendFile("answer.js", 10, 5);
+    await harness.editFile("answer.js", 60_000, 5);
+
+    expect(harness.callsTo("sendMessage")).toHaveLength(1);
+    const edits = harness.callsTo("editMessageText");
+    expect(edits).toHaveLength(1);
+    expect(edits[0].payload.text).toContain("2000-character limit");
+
+    // The answer is the refusal now, so the first file put back is run again.
+    await harness.editFile("answer.js", 10, 5);
+    expect(harness.callsTo("editMessageText")[1].payload.text).toContain("42");
+  });
+
+  test("a file that is replaced by one that is not code takes the answer with it", async () => {
+    const harness = createHarness({ readFile: async () => encode("6 * 7") });
+
+    await harness.sendFile("answer.js", 10, 5);
+    await harness.editFile("notes.pdf", 10, 5);
+
+    expect(harness.callsTo("deleteMessage")).toHaveLength(1);
+    expect(harness.callsTo("editMessageText")).toHaveLength(0);
+  });
+
   test("reads a file that Telegram sent without a size", async () => {
     const harness = createHarness({ readFile: async () => encode("6 * 7") });
 

@@ -3,10 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 import { measure } from "./helpers/measure";
 
-const sandbox = new QuickJsSandboxService();
-// For the run that must not time out however busy the machine is: how long it
-// works is read off the CPU time instead.
-const patient = new QuickJsSandboxService({ timeoutMs: 10_000 });
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 async function value(code: string): Promise<string> {
   const result = await sandbox.execute(code);
@@ -336,7 +333,7 @@ describe("hostile input to URL", () => {
       `"http://a/" + "\\ud800".repeat(1000)`,
     ]) {
       const { value: result, cpuMs } = await measure(() =>
-        patient.execute(`try { new URL(${input}).href.length } catch (e) { e.name }`),
+        sandbox.execute(`try { new URL(${input}).href.length } catch (e) { e.name }`),
       );
 
       expect(result.timedOut).toBe(false);

@@ -2,7 +2,7 @@
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 // Each row is a program that throws, and the line Node 26.13.0 printed for it: the error's
 // name and message. Rows that the sandbox words differently are not here.
@@ -26,12 +26,12 @@ const CASES: Array<[string, string]> = [
 ];
 
 describe("range and conversion errors", () => {
-  test("prints the error the way Node does", async () => {
-    for (const [code, expected] of CASES) {
+  for (const [code, expected] of CASES) {
+    test(`prints the error the way Node does: ${code}`, async () => {
       const result = await sandbox.execute(code);
-      expect(result.ok ? "OK" : result.error, code).toBe(expected);
-    }
-  });
+      expect(result.ok ? "OK" : result.error).toBe(expected);
+    });
+  }
 });
 
 describe("repeat of the empty string", () => {

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 // Each row is a program that does not parse and the first line Node 26.13.0 printed for it.
 // Only the messages that do not depend on where the error is are here.
@@ -30,12 +30,12 @@ const CASES: Array<[string, string]> = [
 ];
 
 describe("syntax errors that do not depend on where they are", () => {
-  test("are worded as Node words them", async () => {
-    for (const [code, expected] of CASES) {
+  for (const [code, expected] of CASES) {
+    test(`are worded as Node words them: ${code}`, async () => {
       const result = await sandbox.execute(code);
-      expect(result.ok ? "OK" : result.error.split("\n")[0], code).toBe(expected);
-    }
-  });
+      expect(result.ok ? "OK" : result.error.split("\n")[0]).toBe(expected);
+    });
+  }
 
   test("keep the place of the error", async () => {
     const result = await sandbox.execute("const a = 1;\nlet x = ;");

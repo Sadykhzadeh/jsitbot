@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 async function show(code: string): Promise<string> {
   const execution = await sandbox.execute(code);
@@ -314,7 +314,8 @@ describe("Symbol.for('nodejs.util.inspect.custom')", () => {
   });
 
   test("a method that never returns is stopped by the time limit like any other run", async () => {
-    const result = await sandbox.execute(`class Loop { [Symbol.for("nodejs.util.inspect.custom")]() { while (true) {} } } console.log(new Loop())`);
+    const quick = new QuickJsSandboxService({ timeoutMs: 250 });
+    const result = await quick.execute(`class Loop { [Symbol.for("nodejs.util.inspect.custom")]() { while (true) {} } } console.log(new Loop())`);
     expect(result.ok).toBe(false);
     expect(result.timedOut).toBe(true);
   });

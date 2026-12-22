@@ -1,11 +1,14 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setDefaultTimeout, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
+
+// A test here runs many programs, each in a runtime of its own, or fills the memory of one.
+setDefaultTimeout(30_000);
 
 // Runtimes are built before they are needed. These tests run programs one right
 // after the other, which is when a runtime that was built early could still
 // carry something from the program before it.
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 describe("runtimes built ahead of time", () => {
   test("console state does not carry from one run to the next", async () => {

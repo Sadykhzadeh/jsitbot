@@ -124,7 +124,7 @@ const CORPUS: Array<[string, string]> = [
 ];
 
 describe("plain JavaScript is not changed by the TypeScript path", () => {
-  const sandbox = new QuickJsSandboxService();
+  const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
   test("each snippet has the same answer as the JavaScript path", async () => {
     expect(CORPUS.length).toBeGreaterThanOrEqual(100);

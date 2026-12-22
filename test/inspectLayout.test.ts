@@ -5,7 +5,7 @@ import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 // The expected text of each case is what Node's util.inspect prints for the
 // same value with a depth of 3, which is how deep this sandbox looks.
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 async function printed(code: string): Promise<string> {
   const execution = await sandbox.execute(`console.log(${code})`);

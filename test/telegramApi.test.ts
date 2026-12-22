@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { HttpError } from "grammy";
+import { Bot, HttpError } from "grammy";
 
 import { createApiGuard, type ApiPolicy } from "../src/runtime/telegramApi";
 import { FakeClock, settle } from "./fakeClock";
@@ -178,6 +178,22 @@ describe("server errors and lost connections", () => {
     const lost = setup([new Error("reset")]);
     await expect(lost.call("sendMessage")).rejects.toThrow("reset");
     expect(lost.tries).toHaveLength(1);
+  });
+
+  test("sends a message again when there was no connection to send it on", async () => {
+    const guard = createApiGuard(POLICY, undefined, () => {});
+    // Nothing listens on port 1, so the error is the one the runtime gives for a refused connection.
+    const bot = new Bot("1:test", { client: { apiRoot: "http://127.0.0.1:1" } });
+    const tries: string[] = [];
+    bot.api.config.use((previous, method, payload, signal) => {
+      tries.push(method);
+      return previous(method, payload, signal);
+    });
+    bot.api.config.use(guard.transformer);
+
+    await expect(bot.api.sendMessage(1, "answer")).rejects.toBeInstanceOf(HttpError);
+    expect(tries).toEqual(["sendMessage", "sendMessage", "sendMessage"]);
+    expect(guard.stats.failedOver).toBe(2);
   });
 
   test("hands back an error that retrying cannot fix", async () => {

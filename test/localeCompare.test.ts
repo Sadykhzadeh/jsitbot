@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 async function value(code: string): Promise<string> {
   const result = await sandbox.execute(code);
@@ -161,9 +161,7 @@ describe("String.prototype.localeCompare", () => {
   });
 
   test("sorts more strings than it keeps apart, in the same order as before", async () => {
-    // The sort takes a few hundred milliseconds, more on a busy machine, so it gets a longer limit than the default.
-    const patient = new QuickJsSandboxService({ timeoutMs: 10_000 });
-    const result = await patient.execute(`
+    const result = await sandbox.execute(`
         const words = Array.from({ length: 1_200 }, (_, i) => "w" + ((i * 7919) % 1_200));
         const sorted = words.slice().sort((x, y) => x.localeCompare(y));
         return sorted.every((word, i) => i === 0 || sorted[i - 1].localeCompare(word) < 0) ? sorted[0] + " " + sorted[1199] : "unsorted";

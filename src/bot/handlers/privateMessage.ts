@@ -391,7 +391,8 @@ export function createPrivateAnswerer(options: RunnerOptions & { replies: ReplyT
   /**
    * Every edit of a file reads it again, and each read is a call to Telegram,
    * so the read is charged to the limit before it is made, even when the code
-   * turns out to be what the answer already shows.
+   * turns out to be what the answer already shows. When the new file cannot be
+   * read, the answer says so instead of showing what the file before it gave.
    */
   async function editFileCode(api: Api, request: Omit<PrivateRequest, "code">, document: Document): Promise<void> {
     const charge = options.rateLimiter.consume(rateKey(request.userId), options.rateLimitPolicy);
@@ -402,7 +403,14 @@ export function createPrivateAnswerer(options: RunnerOptions & { replies: ReplyT
 
     const read = await readCodeFile(api, document, options);
     if ("refusal" in read) {
-      await refuseFile(api, request, options, read.refusal);
+      const earlier = replies.find(request.chatId, request.messageId);
+      if (!earlier) {
+        await refuseFile(api, request, options, read.refusal);
+        return;
+      }
+      const replyId = await deliver(api, request, { ...formatRejectionMessage(read.refusal), quote: true }, earlier);
+      await syncDocument(api, request.chatId, replyId, undefined, earlier.documentId);
+      replies.remember(request.chatId, request.messageId, { replyId });
       return;
     }
     await editCode(api, { ...request, code: read.code });
@@ -472,6 +480,17 @@ export function registerPrivateMessageHandler(bot: Bot, options: PrivateMessageH
       { chatId: ctx.chat.id, userId: ctx.from.id, messageId: ctx.message.message_id },
       ctx.message.document,
     );
+  });
+
+  // The file of a message can be replaced, and then its answer is for a file that is gone.
+  bot.chatType("private").on("edited_message:document", async (ctx) => {
+    const { document, message_id: messageId } = ctx.editedMessage;
+    if (!isCodeFile(document)) {
+      await answerer.forget(ctx.api, ctx.chat.id, messageId);
+      return;
+    }
+
+    await answerer.editFile(ctx.api, { chatId: ctx.chat.id, userId: ctx.from.id, messageId }, document);
   });
 
   bot.chatType("private").on("message:text", async (ctx) => {

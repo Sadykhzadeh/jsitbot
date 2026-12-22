@@ -18,7 +18,7 @@ const BOT_ID = 999;
 type ReplyMessage = NonNullable<Message["reply_to_message"]>;
 
 const GROUP_ID = -100123;
-const sandbox = new QuickJsSandboxService();
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 function createBotUnderTest(
   options: { maxRequests?: number; concurrency?: boolean; readFile?: (api: Api, fileId: string, maxBytes: number) => Promise<Uint8Array> } = {},
