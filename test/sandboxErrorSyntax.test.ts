@@ -30,12 +30,12 @@ const CASES: Array<[string, string]> = [
 ];
 
 describe("syntax errors that do not depend on where they are", () => {
-  test("are worded as Node words them", async () => {
-    for (const [code, expected] of CASES) {
+  for (const [code, expected] of CASES) {
+    test(`are worded as Node words them: ${code}`, async () => {
       const result = await sandbox.execute(code);
-      expect(result.ok ? "OK" : result.error.split("\n")[0], code).toBe(expected);
-    }
-  });
+      expect(result.ok ? "OK" : result.error.split("\n")[0]).toBe(expected);
+    });
+  }
 
   test("keep the place of the error", async () => {
     const result = await sandbox.execute("const a = 1;\nlet x = ;");

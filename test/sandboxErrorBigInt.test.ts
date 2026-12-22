@@ -22,12 +22,12 @@ const CASES: Array<[string, string]> = [
 ];
 
 describe("errors of BigInt arithmetic", () => {
-  test("end the run with the line Node prints", async () => {
-    for (const [code, expected] of CASES) {
+  for (const [code, expected] of CASES) {
+    test(`end the run with the line Node prints: ${code}`, async () => {
       const result = await sandbox.execute(code);
-      expect(result.ok ? "OK" : result.error, code).toBe(expected);
-    }
-  });
+      expect(result.ok ? "OK" : result.error).toBe(expected);
+    });
+  }
 
   test("leave what works alone", async () => {
     const result = await sandbox.execute("console.log(1n + 2n, 2n ** 3n, 7n / 2n, -(3n), 1n < 2, 2n == 2, Number(5n) + 1, BigInt(3) * 2n)");

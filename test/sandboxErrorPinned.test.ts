@@ -34,10 +34,10 @@ const CASES: Array<[string, string]> = [
 ];
 
 describe("errors that agree with Node: property access, references, ranges", () => {
-  test("prints the error the way Node does", async () => {
-    for (const [code, expected] of CASES) {
+  for (const [code, expected] of CASES) {
+    test(`prints the error the way Node does: ${code}`, async () => {
       const result = await sandbox.execute(code);
-      expect(result.ok ? "OK" : result.error, code).toBe(expected);
-    }
-  });
+      expect(result.ok ? "OK" : result.error).toBe(expected);
+    });
+  }
 });

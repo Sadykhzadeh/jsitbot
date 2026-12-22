@@ -23,12 +23,12 @@ const CASES: Array<[string, string]> = [
 ];
 
 describe("a constructor called without new", () => {
-  test("ends the run with the line Node prints", async () => {
-    for (const [code, expected] of CASES) {
+  for (const [code, expected] of CASES) {
+    test(`ends the run with the line Node prints: ${code}`, async () => {
       const result = await sandbox.execute(code);
-      expect(result.ok ? "OK" : result.error, code).toBe(expected);
-    }
-  });
+      expect(result.ok ? "OK" : result.error).toBe(expected);
+    });
+  }
 
   test("keeps the words of a program that throws them from its own function", async () => {
     const result = await sandbox.execute(

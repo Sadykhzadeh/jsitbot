@@ -50,11 +50,11 @@ const CASES: Array<[string, string]> = [
 ];
 
 describe("JSON.parse errors, as Node words them", () => {
-  test("names the place and what was found, as Node does", async () => {
-    for (const [text, expected] of CASES) {
+  for (const [text, expected] of CASES) {
+    test(`names the place and what was found, as Node does: ${text}`, async () => {
       const result = await sandbox.execute("return JSON.stringify(JSON.parse(" + JSON.stringify(text) + "))");
       const got = result.ok ? "OK " + result.result : result.error;
-      expect(got, text).toBe(expected);
-    }
-  });
+      expect(got).toBe(expected);
+    });
+  }
 });

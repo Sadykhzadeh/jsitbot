@@ -39,12 +39,12 @@ const CASES: Array<[string, string]> = [
 ];
 
 describe("a syntax error that names the token", () => {
-  test("is worded as Node words it", async () => {
-    for (const [code, expected] of CASES) {
+  for (const [code, expected] of CASES) {
+    test(`is worded as Node words it: ${code}`, async () => {
       const result = await sandbox.execute(code);
-      expect(result.ok ? "OK" : result.error.split("\n")[0], code).toBe(expected);
-    }
-  });
+      expect(result.ok ? "OK" : result.error.split("\n")[0]).toBe(expected);
+    });
+  }
 
   test("keeps the line and the column of the error", async () => {
     const result = await sandbox.execute("const a = 1;\nconsole.log(a b)");

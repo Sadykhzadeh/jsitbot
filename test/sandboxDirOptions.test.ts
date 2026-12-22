@@ -18,12 +18,12 @@ const CASES: Array<[string, string[]]> = [
 ];
 
 describe("the options of console.dir that set a limit", () => {
-  test("print what Node prints", async () => {
-    for (const [code, expected] of CASES) {
+  for (const [code, expected] of CASES) {
+    test(`print what Node prints: ${code}`, async () => {
       const result = await sandbox.execute(code);
-      expect(result.logs, code).toEqual(expected);
-    }
-  });
+      expect(result.logs).toEqual(expected);
+    });
+  }
 
   test("apply to one call only", async () => {
     const result = await sandbox.execute(`console.dir([1, 2, 3], { maxArrayLength: 1, breakLength: 5, compact: false, maxStringLength: 1 }); console.log([1, 2, 3], { s: "abc" }, { a: { b: 1 } })`);
