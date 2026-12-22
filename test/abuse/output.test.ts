@@ -1,6 +1,6 @@
 import { afterAll, describe, test } from "bun:test";
 
-import { type AbuseCase, createPool, failsWith, result, resultOrTime, runCase, timeLimit } from "./support";
+import { type AbuseCase, createPools, failsWith, result, runCase, timeLimit } from "./support";
 
 // What the code prints and returns, and what the sandbox lets through: lines
 // and results are cut at their limits, and text that Telegram cannot show as
@@ -10,7 +10,7 @@ const cases: AbuseCase[] = [
   {
     name: "a million console.log calls",
     code: `for (let i = 0; i < 1e6; i++) console.log(i); 1`,
-    outcome: resultOrTime("1", true),
+    outcome: result("1", true),
   },
   {
     name: "a 10 MB string as the result",
@@ -120,12 +120,12 @@ const cases: AbuseCase[] = [
   },
 ];
 
-const pool = createPool();
+const pools = createPools();
 
-afterAll(() => pool.dispose(), 20_000);
+afterAll(() => pools.dispose(), 20_000);
 
 describe("output abuse", () => {
   for (const abuse of cases) {
-    test(abuse.name, () => runCase(pool, abuse), 20_000);
+    test(abuse.name, () => runCase(pools.for(abuse.outcome), abuse), 20_000);
   }
 });
