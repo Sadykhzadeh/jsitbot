@@ -419,8 +419,16 @@ describe("import and export", () => {
     }
   });
 
-  test("a dynamic import and other errors get no hint", async () => {
-    for (const code of ['await import("x")', "if (1 {", "const s = 'import a from b'; s.x.y"]) {
+  test("a program that loads a module with import() is told there are none", async () => {
+    for (const code of ['await import("fs")', 'const { chunk } = await import("lodash");\nchunk([1, 2])']) {
+      const message = formatExecutionMessage(await sandbox.execute(code), code);
+
+      expect(message.text).toContain("Hint: the sandbox has no modules or packages to import");
+    }
+  });
+
+  test("other errors get no hint", async () => {
+    for (const code of ["if (1 {", "const s = 'import a from b'; s.x.y"]) {
       const message = formatExecutionMessage(await sandbox.execute(code), code);
 
       expect(message.text).not.toContain("Hint");

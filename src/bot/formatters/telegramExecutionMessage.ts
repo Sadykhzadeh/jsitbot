@@ -46,6 +46,10 @@ const HINT_OF_NAME = new Map(
   ).flatMap(([hint, names]) => names.split(" ").map((name) => [name, hint] as const)),
 );
 
+// Unlike an import statement, an import() parses in a script, and fails when it runs.
+const LOAD_ERROR = /^ReferenceError: could not load module /;
+const LOAD_HINT = "Hint: the sandbox has no modules or packages to import.";
+
 // A code fence that is opened and never closed is not taken off, so the engine
 // reads its backticks as template literals and reports the end of the input.
 const OPENING_FENCE = /^\s*```/;
@@ -78,6 +82,9 @@ function describeError(execution: SandboxExecution, code: string): string {
   }
   if (MODULE_ERROR.test(execution.error) && MODULE_STATEMENT.test(code)) {
     return located + "\n" + MODULE_HINT;
+  }
+  if (LOAD_ERROR.test(execution.error)) {
+    return located + "\n" + LOAD_HINT;
   }
   const missing = HINT_OF_NAME.get(UNDEFINED_NAME.exec(execution.error)?.[1] ?? "");
   if (missing) {
