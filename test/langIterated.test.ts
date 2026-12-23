@@ -1,0 +1,58 @@
+import { describe, expect, test } from "bun:test";
+
+import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
+
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
+
+async function failure(code: string): Promise<string> {
+  const result = await sandbox.execute(code);
+
+  return result.ok ? `ok: ${result.result}` : result.error;
+}
+
+const NO_ITERATOR = "is not iterable (cannot read property Symbol(Symbol.iterator))";
+
+// Each row is a program and the message Node 26.15 has for it.
+const ITERATED: Array<[string, string]> = [
+  // A call says that it could be the function that is wrong.
+  [`const o = { a() { return {} } };\nfor (const x of o.a()) {}`, "o.a is not a function or its return value is not iterable"],
+  [`const o = { a() {} };\n[...o.a()]`, "o.a is not a function or its return value is not iterable"],
+  [`const f = () => 5;\nfor (const x of f(1)) {}`, "f is not a function or its return value is not iterable"],
+  // An index, a key and an operator.
+  [`const list = [5];\nfor (const x of list[0]) {}`, "list[0] is not iterable"],
+  [`const o = { a: 5 };\nconst all = [1, ...o["a"], 2]`, "o.a is not iterable"],
+  [`const o = {};\nfor (const x of o || []) {}`, "(o || []) is not iterable"],
+  [`for (const x of () => 1) {}`, "(intermediate value) is not iterable"],
+  [`const o = {};\nfor (const x of true) {}`, "true is not iterable"],
+  [`const list = [1];\nconst all = [...list, ...{}]`, "{} is not iterable"],
+  [`const o = {};\nfor (const x of { a() {} }) {}`, `object ${NO_ITERATOR}`],
+  // Strings, comments and other spreads on the line.
+  [`const o = {}; const p = {}; [...p, ...o]`, "p is not iterable"],
+  [`const s = "a"; const o = {}; const all = [...s, "b", ...o] // both`, "o is not iterable"],
+  [`const o = {}; const f = (...a) => a; const r = f("x", ...o)`, "Spread syntax requires ...iterable[Symbol.iterator] to be a function"],
+  [`const o = {}; const f = (...a) => a; const r = f("x", ...[1], ...o)`, `object ${NO_ITERATOR}`],
+  // An array pattern.
+  [`const o = {};\nconst [a] = [1];\nconst [b, c] = o;`, "o is not iterable"],
+  [`const o = {};\nconst f = () => {\n  const [a] = o;\n};\nf()`, "o is not iterable"],
+  [`const o = {};\nconst f = () => {\n  const [a] = 5;\n};\nconst [b] = o;`, "o is not iterable"],
+  [`const o = { a: { b: 1 } };\nconst [x] = o.a;`, `object ${NO_ITERATOR}`],
+  [`const list = [5];\nconst [x] = list[0];`, `number 5 ${NO_ITERATOR}`],
+  [`let x;\n[x] = 5;`, `number 5 ${NO_ITERATOR}`],
+  // A loop that takes each value apart: it is not the list that is wrong.
+  [`const list = [{ a: 1 }];\nfor (const [k, v] of list) {}`, ".for is not iterable"],
+  [`const o = { a: 1 };\nfor (const [k, v] of o) {}`, "o is not iterable"],
+];
+
+describe("what a program goes through is named as Node names it", () => {
+  for (const [code, message] of ITERATED) {
+    test(code, async () => {
+      expect(await failure(code)).toBe(`TypeError: ${message}`);
+    });
+  }
+
+  test("keeps the engine's wording where the program does not say which value it was", async () => {
+    expect(await failure(`const rows = () => [5];\nfor (const [a] of rows()) {}`)).toBe("TypeError: value is not iterable");
+    expect(await failure(`const f = () => 5;\nconst [a] = f();`)).toBe("TypeError: value is not iterable");
+    expect(await failure(`const f = (a, b) => {\n  const [x] = a;\n  const [y] = b;\n};\nf({}, [1])`)).toBe("TypeError: value is not iterable");
+  });
+});

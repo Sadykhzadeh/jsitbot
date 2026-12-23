@@ -33,22 +33,9 @@
   const DECLARATION_BEFORE = /(?:^|[^\w$.])(?:const|let|var)\s+$/;
   // What follows a name that is assigned to: an update, or an assignment that is not a comparison.
   const ASSIGNED_AFTER = /^\s*(?:\+\+|--|(?:\*\*|<<|>>>|>>|&&|\|\||\?\?|[-+*/%&|^])?=(?!=))/;
-  const DECLARED_PATTERN = /(?:^|[^\w$.])(?:const|let|var)\s*\[/;
   const OBJECT_CALL = /\bObject\.\w+\s*\(/;
   const DESTRUCTURING = /\{[^{}]*\}\s*=(?!=)|\(\s*\{/;
-  // What a line iterates: the object of a for-of loop, a spread in an array literal, and the
-  // value of an array pattern in a declaration or an assignment.
-  // A name, a chain of names, a plain number, or an object literal, as the expression of a loop, a spread or a pattern.
-  const ITERATED = [
-    /\bfor\s*(?:await\s*)?\([^)]*?\bof\s+((?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|-?(?:0[xX][\da-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+|(?:\d[\d_]*(?:\.[\d_]*)?|\.\d[\d_]*)(?:[eE][+-]?\d[\d_]*)?)|\{[^{}()'"`]*\}))\s*\)/g,
-    /\[(?:[^\]]*,)?\s*\.\.\.((?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|-?(?:0[xX][\da-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+|(?:\d[\d_]*(?:\.[\d_]*)?|\.\d[\d_]*)(?:[eE][+-]?\d[\d_]*)?)|\{[^{}()'"`]*\}))\s*[,\]]/g,
-    /\]\s*=\s*((?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|-?(?:0[xX][\da-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+|(?:\d[\d_]*(?:\.[\d_]*)?|\.\d[\d_]*)(?:[eE][+-]?\d[\d_]*)?)|\{[^{}()'"`]*\}))(?![\w$.(\[])/g,
-  ];
-  const CALL_SPREAD =/\(\s*(?:[^()]*,\s*)?\.\.\.((?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|-?(?:0[xX][\da-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+|(?:\d[\d_]*(?:\.[\d_]*)?|\.\d[\d_]*)(?:[eE][+-]?\d[\d_]*)?)|\{[^{}()'"`]*\}))\s*[,)]/g;
   const SPREAD_NEEDS_ITERATOR = "Spread syntax requires ...iterable[Symbol.iterator] to be a function";
-  // An object literal without nested braces, parentheses or quotes, and a property written as key: value.
-  const OBJECT_LITERAL = /^\{[^{}()'"`]*\}$/;
-  const PROPERTY_KEY = /^\s*(?:[A-Za-z_$][\w$]*|\d+(?:\.\d+)?)\s*:/;
   const BLANK = /^\s*$/;
   const NUMBER_LITERAL = /^-?(?:0[xX][\da-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+|(?:\d[\d_]*(?:\.[\d_]*)?|\.\d[\d_]*)(?:[eE][+-]?\d[\d_]*)?)$/;
 
@@ -1032,33 +1019,6 @@
     return matches(IDENTIFIER, name) ? name : undefined;
   }
 
-  // What the line of an error iterates, when it has exactly one such place over a name or a
-  // chain of names: "obj" for for (const x of obj), for [...obj] and const [a] = obj. A line
-  // with more than one spread is not named, since the place it failed at is not known.
-  // V8 names a null or undefined value of an array pattern only for a name in a declaration; for a
-  // property or an assignment it says the value, so those are left to the caller.
-  function iteratedName(error, nullish) {
-    const from = thrownFrom(error);
-    if (from === undefined || !isPlainCode(from.text) || countOf(from.text, "...") > 1) return undefined;
-    let count = 0;
-    let found;
-    let inPattern = false;
-    for (let i = 0; i < ITERATED.length; i++) {
-      const pattern = ITERATED[i];
-      pattern.lastIndex = 0;
-      let match;
-      while ((match = exec(pattern, from.text)) !== null) {
-        count++;
-        found = match[1];
-        inPattern = i === ITERATED.length - 1;
-      }
-    }
-    if (count !== 1) return undefined;
-    if (nullish && inPattern && (indexOf(found, ".") !== -1 || !matches(DECLARED_PATTERN, from.text))) return undefined;
-    if (slice(found, 0, 1) === "{") return literalName(found);
-    return matches(NUMBER_LITERAL, found) ? numberName(found) : found;
-  }
-
   // Node names a number literal by its value: 1.50 is 1.5, 1e3 is 1000, 0x10 is 16, and -0 is 0.
   function numberName(text) {
     const negative = slice(text, 0, 1) === "-";
@@ -1070,39 +1030,6 @@
     }
     const value = +plain;
     return String(negative ? -value : value);
-  }
-
-  // The expression of a spread in the arguments of a call, when the line has one spread and no other.
-  function callSpreadName(error) {
-    const from = thrownFrom(error);
-    if (from === undefined || !isPlainCode(from.text) || countOf(from.text, "...") !== 1) return undefined;
-    CALL_SPREAD.lastIndex = 0;
-    const match = exec(CALL_SPREAD, from.text);
-    return match === null ? undefined : match[1];
-  }
-
-  // Node names an object literal by one "(intermediate value)" for each key: value property.
-  function literalName(text) {
-    if (!matches(OBJECT_LITERAL, text)) return undefined;
-    const chars = characters(slice(text, 1, text.length - 1));
-    let names = "";
-    let piece = "";
-    let depth = 0;
-    for (let i = 0; i <= chars.length; i++) {
-      const c = i < chars.length ? chars[i] : ",";
-      if (c === "[") depth++;
-      else if (c === "]") depth--;
-      if (c === "," && depth === 0) {
-        if (!matches(BLANK, piece)) {
-          if (!matches(PROPERTY_KEY, piece)) return undefined;
-          names += "(intermediate value)";
-        }
-        piece = "";
-      } else {
-        piece += c;
-      }
-    }
-    return "{" + names + "}";
   }
 
   // The name of the one property a line assigns to, as in o.x = 1, or undefined when the line assigns to more than one or to none.
@@ -1372,6 +1299,181 @@
     return !isKey(value);
   }
 
+  // Whether the token starts a function, which is where the engine puts what fails in its parameters.
+  function startsFunction(tokens, index) {
+    const token = tokens[index];
+    if (token === undefined || token.kind === NUMBER || token.kind === STRING) return false;
+    if (token.kind === MARK) return token.text === "(" && holdsParameters(tokens, index);
+    if (token.text === "async" && startsFunction(tokens, index + 1)) return true;
+    return token.text === "function" || isMark(tokens, index + 1, "=>") || (isMark(tokens, index + 1, "(") && holdsParameters(tokens, index + 1));
+  }
+
+  // The parameters and the body of the function that starts at index: the bracket of the parameters, or -1 for a single one
+  // without parentheses, where the body starts, and the index after it.
+  function functionAt(tokens, index) {
+    let at = tokens[index].text === "async" && startsFunction(tokens, index + 1) ? index + 1 : index;
+    let params = -1;
+    if (!isMark(tokens, at + 1, "=>")) {
+      while (at < tokens.length && !isMark(tokens, at, "(")) at++;
+      params = at;
+      at = tokens[at].close;
+    }
+    const body = isMark(tokens, at + 1, "=>") ? at + 2 : at + 1;
+    return { params, body, end: isMark(tokens, body, "{") ? after(tokens, body) : expressionEnd(tokens, body) };
+  }
+
+  // The pattern in the given bracket, [ or {, that takes a value apart at the place an error was thrown from, with where
+  // the expression of the value starts and ends, and its box. The engine puts what fails in a declaration at the last call
+  // or property before it, or at the start of the function, so the first pattern after that place that cannot take what it
+  // is given is the one. Undefined when more than one could be.
+  function patternAt(tokens, at, bracket, takes) {
+    let index = at;
+    if (startsFunction(tokens, at)) {
+      const { params, body } = functionAt(tokens, at);
+      if (!isMark(tokens, body, "{")) return undefined;
+      for (let inside = params; inside >= 0 && inside < tokens[params].close; inside++) if (isMark(tokens, inside, bracket)) return undefined;
+      index = body + 1;
+    }
+    let block = index < tokens.length ? tokens[index].parent : -1;
+    while (block >= 0 && tokens[block].text !== "{") block = tokens[block].parent;
+    let found;
+    while (index < tokens.length && !(block >= 0 && index >= tokens[block].close)) {
+      if (index > at && startsFunction(tokens, index)) {
+        index = functionAt(tokens, index).end;
+        continue;
+      }
+      const declared = index > 0 && tokens[index - 1].kind === NAME && matches(DECLARES, tokens[index - 1].text);
+      if (isMark(tokens, index, bracket) && (declared || index === at || index === at + 1) && isMark(tokens, tokens[index].close + 1, "=")) {
+        const from = tokens[index].close + 2;
+        const to = expressionEnd(tokens, from);
+        const given = valueOf(tokens, from, to);
+        if (given === undefined || !takes(given)) {
+          if (found !== undefined) return undefined;
+          found = { index, declared, from, to, given };
+          if (given !== undefined) return found;
+        }
+      }
+      index++;
+    }
+    return found;
+  }
+
+  function countSpreads(tokens, parts) {
+    let count = 0;
+    for (let i = 0; i < parts.length; i++) if (isMark(tokens, parts[i].from, "...")) count++;
+    return count;
+  }
+
+  // The part of the program that goes through a value at the place an error was thrown from: a spread in an array or in
+  // the arguments of a call, or a for-of loop, with where the expression of the value starts and ends.
+  function iterationAt(tokens, at) {
+    if (at >= tokens.length) return undefined;
+    // The engine puts what fails in the parameters of a function there too, unless a loop goes through the function.
+    const isFunction = startsFunction(tokens, at);
+    for (let parent = tokens[at].parent; parent >= 0; parent = tokens[parent].parent) {
+      const { text, close } = tokens[parent];
+      const word = tokens[parent - 1];
+      if (text === "(" && word !== undefined && (word.text === "for" || (word.text === "await" && tokens[parent - 2].text === "for"))) {
+        let of = parent + 1;
+        while (of < close && tokens[of].text !== "of") of = after(tokens, of);
+        // for (const of of values): the name of the variable can be the word itself.
+        if (of + 1 < close && tokens[of + 1].text === "of") of++;
+        if (isFunction && !isMark(tokens, of + 1, "{") && (at !== of + 1 || functionAt(tokens, at).end !== close)) return undefined;
+        return of < at ? { kind: "loop", from: of + 1, to: close, pattern: isMark(tokens, of - 1, "]") } : undefined;
+      }
+      if (isFunction && text !== "{") return undefined;
+      const parts = partsOf(tokens, parent);
+      for (let i = 0; i < parts.length; i++) {
+        const { from, to } = parts[i];
+        if (from <= at && at < to && isMark(tokens, from, "...") && text !== "{") return { kind: text === "[" ? "array" : "call", from: from + 1, to, alone: i === parts.length - 1 && countSpreads(tokens, parts) === 1 };
+      }
+      if (text === "{" && !startsLiteral(tokens, parent)) return undefined;
+    }
+    return undefined;
+  }
+
+  // Whether a value has an iterator, as far as the program shows it.
+  function isIterable(box) {
+    if (box.value === null || box.value === undefined || box.made) return false;
+    const iterator = propertyValue(box, host.iterator);
+    return iterator === undefined || iterator.value !== undefined;
+  }
+
+  // Whether an object literal has only properties written as key: value, which V8 names it by.
+  function isPlainLiteral(tokens, index) {
+    const parts = partsOf(tokens, index);
+    for (let i = 0; i < parts.length; i++) if (!isMark(tokens, parts[i].from + 1, ":")) return false;
+    return true;
+  }
+
+  // Whether the engine makes the value of an expression without a place in the program: a number, null, an object literal.
+  function isPlaceless(tokens, from, to) {
+    if (to === from + 1) return tokens[from].kind === NUMBER || (tokens[from].kind === NAME && matches(VALUE_WORD, tokens[from].text));
+    return isMark(tokens, from, "{") ? after(tokens, from) === to : startsFunction(tokens, from) && functionAt(tokens, from).end === to;
+  }
+
+  // The part of the program that goes through a literal, which has no place of its own: the error is at the last place
+  // before it. placed is what is at that place, which can be what went well just before. Null when either can have failed.
+  function literalIteration(tokens, at, placed) {
+    let index = startsFunction(tokens, at) ? functionAt(tokens, at).body : at;
+    let block = index < tokens.length ? tokens[index].parent : -1;
+    while (block >= 0 && tokens[block].text !== "{") block = tokens[block].parent;
+    let patterns = false;
+    for (; index < tokens.length && !(block >= 0 && index >= tokens[block].close); index++) {
+      let from = -1;
+      if (isMark(tokens, index, "...")) from = index + 1;
+      else if (tokens[index].kind === NAME && tokens[index].text === "of" && tokens[index].parent > 0 && isMark(tokens, tokens[index].parent, "(")) from = index + 1;
+      else if (isMark(tokens, index, "[") && index > 0 && matches(DECLARES, tokens[index - 1].text)) patterns = true;
+      if (from < 0 || from >= tokens.length || !isPlaceless(tokens, from, expressionEnd(tokens, from))) continue;
+      const found = iterationAt(tokens, from);
+      if (found === undefined || found.from !== from) continue;
+      if (placed === undefined) return patterns ? null : found;
+      if (placed.from === from) return placed;
+      const given = valueOf(tokens, placed.from, placed.to);
+      return given !== undefined && isIterable(given) === true && !patterns ? found : null;
+    }
+    return placed;
+  }
+
+  // What a loop, a spread or an array pattern of the program could not go through. The value is given only for null and
+  // undefined, by the message of the engine.
+  function iterationWording(error, nothing) {
+    const at = nativeMethod(error) === undefined ? thrownAt(error) : undefined;
+    if (at === undefined) return undefined;
+    const { tokens } = program();
+    const iteration = literalIteration(tokens, at, iterationAt(tokens, at));
+    if (iteration === null) return undefined;
+    if (iteration === undefined) {
+      const pattern = patternAt(tokens, at, "[", isIterable);
+      if (pattern === undefined) return undefined;
+      const { from, to, given } = pattern;
+      // V8 names a name and a literal that a declaration takes apart, and says the value of anything else.
+      const literal = isMark(tokens, from, "{") ? isPlainLiteral(tokens, from) : to === from + 1 || isMark(tokens, from, "-");
+      if (pattern.declared && literal) return written(tokens, from, to) + " is not iterable";
+      return nothing !== undefined || given === undefined ? undefined : typedText(given.value) + NO_ITERATOR;
+    }
+    const { from, to } = iteration;
+    if (iteration.kind === "call" && !iteration.alone) {
+      // V8 puts the arguments in an array first when a spread is not the last one.
+      const given = valueOf(tokens, from, to);
+      return given === undefined ? undefined : typedText(given.value) + NO_ITERATOR;
+    }
+    if (iteration.kind === "call" && nothing === undefined) return SPREAD_NEEDS_ITERATOR;
+    if (iteration.pattern) {
+      // What a loop takes apart is each value, and V8 has no name for it.
+      const given = valueOf(tokens, from, to);
+      if (given === undefined || given.made) return undefined;
+      if (isIterable(given)) return ".for is not iterable";
+    }
+    if (tokens[from].text === "{" && !isPlainLiteral(tokens, from)) return "object" + NO_ITERATOR;
+    const last = tokens[to - 1];
+    const called = last.kind === MARK && last.text === ")" && last.open > from && endsOperand(tokens, last.open - 1);
+    const text = written(tokens, from, called && iteration.kind !== "call" ? last.open : to);
+    if (text === undefined) return undefined;
+    if (iteration.kind === "call") return text + " is not iterable (cannot read property " + nothing + ")";
+    return text + (called ? " is not a function or its return value is not iterable" : " is not iterable");
+  }
+
   // The first property of an object that is no object itself, as text, or undefined when there is none or it is not known.
   function wrongProperty(box) {
     if (box === undefined || box.made || !isObject(box.value) || host.isProxy(box.value)) return undefined;
@@ -1446,11 +1548,7 @@
     const given = argumentOf(call, 0);
     // An object that has an iterator fails for what the iterator is or does.
     if (given === undefined || typeof given.value === "string") return undefined;
-    if (isObject(given.value)) {
-      const iterator = given.made ? { value: undefined } : propertyValue(given, host.iterator);
-      if (iterator === undefined || iterator.value !== undefined) return undefined;
-    }
-    return typedText(given.value) + NO_ITERATOR;
+    return isIterable(given) ? undefined : typedText(given.value) + NO_ITERATOR;
   }
 
   // The Reflect methods whose target must be an object. Object.getPrototypeOf gives null and undefined a different message,
@@ -1533,14 +1631,8 @@
       if (message === NOT_ITERABLE || indexOf(message, NOT_ITERABLE_READ) === 0) {
         const argument = message === NOT_ITERABLE ? iterableArgument(error) : undefined;
         if (argument !== undefined) return argument;
-        // A spread in the arguments of a call: Node says the value has no iterator, or names the value it was given.
-        const spread = callSpreadName(error);
-        if (spread !== undefined) {
-          if (message === NOT_ITERABLE) return SPREAD_NEEDS_ITERATOR;
-          return spread + " is not iterable (cannot read property " + slice(message, NOT_ITERABLE_READ.length) + ")";
-        }
-        const iterated = iteratedName(error, message !== NOT_ITERABLE);
-        if (iterated !== undefined) return iterated + " is not iterable";
+        const iterated = iterationWording(error, message === NOT_ITERABLE ? undefined : slice(message, NOT_ITERABLE_READ.length));
+        if (iterated !== undefined) return iterated;
         if (message === NOT_ITERABLE) return undefined;
         // Anywhere else Node says the value, and for null its type before it.
         const value = slice(message, NOT_ITERABLE_READ.length);
