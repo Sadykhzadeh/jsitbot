@@ -1,5 +1,5 @@
 import type { Bot } from "grammy";
-import type { Document, Message, MessageEntity, TextQuote } from "grammy/types";
+import type { Document, ExternalReplyInfo, Message, MessageEntity, TextQuote } from "grammy/types";
 
 import { createRunner, rateKey, type RunnerOptions } from "../runner";
 import { codeInMessage, codeWritten } from "../codeInput";
@@ -59,6 +59,20 @@ function codeInQuote(quote: TextQuote, quoted: Message): string {
 }
 
 /**
+ * What a reply to a message of another chat holds. Telegram does not give that
+ * message, only its file and the part of its text that the reply quotes.
+ */
+function codeFromAnotherChat({ origin, document }: ExternalReplyInfo, quote: TextQuote | undefined): AddressedCode {
+  if (origin.type === "user" && origin.sender_user.is_bot) {
+    return { code: "" };
+  }
+  if (document && isCodeFile(document)) {
+    return { code: "", file: document };
+  }
+  return { code: quote ? codeInMessage(quote.text, quote.entities) : "" };
+}
+
+/**
  * Finds out whether a message asks the bot to run something, and what. A chat
  * with many people in it is not a place to run every message that looks like
  * code, so the bot only reacts when it is addressed: `/run code`, `@bot code`,
@@ -101,6 +115,9 @@ export function addressedCode(message: Message, botUsername: string): AddressedC
 
   if (message.document && isCodeFile(message.document)) {
     return { code: "", file: message.document };
+  }
+  if (message.external_reply) {
+    return codeFromAnotherChat(message.external_reply, message.quote);
   }
   const quoted = message.reply_to_message;
   if (!quoted || quoted.from?.is_bot) {

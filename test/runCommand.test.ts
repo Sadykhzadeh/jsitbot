@@ -250,6 +250,19 @@ describe("addressedCode", () => {
     });
   });
 
+  test("takes the quote or the code file of a message in another chat, which Telegram gives in place of the message", () => {
+    const from = (is_bot: boolean) => ({ type: "user" as const, date: 0, sender_user: { id: 7, is_bot, first_name: "A" } });
+    const quote = { text: "6 * 7", position: 0 };
+
+    expect(addressedCode(message("/run", { external_reply: { origin: from(false) }, quote }), "jsitbot")).toEqual({ code: "6 * 7" });
+    expect(addressedCode(message("/run", { external_reply: { origin: from(false), document: CODE_FILE }, quote }), "jsitbot")).toEqual({
+      code: "",
+      file: CODE_FILE,
+    });
+    expect(addressedCode(message("/run", { external_reply: { origin: from(true) }, quote }), "jsitbot")).toEqual({ code: "" });
+    expect(addressedCode(message("/run", { external_reply: { origin: from(false) } }), "jsitbot")).toEqual({ code: "" });
+  });
+
   test("code of its own wins over the replied message", () => {
     const quoted = message("2 + 2");
 
