@@ -670,6 +670,11 @@
       if (message === "must be called with new" && native) return constructor === "Promise" ? "Promise constructor cannot be invoked without 'new'" : "Constructor " + constructor + " requires 'new'";
       if (message !== "must be called with new" && !native) return constructor === "" ? "Class constructors cannot be invoked without 'new'" : "Class constructor " + constructor + " cannot be invoked without 'new'";
     }
+    // A string looked for in a string, and a regular expression given for it.
+    if (name === "TypeError" && message === "regexp not supported") {
+      const method = firstFrameName(error);
+      if (method === "startsWith" || method === "endsWith" || method === "includes") return "First argument to String.prototype." + method + " must not be a regular expression";
+    }
     // The method that wants a global expression is the function in the first frame.
     if (name === "TypeError" && message === "regexp must have the 'g' flag") {
       const method = firstFrameName(error);
@@ -703,6 +708,7 @@
       const method = firstFrameName(error);
       if ((message === "abstract class not constructable" || message === "cannot be called") && (method === "Iterator" || method === "TypedArray")) return "Abstract class " + method + " not directly constructable";
       if (message === "constructor requires 'new'" && method === "Iterator") return "Constructor Iterator requires 'new'";
+      if (message === "ArrayBuffer object expected" && method === "DataView") return "First argument to DataView constructor must be an ArrayBuffer";
       if (message === "invalid descriptor flags" && method === "freeze") return "Cannot freeze array buffer views with elements";
       if (message === "not a Date object" && stringIndexOf(" getDate getDay getFullYear getHours getMilliseconds getMinutes getMonth getSeconds getTime getTimezoneOffset getUTCDate getUTCDay getUTCFullYear getUTCHours getUTCMilliseconds getUTCMinutes getUTCMonth getUTCSeconds valueOf ", " " + method + " ") !== -1) return "this is not a Date object.";
     }

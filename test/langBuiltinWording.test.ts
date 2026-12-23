@@ -35,3 +35,19 @@ describe("errors of built-ins that are worded as Node words them", () => {
     expect(await failure("new (Object.getPrototypeOf(Uint8Array))()")).toBe("TypeError: Abstract class TypedArray not directly constructable");
   }, 30_000);
 });
+
+// Each row is a program and the message Node 26.15 has for it.
+const ARGUMENTS: Array<[string, string]> = [
+  [`"abc".startsWith(/a/)`, "First argument to String.prototype.startsWith must not be a regular expression"],
+  [`"abc".endsWith(/a/)`, "First argument to String.prototype.endsWith must not be a regular expression"],
+  [`const has = (text, part) => text.includes(part);\nhas("abc", /a/)`, "First argument to String.prototype.includes must not be a regular expression"],
+  [`new DataView(5)`, "First argument to DataView constructor must be an ArrayBuffer"],
+];
+
+describe("a first argument of the wrong kind is said by the built-in it was given to", () => {
+  for (const [code, message] of ARGUMENTS) {
+    test(code, async () => {
+      expect(await failure(code)).toBe(`TypeError: ${message}`);
+    });
+  }
+});
