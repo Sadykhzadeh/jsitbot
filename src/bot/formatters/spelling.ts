@@ -8,6 +8,17 @@ const METHODS = [
   ...[Object, Array, String, Number, Date, Promise, Math, JSON, console],
   ...[Object, Array, String, Number, Date, Promise, Map, Set, RegExp, Function].map((type) => type.prototype),
 ].flatMap((owner) => Object.getOwnPropertyNames(owner));
+// What strings and arrays are asked for in the words of Python, Java or C#.
+const FOREIGN_METHODS: ReadonlyMap<string, string> = new Map([
+  ["contains", "includes"],
+  ["append", "push for an array and + for a string"],
+  ["upper", "toUpperCase"],
+  ["toUpper", "toUpperCase"],
+  ["lower", "toLowerCase"],
+  ["toLower", "toLowerCase"],
+  ["strip", "trim"],
+]);
+const PLAIN_PROPERTY = /^(?:length|size)$/;
 const UNDEFINED_NAME = /^ReferenceError: '?([\p{L}\d$_]+)'? is not defined$/u;
 // The engine names what was called unless it is a method of a literal or of a result.
 const NOT_A_FUNCTION = /^TypeError: (?:.*\.([\p{L}\d$_]+) is )?.*not a function$/u;
@@ -82,6 +93,14 @@ export function spellingHint(error: string, code: string, source: string): strin
   } else if (call) {
     words = call[1] ? [call[1]] : Array.from(source.matchAll(CALLED_METHOD), (match) => match[1]);
     known = KNOWN_METHODS;
+    const property = words.find((word) => PLAIN_PROPERTY.test(word));
+    if (property) {
+      return `Hint: ${property} is a value and not a function. Read it without the ().`;
+    }
+    const foreign = words.find((word) => FOREIGN_METHODS.has(word));
+    if (foreign) {
+      return `Hint: in JavaScript ${foreign} is ${FOREIGN_METHODS.get(foreign)}.`;
+    }
   } else if (error.startsWith("SyntaxError: ")) {
     words = Array.from(source.matchAll(FIRST_WORD), (match) => match[1]);
   }

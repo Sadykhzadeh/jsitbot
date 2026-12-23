@@ -680,6 +680,18 @@ describe("names that are spelled almost right", () => {
     }
   });
 
+  test("a method of another language is told what it is in JavaScript", async () => {
+    for (const [code, hint] of [
+      ["[1, 2].contains(1)", "in JavaScript contains is includes."],
+      ["const a = [1];\na.append(2)", "in JavaScript append is push for an array"],
+      ["' a '.strip().upper()", "in JavaScript strip is trim."],
+      ["'abc'.length()", "length is a value and not a function."],
+      ["new Map().size()", "size is a value and not a function."],
+    ]) {
+      expect(await answerTo(code)).toContain(`Hint: ${hint}`);
+    }
+  });
+
   test("a word with a Cyrillic letter that looks like a Latin one is named", async () => {
     for (const [code, written] of [
       ["\u0441onsole.log(1)", "\u0441onsole"],
