@@ -4,7 +4,7 @@ import type { MessageEntity } from "grammy/types";
 import { codeInMessage, stripCodeFence } from "../src/bot/codeInput";
 
 /** What a chat sends for a text typed with backticks, or other markup: the marks are gone and what was in them is marked. */
-function asSent(typed: string, mark = "`", type: "code" | "spoiler" | "bold" | "strikethrough" = "code"): { sent: string; entities: MessageEntity[] } {
+function asSent(typed: string, mark = "`", type: "code" | "spoiler" | "bold" | "strikethrough" | "italic" = "code"): { sent: string; entities: MessageEntity[] } {
   const entities: MessageEntity[] = [];
   let sent = "";
   const parts = typed.split(mark);
@@ -148,6 +148,14 @@ describe("codeInMessage", () => {
       expect(marked(text, part, "spoiler")).toBe(text);
       expect(marked(text, part, "strikethrough")).toBe(text);
     }
+  });
+
+  test("puts back the underscores of __proto__, and leaves other italic text alone", () => {
+    const { sent, entities } = asSent("a.__proto__ === b.__proto__", "__", "italic");
+
+    expect(sent).toBe("a.proto === b.proto");
+    expect(codeInMessage(sent, entities)).toBe("a.__proto__ === b.__proto__");
+    expect(codeInMessage("x + 1", [{ type: "italic", offset: 0, length: 1 }])).toBe("x + 1");
   });
 
   test("puts back the backticks of a message that is one template literal", () => {

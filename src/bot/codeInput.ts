@@ -66,6 +66,13 @@ function lostOperator(text: string, { type, offset, length }: MessageEntity): st
   return fits ? lost?.operator : undefined;
 }
 
+// The names in JavaScript that a client takes for italic text, without the underscores around them.
+const UNDERSCORED_NAME = /^(?:proto|(?:define|lookup)[GS]etter)$/;
+
+function isUnderscoredName(text: string, { type, offset, length }: MessageEntity): boolean {
+  return type === "italic" && UNDERSCORED_NAME.test(text.slice(offset, offset + length));
+}
+
 /**
  * The text with what a client took out of it as markup. Typing `text` in
  * backticks sends the bare text marked as a `code` entity, so a template literal
@@ -88,7 +95,8 @@ function withMarkup(text: string, entities: readonly MessageEntity[]): string {
   }
 
   const typed = entities.flatMap((entity) => {
-    const mark = entity.type === "code" ? "`" : lostOperator(text, entity);
+    const mark =
+      entity.type === "code" ? "`" : isUnderscoredName(text, entity) ? "__" : lostOperator(text, entity);
     return mark ? [{ at: entity.offset, mark }, { at: entity.offset + entity.length, mark }] : [];
   });
   let restored = "";
