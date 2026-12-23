@@ -55,3 +55,25 @@ describe("a built-in given something else than a function says what it was given
     expect(result.logs).toEqual(["TypeError: not a function"]);
   });
 });
+
+const COMPARATORS: Array<[string, string]> = [
+  [`[3, 1].sort("a")`, "a"],
+  [`[3, 1].sort(null)`, "null"],
+  [`[3, 1].sort({})`, "#<Object>"],
+  [`[3, 1].sort([])`, "[object Array]"],
+  [`[3, 1].toSorted(5)`, "5"],
+  [`new Uint8Array(2).sort(5)`, "5"],
+  [`class Order {}\nconst order = new Order();\n[3, 1].sort(order)`, "#<Order>"],
+];
+
+describe("a sort given something else than a function says what it was given", () => {
+  for (const [code, given] of COMPARATORS) {
+    test(code, async () => {
+      expect(await failure(code)).toBe(`TypeError: The comparison function must be either a function or undefined: ${given}`);
+    });
+  }
+
+  test("keeps the engine's wording for a comparator the program does not show", async () => {
+    expect(await failure(`const by = () => "name";\n[3, 1].sort(by())`)).toBe("TypeError: not a function");
+  });
+});

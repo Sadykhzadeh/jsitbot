@@ -850,12 +850,30 @@
     return typeof value + (typeof value === "number" || typeof value === "boolean" ? " " + String(value) : "");
   }
 
+  // A value as V8 writes it without its type, or undefined for an object that V8 has other words for: 5, x, #<Object>,
+  // [object Array], and the source of a function.
+  function plainText(value) {
+    if (isKey(value)) return keyText(value);
+    if (typeof value === "function") return host.functionText(value);
+    if (host.isProxy(value)) return undefined;
+    const method = propertyValue({ value }, "toString");
+    if (method === undefined) return undefined;
+    if (host.isArray(value)) return "[object Array]";
+    const name = method.value === host.objectToString ? host.constructorName(value) : null;
+    return name === null ? undefined : "#<" + name + ">";
+  }
+
   // Which argument is the callback of a built-in that takes one.
   const CALLBACK = { __proto__: null, map: 0, forEach: 0, filter: 0, some: 0, every: 0, find: 0, findIndex: 0, findLast: 0, findLastIndex: 0, flatMap: 0, reduce: 0, reduceRight: 0, from: 1 };
 
   // What a built-in was given in place of a function.
   function callbackWording(error) {
     const call = builtInCall(error);
+    if (call !== undefined && (call.method === "sort" || call.method === "toSorted")) {
+      const comparator = argumentOf(call, 0);
+      const text = comparator === undefined || typeof comparator.value === "function" ? undefined : plainText(comparator.value);
+      return text === undefined ? undefined : "The comparison function must be either a function or undefined: " + text;
+    }
     const position = call === undefined ? undefined : CALLBACK[call.method];
     const given = position === undefined ? undefined : argumentOf(call, position);
     return given === undefined || typeof given.value === "function" ? undefined : typedText(given.value) + " is not a function";

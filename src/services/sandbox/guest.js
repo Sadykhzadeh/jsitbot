@@ -684,6 +684,10 @@
         isProxy: (value) => weakMapHas(proxyTargets, value),
         define: (object, key, value) => defineProperty(object, key, { value, writable: true, enumerable: true, configurable: true }),
         symbolText: symbolToString,
+        functionText: functionToString,
+        isArray,
+        constructorName,
+        objectToString: captured.objectProtoToString,
       });
       const named = codeWording(error, message);
       if (named !== undefined) return named;
