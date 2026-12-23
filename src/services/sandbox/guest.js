@@ -600,10 +600,20 @@
   let codeWording;
   const regExpExec = uncurry(RegExp.prototype.exec);
   const toCharacters = Array.from;
-  // The first frame of an error's stack: "    at max (native)" for an error a built-in threw.
-  function firstFrame(error) {
+  // The first line that this runtime has put before the frames of a stack, by its error. It is
+  // not a frame, and what it says can look like one.
+  const stackHeads = new WeakMap();
+  // The stack of an error from its first frame on, as the engine writes it.
+  function framesOf(error) {
     const stack = error.stack;
     if (typeof stack !== "string") return "";
+    const head = weakMapGet(stackHeads, error);
+    return head !== undefined && startsWith(stack, head) ? stringSlice(stack, head.length) : stack;
+  }
+
+  // The first frame of an error's stack: "    at max (native)" for an error a built-in threw.
+  function firstFrame(error) {
+    const stack = framesOf(error);
     const end = stringIndexOf(stack, "\n");
     return end === -1 ? stack : stringSlice(stack, 0, end);
   }
@@ -701,6 +711,7 @@
     if (CODE_WORDED[message] === name || (name === "TypeError" && isCodeWorded(message))) {
       if (codeWording === undefined) codeWording = evalExtra("wording")(registerInspector, [seed0, seed1, seed2, seed3], {
         file: FILE,
+        frames: framesOf,
         where: whereOf,
         source: () => sourceText,
         read: indirectEval,
@@ -1745,8 +1756,7 @@
   // code points from 1, as the engine counts it.
   function whereOf(error) {
     try {
-      const stack = error.stack;
-      if (typeof stack !== "string") return "0";
+      const stack = framesOf(error);
       const at = stringIndexOf(stack, FILE + ":");
       if (at === -1) return "0";
 
@@ -3348,15 +3358,24 @@
   defineProperty(Error.prototype, "toString", { value: errorToString, writable: true, configurable: true, enumerable: false });
   markBuiltIn(errorToString, false);
 
-  // Custom error classes call this in their constructors. The engine has no
-  // call stack to hand over, so what the object gets is the line a stack opens
-  // with.
+  // Custom error classes call this in their constructors. An error has the frames
+  // the engine gave it when it was made, and keeps them under a new first line. The
+  // engine has none to hand over for another object, which gets only that line.
   defineProperty(Error, "captureStackTrace", {
     value: function captureStackTrace(target) {
       if ((typeof target !== "object" || target === null) && typeof target !== "function") {
         throw new NativeTypeError("Invalid argument");
       }
-      defineProperty(target, "stack", { value: errorText(target, { cut: false }), writable: true, configurable: true, enumerable: false });
+      let stack = errorText(target, { cut: false });
+      if (isErrorLike(target)) {
+        const frames = framesOf(target);
+        if (frames !== "") {
+          stack += "\n";
+          weakMapSet(stackHeads, target, stack);
+          stack += endsWith(frames, "\n") ? stringSlice(frames, 0, frames.length - 1) : frames;
+        }
+      }
+      defineProperty(target, "stack", { value: stack, writable: true, configurable: true, enumerable: false });
     },
     writable: true,
     configurable: true,

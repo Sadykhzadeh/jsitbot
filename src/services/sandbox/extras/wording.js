@@ -72,8 +72,7 @@
   // codeLine for an error that a program's own code threw: one a built-in threw has its
   // frame first, and the place it was thrown from is not in the program.
   function thrownFrom(error) {
-    const stack = error.stack;
-    if (typeof stack !== "string") return undefined;
+    const stack = host.frames(error);
     const end = indexOf(stack, "\n");
     if (indexOf(end === -1 ? stack : slice(stack, 0, end), "(native)") !== -1) return undefined;
     return codeLine(error);
@@ -86,8 +85,7 @@
 
   // The name of the native function the first frame of an error is in, or undefined when the first frame is a program's.
   function nativeMethod(error) {
-    const stack = error.stack;
-    if (typeof stack !== "string") return undefined;
+    const stack = host.frames(error);
     const end = indexOf(stack, "\n");
     const frame = end === -1 ? stack : slice(stack, 0, end);
     if (indexOf(frame, "(native)") === -1) return undefined;
@@ -853,8 +851,7 @@
   // the built-ins between it and the place before it, the innermost first. The frames of the sandbox around a method of the
   // engine are left out, with the apply it calls the method through. Undefined when the stack has no such place.
   function placeOf(error, number) {
-    const stack = error.stack;
-    if (typeof stack !== "string") return undefined;
+    const stack = host.frames(error);
     let builtIns = [];
     let engine = false;
     let places = 0;
