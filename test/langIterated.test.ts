@@ -39,6 +39,10 @@ const ITERATED: Array<[string, string]> = [
   [`const list = [5];\nconst [x] = list[0];`, `number 5 ${NO_ITERATOR}`],
   [`let x;\n[x] = 5;`, `number 5 ${NO_ITERATOR}`],
   [`function f() {}\nconst [a] = 5;`, "5 is not iterable"],
+  // An array pattern given what a call returned.
+  [`const f = () => 5;\nconst [a] = f();`, "f is not a function or its return value is not iterable"],
+  [`const useState = () => {};\nconst [value, setValue] = useState(0);\nconst [other] = useState(1);`, "useState is not a function or its return value is not iterable"],
+  [`const f = () => 5;\nconst [a] = await f();`, "(intermediate value) is not iterable"],
   // A loop that takes each value apart: it is not the list that is wrong.
   [`const list = [{ a: 1 }];\nfor (const [k, v] of list) {}`, ".for is not iterable"],
   [`const o = { a: 1 };\nfor (const [k, v] of o) {}`, "o is not iterable"],
@@ -53,7 +57,7 @@ describe("what a program goes through is named as Node names it", () => {
 
   test("keeps the engine's wording where the program does not say which value it was", async () => {
     expect(await failure(`const rows = () => [5];\nfor (const [a] of rows()) {}`)).toBe("TypeError: value is not iterable");
-    expect(await failure(`const f = () => 5;\nconst [a] = f();`)).toBe("TypeError: value is not iterable");
+    expect(await failure(`const o = { a: () => 5 };\nconst [a] = o.a();`)).toBe("TypeError: value is not iterable");
     expect(await failure(`const f = (a, b) => {\n  const [x] = a;\n  const [y] = b;\n};\nf({}, [1])`)).toBe("TypeError: value is not iterable");
   });
 });

@@ -1344,6 +1344,15 @@
     return { params, body, end: isMark(tokens, body, "{") ? after(tokens, body) : expressionEnd(tokens, body) };
   }
 
+  // Whether an expression has a call or a property in it, which the engine gives a place of its own.
+  function hasPlace(tokens, from, to) {
+    for (let at = from; at < to; at++) {
+      if (startsFunction(tokens, at)) return false;
+      if (isMark(tokens, at, ".") || (isMark(tokens, at, "(") && endsOperand(tokens, at - 1))) return true;
+    }
+    return false;
+  }
+
   // The pattern in the given bracket, [ or {, that takes a value apart at the place an error was thrown from, with where
   // the expression of the value starts and ends, and its box. The engine puts what fails in a declaration at the last call
   // or property before it, or at the start of the function, so the first pattern after that place that cannot take what it
@@ -1375,7 +1384,8 @@
         if (taken !== true) {
           if (found !== undefined) return undefined;
           found = { index, declared, from, to, given };
-          if (taken === false) return found;
+          // What comes after a call or a property would have failed at that.
+          if (taken === false || hasPlace(tokens, from, to)) return found;
         }
       }
       index++;
@@ -1491,6 +1501,8 @@
       // V8 names a name and a literal that a declaration takes apart, and says the value of anything else.
       const literal = isMark(tokens, from, "{") ? isPlainLiteral(tokens, from) : to === from + 1 || isMark(tokens, from, "-");
       if (pattern.declared && literal) return written(tokens, from, to) + " is not iterable";
+      if (pattern.declared && tokens[from].text === "await" && isOperatorWord(tokens, from) && written(tokens, from, to) === INTERMEDIATE) return INTERMEDIATE + " is not iterable";
+      if (pattern.declared && tokens[from].kind === NAME && isMark(tokens, from + 1, "(") && tokens[from + 1].close === to - 1) return tokens[from].text + " is not a function or its return value is not iterable";
       return nothing !== undefined || given === undefined ? undefined : typedText(given.value) + NO_ITERATOR;
     }
     const { from, to } = iteration;
