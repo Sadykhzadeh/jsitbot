@@ -707,6 +707,7 @@
         isProxy: (value) => weakMapHas(proxyTargets, value),
         define: (object, key, value) => defineProperty(object, key, { value, writable: true, enumerable: true, configurable: true }),
         symbolText: symbolToString,
+        iterator: symbolIterator,
         functionText: functionToString,
         isArray,
         constructorName,

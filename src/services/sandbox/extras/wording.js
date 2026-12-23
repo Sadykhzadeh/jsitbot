@@ -44,7 +44,6 @@
     /\[(?:[^\]]*,)?\s*\.\.\.((?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|-?(?:0[xX][\da-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+|(?:\d[\d_]*(?:\.[\d_]*)?|\.\d[\d_]*)(?:[eE][+-]?\d[\d_]*)?)|\{[^{}()'"`]*\}))\s*[,\]]/g,
     /\]\s*=\s*((?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|-?(?:0[xX][\da-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+|(?:\d[\d_]*(?:\.[\d_]*)?|\.\d[\d_]*)(?:[eE][+-]?\d[\d_]*)?)|\{[^{}()'"`]*\}))(?![\w$.(\[])/g,
   ];
-  const COLLECTION_ARGUMENT = /\bnew (?:Map|Set|WeakMap|WeakSet)\(\s*(\d+(?:\.\d+)?n?|true|false|\{[^{}()'"`]*\})\s*\)/g;
   const CALL_SPREAD =/\(\s*(?:[^()]*,\s*)?\.\.\.((?:[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|-?(?:0[xX][\da-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+|(?:\d[\d_]*(?:\.[\d_]*)?|\.\d[\d_]*)(?:[eE][+-]?\d[\d_]*)?)|\{[^{}()'"`]*\}))\s*[,)]/g;
   const SPREAD_NEEDS_ITERATOR = "Spread syntax requires ...iterable[Symbol.iterator] to be a function";
   // An object literal without nested braces, parentheses or quotes, and a property written as key: value.
@@ -1073,29 +1072,6 @@
     return String(negative ? -value : value);
   }
 
-  // The argument of a Map, a Set or a weak collection that is not iterable, when the line gives it as a literal.
-  // The engine does not say the value, so a name or an expression is left to the engine's wording.
-  function collectionArgument(error) {
-    const owner = nativeMethod(error);
-    if (owner !== "Map" && owner !== "Set" && owner !== "WeakMap" && owner !== "WeakSet") return undefined;
-    const line = codeLine(error);
-    if (line === undefined || !isPlainCode(line.text)) return undefined;
-    let found;
-    let count = 0;
-    let match;
-    COLLECTION_ARGUMENT.lastIndex = 0;
-    while ((match = exec(COLLECTION_ARGUMENT, line.text)) !== null) {
-      count++;
-      found = match[1];
-    }
-    if (count !== 1) return undefined;
-    const tail = " is not iterable (cannot read property Symbol(Symbol.iterator))";
-    if (found === "true" || found === "false") return "boolean " + found + tail;
-    if (slice(found, found.length - 1) === "n") return "bigint" + tail;
-    if (slice(found, 0, 1) === "{") return "object" + tail;
-    return "number " + found + tail;
-  }
-
   // The expression of a spread in the arguments of a call, when the line has one spread and no other.
   function callSpreadName(error) {
     const from = thrownFrom(error);
@@ -1460,6 +1436,23 @@
     return undefined;
   }
 
+  const NO_ITERATOR = " is not iterable (cannot read property Symbol(Symbol.iterator))";
+  const TAKES_ITERABLE = " Map Set WeakMap WeakSet from fromEntries all allSettled any race ";
+
+  // What a built-in that goes through its first argument was given.
+  function iterableArgument(error) {
+    const call = builtInCall(error);
+    if (call === undefined || indexOf(TAKES_ITERABLE, " " + call.method + " ", 0) === -1) return undefined;
+    const given = argumentOf(call, 0);
+    // An object that has an iterator fails for what the iterator is or does.
+    if (given === undefined || typeof given.value === "string") return undefined;
+    if (isObject(given.value)) {
+      const iterator = given.made ? { value: undefined } : propertyValue(given, host.iterator);
+      if (iterator === undefined || iterator.value !== undefined) return undefined;
+    }
+    return typedText(given.value) + NO_ITERATOR;
+  }
+
   // The Reflect methods whose target must be an object. Object.getPrototypeOf gives null and undefined a different message,
   // and takes any other value. The line has to call the method by one of the two names, once.
   const REFLECT_TARGETS = " getPrototypeOf has isExtensible ownKeys get set deleteProperty getOwnPropertyDescriptor preventExtensions ";
@@ -1538,7 +1531,7 @@
         return undefined;
       }
       if (message === NOT_ITERABLE || indexOf(message, NOT_ITERABLE_READ) === 0) {
-        const argument = collectionArgument(error);
+        const argument = message === NOT_ITERABLE ? iterableArgument(error) : undefined;
         if (argument !== undefined) return argument;
         // A spread in the arguments of a call: Node says the value has no iterator, or names the value it was given.
         const spread = callSpreadName(error);
