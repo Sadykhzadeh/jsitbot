@@ -17,9 +17,26 @@ describe("defineProperty of a property that cannot be redefined", () => {
     expect(await failure(`const o = Object.freeze({ b: 1 });\nObject.defineProperty(o, 'b', { get() {} });`)).toBe("TypeError: Cannot redefine property: b");
     expect(await failure(`Object.defineProperty(Math, "PI", { value: 3 });`)).toBe("TypeError: Cannot redefine property: PI");
   }, 30_000);
+});
 
-  test("keeps the engine's text where the line does not name the key once", async () => {
-    expect(await failure(`const o = {};\nconst k = "a";\nObject.defineProperty(o, k, { value: 1 });\nObject.defineProperty(o, k, { value: 2 });`)).toBe("TypeError: property is not configurable");
-    expect(await failure(`const o = {};\nObject.defineProperty(o, "a", { value: 1 });\nObject.defineProperty(o, ["a"][0], { value: 2 });`)).toBe("TypeError: property is not configurable");
-  }, 30_000);
+// Each row is a program and the message Node 26.15 has for it.
+const KEYS: Array<[string, string]> = [
+  [`const o = {};\nconst key = 'a';\nObject.defineProperty(o, key, { value: 1 });\nObject.defineProperty(o, key, { value: 2 });`, "Cannot redefine property: a"],
+  [`const o = {};\nconst key = 'a';\nObject.defineProperty(o, key, { value: 1 });\nObject.defineProperty(o, ['a'][0], { value: 2 });`, "Cannot redefine property: a"],
+  [`const key = Symbol('q');\nconst o = Object.freeze({ [key]: 1 });\nObject.defineProperty(o, key, { value: 2 });`, "Cannot redefine property: Symbol(q)"],
+  [`const key = 'b', o = Object.freeze({});\nObject.defineProperty(o, key, { value: 'x' });`, "Cannot define property b, object is not extensible"],
+  [`Object.defineProperty(\n  Object.freeze({}),\n  'b',\n  { value: 1 },\n);`, "Cannot define property b, object is not extensible"],
+  [`Object.defineProperty(Object.freeze([1]), 0, { value: 2 });`, "Cannot redefine property: 0"],
+];
+
+describe("the key of defineProperty is named however the program gives it", () => {
+  for (const [code, message] of KEYS) {
+    test(code, async () => {
+      expect(await failure(code)).toBe(`TypeError: ${message}`);
+    });
+  }
+});
+
+test("keeps the engine's text for a key the program does not show", async () => {
+  expect(await failure(`const o = Object.freeze({ a: 1 });\nconst set = (key) => Object.defineProperty(o, key, { value: 2 });\nset('a')`)).toBe("TypeError: property is not configurable");
 });

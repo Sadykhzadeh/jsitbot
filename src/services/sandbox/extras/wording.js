@@ -30,7 +30,6 @@
   const OBJECT_CALL = /\bObject\.\w+\s*\(/;
   const DESTRUCTURING = /\{[^{}]*\}\s*=(?!=)|\(\s*\{/;
   const SPREAD_NEEDS_ITERATOR = "Spread syntax requires ...iterable[Symbol.iterator] to be a function";
-  const BLANK = /^\s*$/;
 
   function matches(pattern, text) {
     return exec(pattern, text) !== null;
@@ -1128,20 +1127,6 @@
     return String(negative ? -value : value);
   }
 
-  // The key of a defineProperty call on a line that has exactly one string literal, in double or in single quotes.
-  function quotedKey(text) {
-    const quotes = ["\"", "'"];
-    for (let q = 0; q < quotes.length; q++) {
-      const quote = quotes[q];
-      const other = quote === "\"" ? "'" : "\"";
-      if (countOf(text, quote) === 2 && countOf(text, other) === 0) {
-        const open = indexOf(text, quote, 0);
-        return slice(text, open + 1, indexOf(text, quote, open + 1));
-      }
-    }
-    return undefined;
-  }
-
   // The box of what a built-in was called on. A method that is called by its bare name is called on nothing.
   function receiverOf(call) {
     const { tokens, at, parts, through } = call;
@@ -1168,22 +1153,24 @@
     return name === undefined ? undefined : "Cannot assign to read only property '" + name + "' of object '[object Array]'";
   }
 
-  // A defineProperty that changes what cannot be changed: Node names the key, which the line gives as a string literal.
-  const DEFINED_KEY = /Object\.defineProperty\(\s*[^,()]*,\s*(["'])([^"'\\]*)\1\s*,/;
-  function redefineWording(error) {
-    if (nativeMethod(error) !== "defineProperty") return undefined;
-    const line = codeLine(error);
-    if (line === undefined || countOf(line.text, "Object.defineProperty(") !== 1) return undefined;
-    const found = exec(DEFINED_KEY, line.text);
-    return found === null ? undefined : "Cannot redefine property: " + found[2];
+  // The key that Object.defineProperty was given, as text, or undefined when it is not known.
+  function definedKey(error) {
+    const call = builtInCall(error);
+    const key = call === undefined || call.method !== "defineProperty" ? undefined : argumentOf(call, 1);
+    return key === undefined || !isKey(key.value) ? undefined : keyText(key.value);
   }
 
-  // The name of a property that an object does not take, written as Node words it. The engine says only that the
-  // object is not extensible: Node names the key, from the defineProperty call or the assignment on the line.
+  // A defineProperty that changes what cannot be changed: Node names the key.
+  function redefineWording(error) {
+    const key = definedKey(error);
+    return key === undefined ? undefined : "Cannot redefine property: " + key;
+  }
+
+  // The name of a property that an object does not take, written as Node words it. The engine says only that the object is
+  // not extensible: Node names the key, from the defineProperty call or the assignment.
   function extensionWording(error) {
-    if (nativeMethod(error) === "defineProperty") {
-      const line = codeLine(error);
-      const key = line === undefined ? undefined : quotedKey(line.text);
+    if (nativeMethod(error) !== undefined) {
+      const key = definedKey(error);
       return key === undefined ? undefined : "Cannot define property " + key + ", object is not extensible";
     }
     const member = failedWrite(error);
