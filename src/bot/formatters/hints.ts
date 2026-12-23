@@ -40,6 +40,9 @@ const HINT_OF_NAME = new Map(
   ).flatMap(([hint, names]) => names.split(" ").map((name) => [name, hint] as const)),
 );
 
+// Written as on a calculator. log is left out, since it is more likely the one of console.
+const MATH_NAME = /^(?:sqrt|cbrt|pow|abs|floor|ceil|round|trunc|sign|min|max|random|a?sinh?|a?cosh?|a?tanh?|atan2|exp|log2|log10|hypot|PI)$/;
+
 // Unlike an import statement, an import() parses in a script, and fails when it runs.
 const LOAD_ERROR = /^ReferenceError: could not load module /;
 const LOAD_HINT = "Hint: the sandbox has no modules or packages to import.";
@@ -103,9 +106,14 @@ export function errorHint(execution: SandboxExecutionFailure, code: string): str
       return brackets;
     }
   }
+  const name = UNDEFINED_NAME.exec(execution.error)?.[1] ?? "";
+  // One that is not called may as well be a variable that was forgotten.
+  if (MATH_NAME.test(name) && (name === "PI" || new RegExp(`(?<![\\w$.])${name}\\s*\\(`).test(source))) {
+    return `Hint: in JavaScript it is Math.${name}.`;
+  }
 
   return (
-    HINT_OF_NAME.get(UNDEFINED_NAME.exec(execution.error)?.[1] ?? "") ??
+    HINT_OF_NAME.get(name) ??
     spellingHint(execution.error, code, source)
   );
 }

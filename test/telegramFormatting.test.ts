@@ -488,6 +488,15 @@ describe("host APIs the sandbox does not have", () => {
     }
   });
 
+  test("a program that calls a function of Math by its name alone is told where it is", async () => {
+    for (const [code, name] of [["sqrt(16)", "sqrt"], ["const a = 2;\npow (a, 3)", "pow"], ["2 * PI", "PI"], ["max(1, 2)", "max"]]) {
+      expect(formatExecutionMessage(await sandbox.execute(code), code).text).toContain(`Hint: in JavaScript it is Math.${name}.`);
+    }
+    for (const code of ["const a = 1;\na > max", "log(5)"]) {
+      expect(formatExecutionMessage(await sandbox.execute(code), code).text).not.toContain("Hint");
+    }
+  });
+
   test("a program that asks for a value is told to have it in the code", async () => {
     for (const code of ["const name = prompt('Your name?');\nname", "Number(input())"]) {
       const message = formatExecutionMessage(await sandbox.execute(code), code);
