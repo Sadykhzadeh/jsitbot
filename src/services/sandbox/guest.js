@@ -651,6 +651,8 @@
     "invalid getter": "TypeError",
     "invalid setter": "TypeError",
     "property is not configurable": "TypeError",
+    "invalid code point": "RangeError",
+    "must be positive": "RangeError",
     "invalid array index": "RangeError",
     "invalid length": "RangeError",
     "invalid offset": "RangeError",

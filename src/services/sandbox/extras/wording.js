@@ -1206,6 +1206,25 @@
     return "Start offset " + offset + " is outside the bounds of the buffer";
   }
 
+  // The argument of String.fromCodePoint that is no code point.
+  function codePointWording(error) {
+    const call = builtInCall(error);
+    for (let i = 0; call !== undefined && i < call.parts.length; i++) {
+      const point = numberOf(argumentOf(call, i));
+      if (point === undefined) return undefined;
+      if (!(point >= 0 && point <= 0x10ffff && point % 1 === 0)) return "Invalid code point " + point;
+    }
+    return undefined;
+  }
+
+  // The number of elements that take and drop of an iterator were given.
+  function limitWording(error) {
+    const call = builtInCall(error);
+    const limit = call === undefined || (call.method !== "take" && call.method !== "drop") ? undefined : argumentOf(call, 0);
+    const text = limit === undefined ? undefined : plainText(limit.value);
+    return text === undefined ? undefined : text + " must be positive";
+  }
+
   // A method of an array that is frozen or takes no more elements: Node names the index the method stopped at.
   function frozenArrayWording(error, message) {
     const call = builtInCall(error);
@@ -1822,6 +1841,8 @@
         return (value === "null" ? "object null" : value) + " is not iterable (cannot read property Symbol(Symbol.iterator))";
       }
       if (message === "invalid array index" || message === "invalid length" || message === "invalid offset" || message === "invalid byteOffset") return viewWording(error, message);
+      if (message === "invalid code point") return codePointWording(error);
+      if (message === "must be positive") return limitWording(error);
       if (message === FORBIDDEN) return nullReceiverWording(error, message);
       if (message === NOT_CONVERTIBLE) {
         const destructured = destructureWording(error);
