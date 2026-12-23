@@ -35,9 +35,9 @@ describe("reading undefined or null by index says which key it was", () => {
   }
 
   test("leaves the key out when the program does not say what it was", async () => {
-    // A parameter, a name that is declared twice, one that is given another value, a call and a getter.
-    expect(await failure(`const f = (o, k) => o[k];\nf(undefined, "id")`)).toBe("TypeError: Cannot read properties of undefined");
-    expect(await failure(`const k = "top"; const f = (o, k) => o[k];\nf(undefined, "id")`)).toBe("TypeError: Cannot read properties of undefined");
+    // A parameter given the result of a call, a name that is declared twice, one that is given another value, a call and a getter.
+    expect(await failure(`const f = (o, k) => o[k];\nf(undefined, ["id"].at(0))`)).toBe("TypeError: Cannot read properties of undefined");
+    expect(await failure(`const k = "top"; const f = (o, k) => o[k];\nf(undefined, ["id"].at(0))`)).toBe("TypeError: Cannot read properties of undefined");
     expect(await failure(`let k = 1; const o = [];\ntry { o[k][k] } catch (e) { k = 2; throw e }`)).toBe("TypeError: Cannot read properties of undefined");
     expect(await failure(`const key = () => "id";\nnull[key()]`)).toBe("TypeError: Cannot read properties of null");
     expect(await failure(`const o = { get key() { console.log("read"); return "id" } };\nnull[o.key]`)).toBe("TypeError: Cannot read properties of null");

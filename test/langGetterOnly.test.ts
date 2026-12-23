@@ -32,5 +32,5 @@ describe("a write to a property with only a getter names it and the object", () 
 });
 
 test("keeps the engine's wording for an object the program does not show", async () => {
-  expect(await failure(`"use strict"; const f = (o) => { o.a = 1 };\nf({ get a() { return 1 } })`)).toBe("TypeError: no setter for property");
+  expect(await failure(`"use strict"; const f = (o) => { o.a = 1 };\nf([{ get a() { return 1 } }].at(0))`)).toBe("TypeError: no setter for property");
 });

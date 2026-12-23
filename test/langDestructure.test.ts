@@ -73,6 +73,6 @@ describe("null or undefined taken apart anywhere in a program", () => {
 
 test("a value the program does not show keeps the engine's text", async () => {
   expect(await failure(`const { a } = JSON.parse('null');`)).toBe("TypeError: cannot convert to object");
-  expect(await failure(`const f = (v) => {\n  const { a } = v;\n};\nf(null)`)).toBe("TypeError: cannot convert to object");
-  expect(await failure(`const f = (v, w) => {\n  const { a } = v;\n  const { b } = null;\n};\nf(null)`)).toBe("TypeError: cannot convert to object");
+  expect(await failure(`const f = (v) => {\n  const { a } = v;\n};\nf([null].at(0))`)).toBe("TypeError: cannot convert to object");
+  expect(await failure(`const f = (v, w) => {\n  const { a } = v;\n  const { b } = null;\n};\nf([null].at(0))`)).toBe("TypeError: cannot convert to object");
 });

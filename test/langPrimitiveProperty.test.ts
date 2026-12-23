@@ -42,5 +42,5 @@ describe("a property set on any value that is no object, in strict code", () => 
 });
 
 test("keeps the engine's text for a value the program does not show", async () => {
-  expect(await failure(`"use strict"; const f = (v) => { v.x = 1 };\nf(5)`)).toBe("TypeError: not an object");
+  expect(await failure(`"use strict"; const f = (v) => { v.x = 1 };\nf([5].at(0))`)).toBe("TypeError: not an object");
 });

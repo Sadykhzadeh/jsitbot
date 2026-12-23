@@ -46,8 +46,8 @@ describe("a built-in given something else than a function says what it was given
   test("keeps the engine's wording for a value the program does not show", async () => {
     // The result of a call, a parameter, and the arguments that one built-in gives to another.
     expect(await failure(`const log = () => {};\n[1].forEach(log("x"))`)).toBe("TypeError: not a function");
-    expect(await failure(`const f = (cb) => [1].map(cb);\nf(5)`)).toBe("TypeError: not a function");
-    expect(await failure(`const cb = 1; const f = (cb) => [1].map(cb);\nf("x")`)).toBe("TypeError: not a function");
+    expect(await failure(`const f = (cb) => [1].map(cb);\nf([5].at(0))`)).toBe("TypeError: not a function");
+    expect(await failure(`const cb = 1; const f = (cb) => [1].map(cb);\nf(["x"].at(0))`)).toBe("TypeError: not a function");
     expect(await failure(`[[1]].map(Array.prototype.map.call, Array.prototype.map)`)).toBe("TypeError: not a function");
   });
 

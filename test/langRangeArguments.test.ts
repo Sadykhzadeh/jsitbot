@@ -32,6 +32,6 @@ describe("a number that a built-in does not take is said", () => {
 });
 
 test("keeps the engine's wording for a number the program does not show", async () => {
-  expect(await failure(`const f = (n) => String.fromCodePoint(n);\nf(-1)`)).toBe("RangeError: invalid code point");
-  expect(await failure(`const f = (n) => [1].values().take(n);\nf(-1)`)).toBe("RangeError: must be positive");
+  expect(await failure(`const f = (n) => String.fromCodePoint(n);\nf([-1].at(0))`)).toBe("RangeError: invalid code point");
+  expect(await failure(`const f = (n) => [1].values().take(n);\nf([-1].at(0))`)).toBe("RangeError: must be positive");
 });

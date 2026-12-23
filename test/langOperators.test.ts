@@ -34,7 +34,7 @@ describe("in on something that is no object says the key and what it was looked 
 test("keeps the engine's wording for in where an operand is not known", async () => {
   expect(await failure(`const f = () => 'text';\n'a' in f()`)).toBe("TypeError: invalid 'in' operand");
   expect(await failure(`const s = 'text';\n'a' + s in s`)).toBe("TypeError: invalid 'in' operand");
-  expect(await failure(`const has = (o, k) => k in o;\nhas('text', 'a')`)).toBe("TypeError: invalid 'in' operand");
+  expect(await failure(`const has = (o, k) => k in o;\nhas(['text'].at(0), 'a')`)).toBe("TypeError: invalid 'in' operand");
 });
 
 // Each row is a program and the message Node 26.15 has for it.
@@ -60,5 +60,5 @@ describe("instanceof says what is wrong with its right side", () => {
 });
 
 test("keeps the engine's wording for instanceof where the right side is not known", async () => {
-  expect(await failure(`const is = (a, B) => a instanceof B;\nis({}, 5)`)).toBe("TypeError: invalid 'instanceof' right operand");
+  expect(await failure(`const is = (a, B) => a instanceof B;\nis({}, [5].at(0))`)).toBe("TypeError: invalid 'instanceof' right operand");
 });

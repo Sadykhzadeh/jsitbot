@@ -38,5 +38,5 @@ describe("the key of defineProperty is named however the program gives it", () =
 });
 
 test("keeps the engine's text for a key the program does not show", async () => {
-  expect(await failure(`const o = Object.freeze({ a: 1 });\nconst set = (key) => Object.defineProperty(o, key, { value: 2 });\nset('a')`)).toBe("TypeError: property is not configurable");
+  expect(await failure(`const o = Object.freeze({ a: 1 });\nconst set = (key) => Object.defineProperty(o, key, { value: 2 });\nset(['a'].at(0))`)).toBe("TypeError: property is not configurable");
 });

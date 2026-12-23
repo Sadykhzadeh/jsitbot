@@ -58,7 +58,7 @@ describe("what a program goes through is named as Node names it", () => {
   test("keeps the engine's wording where the program does not say which value it was", async () => {
     expect(await failure(`const rows = () => [5];\nfor (const [a] of rows()) {}`)).toBe("TypeError: value is not iterable");
     expect(await failure(`const o = { a: () => 5 };\nconst [a] = o.a();`)).toBe("TypeError: value is not iterable");
-    expect(await failure(`const f = (a, b) => {\n  const [x] = a;\n  const [y] = b;\n};\nf({}, [1])`)).toBe("TypeError: value is not iterable");
+    expect(await failure(`const f = (a, b) => {\n  const [x] = a;\n  const [y] = b;\n};\nf([{}].at(0), [[1]].at(0))`)).toBe("TypeError: value is not iterable");
   });
 });
 

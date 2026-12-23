@@ -54,5 +54,5 @@ describe("a method that changes an array that is frozen", () => {
 
 test("keeps the engine's text for an array the program does not show", async () => {
   expect(await failure(`Object.freeze([1, ...[2]]).push(3)`)).toBe("TypeError: object is not extensible");
-  expect(await failure(`const f = (list) => list.push(3);\nf(Object.freeze([1]))`)).toBe("TypeError: object is not extensible");
+  expect(await failure(`const f = (list) => list.push(3);\nf([Object.freeze([1])].at(0))`)).toBe("TypeError: object is not extensible");
 });

@@ -147,13 +147,13 @@
   }
 
   // The code last read: its tokens, and where each of its lines starts.
-  let read = { source: undefined, tokens: undefined, lines: undefined };
+  let read = { source: undefined, tokens: undefined, lines: undefined, functions: undefined };
   function program() {
     const source = host.source();
     if (read.source !== source) {
       const lines = [];
       for (let start = 0; start !== 0 || lines.length === 0; start = indexOf(source, "\n", start) + 1) lines[lines.length] = start;
-      read = { source, tokens: tokenize(source), lines };
+      read = { source, tokens: tokenize(source), lines, functions: undefined };
     }
     return read;
   }
@@ -504,8 +504,10 @@
   const DECLARES = /^(?:const|let|var)$/;
   const DECLARES_ONE = /^(?:const|let|var|function|class)$/;
   const VALUE_WORD = /^(?:true|false|null)$/;
-  // The error that is worded.
+  // The error whose values are looked for, and the place on its stack that they are looked for at.
   let thrown;
+  let level = 0;
+  const MOST_LEVELS = 10;
   const MOST_STEPS = 1000;
   const STEPS_OF_NAME = 10;
   let steps = 0;
@@ -556,14 +558,18 @@
   // The value a name has. One that is declared only at the top of the program is read there, unless the program gives it
   // other values, since an error can be printed later than it was thrown. One that is declared once is what
   // it was given there.
-  function nameValue(tokens, name) {
+  function nameValue(tokens, name, index) {
     steps += STEPS_OF_NAME;
     let declarations = 0;
     let nested = false;
     let constant = -1;
     let empty = false;
+    const others = functionsWithout(tokens, name, index);
     for (let at = 0; at < tokens.length; at++) {
       if (tokens[at].kind !== NAME || tokens[at].text !== name || isMark(tokens, at - 1, ".") || isMark(tokens, at - 1, "?.")) continue;
+      let other = 0;
+      while (other < others.length && !(at >= others[other].from && at < others[other].to)) other++;
+      if (other < others.length) continue;
       if (!isDeclared(tokens, at)) {
         if (isAssigned(tokens, at)) return undefined;
         continue;
@@ -591,8 +597,153 @@
       } catch (ignored) {}
     }
     if (declarations === 1 && empty) return { value: undefined };
-    const given = declarations === 1 && constant >= 0 ? valueOf(tokens, constant, expressionEnd(tokens, constant)) : undefined;
+    if (declarations !== 1 || constant < 0) return parameterValue(tokens, name, index);
+    const given = valueOf(tokens, constant, expressionEnd(tokens, constant));
     return given === undefined || isKey(given.value) ? given : { value: given.value, made: true };
+  }
+
+  // Where the functions are that have a parameter of the given name of their own and are not around the token at index.
+  function functionsWithout(tokens, name, index) {
+    const found = [];
+    const functions = functionsOf(tokens);
+    for (let i = 0; i < functions.length; i++) {
+      const { start, params, end } = functions[i];
+      if (!(start < index && index < end) && positionOf(tokens, functions[i], name) >= 0) found[found.length] = { from: params < 0 ? start : params, to: end };
+    }
+    return found;
+  }
+
+  // The functions around the token at index, the innermost last.
+  function functionsAround(tokens, index) {
+    const found = [];
+    const functions = functionsOf(tokens);
+    for (let i = 0; i < functions.length; i++) if (functions[i].start < index && index < functions[i].end) found[found.length] = functions[i];
+    return found;
+  }
+
+  // The functions of the program: each as functionAt gives it, with where it starts and its name.
+  function functionsOf(tokens) {
+    if (read.functions !== undefined) return read.functions;
+    const found = [];
+    for (let start = 0; start < tokens.length; start++) {
+      const { text } = tokens[start];
+      // A bracket starts an arrow function. Any other function starts at the word or the name before it.
+      if (text === "catch" || (text === "(" && !isMark(tokens, tokens[start].close + 1, "=>")) || !startsFunction(tokens, start)) continue;
+      const { params, body, end } = functionAt(tokens, start);
+      let before = start - 1;
+      while (before >= 0 && (tokens[before].text === "async" || tokens[before].text === "function" || tokens[before].text === "*")) before--;
+      const named = isMark(tokens, start + 1, "(") && text !== "function" && text !== "async";
+      const holder = isMark(tokens, before, "=") || isMark(tokens, before, ":") ? tokens[before - 1] : undefined;
+      // A getter and a setter are called without a call in the program.
+      const accessor = before >= 0 && (tokens[before].text === "get" || tokens[before].text === "set");
+      found[found.length] = { start, params, body, end, accessor, name: named ? text : holder === undefined || holder.kind !== NAME ? undefined : holder.text };
+    }
+    read.functions = found;
+    return found;
+  }
+
+  // Where on the stack a function of the program is running, counted from the place that values are looked for at, and
+  // the place that called it. Undefined when it is not running, or more than once.
+  function runningFunction(running) {
+    if (running === undefined || running.accessor) return undefined;
+    const { tokens } = program();
+    let found;
+    for (let number = level; number < level + MOST_LEVELS; number++) {
+      const place = placeOf(thrown, number);
+      const at = place === undefined || place.top ? undefined : tokenAt(place.where);
+      if (at === undefined) break;
+      // What fails before the first call in a function is put at its start.
+      const around = functionsAround(tokens, at);
+      const body = startsFunction(tokens, at) ? functionAt(tokens, at).body : around.length > 0 ? around[around.length - 1].body : -1;
+      if (body !== running.body) continue;
+      if (found !== undefined) return undefined;
+      let callerLevel = number + 1;
+      let caller = placeOf(thrown, callerLevel);
+      while (running.name === "constructor" && caller !== undefined && isBareClass(tokens, tokenAt(caller.where))) caller = placeOf(thrown, ++callerLevel);
+      if (caller === undefined) return undefined;
+      found = { ...running, caller, callerLevel };
+      // The function that an error is in is the one that runs last.
+      if (number === level) return found;
+    }
+    return found;
+  }
+
+  // Whether the place is that of a class without a constructor, which hands what it is given to the one it extends. The
+  // engine puts it at the end of the class.
+  function isBareClass(tokens, at) {
+    return isMark(tokens, at, "}") && tokens[at].open > 0 && classOf(tokens, tokens[at].open) >= 0;
+  }
+
+  // The call that started a function, or undefined when the call there is not one of that function.
+  function callOf(running) {
+    const { caller, name, start, end } = running;
+    const call = callAt(caller, "", caller.builtIns[0], 1);
+    if (call === undefined) return undefined;
+    const { tokens, at, through } = call;
+    let last = isMark(tokens, at - 1, "?.") ? at - 2 : at - 1;
+    if (through !== undefined) last -= 2;
+    if (last < 0) return undefined;
+    const { text, open } = tokens[last];
+    if (open >= 0 ? open < start && end <= last : text === name || (name === "constructor" && (text === "super" || chainBefore(tokens, at).news > 0))) return call;
+    return undefined;
+  }
+
+  // What reads of the program at another place on the stack are worth.
+  function atLevel(number, look) {
+    const before = level;
+    if (number > MOST_LEVELS) return undefined;
+    level = number;
+    const found = look();
+    level = before;
+    return found;
+  }
+
+  // The position of a parameter in a function, or -1.
+  function positionOf(tokens, { params, start }, name) {
+    const parts = params < 0 ? [{ from: start, to: start + 1 }] : partsOf(tokens, params);
+    for (let i = 0; i < parts.length; i++) {
+      const { from, to } = parts[i];
+      if (tokens[from].kind === NAME && tokens[from].text === name && (to === from + 1 || isMark(tokens, from + 1, "="))) return i;
+    }
+    return -1;
+  }
+
+  // The innermost function around the token at index with a parameter of the given name, as it runs on the stack, with the
+  // position of the parameter and how often its name is used. One that is declared again there or given another value is
+  // not known.
+  function parameterAt(tokens, name, index) {
+    const around = functionsAround(tokens, index);
+    for (let i = around.length - 1; i >= 0; i--) {
+      const position = positionOf(tokens, around[i], name);
+      if (position < 0) continue;
+      const { params, start, end } = around[i];
+      let uses = -1;
+      for (let at = params < 0 ? start : params; at < end; at++) {
+        if (tokens[at].kind !== NAME || tokens[at].text !== name || isMark(tokens, at - 1, ".") || isMark(tokens, at - 1, "?.")) continue;
+        if (uses >= 0 && (isDeclared(tokens, at) || isAssigned(tokens, at))) return undefined;
+        uses++;
+      }
+      const running = runningFunction(around[i]);
+      return running === undefined ? undefined : { running, position, uses };
+    }
+    return undefined;
+  }
+
+  // The value that a parameter was given by the call that led to the error.
+  function parameterValue(tokens, name, index) {
+    const parameter = parameterAt(tokens, name, index);
+    const call = parameter === undefined ? undefined : callOf(parameter.running);
+    if (call === undefined) return undefined;
+    const { running, position, uses } = parameter;
+    const given = atLevel(running.callerLevel, () => argumentOf(call, position));
+    if (given === undefined || isKey(given.value)) {
+      const part = running.params < 0 ? undefined : partsOf(tokens, running.params)[position];
+      if (given === undefined || given.value !== undefined || part === undefined || part.to === part.from + 1) return given;
+      return atLevel(running.callerLevel - 1, () => valueOf(tokens, part.from + 2, part.to));
+    }
+    // An object that is made in the call can have been changed in the function that got it.
+    const part = call.parts[call.through === undefined ? position : position + 1];
+    return uses < 2 || tokens[part.from].kind === NAME ? given : { value: given.value, made: true };
   }
 
   // Where the expression that starts at index ends: at a comma, a semicolon or a bracket that closes what it is in, or
@@ -657,7 +808,7 @@
     }
     if (token.kind === NAME) {
       if (token.text === "this" || token.text === "super" || isOperatorWord(tokens, from)) return undefined;
-      found = nameValue(tokens, token.text);
+      found = nameValue(tokens, token.text, from);
     } else if (token.kind === MARK && token.close >= 0) {
       at = token.close + 1;
       if (token.text === "(") found = valueOf(tokens, from + 1, token.close);
@@ -711,7 +862,7 @@
       const word = tokens[from].kind === MARK || (tokens[from + 1].kind !== MARK && matches(/^(?:get|set|async)$/, tokens[from].text)) ? from + 1 : from;
       const key = tokens[word];
       if (isMark(tokens, from, "...") || isMark(tokens, from, "[") || key.kind === MARK || key.text === "__proto__") return undefined;
-      const given = to === from + 1 ? nameValue(tokens, key.text) : isMark(tokens, from + 1, ":") ? valueOf(tokens, from + 2, to) : undefined;
+      const given = to === from + 1 ? nameValue(tokens, key.text, from) : isMark(tokens, from + 1, ":") ? valueOf(tokens, from + 2, to) : undefined;
       host.define(made, key.kind === NAME ? key.text : host.read(key.text), given === undefined ? UNKNOWN : given.value);
     }
     return { value: made };
@@ -1601,7 +1752,11 @@
 
   // The box of the first null or undefined in an array, which is the one that a loop or a callback failed at.
   function nothingElement(box) {
-    return firstElement(box, (element) => element.value === null || element.value === undefined);
+    return firstElement(box, isNothing);
+  }
+
+  function isNothing(element) {
+    return element.value === null || element.value === undefined;
   }
 
   // The box of the first element of an array that fails, or undefined when one before it is not known.
@@ -1617,7 +1772,10 @@
   // The box of what a function that threw an error in its parameters was given at a position: an argument of the call in
   // the program, or the first element that fails of the array that a built-in went through.
   function parameterOf(error, position, fails) {
-    const caller = placeOf(error, 1);
+    return parameterGiven(placeOf(error, 1), 1, position, fails);
+  }
+
+  function parameterGiven(caller, callerLevel, position, fails) {
     if (caller === undefined) return undefined;
     const { tokens } = program();
     const { builtIns } = caller;
@@ -1626,10 +1784,10 @@
       const at = position === 0 ? tokenAt(caller.where) : undefined;
       if (at === undefined || !isMark(tokens, at, "(") || !isMark(tokens, at - 2, ".")) return undefined;
       const chain = chainBefore(tokens, at - 2);
-      return chain === undefined || chain.news > 0 ? undefined : firstElement(valueOf(tokens, chain.start, at - 2), fails);
+      return chain === undefined || chain.news > 0 ? undefined : firstElement(atLevel(callerLevel, () => valueOf(tokens, chain.start, at - 2)), fails);
     }
     const call = callAt(caller, "", builtIns[0], 1);
-    return call === undefined ? undefined : argumentOf(call, position);
+    return call === undefined ? undefined : atLevel(callerLevel, () => argumentOf(call, position));
   }
 
   // A destructuring of null or undefined, which Node says the first property and the value of.
@@ -1646,7 +1804,7 @@
         if (isMark(tokens, from, "[")) return undefined;
         if (!isMark(tokens, from, "{")) continue;
         patterns = true;
-        const given = parameterOf(error, i, (element) => element.value === null || element.value === undefined);
+        const given = parameterOf(error, i, isNothing);
         if (given === undefined) return undefined;
         // The default takes the place of undefined.
         if (given.value === undefined && after(tokens, from) !== to) return undefined;
@@ -1784,6 +1942,7 @@
   return function codeWording(error, message) {
     steps = 0;
     thrown = error;
+    level = 0;
     try {
       // The engine names the last property of what new was given, or nothing for a value that is no function: Node names the whole expression.
       if (message === "not a constructor" || (message.length > NOT_A_CONSTRUCTOR.length && slice(message, message.length - NOT_A_CONSTRUCTOR.length) === NOT_A_CONSTRUCTOR)) {

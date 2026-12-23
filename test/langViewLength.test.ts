@@ -30,5 +30,5 @@ describe("a typed array of a length or at an offset it cannot have", () => {
 });
 
 test("keeps the engine's wording for a length the program does not show", async () => {
-  expect(await failure(`const make = (length) => new Uint8Array(length);\nmake(-1)`)).toBe("RangeError: invalid array index");
+  expect(await failure(`const make = (length) => new Uint8Array(length);\nmake([-1].at(0))`)).toBe("RangeError: invalid array index");
 });

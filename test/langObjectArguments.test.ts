@@ -41,7 +41,7 @@ describe("the functions of Object say what they were given", () => {
   }
 
   test("keeps the engine's wording where either argument could be the wrong one", async () => {
-    expect(await failure(`const f = (o, d) => Object.defineProperty(o, "a", d);\nf(1, {})`)).toBe("TypeError: not an object");
-    expect(await failure(`const f = (o) => Object.create(o);\nf(1)`)).toBe("TypeError: not a prototype");
+    expect(await failure(`const f = (o, d) => Object.defineProperty(o, "a", d);\nf([1].at(0), [{}].at(0))`)).toBe("TypeError: not an object");
+    expect(await failure(`const f = (o) => Object.create(o);\nf([1].at(0))`)).toBe("TypeError: not a prototype");
   });
 });

@@ -40,5 +40,5 @@ describe("a regular expression made while the program runs says what is wrong wi
 });
 
 test("keeps the engine's wording for a pattern the program does not show", async () => {
-  expect(await failure(`const make = (source) => new RegExp(source);\nmake("(")`)).toBe("SyntaxError: expecting ')'");
+  expect(await failure(`const make = (source) => new RegExp(source);\nmake(["("].at(0))`)).toBe("SyntaxError: expecting ')'");
 });

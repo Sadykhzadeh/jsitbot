@@ -31,5 +31,5 @@ describe("a property added to an object that takes no more is named", () => {
 });
 
 test("keeps the engine's wording for a key the program does not show", async () => {
-  expect(await failure(`"use strict"; const f = (o, k) => { o[k] = 1 };\nf(Object.freeze({}), 'a')`)).toBe("TypeError: object is not extensible");
+  expect(await failure(`"use strict"; const f = (o, k) => { o[k] = 1 };\nf(Object.freeze({}), ['a'].at(0))`)).toBe("TypeError: object is not extensible");
 });

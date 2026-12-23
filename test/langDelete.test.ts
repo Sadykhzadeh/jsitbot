@@ -17,7 +17,7 @@ describe("delete of a property that cannot be deleted, in strict code", () => {
   }, 30_000);
 
   test("keeps the engine's text where the object is not named by the program", async () => {
-    expect(await failure(`"use strict";\nfunction f(o) {\n  delete o.a;\n}\nf(Object.freeze({ a: 1 }));`)).toBe("TypeError: could not delete property");
+    expect(await failure(`"use strict";\nfunction f(o) {\n  delete o.a;\n}\nf([Object.freeze({ a: 1 })].at(0));`)).toBe("TypeError: could not delete property");
   }, 30_000);
 });
 

@@ -46,8 +46,8 @@ describe("a write to what cannot be written is worded as Node words it", () => {
 });
 
 test("keeps the engine's wording where the program does not show the object", async () => {
-  expect(await failure(`"use strict"; const f = (o) => { o.a = 2 };\nf(Object.freeze({ a: 1 }))`)).toBe("TypeError: 'a' is read-only");
-  expect(await failure(`"use strict"; const f = (o) => { o.a = 2 };\nconst o = [];\nf(Object.freeze({ a: 1 }))`)).toBe("TypeError: 'a' is read-only");
+  expect(await failure(`"use strict"; const f = (o) => { o.a = 2 };\nf([Object.freeze({ a: 1 })].at(0))`)).toBe("TypeError: 'a' is read-only");
+  expect(await failure(`"use strict"; const f = (o) => { o.a = 2 };\nconst o = [];\nf([Object.freeze({ a: 1 })].at(0))`)).toBe("TypeError: 'a' is read-only");
 });
 
 test("Object.assign and setPrototypeOf name the object that they could not change", async () => {

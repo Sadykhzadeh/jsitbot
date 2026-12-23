@@ -34,5 +34,5 @@ describe("a method called on something it is not for says what that was", () => 
 });
 
 test("keeps the engine's wording for a receiver the program does not show", async () => {
-  expect(await failure(`const read = (map) => Map.prototype.get.call(map, 1);\nread({})`)).toBe("TypeError: Map object expected");
+  expect(await failure(`const read = (map) => Map.prototype.get.call(map, 1);\nread([{}].at(0))`)).toBe("TypeError: Map object expected");
 });
