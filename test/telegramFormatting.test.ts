@@ -666,6 +666,39 @@ describe("names that are spelled almost right", () => {
   });
 });
 
+describe("brackets that do not match", () => {
+  const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
+  const answerTo = async (code: string) => formatExecutionMessage(await sandbox.execute(code), code).text;
+
+  test("the one that is never closed is named, with its line", async () => {
+    for (const [code, hint] of [
+      ["function f() {\n  console.log(1)", "the { on line 1"],
+      ["class A {\n  m() {\n    return 1\n\n}", "the { on line 1"],
+      ["function f() {\n  if (1) {\n    g(\n}", "the ( on line 3"],
+      ["const x = { a: 1, b: [1, 2, }", "the ["],
+      ["console.log('hi'", "the ("],
+      ["/* 1/2 { */ const constructor = {", "the {"],
+      ["const s = \"(\"; // {\nconst re = /[(]/;\nconst half = 4 / 2;\nif (half) {", "the { on line 4"],
+      ["const a = `x ${[1].map((n) => `<${n}>`)} {`;\nf(", "the ( on line 2"],
+    ]) {
+      // A backtick and a backslash would be escaped in the message, and none of these hints has one.
+      expect(await answerTo(code)).toContain(`Hint: ${hint} is never closed.`);
+    }
+    expect(await answerTo("const a = `abc")).toContain("Hint: the \\` is never closed.");
+  });
+
+  test("the one that closes nothing is said to", async () => {
+    expect(await answerTo("if (1) {\n  2\n}\n}")).toContain("Hint: this } closes nothing.");
+    expect(await answerTo("console.log(1))")).toContain("Hint: this ) closes nothing.");
+  });
+
+  test("an error between brackets that match gets no hint", async () => {
+    for (const code of ["f(1 +)", "[1, 2].map((n) => )", "2 +", "try { 1 }", "JSON.parse('{')", "const a = { b: }"]) {
+      expect(await answerTo(code)).not.toContain("Hint");
+    }
+  });
+});
+
 describe("an HTML page", () => {
   const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 

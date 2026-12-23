@@ -1,4 +1,5 @@
 import type { SandboxExecutionFailure } from "../../services/sandbox/types";
+import { bracketHint } from "./brackets";
 import { spellingHint } from "./spelling";
 
 // Phone keyboards turn " and ' into curly quotes, and word processors turn -- into
@@ -77,6 +78,12 @@ export function errorHint(execution: SandboxExecutionFailure, code: string): str
   }
   if (LOAD_ERROR.test(execution.error)) {
     return LOAD_HINT;
+  }
+  if (execution.line && execution.column) {
+    const brackets = bracketHint(execution.error, code, execution.line, execution.column);
+    if (brackets) {
+      return brackets;
+    }
   }
 
   return (
