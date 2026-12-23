@@ -1,6 +1,20 @@
 import { describe, expect, test } from "bun:test";
+import type { MessageEntity } from "grammy/types";
 
 import { codeInMessage, stripCodeFence } from "../src/bot/codeInput";
+
+/** What a chat sends for a text typed with backticks: the backticks are gone and what was in them is marked. */
+function asSent(typed: string): { sent: string; entities: MessageEntity[] } {
+  const entities: MessageEntity[] = [];
+  let sent = "";
+  typed.split("`").forEach((part, index) => {
+    if (index % 2 === 1) {
+      entities.push({ type: "code", offset: sent.length, length: part.length });
+    }
+    sent += part;
+  });
+  return { sent, entities };
+}
 
 describe("stripCodeFence", () => {
   test("removes a fence with a language name", () => {
@@ -68,5 +82,26 @@ describe("codeInMessage", () => {
   test("takes the fence off a message without entities, as stripCodeFence does", () => {
     expect(codeInMessage("```js\n1 + 1\n```", undefined)).toBe("1 + 1");
     expect(codeInMessage("```js\n1 + 1\n```", [{ type: "bold", offset: 0, length: 3 }])).toBe("1 + 1");
+  });
+
+  test("puts back the backticks of a template literal, which a client sends as marked text", () => {
+    const text = "const n = 2; `hi ${n}` + `!`";
+    const { sent, entities } = asSent(text);
+
+    expect(sent).toBe("const n = 2; hi ${n} + !");
+    expect(codeInMessage(sent, entities)).toBe(text);
+    // One that has another inside it is marked in two pieces.
+    const nested = asSent("const a = [1]; `<${a.map((n) => `${n}`)}>`");
+    expect(codeInMessage(nested.sent, nested.entities)).toBe("const a = [1]; `<${a.map((n) => `${n}`)}>`");
+  });
+
+  test("runs a message that is marked as code from end to end as it is", () => {
+    expect(codeInMessage("6 * 7", [{ type: "code", offset: 0, length: 5 }])).toBe("6 * 7");
+    expect(
+      codeInMessage("let a = 2;\na * 3", [
+        { type: "code", offset: 0, length: 10 },
+        { type: "code", offset: 11, length: 5 },
+      ]),
+    ).toBe("let a = 2;\na * 3");
   });
 });

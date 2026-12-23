@@ -25,12 +25,36 @@ export function stripCodeFence(text: string): string {
 }
 
 /**
+ * The text with the backticks that a client took out of it. Typing `text` in
+ * backticks sends the bare text marked as a `code` entity, so a template literal
+ * loses its quotes on the way. When everything is marked, the backticks were
+ * around the code and not a part of it, so they stay out.
+ */
+function withBackticks(text: string, entities: readonly MessageEntity[]): string {
+  let outside = "";
+  let restored = "";
+  let end = 0;
+  for (const { type, offset, length } of entities) {
+    if (type !== "code") {
+      continue;
+    }
+    const before = text.slice(end, offset);
+    end = offset + length;
+    outside += before;
+    restored += `${before}\`${text.slice(offset, end)}\``;
+  }
+  const rest = text.slice(end);
+
+  return (outside + rest).trim() === "" ? text : restored + rest;
+}
+
+/**
  * The code in a message. Telegram marks a fenced block as a `pre` entity, so a
  * message with text around its block runs the block, as the text of a fence
  * without entities is taken off in one piece.
  */
-export function codeInMessage(text: string, entities: readonly MessageEntity[] | undefined): string {
-  const block = entities?.find((entity) => entity.type === "pre");
+export function codeInMessage(text: string, entities: readonly MessageEntity[] = []): string {
+  const block = entities.find((entity) => entity.type === "pre");
 
-  return block ? text.slice(block.offset, block.offset + block.length) : stripCodeFence(text);
+  return block ? text.slice(block.offset, block.offset + block.length) : stripCodeFence(withBackticks(text, entities));
 }
