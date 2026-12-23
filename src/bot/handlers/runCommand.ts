@@ -2,7 +2,7 @@ import type { Bot } from "grammy";
 import type { Document, Message, MessageEntity, TextQuote } from "grammy/types";
 
 import { createRunner, rateKey, type RunnerOptions } from "../runner";
-import { codeInMessage } from "../codeInput";
+import { codeInMessage, codeWritten } from "../codeInput";
 import { ReplyTracker } from "../replyTracker";
 import {
   type CodeFileOptions,
@@ -88,9 +88,9 @@ export function addressedCode(message: Message, botUsername: string): AddressedC
     return undefined;
   }
 
-  // A block the message marks as code is the code, with text around it, as in a private chat.
+  // What the message marks as blocks of code is the code, with text around it, as in a private chat.
   const entities = message.text !== undefined ? message.entities : message.caption_entities;
-  const own = codeInMessage(text, entities, start).trim();
+  const own = codeWritten(text, entities, start).trim();
   if (own !== "") {
     return { code: own };
   }

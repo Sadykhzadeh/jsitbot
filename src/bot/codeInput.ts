@@ -122,7 +122,7 @@ function marksWithin(entities: readonly MessageEntity[], start: number, end: num
  * The code in a message, or in the part of it from `start` to `end`. Telegram
  * marks a fenced block as a `pre` entity, so a message with text around its
  * block runs the block, as the text of a fence without entities is taken off in
- * one piece.
+ * one piece. Of several blocks it is the first one.
  */
 export function codeInMessage(
   text: string,
@@ -135,4 +135,19 @@ export function codeInMessage(
   const block = marks.find((entity) => entity.type === "pre");
 
   return block ? part.slice(block.offset, block.offset + block.length) : stripCodeFence(withMarkup(part, marks));
+}
+
+/**
+ * The code in a message that was written to be run, from `start` on. A program
+ * may be written in several blocks with words between them, so all of them run
+ * as one. A block in another language than the first, or in none when the first
+ * names one, is more likely the output than a part of the program.
+ */
+export function codeWritten(text: string, entities: readonly MessageEntity[] = [], start = 0): string {
+  const blocks = entities.flatMap((entity) => (entity.type === "pre" && entity.offset >= start ? [entity] : []));
+  const parts = blocks.filter((block) => block.language === blocks[0].language);
+
+  return parts.length > 1
+    ? parts.map((block) => text.slice(block.offset, block.offset + block.length)).join("\n")
+    : codeInMessage(text, entities, start);
 }

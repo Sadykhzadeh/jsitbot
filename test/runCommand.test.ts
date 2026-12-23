@@ -180,6 +180,16 @@ describe("addressedCode", () => {
     }
   });
 
+  test("takes all the blocks of the message itself, and the first one of the message that is replied to", () => {
+    const text = "/run let a = 2;\nand\na * 3";
+    const entities = ["let a = 2;", "a * 3"].map((code) => ({ type: "pre" as const, offset: text.indexOf(code), length: code.length }));
+
+    expect(addressedCode(message(text, { entities }), "jsitbot")).toEqual({ code: "let a = 2;\na * 3" });
+    expect(addressedCode(message("/run", { reply_to_message: message(text, { entities }) as ReplyMessage }), "jsitbot")).toEqual({
+      code: "let a = 2;",
+    });
+  });
+
   test("leaves everything else alone", () => {
     for (const text of ["1 + 1", "hello @jsitbot", "/runaway 1", "/run@other_bot 1", "@jsitbotx 1", "/start", "/ru"]) {
       expect(addressedCode(message(text), "jsitbot")).toBeUndefined();

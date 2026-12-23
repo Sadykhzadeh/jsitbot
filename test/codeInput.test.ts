@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { MessageEntity } from "grammy/types";
 
-import { codeInMessage, stripCodeFence } from "../src/bot/codeInput";
+import { codeInMessage, codeWritten, stripCodeFence } from "../src/bot/codeInput";
 
 /** What a chat sends for a text typed with backticks, or other markup: the marks are gone and what was in them is marked. */
 function asSent(typed: string, mark = "`", type: "code" | "spoiler" | "bold" | "strikethrough" | "italic" = "code"): { sent: string; entities: MessageEntity[] } {
@@ -162,5 +162,25 @@ describe("codeInMessage", () => {
     const { sent, entities } = asSent("`${6 * 7} is the answer`");
 
     expect(codeInMessage(sent, entities)).toBe("`${6 * 7} is the answer`");
+  });
+});
+
+describe("codeWritten", () => {
+  const text = "first\nlet a = 2;\nthen\na * 3\nis\n6";
+  const block = (code: string, language?: string): MessageEntity => ({
+    type: "pre",
+    offset: text.indexOf(code),
+    length: code.length,
+    language,
+  });
+
+  test("joins the blocks of a program that is written in several", () => {
+    expect(codeWritten(text, [block("let a = 2;", "js"), block("a * 3", "js")])).toBe("let a = 2;\na * 3");
+    expect(codeWritten(text, [block("let a = 2;"), block("a * 3")])).toBe("let a = 2;\na * 3");
+  });
+
+  test("leaves out a block that is not in the language of the first", () => {
+    expect(codeWritten(text, [block("let a = 2;", "js"), block("a * 3", "js"), block("6")])).toBe("let a = 2;\na * 3");
+    expect(codeWritten(text, [block("a * 3", "js"), block("6", "text")])).toBe("a * 3");
   });
 });
