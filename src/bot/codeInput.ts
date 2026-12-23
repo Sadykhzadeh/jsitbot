@@ -45,6 +45,25 @@ function operandsAround(text: string, at: number): { before: boolean; after: boo
   };
 }
 
+// Words that TypeScript, or JavaScript in one place, has before or after a name, on top of the keywords.
+const NAMELIKE_KEYWORD =
+  "abstract|accessor|asserts|declare|enum|from|get|global|infer|is|keyof|module|namespace|out|override|private|protected|public|readonly|set|super|this|type|unique|using|with";
+const IS_KEYWORD = new RegExp(`^(?:${KEYWORD}|${NAMELIKE_KEYWORD})$`);
+// The places in code that may hold any text: comments, strings, templates and regular expressions.
+const FREE_TEXT =
+  /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:[^"\\\n]|\\.)*"|(?<!\p{L})'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\[\s\S])*`|\/(?:[^/\\\n]|\\.)+\//gu;
+const WORD_THEN_WORD = /(?<![\p{L}\p{M}\p{N}_$'’])([\p{L}_$][\p{L}\p{M}\p{N}_$'’]*)[^\S\n]+(?=([\p{L}_$][\p{L}\p{M}\p{N}_$]*))/gu;
+
+/**
+ * Whether a text has two words side by side that are no keywords, which people
+ * write and no program has outside its strings and comments.
+ */
+export function hasSentence(text: string): boolean {
+  return Array.from(text.replace(FREE_TEXT, '""').matchAll(WORD_THEN_WORD)).some(
+    ([, first, second]) => !IS_KEYWORD.test(first) && !IS_KEYWORD.test(second),
+  );
+}
+
 // What a client takes for the marks of each kind of text, and whether it stands between two values or before one.
 const OPERATORS: Partial<Record<MessageEntity["type"], { operator: string; isBinary: boolean }>> = {
   spoiler: { operator: "||", isBinary: true },
@@ -112,6 +131,25 @@ function withMarkup(text: string, entities: readonly MessageEntity[]): string {
   return restored + text.slice(done);
 }
 
+/**
+ * The first piece of code in a text that has words around it, as in "you can
+ * use `[...new Set(a)]` for that". None when what is around is code too, and the
+ * backticks belong to its template literals.
+ */
+function codeAmongWords(text: string, entities: readonly MessageEntity[]): string | undefined {
+  const pieces = entities.filter((entity) => entity.type === "code");
+  let around = "";
+  let end = 0;
+  for (const { offset, length } of pieces) {
+    around += text.slice(end, offset) + "``";
+    end = offset + length;
+  }
+
+  return pieces.length > 0 && hasSentence(around + text.slice(end))
+    ? text.slice(pieces[0].offset, pieces[0].offset + pieces[0].length)
+    : undefined;
+}
+
 /** The marks on a part of a text, counted from where the part starts. */
 function marksWithin(entities: readonly MessageEntity[], start: number, end: number): MessageEntity[] {
   return entities.flatMap((entity) => {
@@ -125,7 +163,8 @@ function marksWithin(entities: readonly MessageEntity[], start: number, end: num
  * The code in a message, or in the part of it from `start` to `end`. Telegram
  * marks a fenced block as a `pre` entity, so a message with text around its
  * block runs the block, as the text of a fence without entities is taken off in
- * one piece. Of several blocks it is the first one.
+ * one piece. Of several blocks it is the first one. Without a block it is the
+ * first piece of code between words, if there is one.
  */
 export function codeInMessage(
   text: string,
@@ -137,7 +176,9 @@ export function codeInMessage(
   const marks = marksWithin(entities, start, end);
   const block = marks.find((entity) => entity.type === "pre");
 
-  return block ? part.slice(block.offset, block.offset + block.length) : stripCodeFence(withMarkup(part, marks));
+  return block
+    ? part.slice(block.offset, block.offset + block.length)
+    : (codeAmongWords(part, marks) ?? stripCodeFence(withMarkup(part, marks)));
 }
 
 /**

@@ -178,6 +178,34 @@ describe("codeInMessage", () => {
   });
 });
 
+describe("code between the words of a message", () => {
+  const codeOf = (typed: string) => {
+    const { sent, entities } = asSent(typed);
+    return codeInMessage(sent, entities);
+  };
+
+  test("runs the first piece of code of a message that explains it", () => {
+    expect(codeOf("You can use `[...new Set([1, 1])].length` for that")).toBe("[...new Set([1, 1])].length");
+    expect(codeOf("Don't sort it, reverse it: `[1, 2].reverse()`")).toBe("[1, 2].reverse()");
+    expect(codeOf("попробуй вот так: `6 * 7`, это проще чем `7 * 6`")).toBe("6 * 7");
+  });
+
+  test("takes code around a template literal for code, whatever its strings and comments say", () => {
+    for (const code of [
+      "const who = 'my dear friend'; `hi ${who}`",
+      "// call `f` before the other one\nconst f = 1;\nf",
+      "/* two words */ const a = `b`; a",
+      "abstract class A { static readonly b: string = `c` }",
+      "const isText = (x: unknown): x is string => typeof x === `string`; isText(1)",
+      "for (const x of [1]) console.log(`${x}`)",
+      "const t = 'a b'.replace(/two words/, `c`); t",
+      "a\nb = `c`",
+    ]) {
+      expect(codeOf(code)).toBe(code);
+    }
+  });
+});
+
 describe("codeWritten", () => {
   const text = "first\nlet a = 2;\nthen\na * 3\nis\n6";
   const block = (code: string, language?: string): MessageEntity => ({
