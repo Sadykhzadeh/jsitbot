@@ -50,6 +50,9 @@ const HTML_HINT = "Hint: this is HTML, and only JavaScript runs here. Send what 
 
 const TIMEOUT_HINT = "Hint: the code ran longer than a run may take, which is often a loop that never ends. A sleep with setTimeout does not count.";
 
+const MEMORY_ERROR = "Sandbox exceeded its memory limit.";
+const MEMORY_HINT = "Hint: the code kept more in memory than a run may have, which is often an array or a string that grows in a loop that never ends.";
+
 // A code fence that is opened and never closed is not taken off, so the engine
 // reads its backticks as template literals and reports the end of the input.
 const OPENING_FENCE = /^\s*```/;
@@ -72,6 +75,9 @@ export function errorHint(execution: SandboxExecutionFailure, code: string): str
   }
   if (execution.timedOut) {
     return TIMEOUT_HINT;
+  }
+  if (execution.error === MEMORY_ERROR) {
+    return MEMORY_HINT;
   }
   if (execution.error.startsWith("SyntaxError: ") && PAGE_START.test(code)) {
     return HTML_HINT;

@@ -724,6 +724,15 @@ describe("a run that hits the time limit", () => {
   });
 });
 
+describe("a run that hits the memory limit", () => {
+  test("is told what usually takes that much", async () => {
+    const code = "const a = [];\nwhile (true) a.push('x'.repeat(1e6).split(''));";
+    const message = formatExecutionMessage(await new QuickJsSandboxService({ timeoutMs: 10_000 }).execute(code), code);
+
+    expect(message.text).toContain("Hint: the code kept more in memory than a run may have");
+  });
+});
+
 describe("code fences that are never closed", () => {
   const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
