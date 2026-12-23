@@ -804,9 +804,9 @@
   }
 
   // The operator that an error was thrown from, with the boxes of its operands, or undefined when the engine puts the
-  // error somewhere else.
-  function operatorAt(error, word) {
-    const at = nativeMethod(error) === undefined ? thrownAt(error) : undefined;
+  // error somewhere else. through is the method of the engine that the operator calls, if it does.
+  function operatorAt(error, word, through) {
+    const at = nativeMethod(error) === through ? thrownAt(error) : undefined;
     const { tokens } = program();
     if (at === undefined || at === tokens.length || tokens[at].text !== word || endsOperand(tokens, at)) return undefined;
     const { left, right } = operandsOf(tokens, at);
@@ -819,6 +819,21 @@
     if (operator === undefined || operator.left === undefined || operator.right === undefined) return undefined;
     if (!isKey(operator.left.value) || isObject(operator.right.value)) return undefined;
     return "Cannot use 'in' operator to search for '" + keyText(operator.left.value) + "' in " + keyText(operator.right.value);
+  }
+
+  // The right side of instanceof is no object, or an object that is no function. The engine has the same words for both.
+  function instanceofWording(error) {
+    const operator = operatorAt(error, "instanceof");
+    if (operator === undefined || operator.right === undefined) return undefined;
+    return "Right-hand side of 'instanceof' is not " + (isObject(operator.right.value) ? "callable" : "an object");
+  }
+
+  // The right side of instanceof is a function without a prototype, such as an arrow function, or with one that is no object.
+  function prototypeWording(error) {
+    const operator = operatorAt(error, "instanceof", "[Symbol.hasInstance]");
+    const prototype = operator === undefined || operator.right === undefined ? undefined : propertyValue(operator.right, "prototype");
+    if (prototype === undefined || isObject(prototype.value)) return undefined;
+    return "Function has non-object prototype '" + keyText(prototype.value) + "' in instanceof check";
   }
 
   // The built-ins that ran between the place in the program an error was thrown from and the error, the one that threw it
@@ -1653,6 +1668,8 @@
         return callbackWording(error);
       }
       if (message === "invalid 'in' operand") return inWording(error);
+      if (message === "invalid 'instanceof' right operand") return instanceofWording(error);
+      if (message === "operand 'prototype' property is not an object") return prototypeWording(error);
       if (indexOf(message, READ_WITHOUT_KEY) === 0) return indexWording(error, message);
       if (indexOf(message, NOT_ITERABLE_READ) === 0 && nativeMethod(error) === "groupBy") {
         // Object.groupBy and Map.groupBy say what they were called on, and the line names which of them it was.

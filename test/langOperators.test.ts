@@ -36,3 +36,29 @@ test("keeps the engine's wording for in where an operand is not known", async ()
   expect(await failure(`const s = 'text';\n'a' + s in s`)).toBe("TypeError: invalid 'in' operand");
   expect(await failure(`const has = (o, k) => k in o;\nhas('text', 'a')`)).toBe("TypeError: invalid 'in' operand");
 });
+
+// Each row is a program and the message Node 26.15 has for it.
+const INSTANCEOF: Array<[string, string]> = [
+  [`({}) instanceof 5`, "Right-hand side of 'instanceof' is not an object"],
+  [`[] instanceof undefined`, "Right-hand side of 'instanceof' is not an object"],
+  [`({}) instanceof {}`, "Right-hand side of 'instanceof' is not callable"],
+  [`({}) instanceof []`, "Right-hand side of 'instanceof' is not callable"],
+  [`new Date() instanceof Math`, "Right-hand side of 'instanceof' is not callable"],
+  [`const errors = {};\nnew Error() instanceof errors.NotFound`, "Right-hand side of 'instanceof' is not an object"],
+  [`const models = { User: {} };\nif (!({} instanceof models.User)) console.log(1)`, "Right-hand side of 'instanceof' is not callable"],
+  [`({}) instanceof (() => {})`, "Function has non-object prototype 'undefined' in instanceof check"],
+  [`const make = () => {};\n({}) instanceof make && 1`, "Function has non-object prototype 'undefined' in instanceof check"],
+  [`function F() {}\nF.prototype = 5;\n({}) instanceof F`, "Function has non-object prototype '5' in instanceof check"],
+];
+
+describe("instanceof says what is wrong with its right side", () => {
+  for (const [code, message] of INSTANCEOF) {
+    test(code, async () => {
+      expect(await failure(code)).toBe(`TypeError: ${message}`);
+    });
+  }
+});
+
+test("keeps the engine's wording for instanceof where the right side is not known", async () => {
+  expect(await failure(`const is = (a, B) => a instanceof B;\nis({}, 5)`)).toBe("TypeError: invalid 'instanceof' right operand");
+});

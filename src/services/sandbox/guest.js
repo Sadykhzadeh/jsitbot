@@ -622,6 +622,8 @@
     "value is not iterable": "TypeError",
     "cannot convert to object": "TypeError",
     "invalid 'in' operand": "TypeError",
+    "invalid 'instanceof' right operand": "TypeError",
+    "operand 'prototype' property is not an object": "TypeError",
     "cannot read property of undefined": "TypeError",
     "cannot read property of null": "TypeError",
     "invalid brand on object": "TypeError",
