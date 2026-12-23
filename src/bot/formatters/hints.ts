@@ -1,4 +1,5 @@
 import type { SandboxExecutionFailure } from "../../services/sandbox/types";
+import { hasSentence } from "../codeInput";
 import { bracketHint } from "./brackets";
 import { spellingHint } from "./spelling";
 
@@ -85,6 +86,11 @@ const AWAIT_HINT = "Hint: await works at the top of the program and in functions
 
 const TIMEOUT_HINT = "Hint: the code ran longer than a run may take, which is often a loop that never ends. A sleep with setTimeout does not count.";
 
+const CODE_SIGN = /[=[\]{}<>+*`$;|&\\/"_]|[\p{L}\p{N}]\(|\p{L}\.\p{L}/u;
+// A single word is one only if a program is unlikely to have it for a name.
+const LONE_WORD = /^\s*(?:hi|hello|hey|help|thanks|[\p{L}\p{M}]*[^\p{ASCII}\P{L}][\p{L}\p{M}]*)[\s.!?]*$/iu;
+const TALK_HINT = "Hint: this does not look like code. The bot runs JavaScript and TypeScript, and /help shows examples.";
+
 const MEMORY_ERROR = "Sandbox exceeded its memory limit.";
 const MEMORY_HINT = "Hint: the code kept more in memory than a run may have, which is often an array or a string that grows in a loop that never ends.";
 
@@ -137,6 +143,9 @@ export function errorHint(execution: SandboxExecutionFailure, code: string): str
     if (brackets) {
       return brackets;
     }
+  }
+  if ((isSyntaxError || name) && !CODE_SIGN.test(code) && (hasSentence(code) || LONE_WORD.test(code))) {
+    return TALK_HINT;
   }
   // One that is not called may as well be a variable that was forgotten.
   if (name && MATH_NAME.test(name) && (name === "PI" || new RegExp(`(?<![\\w$.])${name}\\s*\\(`).test(source))) {

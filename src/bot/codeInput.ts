@@ -48,7 +48,8 @@ function operandsAround(text: string, at: number): { before: boolean; after: boo
 // Words that TypeScript, or JavaScript in one place, has before or after a name, on top of the keywords.
 const NAMELIKE_KEYWORD =
   "abstract|accessor|asserts|declare|enum|from|get|global|infer|is|keyof|module|namespace|out|override|private|protected|public|readonly|set|super|this|type|unique|using|with";
-const IS_KEYWORD = new RegExp(`^(?:${KEYWORD}|${NAMELIKE_KEYWORD})$`);
+// At the start of a sentence they have a capital letter.
+const IS_KEYWORD = new RegExp(`^(?:${KEYWORD}|${NAMELIKE_KEYWORD})$`, "i");
 // The places in code that may hold any text: comments, strings, templates and regular expressions.
 const FREE_TEXT =
   /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:[^"\\\n]|\\.)*"|(?<!\p{L})'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\[\s\S])*`|\/(?:[^/\\\n]|\\.)+\//gu;

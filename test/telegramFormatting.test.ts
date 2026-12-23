@@ -781,6 +781,23 @@ describe("a program in another language", () => {
   });
 });
 
+describe("a message that is no code", () => {
+  const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
+  const answerTo = async (code: string) => formatExecutionMessage(await sandbox.execute(code), code).text;
+
+  test("is told what the bot is for", async () => {
+    for (const text of ["hello", "Hi, how are you?", "привет", "Привет, как дела?", "salam necəsən", "Don't you speak English", "What does this bot do?", "npm install lodash"]) {
+      expect(await answerTo(text)).toContain("Hint: this does not look like code");
+    }
+  });
+
+  test("code that fails is not", async () => {
+    for (const code of ["foo", "typeof foo.bar", "new Foo", "const имя = 1;\nдругое", "console.log hello world", "5 mod 2", "total, count"]) {
+      expect(await answerTo(code)).not.toContain("does not look like code");
+    }
+  });
+});
+
 describe("an HTML page", () => {
   const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
