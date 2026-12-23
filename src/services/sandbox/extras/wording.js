@@ -1162,6 +1162,49 @@
     return text === undefined ? undefined : text + " must be positive";
   }
 
+  // What V8 says is wrong with a regular expression, by what the engine says. It has fewer words for it, so the ones that
+  // take more than one of V8's are looked at below.
+  const PATTERN_FAULTS = {
+    __proto__: null,
+    "expecting ')'": "Unterminated group",
+    "extraneous characters at the end": "Unmatched ')'",
+    "invalid group": "Invalid group",
+    "invalid group name": "Invalid capture group name",
+    "duplicate group name": "Duplicate capture group name",
+    "nothing to repeat": "Nothing to repeat",
+    "invalid repetition count": "numbers out of order in {} quantifier",
+    "invalid class range": "Range out of order in character class",
+    "unexpected end": "Unterminated character class",
+  };
+  const ENDS_IN_ESCAPE = /(?:^|[^\\])(?:\\\\)*\\$/;
+  const TAKES_PATTERN = /^(?:RegExp|match|matchAll|search)$/;
+
+  // A pattern that a program gave to RegExp or to a method of a string, and that is not one.
+  function patternFault(error, message) {
+    const place = placeOf(error, 0);
+    const { length } = place === undefined ? "" : place.builtIns;
+    const method = length === 0 ? "" : place.builtIns[length - 1];
+    const call = matches(TAKES_PATTERN, method) ? callAt(place, method, undefined, 2) : undefined;
+    if (call === undefined) return undefined;
+    const given = method === "RegExp" ? argumentOf(call, 1) : { value: method === "matchAll" ? "g" : "" };
+    if (given === undefined || !isKey(given.value) || typeof given.value === "symbol") return undefined;
+    const flags = given.value === undefined ? "" : String(given.value);
+    if (message === "invalid regular expression flags") return "Invalid flags supplied to RegExp constructor '" + flags + "'";
+    const pattern = argumentOf(call, 0);
+    if (pattern === undefined || typeof pattern.value !== "string") return undefined;
+    let fault = PATTERN_FAULTS[message];
+    if (message === "unexpected end") {
+      if (matches(ENDS_IN_ESCAPE, pattern.value)) fault = "\\ at end of pattern";
+      else if (indexOf(pattern.value, "[") === -1) return undefined;
+    }
+    // V8 has other words for a repeated lookaround, and more of them for a pattern in Unicode mode.
+    if (message === "nothing to repeat" && matches(/\(\?<?[=!]/, pattern.value)) return undefined;
+    if ((message === "nothing to repeat" || message === "invalid repetition count" || message === "invalid class range") && matches(/[uv]/, flags)) return undefined;
+    let sorted = "";
+    for (let i = 0; i < 8; i++) if (indexOf(flags, "dgimsuvy"[i]) !== -1) sorted += "dgimsuvy"[i];
+    return "Invalid regular expression: /" + pattern.value + "/" + sorted + ": " + fault;
+  }
+
   // A method of an array that is frozen or takes no more elements: Node names the index the method stopped at.
   function frozenArrayWording(error, message) {
     const call = builtInCall(error);
@@ -1707,6 +1750,7 @@
         return (value === "null" ? "object null" : value) + " is not iterable (cannot read property Symbol(Symbol.iterator))";
       }
       if (message === "invalid array index" || message === "invalid length" || message === "invalid offset" || message === "invalid byteOffset") return viewWording(error, message);
+      if (message in PATTERN_FAULTS || message === "invalid regular expression flags") return patternFault(error, message);
       if (message === "invalid code point") return codePointWording(error);
       if (message === "must be positive") return limitWording(error);
       if (message === FORBIDDEN) return nullReceiverWording(error, message);
