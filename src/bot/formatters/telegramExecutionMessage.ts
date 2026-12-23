@@ -34,6 +34,7 @@ const MODULE_HINT = "Hint: this runs as a script, not a module, so import and ex
 const UNDEFINED_NAME = /^ReferenceError: '?(.+?)'? is not defined$/;
 const HOST_HINT = "Hint: the sandbox has no require, process, fetch or file system: it runs JavaScript with no access to files or the network.";
 const PAGE_HINT = "Hint: this is not a browser, so there is no page, window or alert. To show a value, use console.log or leave it on the last line.";
+const PRINT_HINT = "Hint: in JavaScript, console.log prints a value.";
 const HINT_OF_NAME = new Map(
   (
     [
@@ -42,6 +43,7 @@ const HINT_OF_NAME = new Map(
         PAGE_HINT,
         "window document alert localStorage sessionStorage navigator location self HTMLElement getComputedStyle addEventListener requestAnimationFrame Image Audio $ jQuery",
       ],
+      [PRINT_HINT, "print println printf echo puts"],
     ] as const
   ).flatMap(([hint, names]) => names.split(" ").map((name) => [name, hint] as const)),
 );
