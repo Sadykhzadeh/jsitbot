@@ -389,31 +389,38 @@ export function createPrivateAnswerer(options: RunnerOptions & { replies: ReplyT
   }
 
   /**
-   * Every edit of a file reads it again, and each read is a call to Telegram,
-   * so the read is charged to the limit before it is made, even when the code
-   * turns out to be what the answer already shows. When the new file cannot be
-   * read, the answer says so instead of showing what the file before it gave.
+   * Every edit of a file reads it again, and each read is a call to Telegram, so
+   * an edit is charged to the limit once whatever comes of it: by the run that
+   * follows, or here when the code turns out to be what the answer already
+   * shows. When the new file cannot be read, the answer says so instead of
+   * showing what the file before it gave.
    */
   async function editFileCode(api: Api, request: Omit<PrivateRequest, "code">, document: Document): Promise<void> {
-    const charge = options.rateLimiter.consume(rateKey(request.userId), options.rateLimitPolicy);
-    if (!charge.allowed) {
-      await refuseOverLimit(api, request, charge.retryAfterMs);
+    const key = rateKey(request.userId);
+    const limit = options.rateLimiter.check(key, options.rateLimitPolicy);
+    if (!limit.allowed) {
+      await refuseOverLimit(api, request, limit.retryAfterMs);
       return;
     }
 
     const read = await readCodeFile(api, document, options);
+    const earlier = replies.find(request.chatId, request.messageId);
     if ("refusal" in read) {
-      const earlier = replies.find(request.chatId, request.messageId);
       if (!earlier) {
         await refuseFile(api, request, options, read.refusal);
         return;
       }
+      options.rateLimiter.consume(key, options.rateLimitPolicy);
       const replyId = await deliver(api, request, { ...formatRejectionMessage(read.refusal), quote: true }, earlier);
       await syncDocument(api, request.chatId, replyId, undefined, earlier.documentId);
       replies.remember(request.chatId, request.messageId, { replyId });
       return;
     }
-    await editCode(api, { ...request, code: read.code });
+    if (earlier?.code === read.code) {
+      options.rateLimiter.consume(key, options.rateLimitPolicy);
+      return;
+    }
+    await run(api, { ...request, code: read.code }, earlier);
   }
 
   async function forget(api: Api, chatId: number, messageId: number): Promise<void> {

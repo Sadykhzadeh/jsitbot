@@ -45,6 +45,41 @@ describe("code files sent in a private chat", () => {
     expect(edits[0].payload.text).toContain("49");
   });
 
+  test("counts the edit of a file as one request, as an edit of a message", async () => {
+    let contents = "6 * 7";
+    const harness = createHarness({ maxRequests: 3, readFile: async () => encode(contents) });
+
+    await harness.sendFile("answer.js", 10, 5);
+    contents = "7 * 7";
+    await harness.editFile("answer.js", 10, 5);
+    contents = "8 * 7";
+    await harness.editFile("answer.js", 10, 5);
+
+    const edits = harness.callsTo("editMessageText");
+    expect(edits).toHaveLength(2);
+    expect(edits[1].payload.text).toContain("56");
+  });
+
+  test("counts an edit to a file that cannot be read against the limit", async () => {
+    let read = 0;
+    const harness = createHarness({
+      maxRequests: 2,
+      readFile: async () => {
+        if (read++ > 0) {
+          throw new FileDownloadError("too-large", "file is larger than the limit");
+        }
+        return encode("6 * 7");
+      },
+    });
+
+    await harness.sendFile("answer.js", 10, 5);
+    for (let edit = 0; edit < 4; edit++) {
+      await harness.editFile("answer.js", 10, 5);
+    }
+
+    expect(read).toBe(2);
+  });
+
   test("a file that is replaced by one that cannot be run does not leave the old output in place", async () => {
     const harness = createHarness({ readFile: async () => encode("6 * 7") });
 
