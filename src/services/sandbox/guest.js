@@ -80,6 +80,7 @@
   };
   const isArray = Array.isArray;
   const isExtensible = Object.isExtensible;
+  const preventExtensions = Object.preventExtensions;
   const freeze = Object.freeze;
   const functionPrototype = Function.prototype;
   const getKeys = Object.keys;
@@ -710,6 +711,8 @@
         prototypeOf: getPrototypeOf,
         isProxy: (value) => weakMapHas(proxyTargets, value),
         create: objectCreate,
+        isExtensible,
+        preventExtensions,
         define: (object, key, value) => defineProperty(object, key, { value, writable: true, enumerable: true, configurable: true }),
         symbolText: symbolToString,
         iterator: symbolIterator,

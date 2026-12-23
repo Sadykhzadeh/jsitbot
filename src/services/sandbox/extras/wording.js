@@ -705,6 +705,7 @@
     if (token.text === "Object" && isMark(tokens, from + 1, ".") && isMark(tokens, from + 3, "(") && tokens[from + 3].close === to - 1 && matches(/^(?:freeze|seal|preventExtensions)$/, tokens[from + 2].text)) {
       const part = partsOf(tokens, from + 3)[0];
       const kept = part === undefined ? undefined : valueOf(tokens, part.from, part.to);
+      if (kept !== undefined && (isMark(tokens, part.from, "[") || isMark(tokens, part.from, "{")) && tokens[part.from].close === part.to - 1) host.preventExtensions(kept.value);
       return kept === undefined || isKey(kept.value) ? kept : { value: kept.value, made: true };
     }
     if (token.kind === NAME) {
@@ -850,12 +851,13 @@
   }
 
   // A place of the program on the stack of an error, counted from 0 for the innermost: where it is, as line and column, and
-  // the built-ins between it and the place before it, the innermost first. The frames of the sandbox are left out, with
-  // the apply it calls the engine's method through. Undefined when the stack has no such place.
+  // the built-ins between it and the place before it, the innermost first. The frames of the sandbox around a method of the
+  // engine are left out, with the apply it calls the method through. Undefined when the stack has no such place.
   function placeOf(error, number) {
     const stack = error.stack;
     if (typeof stack !== "string") return undefined;
     let builtIns = [];
+    let engine = false;
     let places = 0;
     const file = "(" + host.file + ":";
     for (let start = 0; start < stack.length; ) {
@@ -867,8 +869,13 @@
         if (places === number) return { where: slice(frame, place + file.length, frame.length - 1), builtIns };
         places++;
         builtIns = [];
-      } else if (indexOf(frame, " (native)") !== -1) builtIns[builtIns.length] = slice(frame, indexOf(frame, "at ") + 3, indexOf(frame, " (native)"));
-      else if (builtIns.length > 0 && builtIns[builtIns.length - 1] === "apply") builtIns.length--;
+        engine = false;
+      } else if (indexOf(frame, " (native)") !== -1) {
+        builtIns[builtIns.length] = slice(frame, indexOf(frame, "at ") + 3, indexOf(frame, " (native)"));
+        engine = true;
+      } else if (builtIns.length > 0 && builtIns[builtIns.length - 1] === "apply") builtIns.length--;
+      // A method that the sandbox writes itself has no other frame than its own.
+      else if (builtIns.length < 2 && !engine) builtIns[0] = slice(frame, indexOf(frame, "at ") + 3, indexOf(frame, " ("));
       start = end + 1;
     }
     return undefined;
@@ -1135,43 +1142,30 @@
     return undefined;
   }
 
-  // A frozen array written out on the line and given to push, unshift or pop: Node names the index the method
-  // stopped at, which the length of the literal gives. unshift is named only with one simple value.
-  const FROZEN_ARRAY = /Object\.freeze\(\s*\[([^\[\]{}()]*)\]\s*\)\.(push|unshift|pop)\(\s*(\)|[\w$.+-]+\s*\)|)/;
-  const ELEMENT = /^\s*-?[\w$.]+\s*$/;
-  function literalLength(content) {
-    if (matches(BLANK, content)) return 0;
-    const pieces = [];
-    let from = 0;
-    for (let at = indexOf(content, ",", 0); at !== -1; at = indexOf(content, ",", from)) {
-      pieces[pieces.length] = slice(content, from, at);
-      from = at + 1;
-    }
-    const last = slice(content, from);
-    if (!matches(BLANK, last)) pieces[pieces.length] = last;
-    for (let i = 0; i < pieces.length; i++) {
-      const piece = pieces[i];
-      if (!matches(ELEMENT, piece) || indexOf(piece, "...") !== -1) return undefined;
-    }
-    return pieces.length;
+  // The box of what a built-in was called on. A method that is called by its bare name is called on nothing.
+  function receiverOf(call) {
+    const { tokens, at, parts, through } = call;
+    if (through !== undefined) return parts.length === 0 ? { value: undefined } : valueOf(tokens, parts[0].from, parts[0].to);
+    const member = memberBefore(tokens, at);
+    if (member !== undefined) return valueOf(tokens, member.from, member.to);
+    return at > 0 && tokens[at - 1].kind === NAME && !isMark(tokens, at - 2, ".") && !isMark(tokens, at - 2, "?.") ? { value: undefined } : undefined;
   }
 
-  function frozenArrayWording(error) {
-    const method = nativeMethod(error);
-    if (method !== "push" && method !== "unshift" && method !== "pop") return undefined;
-    const line = codeLine(error);
-    if (line === undefined || !isPlainCode(line.text) || countOf(line.text, "Object.freeze(") !== 1 || countOf(line.text, "." + method + "(") !== 1) return undefined;
-    const found = exec(FROZEN_ARRAY, line.text);
-    if (found === null || found[2] !== method) return undefined;
-    const length = literalLength(found[1]);
-    if (length === undefined) return undefined;
-    const rest = found[3];
-    if (method === "pop") {
-      if (rest !== ")") return undefined;
-      return length === 0 ? "Cannot assign to read only property 'length' of object '[object Array]'" : "Cannot delete property '" + (length - 1) + "' of [object Array]";
+  // A method of an array that is frozen or takes no more elements: Node names the index the method stopped at.
+  function frozenArrayWording(error, message) {
+    const call = builtInCall(error);
+    const box = call === undefined ? undefined : receiverOf(call);
+    if (box === undefined || isKey(box.value) || host.isProxy(box.value) || !host.isArray(box.value) || host.isExtensible(box.value)) return undefined;
+    const { length } = box.value;
+    const count = call.parts.length - (call.through === undefined ? 0 : 1);
+    const { method } = call;
+    if (message === NOT_EXTENSIBLE) {
+      if (count < 1 || call.through === "apply" || (method !== "push" && method !== "unshift")) return undefined;
+      return "Cannot add property " + (method === "push" || length === 0 ? length : length + count - 1) + ", object is not extensible";
     }
-    if (rest === ")" || (method === "unshift" && rest === "")) return undefined;
-    return "Cannot add property " + length + ", object is not extensible";
+    if (message === "could not delete property") return method === "pop" && length > 0 ? "Cannot delete property '" + (length - 1) + "' of [object Array]" : undefined;
+    const name = readOnlyName(message);
+    return name === undefined ? undefined : "Cannot assign to read only property '" + name + "' of object '[object Array]'";
   }
 
   // A defineProperty that changes what cannot be changed: Node names the key, which the line gives as a string literal.
@@ -1772,8 +1766,8 @@
         const line = codeLine(error);
         return line !== undefined && matches(OBJECT_CALL, line.text) && !matches(DESTRUCTURING, line.text) ? "Cannot convert undefined or null to object" : undefined;
       }
-      if (message === NOT_EXTENSIBLE || message === "could not delete property" || message === "'length' is read-only") {
-        const frozen = frozenArrayWording(error);
+      if (message === NOT_EXTENSIBLE || message === "could not delete property" || readOnlyName(message) !== undefined) {
+        const frozen = frozenArrayWording(error, message);
         if (frozen !== undefined) return frozen;
       }
       if (message === "property is not configurable") return redefineWording(error);
