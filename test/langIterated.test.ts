@@ -56,3 +56,20 @@ describe("what a program goes through is named as Node names it", () => {
     expect(await failure(`const f = (a, b) => {\n  const [x] = a;\n  const [y] = b;\n};\nf({}, [1])`)).toBe("TypeError: value is not iterable");
   });
 });
+
+// Each row is a program and what Node 26.15 says the pattern was given.
+const PARAMETERS: Array<[string, string]> = [
+  [`const first = ([a]) => a;\nfirst(5)`, "number 5"],
+  [`function first(list, [a]) {}\nfirst([], { a: 1 })`, "object"],
+  [`(([a]) => a)(null)`, "object null"],
+  [`const pairs = [[1, 2], 3];\npairs.map(([a, b]) => a + b)`, "number 3"],
+  [`const o = { a: 1 };\nObject.keys(o).map((key) => o[key]).length;\n[o].forEach(([k, v]) => {})`, "object"],
+];
+
+describe("an array pattern in the parameters of a function says what it was given", () => {
+  for (const [code, message] of PARAMETERS) {
+    test(code, async () => {
+      expect(await failure(code)).toBe(`TypeError: ${message} ${NO_ITERATOR}`);
+    });
+  }
+});

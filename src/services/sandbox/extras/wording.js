@@ -1439,12 +1439,27 @@
     return placed;
   }
 
+  // What the one array pattern in the parameters of a function was given that is not iterable.
+  function parameterWording(error, tokens, at) {
+    const { params } = functionAt(tokens, at);
+    const parts = params < 0 ? [] : partsOf(tokens, params);
+    let found = -1;
+    for (let i = 0; i < parts.length; i++) {
+      if (isMark(tokens, parts[i].from, "{") || (found >= 0 && isMark(tokens, parts[i].from, "["))) return undefined;
+      if (isMark(tokens, parts[i].from, "[")) found = i;
+    }
+    const given = found < 0 ? undefined : parameterOf(error, found, (element) => isIterable(element) === false);
+    return given === undefined || isIterable(given) !== false ? undefined : typedText(given.value) + NO_ITERATOR;
+  }
+
   // What a loop, a spread or an array pattern of the program could not go through. The value is given only for null and
   // undefined, by the message of the engine.
   function iterationWording(error, nothing) {
     const at = nativeMethod(error) === undefined ? thrownAt(error) : undefined;
     if (at === undefined) return undefined;
     const { tokens } = program();
+    const parameter = startsFunction(tokens, at) ? parameterWording(error, tokens, at) : undefined;
+    if (parameter !== undefined) return parameter;
     const iteration = literalIteration(tokens, at, iterationAt(tokens, at));
     if (iteration === null) return undefined;
     if (iteration === undefined) {
@@ -1546,17 +1561,22 @@
 
   // The box of the first null or undefined in an array, which is the one that a loop or a callback failed at.
   function nothingElement(box) {
+    return firstElement(box, (element) => element.value === null || element.value === undefined);
+  }
+
+  // The box of the first element of an array that fails, or undefined when one before it is not known.
+  function firstElement(box, fails) {
     if (box === undefined || box.made || !isObject(box.value) || host.isProxy(box.value) || !host.isArray(box.value)) return undefined;
     for (let i = 0; i < box.value.length; i++) {
       const element = propertyValue(box, i);
-      if (element === undefined || element.value === null || element.value === undefined) return element;
+      if (element === undefined || fails(element)) return element;
     }
     return undefined;
   }
 
   // The box of what a function that threw an error in its parameters was given at a position: an argument of the call in
-  // the program, or an element of the array that a built-in went through.
-  function parameterOf(error, position) {
+  // the program, or the first element that fails of the array that a built-in went through.
+  function parameterOf(error, position, fails) {
     const caller = placeOf(error, 1);
     if (caller === undefined) return undefined;
     const { tokens } = program();
@@ -1566,7 +1586,7 @@
       const at = position === 0 ? tokenAt(caller.where) : undefined;
       if (at === undefined || !isMark(tokens, at, "(") || !isMark(tokens, at - 2, ".")) return undefined;
       const chain = chainBefore(tokens, at - 2);
-      return chain === undefined || chain.news > 0 ? undefined : nothingElement(valueOf(tokens, chain.start, at - 2));
+      return chain === undefined || chain.news > 0 ? undefined : firstElement(valueOf(tokens, chain.start, at - 2), fails);
     }
     const call = callAt(caller, "", builtIns[0], 1);
     return call === undefined ? undefined : argumentOf(call, position);
@@ -1586,7 +1606,7 @@
         if (isMark(tokens, from, "[")) return undefined;
         if (!isMark(tokens, from, "{")) continue;
         patterns = true;
-        const given = parameterOf(error, i);
+        const given = parameterOf(error, i, (element) => element.value === null || element.value === undefined);
         if (given === undefined) return undefined;
         // The default takes the place of undefined.
         if (given.value === undefined && after(tokens, from) !== to) return undefined;
