@@ -586,10 +586,13 @@
   }
 
   // The code the engine is running, given by the host before each reading of it, so
-  // that the columns of a stack can be read back to the text they point at.
+  // that the columns of a stack can be read back to the text they point at. The clock
+  // of the program starts there: this runtime may have been built hours before.
   let sourceText = "";
   function setSource(code) {
     sourceText = code;
+    clockStart = dateNow();
+    performance.timeOrigin = clockStart;
   }
 
   // The names that Node gives an error from the code it was thrown from are in an extra,
@@ -2583,7 +2586,7 @@
   // time of the clock to what Date.now reads while the timers run, so this and
   // Date both move with it.
   const dateNow = Date.now;
-  const clockStart = dateNow();
+  let clockStart = dateNow();
   const performance = {
     now() {
       return dateNow() - clockStart;
