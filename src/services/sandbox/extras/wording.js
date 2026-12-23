@@ -23,10 +23,8 @@
   const READ_ONLY = "' is read-only";
   const PRIVATE_HEAD = "private class field '";
   const PRIVATE_TAIL = "' does not exist";
-  const PLAIN_ASSIGNMENT = /^\s*=(?!=)/;
   const BRAND = "invalid brand on object";
   const NOT_EXTENSIBLE = "object is not extensible";
-  const NAME_CHARACTER = /[\w$]/;
   const SPREAD_NEEDS_ITERATOR = "Spread syntax requires ...iterable[Symbol.iterator] to be a function";
 
   function matches(pattern, text) {
@@ -65,20 +63,6 @@
     const text = lineOf(host.source(), line);
     if (text === undefined) return undefined;
     return { text, column: colon === -1 ? 0 : +slice(where, colon + 1) };
-  }
-
-  // codeLine for an error that a program's own code threw: one a built-in threw has its
-  // frame first, and the place it was thrown from is not in the program.
-  function thrownFrom(error) {
-    const stack = host.frames(error);
-    const end = indexOf(stack, "\n");
-    if (indexOf(end === -1 ? stack : slice(stack, 0, end), "(native)") !== -1) return undefined;
-    return codeLine(error);
-  }
-
-  // A line with no quotes and no comment, where every name is code.
-  function isPlainCode(text) {
-    return indexOf(text, "'") === -1 && indexOf(text, '"') === -1 && indexOf(text, "`") === -1 && indexOf(text, "//") === -1 && indexOf(text, "/*") === -1;
   }
 
   // The name of the native function the first frame of an error is in, or undefined when the first frame is a program's.
@@ -1070,27 +1054,14 @@
     return undefined;
   }
 
-  // A private field that an object does not have is read or written, and Node says which. The line names the
-  // field once, after a dot, and an assignment to it is a write; a compound assignment or an increment reads first.
+  // A private field that an object does not have is read or written, and Node says which. The engine puts the error at the
+  // dot before the name. A compound assignment and an increment read first.
   function privateWording(error, message) {
     const name = slice(message, PRIVATE_HEAD.length, message.length - PRIVATE_TAIL.length);
-    const from = thrownFrom(error);
-    if (from === undefined || !isPlainCode(from.text)) return undefined;
-    const text = from.text;
-    const access = "." + name;
-    let count = 0;
-    let writes = false;
-    let at = indexOf(text, access, 0);
-    while (at !== -1) {
-      const end = at + access.length;
-      if (end === text.length || !matches(NAME_CHARACTER, text[end])) {
-        count++;
-        writes = matches(PLAIN_ASSIGNMENT, slice(text, end));
-      }
-      at = indexOf(text, access, end);
-    }
-    if (count !== 1) return undefined;
-    return writes ? "Cannot write private member " + name + " to an object whose class did not declare it" : "Cannot read private member " + name + " from an object whose class did not declare it";
+    const at = thrownAt(error);
+    const { tokens } = program();
+    if (at === undefined || !(isMark(tokens, at, ".") || isMark(tokens, at, "?.")) || tokens[at + 1].text !== name) return undefined;
+    return isMark(tokens, at + 2, "=") ? "Cannot write private member " + name + " to an object whose class did not declare it" : "Cannot read private member " + name + " from an object whose class did not declare it";
   }
 
   // A delete of a property that cannot be deleted, in strict code: Node names the key and the object. The engine puts the
@@ -1266,101 +1237,34 @@
     return member === undefined || member.key === undefined ? undefined : "Cannot add property " + keyText(member.key.value) + ", object is not extensible";
   }
 
-  function isNameCharacter(character) {
-    return character !== undefined && matches(NAME_CHARACTER, character);
-  }
-
-  // The word that starts at index from of chars, and the index after it.
-  function wordFrom(chars, from) {
-    let word = "";
-    let at = from;
-    while (at < chars.length && isNameCharacter(chars[at])) {
-      word += chars[at];
-      at++;
+  // The word class of the class whose body the brace at index opens, or -1 when it opens something else.
+  function classOf(tokens, index) {
+    for (let at = index - 1; at >= 0; at = tokens[at].open >= 0 ? tokens[at].open - 1 : at - 1) {
+      if (tokens[at].kind === NAME && tokens[at].text === "class" && !isMark(tokens, at - 1, ".")) return at;
+      if (isMark(tokens, at, ";") || isMark(tokens, at, "{") || isMark(tokens, at, "=>") || isMark(tokens, at, "=")) return -1;
     }
-    return { word, next: at };
+    return -1;
   }
 
-  function skipSpaces(chars, at) {
-    let next = at;
-    while (next < chars.length && chars[next] === " ") next++;
-    return next;
-  }
-
-  // The name of the innermost class whose body holds index end of chars, counted from the start of the source: the brace
-  // after the name of a class opens its body, and every other brace is counted as not one. The name is "" for an anonymous class.
-  function enclosingClass(chars, end) {
-    const open = [];
-    let pending;
-    let at = 0;
-    while (at < end) {
-      const character = chars[at];
-      if (character === "{") {
-        open[open.length] = pending === undefined ? null : pending;
-        pending = undefined;
-        at++;
-      } else if (character === "}") {
-        if (open.length > 0) open.length--;
-        at++;
-      } else if (isNameCharacter(character)) {
-        const word = wordFrom(chars, at);
-        if (word.word === "class") {
-          const after = wordFrom(chars, skipSpaces(chars, word.next));
-          pending = after.word === "" || after.word === "extends" ? "" : after.word;
-        }
-        at = word.next;
-      } else {
-        at++;
-      }
-    }
-    for (let i = open.length - 1; i >= 0; i--) if (open[i] !== null) return open[i];
-    return undefined;
-  }
-
-  // Whether the declaration at index at of chars is static, looking back past get, set and async.
-  function isStaticDeclaration(chars, at) {
-    let end = at;
-    while (end > 0) {
-      let start = end;
-      while (start > 0 && chars[start - 1] === " ") start--;
-      let word = start;
-      while (word > 0 && isNameCharacter(chars[word - 1])) word--;
-      const name = wordFrom(chars, word).word;
-      if (name === "static") return true;
-      if (name !== "get" && name !== "set" && name !== "async") return false;
-      end = word;
-    }
-    return false;
-  }
-
-  // A private method or accessor used on an object of another class: Node names the class that declares it, and says
-  // whether it is static. The line uses the name once after a dot, and the source declares it once, in a named class.
+  // A private method or accessor used on an object of another class: Node names the class that declares it, which is the
+  // innermost one around the use with that name in its body, and says whether it is static.
   function brandWording(error) {
-    const from = thrownFrom(error);
-    if (from === undefined || !isPlainCode(from.text) || countOf(from.text, ".#") !== 1) return undefined;
-    const access = indexOf(from.text, ".#", 0) + 2;
-    const name = wordFrom(characters(from.text), access).word;
-    if (name === "") return undefined;
-    const source = host.source();
-    const chars = characters(source);
-    const needle = "#" + name;
-    let declarations = 0;
-    let declared = -1;
-    let at = indexOf(source, needle, 0);
-    while (at !== -1) {
-      const before = at > 0 ? chars[at - 1] : "";
-      const after = skipSpaces(chars, at + needle.length);
-      if (before !== "." && !isNameCharacter(before) && chars[after] === "(") {
-        declarations++;
-        declared = at;
+    const at = thrownAt(error);
+    const { tokens } = program();
+    if (at === undefined || !(isMark(tokens, at, ".") || isMark(tokens, at, "?."))) return undefined;
+    const name = tokens[at + 1].text;
+    for (let body = tokens[at].parent; body >= 0; body = tokens[body].parent) {
+      const word = isMark(tokens, body, "{") ? classOf(tokens, body) : -1;
+      if (word < 0) continue;
+      for (let index = body + 1; index < tokens[body].close; index = after(tokens, index)) {
+        if (tokens[index].text !== name || !isMark(tokens, index + 1, "(")) continue;
+        let first = index;
+        while (isMark(tokens, first - 1, "*") || matches(/^(?:get|set|async)$/, tokens[first - 1].text)) first--;
+        const named = tokens[word + 1].kind === NAME && tokens[word + 1].text !== "extends" ? tokens[word + 1].text : "anonymous";
+        return (tokens[first - 1].text === "static" ? "Receiver must be class " : "Receiver must be an instance of class ") + named;
       }
-      at = indexOf(source, needle, at + needle.length);
     }
-    if (declarations !== 1) return undefined;
-    const cls = enclosingClass(chars, declared);
-    if (cls === undefined) return undefined;
-    const named = cls === "" ? "anonymous" : cls;
-    return isStaticDeclaration(chars, declared) ? "Receiver must be class " + named : "Receiver must be an instance of class " + named;
+    return undefined;
   }
 
   // The object that a call names its method on, as Object in Object.create(1), or undefined.
