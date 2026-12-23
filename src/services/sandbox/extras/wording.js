@@ -26,8 +26,6 @@
   const PLAIN_ASSIGNMENT = /^\s*=(?!=)/;
   const BRAND = "invalid brand on object";
   const NOT_EXTENSIBLE = "object is not extensible";
-  const FREEZE = "Object.freeze(";
-  const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
   const NAME_CHARACTER = /[\w$]/;
   const OBJECT_CALL = /\bObject\.\w+\s*\(/;
   const DESTRUCTURING = /\{[^{}]*\}\s*=(?!=)|\(\s*\{/;
@@ -1072,78 +1070,16 @@
     return writes ? "Cannot write private member " + name + " to an object whose class did not declare it" : "Cannot read private member " + name + " from an object whose class did not declare it";
   }
 
-  // How V8 names the object of a read-only message, as the constant that holds it was made: a literal, an array or an
-  // instance of a class, frozen or not. Undefined unless the name is declared exactly once, as a const with an
-  // initializer of one of these kinds, and assigned nowhere else.
-  function objectDescription(name) {
-    const source = host.source();
-    const chars = characters(source);
-    let found;
-    let declarations = 0;
-    let previous = "";
-    let at = 0;
-    while (at < chars.length) {
-      if (isNameCharacter(chars[at]) && !(at > 0 && isNameCharacter(chars[at - 1]))) {
-        const word = wordFrom(chars, at);
-        if (word.word === name && !(at > 0 && chars[at - 1] === ".")) {
-          const after = skipSpaces(chars, word.next);
-          const assigned = chars[after] === "=" && chars[after + 1] !== "=";
-          if (assigned || previous === "const" || previous === "let" || previous === "var" || previous === "function" || previous === "class") {
-            declarations++;
-            if (previous === "const" && assigned) found = after + 1;
-          }
-        }
-        previous = word.word;
-        at = word.next;
-      } else {
-        at++;
-      }
-    }
-    if (declarations !== 1 || found === undefined) return undefined;
-    let start = skipSpaces(chars, found);
-    if (slice(source, start, start + FREEZE.length) === FREEZE) start = skipSpaces(chars, start + FREEZE.length);
-    if (chars[start] === "{") return "#<Object>";
-    if (chars[start] === "[") return "[object Array]";
-    if (slice(source, start, start + 4) === "new ") {
-      const constructor = wordFrom(chars, skipSpaces(chars, start + 4));
-      return constructor.word !== "" && chars[skipSpaces(chars, constructor.next)] === "(" ? "#<" + constructor.word + ">" : undefined;
-    }
-    return undefined;
-  }
-
-  // The constant that the line writes the member name of, as o in o.name = 1, when the line names it once and plainly.
-  function memberObject(error, name) {
-    const from = thrownFrom(error);
-    if (from === undefined || !isPlainCode(from.text)) return undefined;
-    const text = from.text;
-    const access = "." + name;
-    let count = 0;
-    let found = -1;
-    let at = indexOf(text, access, 0);
-    while (at !== -1) {
-      const end = at + access.length;
-      if (end === text.length || !matches(NAME_CHARACTER, text[end])) {
-        count++;
-        found = at;
-      }
-      at = indexOf(text, access, end);
-    }
-    if (count !== 1) return undefined;
-    let start = found;
-    while (start > 0 && matches(NAME_CHARACTER, text[start - 1])) start--;
-    if (start === found || (start > 0 && text[start - 1] === ".")) return undefined;
-    const object = slice(text, start, found);
-    return matches(IDENTIFIER, object) ? object : undefined;
-  }
-
-  // A delete of a property that cannot be deleted, in strict code: Node names the key and the object, from the one delete on the line.
-  const DELETED = /(?:^|[^\w$.])delete\s+([A-Za-z_$][\w$]*)\.([A-Za-z_$][\w$]*)\s*(?:;|\)|$)/;
+  // A delete of a property that cannot be deleted, in strict code: Node names the key and the object. The engine puts the
+  // error at the dot or the bracket of the property.
   function deleteWording(error) {
-    const from = thrownFrom(error);
-    if (from === undefined || !isPlainCode(from.text) || countOf(from.text, "delete ") !== 1) return undefined;
-    const deleted = exec(DELETED, from.text);
-    const description = deleted === null ? undefined : objectDescription(deleted[1]);
-    return description === undefined ? undefined : "Cannot delete property '" + deleted[2] + "' of " + description;
+    const at = nativeMethod(error) === undefined ? thrownAt(error) : undefined;
+    const { tokens } = program();
+    if (at === undefined || !(isMark(tokens, at, ".") || isMark(tokens, at, "["))) return undefined;
+    const member = memberBefore(tokens, isMark(tokens, at, ".") ? at + 2 : tokens[at].close + 1);
+    const holder = member === undefined || member.key === undefined ? undefined : valueOf(tokens, member.from, member.to);
+    const text = holder === undefined ? undefined : plainText(holder.value);
+    return text === undefined ? undefined : "Cannot delete property '" + keyText(member.key.value) + "' of " + text;
   }
 
   // The object that has the getter, which can be a class further up than the one of the value, as V8 writes it.
