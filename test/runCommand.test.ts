@@ -507,9 +507,8 @@ describe("the same commands in a private chat", () => {
 
     // The send reads the file and its run is charged; each of the first two edits is charged for its read.
     expect(read).toBe(3);
-    expect(chat.edits()).toHaveLength(0);
-    const notices = chat.sent().filter((message) => message.text.includes("Rate limit exceeded"));
-    expect(notices).toHaveLength(1);
+    expect(chat.sent()).toHaveLength(1);
+    expect(chat.edits().map((edit) => edit.text.includes("Rate limit exceeded"))).toEqual([true, true, true]);
   });
 
   test("/run works, and a message that begins with the bot's name is run once", async () => {

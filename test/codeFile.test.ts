@@ -80,6 +80,26 @@ describe("code files sent in a private chat", () => {
     expect(read).toBe(2);
   });
 
+  test("shows the refusal in the answer to every edit that is over the limit, and runs the file once it has passed", async () => {
+    let contents = "6 * 7";
+    const harness = createHarness({ maxRequests: 1, rateWindowMs: 1_000, readFile: async () => encode(contents) });
+
+    await harness.sendFile("answer.js", 10, 5);
+    contents = "7 * 7";
+    await harness.editFile("answer.js", 10, 5);
+    await harness.editFile("answer.js", 10, 5);
+
+    expect(harness.callsTo("sendMessage")).toHaveLength(1);
+    const refusals = harness.callsTo("editMessageText");
+    expect(refusals).toHaveLength(2);
+    expect(refusals.every((call) => call.payload.message_id === 1_000 && call.payload.text.includes("Rate limit exceeded"))).toBe(true);
+
+    contents = "6 * 7";
+    await new Promise((resolve) => setTimeout(resolve, 1_050));
+    await harness.editFile("answer.js", 10, 5);
+    expect(harness.callsTo("editMessageText")[2].payload.text).toContain("42");
+  });
+
   test("a file that is replaced by one that cannot be run does not leave the old output in place", async () => {
     const harness = createHarness({ readFile: async () => encode("6 * 7") });
 

@@ -334,20 +334,26 @@ export function createPrivateAnswerer(options: RunnerOptions & { replies: ReplyT
     return sendWholeOutput(api, chatId, replyId, document);
   }
 
-  async function run(api: Api, request: PrivateRequest, earlier: TrackedReply | undefined): Promise<void> {
-    const answer = await answerFor(request, earlier);
-    if (!answer) {
-      return;
-    }
+  /** Makes `answer` the answer to the message and remembers it, with the code it is from unless it is a refusal. */
+  async function show(
+    api: Api,
+    request: Omit<PrivateRequest, "code">,
+    answer: Answer,
+    earlier: TrackedReply | undefined,
+    code?: string,
+  ): Promise<void> {
     const replyId = await deliver(api, request, answer, earlier);
     const documentId = await syncDocument(api, request.chatId, replyId, answer.document, earlier?.documentId);
 
-    // An answer that only says a limit was hit is not what the code gives, so the same code edited in later still runs.
-    replies.remember(request.chatId, request.messageId, {
-      replyId,
-      ...(answer.refused ? {} : { code: request.code }),
-      documentId,
-    });
+    replies.remember(request.chatId, request.messageId, { replyId, ...(code === undefined ? {} : { code }), documentId });
+  }
+
+  async function run(api: Api, request: PrivateRequest, earlier: TrackedReply | undefined): Promise<void> {
+    const answer = await answerFor(request, earlier);
+    if (answer) {
+      // An answer that only says a limit was hit is not what the code gives, so the same code edited in later still runs.
+      await show(api, request, answer, earlier, answer.refused ? undefined : request.code);
+    }
   }
 
   async function editCode(api: Api, request: PrivateRequest): Promise<void> {
@@ -361,11 +367,20 @@ export function createPrivateAnswerer(options: RunnerOptions & { replies: ReplyT
     await run(api, request, earlier);
   }
 
-  /** The notice for a user over the request limit, once per window. */
-  async function refuseOverLimit(api: Api, request: Omit<PrivateRequest, "code">, retryAfterMs: number): Promise<void> {
-    if (shouldNotify(request.userId)) {
+  /**
+   * The notice for a user over the request limit: a new message once per window,
+   * and every time in place of an answer that is there, which would go on
+   * showing what the file before this one gave.
+   */
+  async function refuseOverLimit(
+    api: Api,
+    request: Omit<PrivateRequest, "code">,
+    retryAfterMs: number,
+    earlier?: TrackedReply,
+  ): Promise<void> {
+    if (shouldNotify(request.userId) || earlier) {
       const rejection = formatRejectionMessage(`Rate limit exceeded. Try again in ${Math.ceil(retryAfterMs / 1000)}s.`);
-      await deliver(api, request, { ...rejection, quote: true }, undefined);
+      await show(api, request, { ...rejection, quote: true }, earlier);
     }
   }
 
@@ -399,7 +414,7 @@ export function createPrivateAnswerer(options: RunnerOptions & { replies: ReplyT
     const key = rateKey(request.userId);
     const limit = options.rateLimiter.check(key, options.rateLimitPolicy);
     if (!limit.allowed) {
-      await refuseOverLimit(api, request, limit.retryAfterMs);
+      await refuseOverLimit(api, request, limit.retryAfterMs, replies.find(request.chatId, request.messageId));
       return;
     }
 
@@ -411,9 +426,7 @@ export function createPrivateAnswerer(options: RunnerOptions & { replies: ReplyT
         return;
       }
       options.rateLimiter.consume(key, options.rateLimitPolicy);
-      const replyId = await deliver(api, request, { ...formatRejectionMessage(read.refusal), quote: true }, earlier);
-      await syncDocument(api, request.chatId, replyId, undefined, earlier.documentId);
-      replies.remember(request.chatId, request.messageId, { replyId });
+      await show(api, request, { ...formatRejectionMessage(read.refusal), quote: true }, earlier);
       return;
     }
     if (earlier?.code === read.code) {
