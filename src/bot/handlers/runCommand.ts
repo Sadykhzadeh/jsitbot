@@ -26,6 +26,8 @@ interface AddressedCode {
 }
 
 const COMMAND = /^\/run(?:@([A-Za-z0-9_]+))?(?=\s|$)/;
+// What may stand between the bot's name and the code, as in "@bot, 1 + 1".
+const AFTER_NAME = /^[,:]?(?=\s|$)/;
 
 /** The text a message shows, with its marks: its own or the caption of what it carries. */
 function shownText(message: Message): { text: string; entities?: MessageEntity[] } {
@@ -81,9 +83,11 @@ export function addressedCode(message: Message, botUsername: string): AddressedC
     start = command[0].length;
   } else if (text.slice(0, botUsername.length + 1).toLowerCase() === `@${botUsername.toLowerCase()}`) {
     start = botUsername.length + 1;
-    if (/^\S/.test(text.slice(start))) {
+    const separator = AFTER_NAME.exec(text.slice(start));
+    if (!separator) {
       return undefined;
     }
+    start += separator[0].length;
   } else {
     return undefined;
   }

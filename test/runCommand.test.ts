@@ -156,6 +156,8 @@ describe("addressedCode", () => {
     expect(addressedCode(message("/run@JSitBot 1 + 1"), "jsitbot")).toEqual({ code: "1 + 1" });
     expect(addressedCode(message("@jsitbot 1 + 1"), "jsitbot")).toEqual({ code: "1 + 1" });
     expect(addressedCode(message("@JSitBot\nconst a = 2;\na * 3"), "jsitbot")).toEqual({ code: "const a = 2;\na * 3" });
+    expect(addressedCode(message("@jsitbot, 1 + 1"), "jsitbot")).toEqual({ code: "1 + 1" });
+    expect(addressedCode(message("@jsitbot:\n1 + 1"), "jsitbot")).toEqual({ code: "1 + 1" });
   });
 
   test("takes code that is written in a fence", () => {
@@ -191,7 +193,7 @@ describe("addressedCode", () => {
   });
 
   test("leaves everything else alone", () => {
-    for (const text of ["1 + 1", "hello @jsitbot", "/runaway 1", "/run@other_bot 1", "@jsitbotx 1", "/start", "/ru"]) {
+    for (const text of ["1 + 1", "hello @jsitbot", "/runaway 1", "/run@other_bot 1", "@jsitbotx 1", "@jsitbot.x 1", "@jsitbot,,", "/start", "/ru"]) {
       expect(addressedCode(message(text), "jsitbot")).toBeUndefined();
     }
   });
