@@ -651,6 +651,10 @@
     "invalid getter": "TypeError",
     "invalid setter": "TypeError",
     "property is not configurable": "TypeError",
+    "invalid array index": "RangeError",
+    "invalid length": "RangeError",
+    "invalid offset": "RangeError",
+    "invalid byteOffset": "RangeError",
   };
   function isCodeWorded(message) {
     return endsWith(message, " is not a constructor") || endsWith(message, " object expected") || startsWith(message, "cannot read property 'Symbol.iterator' of ") || endsWith(message, "' is read-only") || (startsWith(message, "private class field '") && endsWith(message, "' does not exist"));

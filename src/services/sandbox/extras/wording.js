@@ -1182,6 +1182,30 @@
     return matches(NAMED_ARRAY_METHODS, method) ? "Array.prototype." + method + tail : "Cannot convert undefined or null to object";
   }
 
+  // The number that an argument stands for, or undefined when it is not known or takes code of the program to tell.
+  function numberOf(box) {
+    if (box === undefined || !isKey(box.value) || typeof box.value === "symbol" || typeof box.value === "bigint") return undefined;
+    return +box.value;
+  }
+
+  // A typed array or a DataView of a length or at an offset that it cannot have.
+  const ELEMENT_BYTES = { __proto__: null, Uint8Array: 1, Int8Array: 1, Uint8ClampedArray: 1, Uint16Array: 2, Int16Array: 2, Float16Array: 2, Uint32Array: 4, Int32Array: 4, Float32Array: 4, Float64Array: 8, BigInt64Array: 8, BigUint64Array: 8 };
+  function viewWording(error, message) {
+    const call = builtInCall(error);
+    if (call === undefined) return undefined;
+    const size = ELEMENT_BYTES[call.method];
+    if (size === undefined && call.method !== "DataView") return undefined;
+    if (message === "invalid array index" || (message === "invalid length" && call.parts.length > 2)) {
+      const length = numberOf(argumentOf(call, message === "invalid length" ? 2 : 0));
+      return length === undefined || size === undefined ? undefined : "Invalid typed array length: " + length;
+    }
+    if (message === "invalid length") return "byte length of " + call.method + " should be a multiple of " + size;
+    const offset = numberOf(argumentOf(call, 1));
+    if (offset === undefined) return undefined;
+    if (size !== undefined && offset % size !== 0) return "start offset of " + call.method + " should be a multiple of " + size;
+    return "Start offset " + offset + " is outside the bounds of the buffer";
+  }
+
   // A method of an array that is frozen or takes no more elements: Node names the index the method stopped at.
   function frozenArrayWording(error, message) {
     const call = builtInCall(error);
@@ -1797,6 +1821,7 @@
         if (nativeMethod(error) === "fromEntries") return "undefined is not iterable";
         return (value === "null" ? "object null" : value) + " is not iterable (cannot read property Symbol(Symbol.iterator))";
       }
+      if (message === "invalid array index" || message === "invalid length" || message === "invalid offset" || message === "invalid byteOffset") return viewWording(error, message);
       if (message === FORBIDDEN) return nullReceiverWording(error, message);
       if (message === NOT_CONVERTIBLE) {
         const destructured = destructureWording(error);
