@@ -626,6 +626,30 @@ describe("syntax error carets in a message, from a real run", () => {
   });
 });
 
+describe("names that are spelled almost right", () => {
+  const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
+  const answerTo = async (code: string) => formatExecutionMessage(await sandbox.execute(code), code).text;
+
+  test("a word that begins with a capital letter it should not have is named", async () => {
+    for (const [code, meant, written] of [
+      ["Const a = 5", "const", "Const"],
+      ["let a = 1;\nIf (a) { a = 2 }", "if", "If"],
+      ["function f() { Return 5 }", "return", "Return"],
+      ["Console.log(1)", "console", "Console"],
+      ["json.parse('1')", "JSON", "json"],
+      ["const userName = 'Ada';\nusername", "userName", "username"],
+    ]) {
+      expect(await answerTo(code)).toContain(`Hint: capital letters matter in JavaScript: it is ${meant}, not ${written}.`);
+    }
+  });
+
+  test("another error in code that has such a word gets no hint", async () => {
+    for (const code of ["const text = 'For you';\nlet b = ;", "nothing.like(it)", "class User {}\nuser", "try { null.a } catch (e) { error }", "let a = 1; let a = 2", "const Return = 1; Return.x.y"]) {
+      expect(await answerTo(code)).not.toContain("Hint");
+    }
+  });
+});
+
 describe("a run that hits the time limit", () => {
   test("is told what usually takes that long", async () => {
     const code = "let i = 0;\nwhile (i < 10) {}";

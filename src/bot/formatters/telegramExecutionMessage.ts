@@ -7,6 +7,7 @@ import {
   toMarkdownV2CodeBlock,
   truncateText,
 } from "../../utils/markdownV2";
+import { spellingHint } from "./spelling";
 
 const TELEGRAM_MESSAGE_LIMIT = 4000;
 const INLINE_TITLE_LIMIT = 64;
@@ -99,6 +100,10 @@ function describeError(execution: SandboxExecution, code: string): string {
   const missing = HINT_OF_NAME.get(UNDEFINED_NAME.exec(execution.error)?.[1] ?? "");
   if (missing) {
     return located + "\n" + missing;
+  }
+  const spelling = spellingHint(execution.error, code, code.split("\n")[(execution.line ?? 1) - 1] ?? "");
+  if (spelling) {
+    return located + "\n" + spelling;
   }
 
   return located;
