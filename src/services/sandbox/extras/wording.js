@@ -1386,6 +1386,66 @@
     return destructureText(body, call[1] === "null" ? "object null" : "undefined", call[1] === "null" ? "null" : "undefined");
   }
 
+  // The object that a call names its method on, as Object in Object.create(1), or undefined.
+  function ownerOf(call) {
+    const { tokens, at } = call;
+    return at > 2 && tokens[at - 1].text === call.method && isMark(tokens, at - 2, ".") && tokens[at - 3].kind === NAME ? tokens[at - 3].text : undefined;
+  }
+
+  function isObject(value) {
+    return !isKey(value);
+  }
+
+  // The first property of an object that is no object itself, as text, or undefined when there is none or it is not known.
+  function wrongProperty(box) {
+    if (box === undefined || box.made || !isObject(box.value) || host.isProxy(box.value)) return undefined;
+    const keys = host.keys(box.value);
+    for (let i = 0; i < keys.length; i++) {
+      const property = propertyValue(box, keys[i]);
+      if (property === undefined) return undefined;
+      if (!isObject(property.value)) return plainText(property.value);
+    }
+    return undefined;
+  }
+
+  // What Object.defineProperty and the like, Object.create and setPrototypeOf were given in place of an object. The first
+  // argument is looked at first, so one that is not known leaves the others in doubt.
+  function objectArgumentWording(call, message) {
+    const owner = ownerOf(call);
+    if (owner !== "Object" && owner !== "Reflect") return undefined;
+    const target = argumentOf(call, 0);
+    if (call.method === "create") {
+      if (target === undefined) return undefined;
+      if (message === "not a prototype") return prototypeText(target);
+      const wrong = wrongProperty(argumentOf(call, 1));
+      return wrong === undefined ? undefined : "Property description must be an object: " + wrong;
+    }
+    if (call.method === "defineProperty" || call.method === "defineProperties") {
+      const given = argumentOf(call, call.method === "defineProperty" ? 2 : 1);
+      if (message !== "not an object") {
+        const accessor = given === undefined ? undefined : propertyValue(given, message === "invalid getter" ? "get" : "set");
+        const text = accessor === undefined || typeof accessor.value === "function" ? undefined : plainText(accessor.value);
+        return text === undefined ? undefined : (message === "invalid getter" ? "Getter" : "Setter") + " must be a function: " + text;
+      }
+      if (target === undefined ? call.method === "defineProperty" && given !== undefined && isObject(given.value) : !isObject(target.value)) return owner + "." + call.method + " called on non-object";
+      if (target === undefined || given === undefined) return undefined;
+      const wrong = call.method === "defineProperties" ? wrongProperty(given) : isObject(given.value) ? undefined : plainText(given.value);
+      return wrong === undefined ? undefined : "Property description must be an object: " + wrong;
+    }
+    if (call.method === "setPrototypeOf") {
+      if (target === undefined) return undefined;
+      if (owner === "Reflect" && !isObject(target.value)) return "Reflect.setPrototypeOf called on non-object";
+      if (target.value === null || target.value === undefined) return "Object.setPrototypeOf called on null or undefined";
+      return prototypeText(argumentOf(call, 1));
+    }
+    return undefined;
+  }
+
+  function prototypeText(box) {
+    const text = box === undefined || isObject(box.value) ? undefined : plainText(box.value);
+    return text === undefined ? undefined : "Object prototype may only be an Object or null: " + text;
+  }
+
   // The Reflect methods whose target must be an object. Object.getPrototypeOf gives null and undefined a different message,
   // and takes any other value. The line has to call the method by one of the two names, once.
   const REFLECT_TARGETS = " getPrototypeOf has isExtensible ownKeys get set deleteProperty getOwnPropertyDescriptor preventExtensions ";
@@ -1422,8 +1482,11 @@
     return "Cannot create property '" + found[3] + "' on " + type + " '" + value + "'";
   }
 
-  function nonObjectWording(error) {
+  function nonObjectWording(error, message) {
     if (nativeMethod(error) === undefined) return primitiveTarget(error);
+    const call = builtInCall(error);
+    const named = call === undefined ? undefined : objectArgumentWording(call, message);
+    if (named !== undefined) return named;
     const method = nativeMethod(error);
     if (method === undefined || indexOf(REFLECT_TARGETS, " " + method + " ", 0) === -1) return undefined;
     const line = codeLine(error);
@@ -1489,7 +1552,7 @@
         if (frozen !== undefined) return frozen;
       }
       if (message === "property is not configurable") return redefineWording(error);
-      if (message === "not an object") return nonObjectWording(error);
+      if (message === "not an object" || message === "not a prototype" || message === "invalid getter" || message === "invalid setter") return nonObjectWording(error, message);
       if (message === "no setter for property") return getterOnlyWording(error);
       if (message === "could not delete property") return deleteWording(error);
       if (message === BRAND) return brandWording(error);

@@ -614,6 +614,29 @@
     return named === "<anonymous>" ? "" : named;
   }
 
+  // The messages of the engine that the code of the program says more about, with the name of the error each has.
+  const CODE_WORDED = {
+    __proto__: null,
+    "not a function": "TypeError",
+    "not a constructor": "TypeError",
+    "value is not iterable": "TypeError",
+    "cannot convert to object": "TypeError",
+    "cannot read property of undefined": "TypeError",
+    "cannot read property of null": "TypeError",
+    "invalid brand on object": "TypeError",
+    "object is not extensible": "TypeError",
+    "no setter for property": "TypeError",
+    "could not delete property": "TypeError",
+    "not an object": "TypeError",
+    "not a prototype": "TypeError",
+    "invalid getter": "TypeError",
+    "invalid setter": "TypeError",
+    "property is not configurable": "TypeError",
+  };
+  function isCodeWorded(message) {
+    return endsWith(message, " is not a constructor") || startsWith(message, "cannot read property 'Symbol.iterator' of ") || endsWith(message, "' is read-only") || (startsWith(message, "private class field '") && endsWith(message, "' does not exist"));
+  }
+
   function wordingOf(error, name, message) {
     // A program that throws these words itself has its own function in the first frame.
     if (name === "TypeError" && (message === "must be called with new" || message === "class constructors must be invoked with 'new'")) {
@@ -667,7 +690,7 @@
     if (name === "TypeError" && message === "cannot convert bigint to number") {
       return stringIndexOf(firstFrame(error), "(native)") === -1 ? "Cannot mix BigInt and other types, use explicit conversions" : "Cannot convert a BigInt value to a number";
     }
-    if (name === "TypeError" && (message === "not a function" || message === " is not a constructor" || message === "not a constructor" || endsWith(message, " is not a constructor") || message === "value is not iterable" || startsWith(message, "cannot read property 'Symbol.iterator' of ") || message === "cannot read property of undefined" || message === "cannot read property of null" || message === "cannot convert to object" || endsWith(message, "' is read-only") || (startsWith(message, "private class field '") && endsWith(message, "' does not exist")) || message === "invalid brand on object" || message === "object is not extensible" || message === "no setter for property" || message === "could not delete property" || message === "not an object" || message === "property is not configurable")) {
+    if (CODE_WORDED[message] === name || (name === "TypeError" && isCodeWorded(message))) {
       if (codeWording === undefined) codeWording = evalExtra("wording")(registerInspector, [seed0, seed1, seed2, seed3], {
         file: FILE,
         where: whereOf,
@@ -687,6 +710,7 @@
         functionText: functionToString,
         isArray,
         constructorName,
+        keys: getKeys,
         objectToString: captured.objectProtoToString,
       });
       const named = codeWording(error, message);
