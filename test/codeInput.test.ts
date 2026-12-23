@@ -103,5 +103,13 @@ describe("codeInMessage", () => {
         { type: "code", offset: 11, length: 5 },
       ]),
     ).toBe("let a = 2;\na * 3");
+    // Marked from the menu of a client, which leaves the backticks in the code alone.
+    expect(codeInMessage("`${6 * 7}!`", [{ type: "code", offset: 0, length: 11 }])).toBe("`${6 * 7}!`");
+  });
+
+  test("puts back the backticks of a message that is one template literal", () => {
+    const { sent, entities } = asSent("`${6 * 7} is the answer`");
+
+    expect(codeInMessage(sent, entities)).toBe("`${6 * 7} is the answer`");
   });
 });

@@ -28,7 +28,8 @@ export function stripCodeFence(text: string): string {
  * The text with the backticks that a client took out of it. Typing `text` in
  * backticks sends the bare text marked as a `code` entity, so a template literal
  * loses its quotes on the way. When everything is marked, the backticks were
- * around the code and not a part of it, so they stay out.
+ * around the code and not a part of it, so they stay out, unless what is marked
+ * has a `${` that no template literal in it explains.
  */
 function withBackticks(text: string, entities: readonly MessageEntity[]): string {
   let outside = "";
@@ -44,8 +45,9 @@ function withBackticks(text: string, entities: readonly MessageEntity[]): string
     restored += `${before}\`${text.slice(offset, end)}\``;
   }
   const rest = text.slice(end);
+  const isAllCode = (outside + rest).trim() === "" && (text.includes("`") || !text.includes("${"));
 
-  return (outside + rest).trim() === "" ? text : restored + rest;
+  return isAllCode ? text : restored + rest;
 }
 
 /** The marks on a part of a text, counted from where the part starts. */
