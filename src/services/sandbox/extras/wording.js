@@ -504,6 +504,8 @@
   const DECLARES = /^(?:const|let|var)$/;
   const DECLARES_ONE = /^(?:const|let|var|function|class)$/;
   const VALUE_WORD = /^(?:true|false|null)$/;
+  // The error that is worded.
+  let thrown;
   const MOST_STEPS = 1000;
   const STEPS_OF_NAME = 10;
   let steps = 0;
@@ -811,7 +813,7 @@
       const frame = slice(stack, start, end);
       const place = indexOf(frame, file);
       if (place !== -1) {
-        if (places === number) return { where: slice(frame, place + file.length, frame.length - 1), builtIns };
+        if (places === number) return { where: slice(frame, place + file.length, frame.length - 1), builtIns, top: indexOf(frame, "at <eval> (") !== -1 };
         places++;
         builtIns = [];
         engine = false;
@@ -1321,6 +1323,13 @@
     return token.text === "function" || isMark(tokens, index + 1, "=>") || (isMark(tokens, index + 1, "(") && holdsParameters(tokens, index + 1));
   }
 
+  // Whether what failed at a place is in the function that starts there. A program that starts with a function has the
+  // same place for what fails outside it before any call.
+  function failsInFunction(tokens, at) {
+    const place = startsFunction(tokens, at) ? placeOf(thrown, 0) : undefined;
+    return place !== undefined && !place.top;
+  }
+
   // The parameters and the body of the function that starts at index: the bracket of the parameters, or -1 for a single one
   // without parentheses, where the body starts, and the index after it.
   function functionAt(tokens, index) {
@@ -1342,7 +1351,8 @@
   // undefined when that is not known.
   function patternAt(tokens, at, bracket, takes) {
     let index = at;
-    if (startsFunction(tokens, at)) {
+    const inFunction = failsInFunction(tokens, at);
+    if (inFunction) {
       const { params, body } = functionAt(tokens, at);
       if (!isMark(tokens, body, "{")) return undefined;
       for (let inside = params; inside >= 0 && inside < tokens[params].close; inside++) if (isMark(tokens, inside, bracket)) return undefined;
@@ -1352,7 +1362,7 @@
     while (block >= 0 && tokens[block].text !== "{") block = tokens[block].parent;
     let found;
     while (index < tokens.length && !(block >= 0 && index >= tokens[block].close)) {
-      if (index > at && startsFunction(tokens, index)) {
+      if ((index > at || !inFunction) && startsFunction(tokens, index)) {
         index = functionAt(tokens, index).end;
         continue;
       }
@@ -1431,7 +1441,7 @@
   // The part of the program that goes through a literal, which has no place of its own: the error is at the last place
   // before it. placed is what is at that place, which can be what went well just before. Null when either can have failed.
   function literalIteration(tokens, at, placed) {
-    let index = startsFunction(tokens, at) ? functionAt(tokens, at).body : at;
+    let index = failsInFunction(tokens, at) ? functionAt(tokens, at).body : at;
     let block = index < tokens.length ? tokens[index].parent : -1;
     while (block >= 0 && tokens[block].text !== "{") block = tokens[block].parent;
     let patterns = false;
@@ -1470,7 +1480,7 @@
     const at = nativeMethod(error) === undefined ? thrownAt(error) : undefined;
     if (at === undefined) return undefined;
     const { tokens } = program();
-    const parameter = startsFunction(tokens, at) ? parameterWording(error, tokens, at) : undefined;
+    const parameter = failsInFunction(tokens, at) ? parameterWording(error, tokens, at) : undefined;
     if (parameter !== undefined) return parameter;
     const iteration = literalIteration(tokens, at, iterationAt(tokens, at));
     if (iteration === null) return undefined;
@@ -1615,7 +1625,7 @@
     const at = nativeMethod(error) === undefined ? thrownAt(error) : undefined;
     if (at === undefined) return undefined;
     const { tokens } = program();
-    if (startsFunction(tokens, at)) {
+    if (failsInFunction(tokens, at)) {
       const { params } = functionAt(tokens, at);
       const parts = params < 0 ? [] : partsOf(tokens, params);
       let patterns = false;
@@ -1761,6 +1771,7 @@
   // undefined when there is no such rule for it or the line does not say which name.
   return function codeWording(error, message) {
     steps = 0;
+    thrown = error;
     try {
       // The engine names the last property of what new was given, or nothing for a value that is no function: Node names the whole expression.
       if (message === "not a constructor" || (message.length > NOT_A_CONSTRUCTOR.length && slice(message, message.length - NOT_A_CONSTRUCTOR.length) === NOT_A_CONSTRUCTOR)) {

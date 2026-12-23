@@ -43,6 +43,9 @@ const PATTERNS: Array<[string, string]> = [
   [`let a;\n({ a } = null);`, "Cannot destructure property 'a' of 'null' as it is null."],
   [`const { "a b": a } = null;`, "Cannot destructure property 'a b' of 'null' as it is null."],
   [`const { [1 + 1]: a } = null;`, "Cannot destructure 'null' as it is null."],
+  // The program starts with a function, which is where the engine puts what fails before the first call.
+  [`function f() {}\nconst { a } = null;`, "Cannot destructure property 'a' of 'null' as it is null."],
+  [`function f() { const { b } = null; }\nconst o = {};\nconst { a } = o.b;`, "Cannot destructure property 'a' of 'o.b' as it is undefined."],
   // A default, or a pattern in the pattern.
   [`const { a = 1 } = null;`, "Cannot read properties of null (reading 'a')"],
   [`const { x: { y } } = null;`, "Cannot destructure property 'x' of 'null' as it is null."],

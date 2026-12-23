@@ -38,6 +38,7 @@ const ITERATED: Array<[string, string]> = [
   [`const o = { a: { b: 1 } };\nconst [x] = o.a;`, `object ${NO_ITERATOR}`],
   [`const list = [5];\nconst [x] = list[0];`, `number 5 ${NO_ITERATOR}`],
   [`let x;\n[x] = 5;`, `number 5 ${NO_ITERATOR}`],
+  [`function f() {}\nconst [a] = 5;`, "5 is not iterable"],
   // A loop that takes each value apart: it is not the list that is wrong.
   [`const list = [{ a: 1 }];\nfor (const [k, v] of list) {}`, ".for is not iterable"],
   [`const o = { a: 1 };\nfor (const [k, v] of o) {}`, "o is not iterable"],
