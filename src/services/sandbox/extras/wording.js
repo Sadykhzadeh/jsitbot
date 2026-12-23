@@ -1133,6 +1133,18 @@
     return at > 0 && tokens[at - 1].kind === NAME && !isMark(tokens, at - 2, ".") && !isMark(tokens, at - 2, "?.") ? { value: undefined } : undefined;
   }
 
+  // A method of a class of the engine that was called on something else, as one taken out of its object is.
+  const RECEIVER_EXPECTED = " object expected";
+  const HAS_RECEIVERS = /^(?:Map|Set|WeakMap|WeakSet|Promise|Array Iterator|RegExp)$/;
+  function receiverWording(error, message) {
+    const owner = slice(message, 0, message.length - RECEIVER_EXPECTED.length);
+    const call = matches(HAS_RECEIVERS, owner) ? builtInCall(error) : undefined;
+    if (call === undefined || indexOf(call.method, " ") !== -1 || (owner === "RegExp" && call.method !== "exec")) return undefined;
+    const receiver = receiverOf(call);
+    const text = receiver === undefined ? undefined : plainText(receiver.value);
+    return text === undefined ? undefined : "Method " + owner + ".prototype." + call.method + " called on incompatible receiver " + text;
+  }
+
   // A method of an array that is frozen or takes no more elements: Node names the index the method stopped at.
   function frozenArrayWording(error, message) {
     const call = builtInCall(error);
@@ -1754,6 +1766,7 @@
         const frozen = frozenArrayWording(error, message);
         if (frozen !== undefined) return frozen;
       }
+      if (message.length > RECEIVER_EXPECTED.length && slice(message, message.length - RECEIVER_EXPECTED.length) === RECEIVER_EXPECTED) return receiverWording(error, message);
       if (message === "property is not configurable") return redefineWording(error);
       if (message === "not an object" || message === "not a prototype" || message === "invalid getter" || message === "invalid setter") return nonObjectWording(error, message);
       if (message === "no setter for property") return getterOnlyWording(error);

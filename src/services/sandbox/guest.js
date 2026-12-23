@@ -652,7 +652,7 @@
     "property is not configurable": "TypeError",
   };
   function isCodeWorded(message) {
-    return endsWith(message, " is not a constructor") || startsWith(message, "cannot read property 'Symbol.iterator' of ") || endsWith(message, "' is read-only") || (startsWith(message, "private class field '") && endsWith(message, "' does not exist"));
+    return endsWith(message, " is not a constructor") || endsWith(message, " object expected") || startsWith(message, "cannot read property 'Symbol.iterator' of ") || endsWith(message, "' is read-only") || (startsWith(message, "private class field '") && endsWith(message, "' does not exist"));
   }
 
   function wordingOf(error, name, message) {
