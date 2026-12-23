@@ -48,13 +48,30 @@ function withBackticks(text: string, entities: readonly MessageEntity[]): string
   return (outside + rest).trim() === "" ? text : restored + rest;
 }
 
-/**
- * The code in a message. Telegram marks a fenced block as a `pre` entity, so a
- * message with text around its block runs the block, as the text of a fence
- * without entities is taken off in one piece.
- */
-export function codeInMessage(text: string, entities: readonly MessageEntity[] = []): string {
-  const block = entities.find((entity) => entity.type === "pre");
+/** The marks on a part of a text, counted from where the part starts. */
+function marksWithin(entities: readonly MessageEntity[], start: number, end: number): MessageEntity[] {
+  return entities.flatMap((entity) => {
+    const from = Math.max(entity.offset, start);
+    const to = Math.min(entity.offset + entity.length, end);
+    return from < to ? [{ ...entity, offset: from - start, length: to - from }] : [];
+  });
+}
 
-  return block ? text.slice(block.offset, block.offset + block.length) : stripCodeFence(withBackticks(text, entities));
+/**
+ * The code in a message, or in the part of it from `start` to `end`. Telegram
+ * marks a fenced block as a `pre` entity, so a message with text around its
+ * block runs the block, as the text of a fence without entities is taken off in
+ * one piece.
+ */
+export function codeInMessage(
+  text: string,
+  entities: readonly MessageEntity[] = [],
+  start = 0,
+  end = text.length,
+): string {
+  const part = text.slice(start, end);
+  const marks = marksWithin(entities, start, end);
+  const block = marks.find((entity) => entity.type === "pre");
+
+  return block ? part.slice(block.offset, block.offset + block.length) : stripCodeFence(withBackticks(part, marks));
 }

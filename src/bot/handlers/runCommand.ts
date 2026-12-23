@@ -52,28 +52,27 @@ export function addressedCode(message: Message, botUsername: string): AddressedC
     return undefined;
   }
 
-  let rest: string;
+  let start: number;
   const command = COMMAND.exec(text);
   if (command) {
     // "/run@other_bot" is meant for another bot.
     if (command[1] && command[1].toLowerCase() !== botUsername.toLowerCase()) {
       return undefined;
     }
-    rest = text.slice(command[0].length);
+    start = command[0].length;
   } else if (text.slice(0, botUsername.length + 1).toLowerCase() === `@${botUsername.toLowerCase()}`) {
-    const after = text.slice(botUsername.length + 1);
-    if (after !== "" && !/^\s/.test(after)) {
+    start = botUsername.length + 1;
+    if (/^\S/.test(text.slice(start))) {
       return undefined;
     }
-    rest = after;
   } else {
     return undefined;
   }
 
   // A block the message marks as code is the code, with text around it, as in a private chat.
   const entities = message.text !== undefined ? message.entities : message.caption_entities;
-  const own = entities?.some((entity) => entity.type === "pre") ? codeInMessage(text, entities) : stripCodeFence(rest.trim());
-  if (own.trim() !== "") {
+  const own = codeInMessage(text, entities, start).trim();
+  if (own !== "") {
     return { code: own };
   }
 

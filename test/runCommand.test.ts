@@ -170,6 +170,16 @@ describe("addressedCode", () => {
     expect(addressedCode(withBlock("@jsitbot here it is:\n```ts\n" + code + "\n```"), "jsitbot")).toEqual({ code });
   });
 
+  test("puts back the backticks of a template literal after the command, and takes them off code that is all in them", () => {
+    const marked = (text: string, code: string) =>
+      message(text, { entities: [{ type: "bot_command", offset: 0, length: 4 }, { type: "code", offset: text.indexOf(code), length: code.length }] });
+
+    for (const address of ["/run", "@jsitbot"]) {
+      expect(addressedCode(marked(`${address} const n = 2; hi \${n}`, "hi ${n}"), "jsitbot")).toEqual({ code: "const n = 2; `hi ${n}`" });
+      expect(addressedCode(marked(`${address} 6 * 7`, "6 * 7"), "jsitbot")).toEqual({ code: "6 * 7" });
+    }
+  });
+
   test("leaves everything else alone", () => {
     for (const text of ["1 + 1", "hello @jsitbot", "/runaway 1", "/run@other_bot 1", "@jsitbotx 1", "/start", "/ru"]) {
       expect(addressedCode(message(text), "jsitbot")).toBeUndefined();
