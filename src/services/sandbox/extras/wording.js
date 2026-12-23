@@ -1136,7 +1136,6 @@
     return matches(IDENTIFIER, object) ? object : undefined;
   }
 
-  // A write to a property that has only a getter, in strict code: Node names the property and the object.
   // A delete of a property that cannot be deleted, in strict code: Node names the key and the object, from the one delete on the line.
   const DELETED = /(?:^|[^\w$.])delete\s+([A-Za-z_$][\w$]*)\.([A-Za-z_$][\w$]*)\s*(?:;|\)|$)/;
   function deleteWording(error) {
@@ -1147,13 +1146,25 @@
     return description === undefined ? undefined : "Cannot delete property '" + deleted[2] + "' of " + description;
   }
 
+  // The object that has the getter, which can be a class further up than the one of the value, as V8 writes it.
+  function getterHolder(value, key) {
+    if (isKey(value)) return undefined;
+    let holder = value;
+    while (holder !== null && !host.isProxy(holder) && host.descriptor(holder, key) === undefined) holder = host.prototypeOf(holder);
+    if (holder === null || host.isProxy(holder)) return undefined;
+    const own = host.descriptor(holder, "constructor");
+    if (own === undefined || typeof own.value !== "function") return plainText(holder);
+    const name = host.descriptor(own.value, "name");
+    return name === undefined || typeof name.value !== "string" || name.value === "" ? undefined : "#<" + name.value + ">";
+  }
+
+  // A write to a property that has only a getter, in strict code: Node names the property and the object.
   function getterOnlyWording(error) {
-    const from = thrownFrom(error);
-    if (from === undefined || !isPlainCode(from.text)) return undefined;
-    const name = assignedMember(from.text);
-    const object = name === undefined ? undefined : memberObject(error, name);
-    const description = object === undefined ? undefined : objectDescription(object);
-    return description === undefined ? undefined : "Cannot set property " + name + " of " + description + " which has only a getter";
+    const member = failedWrite(error);
+    const { tokens } = program();
+    const box = member === undefined || member.key === undefined ? undefined : valueOf(tokens, member.from, member.to);
+    const text = box === undefined ? undefined : getterHolder(box.value, member.key.value);
+    return text === undefined ? undefined : "Cannot set property " + keyText(member.key.value) + " of " + text + " which has only a getter";
   }
 
   // The name a "'name' is read-only" message gives, or undefined for any other message.
@@ -1173,27 +1184,6 @@
     }
     const value = +plain;
     return String(negative ? -value : value);
-  }
-
-  // The name of the one property a line assigns to, as in o.x = 1, or undefined when the line assigns to more than one or to none.
-  function assignedMember(text) {
-    let found;
-    let count = 0;
-    let at = indexOf(text, ".", 0);
-    while (at !== -1) {
-      let end = at + 1;
-      let name = "";
-      while (end < text.length && matches(NAME_CHARACTER, text[end])) {
-        name += text[end];
-        end++;
-      }
-      if (name !== "" && matches(PLAIN_ASSIGNMENT, slice(text, end))) {
-        count++;
-        found = name;
-      }
-      at = indexOf(text, ".", at + 1);
-    }
-    return count === 1 ? found : undefined;
   }
 
   // The key of a defineProperty call on a line that has exactly one string literal, in double or in single quotes.
