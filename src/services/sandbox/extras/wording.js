@@ -31,7 +31,6 @@
   const DESTRUCTURING = /\{[^{}]*\}\s*=(?!=)|\(\s*\{/;
   const SPREAD_NEEDS_ITERATOR = "Spread syntax requires ...iterable[Symbol.iterator] to be a function";
   const BLANK = /^\s*$/;
-  const NUMBER_LITERAL = /^-?(?:0[xX][\da-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+|(?:\d[\d_]*(?:\.[\d_]*)?|\.\d[\d_]*)(?:[eE][+-]?\d[\d_]*)?)$/;
 
   function matches(pattern, text) {
     return exec(pattern, text) !== null;
@@ -1695,37 +1694,18 @@
   // The Reflect methods whose target must be an object. Object.getPrototypeOf gives null and undefined a different message,
   // and takes any other value. The line has to call the method by one of the two names, once.
   const REFLECT_TARGETS = " getPrototypeOf has isExtensible ownKeys get set deleteProperty getOwnPropertyDescriptor preventExtensions ";
-  // A property set on a literal number, boolean or bigint that starts the line, in strict code. The line has the one
-  // assignment, so that it is the one that failed, and the engine does not say what the value was.
-  const LITERAL_TARGET = /^\s*(?:\(([^()]*)\)|(true|false))\.([A-Za-z_$][\w$]*)\s*=(?!=)/;
-  const BIGINT_LITERAL = /^(?:0[xX][\da-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+|\d[\d_]*)n$/;
+  // A property set on a value that is no object, in strict code.
   function primitiveTarget(error) {
-    const from = thrownFrom(error);
-    if (from === undefined || !isPlainCode(from.text) || countOf(from.text, "=") !== 1) return undefined;
-    const found = exec(LITERAL_TARGET, from.text);
-    if (found === null) return undefined;
-    let type = "boolean";
-    let value = found[2];
-    if (value === undefined) {
-      const inner = found[1];
-      let text = inner;
-      while (slice(text, 0, 1) === " ") text = slice(text, 1);
-      while (slice(text, text.length - 1) === " ") text = slice(text, 0, text.length - 1);
-      if (text === "true" || text === "false") value = text;
-      else if (matches(NUMBER_LITERAL, text)) {
-        type = "number";
-        value = numberName(text);
-      } else if (matches(BIGINT_LITERAL, text)) {
-        type = "bigint";
-        let plain = "";
-        const chars = characters(slice(text, 0, text.length - 1));
-        for (let i = 0; i < chars.length; i++) {
-          if (chars[i] !== "_") plain += chars[i];
-        }
-        value = String(BigInt(plain));
-      } else return undefined;
+    const member = failedWrite(error);
+    const { tokens } = program();
+    const holder = member === undefined || member.key === undefined ? undefined : valueOf(tokens, member.from, member.to);
+    if (holder === undefined || isObject(holder.value) || holder.value === null || holder.value === undefined) return undefined;
+    const key = keyText(member.key.value);
+    // The characters of a string are properties of it that cannot be written.
+    if (typeof holder.value === "string" && host.descriptor(host.object(holder.value), member.key.value) !== undefined) {
+      return "Cannot assign to read only property '" + key + "' of string '" + holder.value + "'";
     }
-    return "Cannot create property '" + found[3] + "' on " + type + " '" + value + "'";
+    return "Cannot create property '" + key + "' on " + typeof holder.value + " '" + keyText(holder.value) + "'";
   }
 
   function nonObjectWording(error, message) {
