@@ -666,6 +666,22 @@ describe("names that are spelled almost right", () => {
   });
 });
 
+describe("an HTML page", () => {
+  const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
+
+  test("is told to be one, and other JSX is not", async () => {
+    for (const [code, hinted] of [
+      ["<!DOCTYPE html>\n<html><body>hi</body></html>", true],
+      ["<script>\nconsole.log(1)\n</script>", true],
+      ["const a = <div>hi</div>;", false],
+    ] as const) {
+      const message = formatExecutionMessage(await sandbox.execute(code), code);
+
+      expect(message.text.includes("Hint: this is HTML")).toBe(hinted);
+    }
+  });
+});
+
 describe("a run that hits the time limit", () => {
   test("is told what usually takes that long", async () => {
     const code = "let i = 0;\nwhile (i < 10) {}";

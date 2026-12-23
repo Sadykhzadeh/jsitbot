@@ -56,6 +56,10 @@ const HINT_OF_NAME = new Map(
 const LOAD_ERROR = /^ReferenceError: could not load module /;
 const LOAD_HINT = "Hint: the sandbox has no modules or packages to import.";
 
+// A whole page starts with one of these, and what is in it reads as JSX.
+const PAGE_START = /^\s*<(?:!doctype|html|head|body|script|style)\b/i;
+const HTML_HINT = "Hint: this is HTML, and only JavaScript runs here. Send what is between <script> and </script>.";
+
 const TIMEOUT_HINT = "Hint: the code ran longer than a run may take, which is often a loop that never ends. A sleep with setTimeout does not count.";
 
 // A code fence that is opened and never closed is not taken off, so the engine
@@ -93,6 +97,9 @@ function describeError(execution: SandboxExecution, code: string): string {
   }
   if (execution.timedOut) {
     return located + "\n" + TIMEOUT_HINT;
+  }
+  if (execution.error.startsWith("SyntaxError: ") && PAGE_START.test(code)) {
+    return located + "\n" + HTML_HINT;
   }
   if (LOAD_ERROR.test(execution.error)) {
     return located + "\n" + LOAD_HINT;
