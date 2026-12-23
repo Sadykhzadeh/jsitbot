@@ -119,7 +119,7 @@
   }
 
   // The program as tokens, each with its kind, its text, where it starts and ends, and the indexes of the bracket that
-  // closes it and of the one it closes, or -1. A template is one string token, or, with ${} in it, a token for each piece
+  // closes it, of the one it closes and of the one it is in, or -1. A template is one string token, or, with ${} in it, a token for each piece
   // of its text: `a${, }b${ and }c`, where ${ opens a bracket and } closes it.
   const NAME = 1;
   const NUMBER = 2;
@@ -181,7 +181,7 @@
         }
       }
 
-      tokens[index] = { kind, text, start: at, end: at + text.length, close: -1, open: -1 };
+      tokens[index] = { kind, text, start: at, end: at + text.length, close: -1, open: -1, parent: -1 };
       at += text.length;
       const closes = kind === PIECE ? character === "}" : kind === MARK && (character === ")" || character === "]" || character === "}");
       if (closes && open.length > 0) {
@@ -189,6 +189,7 @@
         opener.close = index;
         open.length--;
       }
+      if (open.length > 0) tokens[index].parent = open[open.length - 1];
       if (kind === PIECE ? text[text.length - 1] === "{" : kind === MARK && (character === "(" || character === "[" || character === "{")) open[open.length] = index;
     }
     return tokens;
@@ -212,6 +213,13 @@
     if (token.kind === MARK) return token.text === ")" || token.text === "]";
     if (token.kind === PIECE) return token.text[token.text.length - 1] === "`";
     return token.kind !== NAME || !isOperatorWord(tokens, index);
+  }
+
+  // The index after a token, or after everything in the bracket or the template that it opens.
+  function after(tokens, index) {
+    let last = index;
+    while (tokens[last].close >= 0) last = tokens[last].close;
+    return last + 1;
   }
 
   // The code last read: its tokens, and where each of its lines starts.
@@ -307,7 +315,7 @@
 
     // Goes past an expression that is not written out, to the comma or the end after it.
     function skip() {
-      while (at < end && !is(",")) at = tokens[at].close >= 0 ? tokens[at].close + 1 : at + 1;
+      while (at < end && !is(",")) at = after(tokens, at);
     }
 
     function elements() {
@@ -339,9 +347,9 @@
     }
 
     function functionBody() {
-      while (at < end && !is("{")) at = is("(") ? tokens[at].close + 1 : at + 1;
+      while (at < end && !is("{")) at = after(tokens, at);
       if (at >= end) refuse();
-      at = tokens[at].close + 1;
+      at = after(tokens, at);
       return INTERMEDIATE;
     }
 
@@ -558,6 +566,222 @@
     const before = tokens[index - 1];
     if (before === undefined) return false;
     return before.kind === MARK ? before.text !== ")" && before.text !== "=>" && before.text !== ";" && before.text !== "{" && before.text !== "}" : before.kind === NAME && (before.text === "return" || before.text === "yield" || before.text === "await");
+  }
+
+  // What an expression of the program is worth, for the messages that say a value. Nothing of the program runs for it:
+  // only literals, names and data properties are read, and undefined is returned for anything else. A value comes in a
+  // box, and what is not known of an array or an object literal is UNKNOWN in the one that stands for it. The box says
+  // that it is made when the value only has the shape of the real one, which may hold other things by now.
+  const UNKNOWN = { __proto__: null };
+  const DECLARES = /^(?:const|let|var)$/;
+  const DECLARES_ONE = /^(?:const|let|var|function|class)$/;
+  const VALUE_WORD = /^(?:true|false|null)$/;
+  const MOST_STEPS = 1000;
+  const STEPS_OF_NAME = 10;
+  let steps = 0;
+
+  // Whether the parentheses that open at index hold the parameters of a function or the name of a caught error.
+  function holdsParameters(tokens, index) {
+    const next = tokens[index].close + 1;
+    if (isMark(tokens, next, "=>")) return true;
+    return isMark(tokens, next, "{") && !(index > 0 && tokens[index - 1].text !== "catch" && isOperatorWord(tokens, index - 1));
+  }
+
+  // Whether the name at index is declared there. More than that counts, such as what is in the default of a parameter, so
+  // that a name is never taken for another one with the same letters.
+  function isDeclared(tokens, index) {
+    if (isMark(tokens, index + 1, "=>")) return true;
+    const before = tokens[index - 1];
+    if (before === undefined) return false;
+    if (before.kind === NAME && matches(DECLARES_ONE, before.text)) return true;
+    if (before.kind === MARK && before.text === "*" && index > 1 && tokens[index - 2].text === "function") return true;
+    const parent = tokens[index].parent;
+    if (before.kind === MARK && before.text === ",") {
+      for (let at = index - 1; at > parent && !isMark(tokens, at, ";"); at = tokens[at].open >= 0 ? tokens[at].open - 1 : at - 1) {
+        if (tokens[at].kind === NAME && matches(DECLARES, tokens[at].text)) return true;
+      }
+    }
+    for (let at = parent; at >= 0; at = tokens[at].parent) {
+      if (tokens[at].text === "(" ? holdsParameters(tokens, at) : at > 0 && tokens[at - 1].kind === NAME && matches(DECLARES, tokens[at - 1].text)) return true;
+    }
+    return false;
+  }
+
+  // Whether the name at index is given another value there. As above, more than that counts.
+  function isAssigned(tokens, index) {
+    const next = tokens[index + 1];
+    // What is assigned to is then a property of what the name holds.
+    if (isMark(tokens, index + 1, ".") || isMark(tokens, index + 1, "[")) return false;
+    if (next !== undefined && next.kind === MARK && (next.text === "++" || next.text === "--" || matches(ASSIGNS, next.text))) return true;
+    if (isMark(tokens, index - 1, "++") || isMark(tokens, index - 1, "--")) return true;
+    if (isMark(tokens, index - 1, "(") && next !== undefined && (next.text === "of" || next.text === "in")) return true;
+    for (let at = tokens[index].parent; at >= 0; at = tokens[at].parent) {
+      // The key of a property that is assigned to.
+      if (isMark(tokens, at, "[") && endsOperand(tokens, at - 1)) return false;
+      if (isMark(tokens, tokens[at].close + 1, "=")) return true;
+    }
+    return false;
+  }
+
+  // The value a name has. One that is declared only at the top of the program is read there, unless the program gives it
+  // other values, since an error can be printed later than it was thrown. One that is declared once is what
+  // it was given there.
+  function nameValue(tokens, name) {
+    steps += STEPS_OF_NAME;
+    let declarations = 0;
+    let nested = false;
+    let constant = -1;
+    let empty = false;
+    for (let at = 0; at < tokens.length; at++) {
+      if (tokens[at].kind !== NAME || tokens[at].text !== name || isMark(tokens, at - 1, ".") || isMark(tokens, at - 1, "?.")) continue;
+      if (!isDeclared(tokens, at)) {
+        if (isAssigned(tokens, at)) return undefined;
+        continue;
+      }
+      declarations++;
+      const next = tokens[at + 1];
+      if (at === 0 || !matches(DECLARES, tokens[at - 1].text)) {
+        // A pattern, a parameter, a function or a class.
+      } else if (isMark(tokens, at + 1, "=")) {
+        // A var can be read before it is given its value.
+        if (tokens[at - 1].text !== "var") constant = at + 2;
+      } else if (next === undefined || (next.text !== "of" && next.text !== "in")) empty = true;
+      if (tokens[at].parent >= 0) {
+        let outer = tokens[at].parent;
+        while (tokens[outer].parent >= 0) outer = tokens[outer].parent;
+        // A pattern at the top declares names of the top.
+        if (tokens[outer].text === "(" || outer === 0 || !matches(DECLARES, tokens[outer - 1].text)) nested = true;
+      }
+    }
+    if (!nested) {
+      const property = host.descriptor(host.global, name);
+      if (property !== undefined && !("value" in property)) return undefined;
+      try {
+        return { value: host.read(name) };
+      } catch (ignored) {}
+    }
+    if (declarations === 1 && empty) return { value: undefined };
+    const given = declarations === 1 && constant >= 0 ? valueOf(tokens, constant, expressionEnd(tokens, constant)) : undefined;
+    return given === undefined || isKey(given.value) ? given : { value: given.value, made: true };
+  }
+
+  // Where the expression that starts at index ends: at a comma, a semicolon or a bracket that closes what it is in, or
+  // where a second operand follows the first, which is another statement.
+  function expressionEnd(tokens, index) {
+    let at = index;
+    while (at < tokens.length) {
+      const token = tokens[at];
+      if (token.open >= 0 || (token.kind === MARK && (token.text === "," || token.text === ";"))) break;
+      if (at > index && token.kind !== MARK && token.kind !== PIECE && token.text !== "in" && token.text !== "instanceof" && (endsOperand(tokens, at - 1) || isMark(tokens, at - 1, "}"))) break;
+      at = after(tokens, at);
+    }
+    return at;
+  }
+
+  // The parts between the commas in the bracket that opens at index, each as where it starts and ends.
+  function partsOf(tokens, index) {
+    const parts = [];
+    const { close } = tokens[index];
+    let from = index + 1;
+    while (from < close) {
+      let to = from;
+      while (to < close && !isMark(tokens, to, ",")) to = after(tokens, to);
+      parts[parts.length] = { from, to };
+      from = to + 1;
+    }
+    return parts;
+  }
+
+  // The value of a property, unless reading it would run something: a getter, or the trap of a proxy.
+  function propertyValue(box, key) {
+    if (box.made || box.value === undefined || box.value === null) return undefined;
+    for (let holder = host.object(box.value); holder !== null; holder = host.prototypeOf(holder)) {
+      if (host.isProxy(holder)) return undefined;
+      const descriptor = host.descriptor(holder, key);
+      if (descriptor !== undefined) return "value" in descriptor && descriptor.value !== UNKNOWN ? { value: descriptor.value } : undefined;
+    }
+    return { value: undefined };
+  }
+
+  function valueOf(tokens, from, to) {
+    // Names that stand for lists of names can take more steps than a run has time for.
+    if (++steps > MOST_STEPS || from >= to) return undefined;
+    const token = tokens[from];
+    const only = to === from + 1;
+    const text = () => slice(host.source(), token.start, tokens[to - 1].end);
+    if (only && (token.kind === NUMBER || token.kind === STRING || token.kind === PATTERN || (token.kind === NAME && matches(VALUE_WORD, token.text)))) return { value: host.read(text()) };
+    if (isMark(tokens, from, "-") && to === from + 2 && tokens[from + 1].kind === NUMBER) return { value: host.read(text()) };
+    // A function is made and not called.
+    if (token.text === "function" || isMark(tokens, from + 1, "=>") || (token.kind === MARK && token.text === "(" && isMark(tokens, token.close + 1, "=>"))) {
+      return expressionEnd(tokens, from) === to && (token.text !== "function" || isMark(tokens, to - 1, "}")) ? { value: host.read("(" + text() + "\n)") } : undefined;
+    }
+
+    let found;
+    let at = from + 1;
+    if (token.kind === NAME) {
+      if (token.text === "this" || token.text === "super" || isOperatorWord(tokens, from)) return undefined;
+      found = nameValue(tokens, token.text);
+    } else if (token.kind === MARK && token.close >= 0) {
+      at = token.close + 1;
+      if (token.text === "(") found = valueOf(tokens, from + 1, token.close);
+      else found = token.text === "[" ? arrayOf(tokens, from) : objectOf(tokens, from);
+    }
+    while (found !== undefined && at < to) {
+      if (isMark(tokens, at, ".") && tokens[at + 1].kind === NAME && tokens[at + 1].text[0] !== "#") {
+        found = propertyValue(found, tokens[at + 1].text);
+        at += 2;
+      } else if (isMark(tokens, at, "[")) {
+        const key = valueOf(tokens, at + 1, tokens[at].close);
+        found = key === undefined || !isKey(key.value) ? undefined : propertyValue(found, key.value);
+        at = tokens[at].close + 1;
+      } else return undefined;
+    }
+    return found;
+  }
+
+  // Whether a value is a key as it is, without a toString of the program's that would make it one.
+  function isKey(value) {
+    return value === null || (typeof value !== "object" && typeof value !== "function");
+  }
+
+  function arrayOf(tokens, index) {
+    const parts = partsOf(tokens, index);
+    const values = [];
+    for (let i = 0; i < parts.length; i++) {
+      const { from, to } = parts[i];
+      if (isMark(tokens, from, "...")) return undefined;
+      const element = valueOf(tokens, from, to);
+      host.define(values, i, element === undefined ? UNKNOWN : element.value);
+    }
+    return { value: values };
+  }
+
+  function objectOf(tokens, index) {
+    const parts = partsOf(tokens, index);
+    const made = {};
+    for (let i = 0; i < parts.length; i++) {
+      const { from, to } = parts[i];
+      const word = tokens[from].kind === MARK || (tokens[from + 1].kind !== MARK && matches(/^(?:get|set|async)$/, tokens[from].text)) ? from + 1 : from;
+      const key = tokens[word];
+      if (isMark(tokens, from, "...") || isMark(tokens, from, "[") || key.kind === MARK || key.text === "__proto__") return undefined;
+      const given = to === from + 1 ? nameValue(tokens, key.text) : isMark(tokens, from + 1, ":") ? valueOf(tokens, from + 2, to) : undefined;
+      host.define(made, key.kind === NAME ? key.text : host.read(key.text), given === undefined ? UNKNOWN : given.value);
+    }
+    return { value: made };
+  }
+
+  // A key as V8 puts it in a message.
+  function keyText(value) {
+    return typeof value === "symbol" ? host.symbolText(value) : String(value);
+  }
+
+  // A property read of null or undefined by a key in brackets, which the engine does not give. Node always does.
+  const READ_WITHOUT_KEY = "cannot read property of ";
+  function indexWording(error, message) {
+    const at = nativeMethod(error) === undefined ? thrownAt(error) : undefined;
+    const { tokens } = program();
+    const key = at !== undefined && isMark(tokens, at, "[") ? valueOf(tokens, at + 1, tokens[at].close) : undefined;
+    return "Cannot read properties of " + slice(message, READ_WITHOUT_KEY.length) + (key === undefined || !isKey(key.value) ? "" : " (reading '" + keyText(key.value) + "')");
   }
 
   // What a call tried to call, as Node names it: "obj.run is not a function", "f(...) is not a function" for a call of a
@@ -1133,6 +1357,7 @@
   // The message Node gives an error that the engine words without the name, or
   // undefined when there is no such rule for it or the line does not say which name.
   return function codeWording(error, message) {
+    steps = 0;
     try {
       // The engine names the last property of what new was given, or nothing for a value that is no function: Node names the whole expression.
       if (message === "not a constructor" || (message.length > NOT_A_CONSTRUCTOR.length && slice(message, message.length - NOT_A_CONSTRUCTOR.length) === NOT_A_CONSTRUCTOR)) {
@@ -1145,6 +1370,7 @@
         if (message === NOT_A_CONSTRUCTOR) return "(intermediate value)" + message;
         return undefined;
       }
+      if (indexOf(message, READ_WITHOUT_KEY) === 0) return indexWording(error, message);
       if (indexOf(message, NOT_ITERABLE_READ) === 0 && nativeMethod(error) === "groupBy") {
         // Object.groupBy and Map.groupBy say what they were called on, and the line names which of them it was.
         const line = codeLine(error);
