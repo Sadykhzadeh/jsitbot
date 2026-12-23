@@ -223,7 +223,11 @@
   // The index of the token that a program's code threw an error at, or the number of tokens when it is past the last one.
   // Undefined when the stack does not say.
   function thrownAt(error) {
-    const where = host.where(error);
+    return tokenAt(host.where(error));
+  }
+
+  // The same for a place given as line and column.
+  function tokenAt(where) {
     const colon = indexOf(where, ":");
     if (colon === -1) return undefined;
     const { source, tokens, lines } = program();
@@ -836,20 +840,26 @@
     return "Function has non-object prototype '" + keyText(prototype.value) + "' in instanceof check";
   }
 
-  // The built-ins that ran between the place in the program an error was thrown from and the error, the one that threw it
-  // first. The frames of the sandbox are left out, with the apply it calls the engine's method through. Undefined when
-  // the stack has no place in the program.
-  function builtInsOf(error) {
+  // A place of the program on the stack of an error, counted from 0 for the innermost: where it is, as line and column, and
+  // the built-ins between it and the place before it, the innermost first. The frames of the sandbox are left out, with
+  // the apply it calls the engine's method through. Undefined when the stack has no such place.
+  function placeOf(error, number) {
     const stack = error.stack;
     if (typeof stack !== "string") return undefined;
-    const names = [];
+    let builtIns = [];
+    let places = 0;
+    const file = "(" + host.file + ":";
     for (let start = 0; start < stack.length; ) {
       const next = indexOf(stack, "\n", start);
       const end = next === -1 ? stack.length : next;
       const frame = slice(stack, start, end);
-      if (indexOf(frame, "(" + host.file + ":") !== -1) return names;
-      if (indexOf(frame, " (native)") !== -1) names[names.length] = slice(frame, indexOf(frame, "at ") + 3, indexOf(frame, " (native)"));
-      else if (names.length > 0 && names[names.length - 1] === "apply") names.length--;
+      const place = indexOf(frame, file);
+      if (place !== -1) {
+        if (places === number) return { where: slice(frame, place + file.length, frame.length - 1), builtIns };
+        places++;
+        builtIns = [];
+      } else if (indexOf(frame, " (native)") !== -1) builtIns[builtIns.length] = slice(frame, indexOf(frame, "at ") + 3, indexOf(frame, " (native)"));
+      else if (builtIns.length > 0 && builtIns[builtIns.length - 1] === "apply") builtIns.length--;
       start = end + 1;
     }
     return undefined;
@@ -858,14 +868,21 @@
   // The call of the program that a built-in threw an error in: its method, its arguments, and call or apply when it was
   // called through that. Undefined when a built-in called it, whose arguments the program does not show.
   function builtInCall(error) {
-    const names = builtInsOf(error);
-    if (names === undefined || names.length === 0 || (names.length > 1 && (names.length > 2 || (names[1] !== "call" && names[1] !== "apply")))) return undefined;
-    const at = thrownAt(error);
+    const place = placeOf(error, 0);
+    if (place === undefined || place.builtIns.length === 0) return undefined;
+    return callAt(place, place.builtIns[0], place.builtIns[1], 2);
+  }
+
+  // The call at a place of the program, of the given method and through the given one, when there were no more built-ins
+  // than that between it and what it led to.
+  function callAt({ where, builtIns }, method, through, most) {
+    if (builtIns.length > most || (through !== undefined && through !== "call" && through !== "apply")) return undefined;
+    const at = tokenAt(where);
     if (at === undefined) return undefined;
     const { tokens } = program();
     const parts = isMark(tokens, at, "(") ? partsOf(tokens, at) : [];
     for (let i = 0; i < parts.length; i++) if (isMark(tokens, parts[i].from, "...")) return undefined;
-    return { method: names[0], through: names[1], tokens, at, parts };
+    return { method, through, tokens, at, parts };
   }
 
   // The box of the argument at a position, or undefined when it is not known.
@@ -1274,68 +1291,6 @@
     return isStaticDeclaration(chars, declared) ? "Receiver must be class " + named : "Receiver must be an instance of class " + named;
   }
 
-  // A destructuring of null or undefined that the program gives exactly. The place the engine reports for it is not the
-  // statement, so the program is read as a whole: it has one object pattern with an initializer or one in the parameters
-  // of a function, and nothing else that looks like another. The value is then the literal null or undefined, a name
-  // declared once with one of them and used nowhere else, or the first parameter of a function that is called once with
-  // nothing, undefined or null. Node reads the first property of the pattern; a pattern with none names no property; a
-  // first property with a default or a pattern of its own is read in another way, left to the engine.
-  const OBJECT_PATTERN = /(?:^|[^\w$.])(?:const|let|var)\s*\{([^{}()]*)\}\s*=\s*([A-Za-z_$][\w$]*)\s*(?:;|\n|$)/;
-  const PARAMETER_PATTERN = /(?:^|[^\w$.])function\s+([A-Za-z_$][\w$]*)\s*\(\s*\{([^{}()]*)\}\s*[,)]|(?:^|[^\w$.])(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*\(\s*\{([^{}()]*)\}\s*[,)][^{}]*=>/;
-  const DECLARED_BRACE = /(?:^|[^\w$.])(?:const|let|var)\s*\{/g;
-  const INITIALIZED_BRACE = /\}\s*=(?![=>])/g;
-  const OPEN_BRACE_AFTER = /[\[(,]\s*\{/g;
-  const FIRST_PROPERTY = /^\s*([A-Za-z_$][\w$]*)\s*(?:,|:\s*[A-Za-z_$][\w$]*\s*(?:,|$)|$)/;
-  const NO_PROPERTY = /^\s*(?:\.\.\.[A-Za-z_$][\w$]*\s*)?$/;
-  const WORD_START = "(?:^|[^\\w$.])";
-
-  function countGlobal(pattern, text) {
-    pattern.lastIndex = 0;
-    let count = 0;
-    while (exec(pattern, text) !== null) count++;
-    return count;
-  }
-
-  function wordCount(text, name) {
-    return countGlobal(new RegExp(WORD_START + name + "(?![\\w$])", "g"), text);
-  }
-
-  function destructureText(body, source, value) {
-    let head;
-    if (matches(NO_PROPERTY, body)) head = "Cannot destructure '" + source + "'";
-    else {
-      const first = exec(FIRST_PROPERTY, body);
-      if (first === null) return undefined;
-      head = "Cannot destructure property '" + first[1] + "' of '" + source + "'";
-    }
-    return head + " as it is " + value + ".";
-  }
-
-  function destructureWording(error) {
-    if (nativeMethod(error) !== undefined) return undefined;
-    const program = host.source();
-    const stray = countGlobal(OPEN_BRACE_AFTER, program);
-    if (countGlobal(DECLARED_BRACE, program) === 1 && countGlobal(INITIALIZED_BRACE, program) === 1 && stray === 0) {
-      const declared = exec(OBJECT_PATTERN, program);
-      if (declared === null) return undefined;
-      const source = declared[2];
-      if (source === "null" || source === "undefined") return destructureText(declared[1], source, source);
-      if (wordCount(program, source) !== 2) return undefined;
-      const init = exec(new RegExp(WORD_START + "(?:const|let|var)\\s+" + source + "\\s*(?:=\\s*(null|undefined))?\\s*(?:;|\\n|$)"), program);
-      if (init === null) return undefined;
-      return destructureText(declared[1], source, init[1] === undefined ? "undefined" : init[1]);
-    }
-    if (countGlobal(DECLARED_BRACE, program) !== 0 || countGlobal(INITIALIZED_BRACE, program) !== 0 || stray !== 1) return undefined;
-    const header = exec(PARAMETER_PATTERN, program);
-    if (header === null) return undefined;
-    const name = header[1] === undefined ? header[3] : header[1];
-    const body = header[1] === undefined ? header[4] : header[2];
-    if (wordCount(program, name) !== 2) return undefined;
-    const call = exec(new RegExp(WORD_START + name + "\\s*\\(\\s*(undefined|null)?\\s*\\)"), program);
-    if (call === null) return undefined;
-    return destructureText(body, call[1] === "null" ? "object null" : "undefined", call[1] === "null" ? "null" : "undefined");
-  }
-
   // The object that a call names its method on, as Object in Object.create(1), or undefined.
   function ownerOf(call) {
     const { tokens, at } = call;
@@ -1372,7 +1327,8 @@
   // The pattern in the given bracket, [ or {, that takes a value apart at the place an error was thrown from, with where
   // the expression of the value starts and ends, and its box. The engine puts what fails in a declaration at the last call
   // or property before it, or at the start of the function, so the first pattern after that place that cannot take what it
-  // is given is the one. Undefined when more than one could be.
+  // is given is the one. Undefined when more than one could be. takes says whether a pattern can take a value, and
+  // undefined when that is not known.
   function patternAt(tokens, at, bracket, takes) {
     let index = at;
     if (startsFunction(tokens, at)) {
@@ -1394,10 +1350,11 @@
         const from = tokens[index].close + 2;
         const to = expressionEnd(tokens, from);
         const given = valueOf(tokens, from, to);
-        if (given === undefined || !takes(given)) {
+        const taken = given === undefined ? undefined : takes(given, index);
+        if (taken !== true) {
           if (found !== undefined) return undefined;
           found = { index, declared, from, to, given };
-          if (given !== undefined) return found;
+          if (taken === false) return found;
         }
       }
       index++;
@@ -1426,7 +1383,7 @@
         // for (const of of values): the name of the variable can be the word itself.
         if (of + 1 < close && tokens[of + 1].text === "of") of++;
         if (isFunction && !isMark(tokens, of + 1, "{") && (at !== of + 1 || functionAt(tokens, at).end !== close)) return undefined;
-        return of < at ? { kind: "loop", from: of + 1, to: close, pattern: isMark(tokens, of - 1, "]") } : undefined;
+        return of < at ? { kind: "loop", from: of + 1, to: close, pattern: tokens[of - 1].open } : undefined;
       }
       if (isFunction && text !== "{") return undefined;
       const parts = partsOf(tokens, parent);
@@ -1506,7 +1463,7 @@
       return given === undefined ? undefined : typedText(given.value) + NO_ITERATOR;
     }
     if (iteration.kind === "call" && nothing === undefined) return SPREAD_NEEDS_ITERATOR;
-    if (iteration.pattern) {
+    if (iteration.pattern >= 0) {
       // What a loop takes apart is each value, and V8 has no name for it.
       const given = valueOf(tokens, from, to);
       if (given === undefined || given.made) return undefined;
@@ -1544,6 +1501,113 @@
     const parent = valueOf(tokens, found.from, found.to);
     const text = parent === undefined || parent.value === null ? undefined : plainText(parent.value);
     return text === undefined ? undefined : "Class extends value " + text + " is not a constructor or null";
+  }
+
+  // What the object pattern at index reads first of a value, which is where null and undefined fail: a key, or nothing for
+  // a pattern without one. The key is plain when all that is done with it is to give it a name.
+  function firstRead(tokens, index) {
+    const part = partsOf(tokens, index)[0];
+    if (part === undefined || isMark(tokens, part.from, "...") || isMark(tokens, part.from, "[")) return { key: undefined, plain: true };
+    const token = tokens[part.from];
+    const key = token.kind === STRING ? stringValue(token) : token.text;
+    const inner = part.from + 2;
+    const isPattern = isMark(tokens, part.from + 1, ":") && (isMark(tokens, inner, "{") || isMark(tokens, inner, "["));
+    const named = part.to === part.from + 1 || (isMark(tokens, part.from + 1, ":") && after(tokens, inner) === part.to);
+    return { key, plain: named, unlike: isPattern && !named };
+  }
+
+  // Where null or undefined is in what an object pattern takes apart: the value and the pattern that got it. Null when
+  // it is nowhere, and undefined when that is not known.
+  function nothingIn(tokens, index, box) {
+    if (box === undefined) return undefined;
+    if (box.value === null || box.value === undefined) return { index, value: box.value };
+    const parts = partsOf(tokens, index);
+    for (let i = 0; i < parts.length; i++) {
+      const { from, to } = parts[i];
+      const inner = from + 2;
+      if (!isMark(tokens, from + 1, ":") || !(isMark(tokens, inner, "{") || isMark(tokens, inner, "["))) continue;
+      if (isMark(tokens, inner, "[") || after(tokens, inner) !== to) return undefined;
+      const found = nothingIn(tokens, inner, propertyValue(box, tokens[from].kind === STRING ? stringValue(tokens[from]) : tokens[from].text));
+      if (found !== null) return found;
+    }
+    return null;
+  }
+
+  // What Node says of an object pattern that got null or undefined, with the source it names for it.
+  function patternWording(tokens, index, nothing, source) {
+    if (nothing === undefined || nothing === null) return undefined;
+    const { key, plain, unlike } = firstRead(tokens, nothing.index);
+    // V8 names the default of a pattern in the pattern in place of the value.
+    if (nothing.index === index && unlike) return undefined;
+    if (nothing.index !== index || !plain) return key === undefined ? undefined : "Cannot read properties of " + nothing.value + " (reading '" + key + "')";
+    if (source === undefined) return undefined;
+    return "Cannot destructure " + (key === undefined ? "" : "property '" + key + "' of ") + "'" + source + "' as it is " + nothing.value + ".";
+  }
+
+  // The box of the first null or undefined in an array, which is the one that a loop or a callback failed at.
+  function nothingElement(box) {
+    if (box === undefined || box.made || !isObject(box.value) || host.isProxy(box.value) || !host.isArray(box.value)) return undefined;
+    for (let i = 0; i < box.value.length; i++) {
+      const element = propertyValue(box, i);
+      if (element === undefined || element.value === null || element.value === undefined) return element;
+    }
+    return undefined;
+  }
+
+  // The box of what a function that threw an error in its parameters was given at a position: an argument of the call in
+  // the program, or an element of the array that a built-in went through.
+  function parameterOf(error, position) {
+    const caller = placeOf(error, 1);
+    if (caller === undefined) return undefined;
+    const { tokens } = program();
+    const { builtIns } = caller;
+    const callback = CALLBACK[builtIns[0]];
+    if (callback === 0 && builtIns.length === 1 && builtIns[0] !== "reduce" && builtIns[0] !== "reduceRight") {
+      const at = position === 0 ? tokenAt(caller.where) : undefined;
+      if (at === undefined || !isMark(tokens, at, "(") || !isMark(tokens, at - 2, ".")) return undefined;
+      const chain = chainBefore(tokens, at - 2);
+      return chain === undefined || chain.news > 0 ? undefined : nothingElement(valueOf(tokens, chain.start, at - 2));
+    }
+    const call = callAt(caller, "", builtIns[0], 1);
+    return call === undefined ? undefined : argumentOf(call, position);
+  }
+
+  // A destructuring of null or undefined, which Node says the first property and the value of.
+  function destructureWording(error) {
+    const at = nativeMethod(error) === undefined ? thrownAt(error) : undefined;
+    if (at === undefined) return undefined;
+    const { tokens } = program();
+    if (startsFunction(tokens, at)) {
+      const { params } = functionAt(tokens, at);
+      const parts = params < 0 ? [] : partsOf(tokens, params);
+      let patterns = false;
+      for (let i = 0; i < parts.length; i++) {
+        const { from, to } = parts[i];
+        if (isMark(tokens, from, "[")) return undefined;
+        if (!isMark(tokens, from, "{")) continue;
+        patterns = true;
+        const given = parameterOf(error, i);
+        if (given === undefined) return undefined;
+        // The default takes the place of undefined.
+        if (given.value === undefined && after(tokens, from) !== to) return undefined;
+        const nothing = nothingIn(tokens, from, given);
+        if (nothing === undefined) return undefined;
+        if (nothing !== null) return patternWording(tokens, from, nothing, given.value === null ? "object null" : "undefined");
+      }
+      if (patterns) return undefined;
+    }
+    const iteration = iterationAt(tokens, at);
+    if (iteration !== undefined) {
+      const { from, to, pattern } = iteration;
+      if (!(pattern >= 0) || !isMark(tokens, pattern, "{")) return undefined;
+      return patternWording(tokens, pattern, nothingIn(tokens, pattern, nothingElement(valueOf(tokens, from, to))), ".for");
+    }
+    const found = patternAt(tokens, at, "{", (given, index) => {
+      const nothing = nothingIn(tokens, index, given);
+      return nothing === undefined ? undefined : nothing === null;
+    });
+    if (found === undefined) return undefined;
+    return patternWording(tokens, found.index, nothingIn(tokens, found.index, found.given), written(tokens, found.from, found.to));
   }
 
   // The first property of an object that is no object itself, as text, or undefined when there is none or it is not known.
