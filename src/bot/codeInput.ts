@@ -5,7 +5,9 @@ import type { MessageEntity } from "grammy/types";
 // pair of empty template literals around the real program, and it fails with
 // "not a function", so the fence is taken off first.
 // A closing fence on a line of its own may be longer than the opening one, as in Markdown.
-const FENCED_BLOCK = /^(([`~])\2{2,})[ \t]*[A-Za-z0-9_+#-]*[ \t]*\r?\n([\s\S]*?)(?:\r?\n\1\2*|\1)$/;
+// Pages that render Markdown may add to the language: ```js title="a.js" {1,3} showLineNumbers.
+const FENCED_BLOCK =
+  /^(([`~])\2{2,})[ \t]*(?:[A-Za-z0-9_+#-]+(?:[ \t]+(?:[\w-]+=(?:"[^"\n]*"|'[^'\n]*'|\{[^}\n]*\})|\{[\d, -]+\}|showLineNumbers))*[ \t]*)?\r?\n([\s\S]*?)(?:\r?\n\1\2*|\1)$/;
 const FENCED_ONE_LINER = /^```([^`\n][^\n]*?)```$/;
 // The name of a language that may stand before the code of a fence on one line.
 // Only these, and only before something that can start code: any other word, or

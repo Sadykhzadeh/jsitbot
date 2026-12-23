@@ -46,6 +46,13 @@ describe("stripCodeFence", () => {
     expect(stripCodeFence("```js\r\n1 + 1\r\n```")).toBe("1 + 1");
   });
 
+  test("removes what a page adds to the language of a fence, and nothing that may be code", () => {
+    for (const info of ['js title="a b.js"', "js {1,3-5}", "ts showLineNumbers", "js title='x' {2} showLineNumbers", "jsx filename={x}"]) {
+      expect(stripCodeFence(`\`\`\`${info}\n1 + 1\n\`\`\``)).toBe("1 + 1");
+    }
+    expect(stripCodeFence("```js const a = 1;\na\n```")).toContain("const a = 1;");
+  });
+
   test("ignores whitespace around the fence", () => {
     expect(stripCodeFence("\n  ```js\nfoo()\n```  \n")).toBe("foo()");
   });
