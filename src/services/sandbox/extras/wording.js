@@ -26,13 +26,8 @@
   const PLAIN_ASSIGNMENT = /^\s*=(?!=)/;
   const BRAND = "invalid brand on object";
   const NOT_EXTENSIBLE = "object is not extensible";
-  const VOID_CALLEE = "(void 0)";
   const FREEZE = "Object.freeze(";
-  const CALLEE_TEXT = /^[A-Za-z_$][\w$]*(?:\(\.\.\.\))?(?:\.[A-Za-z_$][\w$]*(?:\(\.\.\.\))?)*$/;
-  const KEYWORD = /^(?:await|yield|return|typeof|void|delete|new|throw|in|of|instanceof)$/;
   const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
-  const NEW_ARGUMENTS = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*\(\.\.\.\)/;
-  const CALLEE_CHARACTER = /[\w$.]/;
   const NAME_CHARACTER = /[\w$]/;
   const TOKEN = /[A-Za-z_$][\w$]*/g;
   const DECLARATION_BEFORE = /(?:^|[^\w$.])(?:const|let|var)\s+$/;
@@ -111,44 +106,6 @@
     return indexOf(text, "'") === -1 && indexOf(text, '"') === -1 && indexOf(text, "`") === -1 && indexOf(text, "//") === -1 && indexOf(text, "/*") === -1;
   }
 
-  // The first segment of a callee text, as in "f" for "f(...).go".
-  function keywordHead(text) {
-    let end = 0;
-    while (end < text.length && text[end] !== "." && text[end] !== "(") end++;
-    return matches(KEYWORD, slice(text, 0, end));
-  }
-
-  // The text of the expression that ends at index end, as Node writes a callee: each
-  // call in it shows its arguments as (...), and where it starts. Undefined when the text is not one.
-  function calleeText(chars, end) {
-    let text = "";
-    let at = end;
-    while (at > 0) {
-      const character = chars[at - 1];
-      if (character === ")") {
-        let depth = 0;
-        let open = at - 1;
-        for (; open >= 0; open--) {
-          if (chars[open] === ")") depth++;
-          else if (chars[open] === "(" && --depth === 0) break;
-        }
-        if (open < 0) return undefined;
-        text = "(...)" + text;
-        at = open;
-      } else if (matches(CALLEE_CHARACTER, character)) {
-        let start = at;
-        while (start > 0 && matches(CALLEE_CHARACTER, chars[start - 1])) start--;
-        let name = "";
-        for (let i = start; i < at; i++) name += chars[i];
-        text = name + text;
-        at = start;
-      } else {
-        break;
-      }
-    }
-    return matches(CALLEE_TEXT, text) && !keywordHead(text) ? { text, start: at } : undefined;
-  }
-
   // The name of the native function the first frame of an error is in, or undefined when the first frame is a program's.
   function nativeMethod(error) {
     const stack = error.stack;
@@ -161,70 +118,465 @@
     return from >= 3 && to !== -1 ? slice(frame, from, to) : undefined;
   }
 
-  const CHAIN = "[A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)*";
-  const OPERAND = "(?:\\d+|" + CHAIN + ")";
-  const PARENTHESISED = new RegExp("^(" + OPERAND + ")\\s*(\\|\\||&&|\\?\\?|,)\\s*(" + OPERAND + ")$");
-  const CHAIN_TEXT = new RegExp("^" + CHAIN + "$");
+  // The program as tokens, each with its kind, its text, where it starts and ends, and the indexes of the bracket that
+  // closes it and of the one it closes, or -1. A template is one string token, or, with ${} in it, a token for each piece
+  // of its text: `a${, }b${ and }c`, where ${ opens a bracket and } closes it.
+  const NAME = 1;
+  const NUMBER = 2;
+  const STRING = 3;
+  const PATTERN = 4;
+  const PIECE = 5;
+  const MARK = 6;
+  const SPACE_TOKEN = /(?:\s|\/\/[^\n]*|\/\*[^]*?\*\/)+/y;
+  const NAME_TOKEN = /#?(?:[A-Za-z_$]|[^\x00-\x7f\s])(?:[\w$]|[^\x00-\x7f\s])*/y;
+  const NUMBER_TOKEN = /(?:0[xXoObB][\da-fA-F_]+|(?:\d[\d_]*(?:\.[\d_]*)?|\.\d[\d_]*)(?:[eE][+-]?\d[\d_]*)?)n?/y;
+  const STRING_TOKEN = /"(?:[^"\\\n]|\\[^])*"|'(?:[^'\\\n]|\\[^])*'/y;
+  const TEMPLATE_TEXT = /(?:[^`\\$]|\\[^]|\$(?!\{))*(?:`|\$\{)/y;
+  const PATTERN_TOKEN = /\/(?:[^/\\[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+\/[A-Za-z]*/y;
+  const MARK_TOKEN = /=>|\?\.(?!\d)|\.\.\.|\+\+|--|\*\*=?|&&=?|\|\|=?|\?\?=?|[=!]==?|<<=?|>>>?=?|[-+*/%&|^<>]=?|[^]/y;
+  // The words that an expression cannot end with, so that a bracket after one opens a group, not the arguments of a call.
+  const OPERATOR_WORD = /^(?:await|yield|return|typeof|void|delete|new|throw|in|of|instanceof|case|do|else|extends|default|if|while|for|with|switch|catch|const|let|var)$/;
 
-  // The callee of a call whose function is in parentheses, as V8 writes it: the parentheses go for a name or a chain of
-  // names, and a logical operator between two of them is kept in parentheses with one space either side. Undefined for
-  // anything else, and for a parenthesised function after new, which is a constructor and is named elsewhere.
-  function parenthesisedCallee(text, at) {
-    const chars = characters(text);
-    let depth = 0;
-    let open = at - 1;
-    for (; open >= 0; open--) {
-      if (chars[open] === ")") depth++;
-      else if (chars[open] === "(" && --depth === 0) break;
-    }
-    if (open < 0) return undefined;
-    let end = open;
-    while (end > 0 && chars[end - 1] === " ") end--;
-    let start = end;
-    while (start > 0 && matches(NAME_CHARACTER, chars[start - 1])) start--;
-    const word = slice(text, start, end);
-    if (word !== "" && !matches(KEYWORD, word)) return undefined;
-    if (end > 0 && chars[end - 1] === ")") return undefined;
-    const inner = slice(text, open + 1, at - 1);
-    if (matches(CHAIN_TEXT, inner)) return inner;
-    const operands = exec(PARENTHESISED, inner);
-    return operands === null ? undefined : "(" + operands[1] + " " + operands[2] + " " + operands[3] + ")";
+  // The words whose parentheses are not the end of an expression.
+  const STATEMENT_WORD = /^(?:if|while|for|with|switch|catch)$/;
+
+  function sticky(pattern, source, at) {
+    pattern.lastIndex = at;
+    const found = exec(pattern, source);
+    return found === null ? "" : found[0];
   }
 
-  // What a call tried to call, as Node names it: "obj.run is not a function", "f(...)
-  // is not a function" for a call of a result, or "obj.Run is not a constructor" after
-  // new. The name is read from the code at the place the call was thrown from: a "("
-  // after an expression that is a plain name, a chain of them, or calls of those.
-  function calleeWording(error) {
-    const from = thrownFrom(error);
-    if (from === undefined || !(from.column >= 1)) return undefined;
-    const chars = characters(from.text);
-    const at = from.column - 1;
-    if (chars[at] !== "(") return undefined;
-    const parenthesised = at > 0 && chars[at - 1] === ")" ? parenthesisedCallee(from.text, at) : undefined;
-    if (parenthesised !== undefined) return parenthesised + " is not a function";
-    // A parenthesised void 0 is written as it is in the source, so that it is named whole.
-    if (at >= VOID_CALLEE.length && slice(from.text, at - VOID_CALLEE.length, at) === VOID_CALLEE && (at === VOID_CALLEE.length || !matches(CALLEE_CHARACTER, chars[at - VOID_CALLEE.length - 1]) && chars[at - VOID_CALLEE.length - 1] !== ")")) {
-      return VOID_CALLEE + " is not a function";
+  function tokenize(source) {
+    const tokens = [];
+    const open = [];
+    let at = 0;
+    while (at < source.length) {
+      const character = source[at];
+      const next = source[at + 1];
+      if (character <= " " || character > "~" || (character === "/" && (next === "/" || next === "*"))) {
+        const space = sticky(SPACE_TOKEN, source, at).length;
+        if (space > 0) {
+          at += space;
+          continue;
+        }
+      }
+      const index = tokens.length;
+      const opener = open.length > 0 ? tokens[open[open.length - 1]] : undefined;
+      let kind = MARK;
+      let text = "";
+      if (character === "`" || (character === "}" && opener !== undefined && opener.kind === PIECE)) {
+        text = character + sticky(TEMPLATE_TEXT, source, at + 1);
+        const ends = text.length > 1 && text[text.length - 1] === "`";
+        kind = character === "`" && ends ? STRING : PIECE;
+      } else {
+        // The kind of a token can be told from its first character, or from its first two.
+        if ((character >= "0" && character <= "9") || (character === "." && next >= "0" && next <= "9")) kind = NUMBER;
+        else if (character === '"' || character === "'") kind = STRING;
+        else if (character === "/" && !endsOperand(tokens, index - 1)) kind = PATTERN;
+        else if ((character >= "a" && character <= "z") || (character >= "A" && character <= "Z") || character === "_" || character === "$" || character === "#" || character > "~") kind = NAME;
+        if (kind !== MARK) text = sticky(kind === NAME ? NAME_TOKEN : kind === NUMBER ? NUMBER_TOKEN : kind === STRING ? STRING_TOKEN : PATTERN_TOKEN, source, at);
+        if (text === "") {
+          kind = MARK;
+          text = sticky(MARK_TOKEN, source, at);
+        }
+      }
+
+      tokens[index] = { kind, text, start: at, end: at + text.length, close: -1, open: -1 };
+      at += text.length;
+      const closes = kind === PIECE ? character === "}" : kind === MARK && (character === ")" || character === "]" || character === "}");
+      if (closes && open.length > 0) {
+        tokens[index].open = open[open.length - 1];
+        opener.close = index;
+        open.length--;
+      }
+      if (kind === PIECE ? text[text.length - 1] === "{" : kind === MARK && (character === "(" || character === "[" || character === "{")) open[open.length] = index;
+    }
+    return tokens;
+  }
+
+  function isMark(tokens, index, text) {
+    const token = tokens[index];
+    return token !== undefined && token.kind === MARK && token.text === text;
+  }
+
+  // Whether the token is a word of the language that wants something after it. After a dot any word is a name.
+  function isOperatorWord(tokens, index) {
+    const token = tokens[index];
+    return token.kind === NAME && matches(OPERATOR_WORD, token.text) && !isMark(tokens, index - 1, ".") && !isMark(tokens, index - 1, "?.");
+  }
+
+  // Whether an expression can end with the token, so that a bracket after it is a call or an index and a slash divides.
+  function endsOperand(tokens, index) {
+    const token = tokens[index];
+    if (token === undefined) return false;
+    if (token.kind === MARK) return token.text === ")" || token.text === "]";
+    if (token.kind === PIECE) return token.text[token.text.length - 1] === "`";
+    return token.kind !== NAME || !isOperatorWord(tokens, index);
+  }
+
+  // The code last read: its tokens, and where each of its lines starts.
+  let read = { source: undefined, tokens: undefined, lines: undefined };
+  function program() {
+    const source = host.source();
+    if (read.source !== source) {
+      const lines = [];
+      for (let start = 0; start !== 0 || lines.length === 0; start = indexOf(source, "\n", start) + 1) lines[lines.length] = start;
+      read = { source, tokens: tokenize(source), lines };
+    }
+    return read;
+  }
+
+  // The index of the token that a program's code threw an error at, or the number of tokens when it is past the last one.
+  // Undefined when the stack does not say.
+  function thrownAt(error) {
+    const where = host.where(error);
+    const colon = indexOf(where, ":");
+    if (colon === -1) return undefined;
+    const { source, tokens, lines } = program();
+    let offset = lines[+slice(where, 0, colon) - 1];
+    if (offset === undefined) return undefined;
+    // The column counts code points, and a string counts code units.
+    for (let column = +slice(where, colon + 1); column > 1; column--) {
+      const character = source[offset];
+      offset += character >= "\ud800" && character <= "\udbff" ? 2 : 1;
+    }
+    let low = 0;
+    let high = tokens.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (tokens[middle].end <= offset) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  }
+
+  // An expression written as V8 writes it in its errors: names, chains and literals as they are, the arguments of a call as
+  // (...), an operator with its operands in parentheses, and (intermediate value) for what has no short form.
+  const INTERMEDIATE = "(intermediate value)";
+  const LEVELS = { __proto__: null, ",": 1, "??": 3, "||": 4, "&&": 5, "|": 6, "^": 7, "&": 8, "==": 9, "!=": 9, "===": 9, "!==": 9, "<": 10, ">": 10, "<=": 10, ">=": 10, "instanceof": 10, "in": 10, "<<": 11, ">>": 11, ">>>": 11, "+": 12, "-": 12, "*": 13, "/": 13, "%": 13, "**": 14 };
+  const ASSIGNS = /^(?:\*\*|<<|>>>?|&&|\|\||\?\?|[-+*/%&|^])?=$/;
+  const PREFIX = /^(?:!|-|\+|~|typeof|void|delete)$/;
+  const PLAIN_NUMBER = /^-?[\d.e+]+$/;
+  const ESCAPE = /\\([^])/g;
+  const PLAIN_ESCAPE = { __proto__: null, n: "\n", t: "\t", r: "\r", "\n": "" };
+
+  // The value of a string token, or undefined when it has an escape that is written with digits.
+  function stringValue(token) {
+    const body = slice(token.text, 1, token.text.length - 1);
+    if (indexOf(body, "\\", 0) === -1) return body;
+    let value = "";
+    let from = 0;
+    let found;
+    ESCAPE.lastIndex = 0;
+    while ((found = exec(ESCAPE, body)) !== null) {
+      const escaped = found[1];
+      if (indexOf("0123456789xubfv\r\u2028\u2029", escaped, 0) !== -1) return undefined;
+      value += slice(body, from, found.index) + (escaped in PLAIN_ESCAPE ? PLAIN_ESCAPE[escaped] : escaped);
+      from = found.index + 2;
+    }
+    return value + slice(body, from);
+  }
+
+  // The tokens from one index up to another as V8 writes the expression they are, or undefined when they are not one that is known here.
+  function written(tokens, from, to) {
+    let at = from;
+    let end = to;
+    // The operator of the text made last, when that is operands joined by one: V8 joins more operands of the same operator to it.
+    let joined = "";
+
+    function refuse() {
+      throw INTERMEDIATE;
     }
 
-    const found = calleeText(chars, at);
-    if (found === undefined) return undefined;
-    let callee = found.text;
-    // What a new expression made is no name: new Sq(1).run() is (intermediate value).run.
-    let head = found.start;
-    while (head > 0 && chars[head - 1] === " ") head--;
-    const afterNew = head >= 3 && chars[head - 3] + chars[head - 2] + chars[head - 1] === "new" && (head === 3 || !matches(CALLEE_CHARACTER, chars[head - 4]));
-    if (afterNew && matches(NEW_ARGUMENTS, callee)) callee = "(intermediate value)" + slice(callee, indexOf(callee, "(...)") + 5);
+    function is(text) {
+      return at < end && isMark(tokens, at, text);
+    }
 
-    let start = at;
-    while (start > 0 && (matches(CALLEE_CHARACTER, chars[start - 1]) || chars[start - 1] === ")")) start--;
-    let before = start;
-    while (before > 0 && chars[before - 1] === " ") before--;
-    const constructs = before >= 3 && chars[before - 3] + chars[before - 2] + chars[before - 1] === "new" && (before === 3 || !matches(CALLEE_CHARACTER, chars[before - 4]));
-    if (constructs && indexOf(callee, "(...)") !== -1) return undefined;
+    function inside(read) {
+      const outerEnd = end;
+      const close = tokens[at].close;
+      if (close < 0 || close >= outerEnd) refuse();
+      at++;
+      end = close;
+      const text = read();
+      if (at !== end) refuse();
+      at = close + 1;
+      end = outerEnd;
+      return text;
+    }
 
-    return callee + (constructs ? NOT_A_CONSTRUCTOR : " is not a function");
+    // Goes past an expression that is not written out, to the comma or the end after it.
+    function skip() {
+      while (at < end && !is(",")) at = tokens[at].close >= 0 ? tokens[at].close + 1 : at + 1;
+    }
+
+    function elements() {
+      let text = "[";
+      while (at < end) {
+        if (!is(",")) {
+          if (is("...")) {
+            at++;
+            text += "(..." + expression(2) + ")";
+          } else text += expression(2);
+        }
+        if (at < end) {
+          if (!is(",")) refuse();
+          at++;
+          if (at < end) text += ",";
+        }
+      }
+      return text + "]";
+    }
+
+    function properties() {
+      let text = "{";
+      while (at < end) {
+        skip();
+        text += INTERMEDIATE;
+        if (at < end) at++;
+      }
+      return text + "}";
+    }
+
+    function functionBody() {
+      while (at < end && !is("{")) at = is("(") ? tokens[at].close + 1 : at + 1;
+      if (at >= end) refuse();
+      at = tokens[at].close + 1;
+      return INTERMEDIATE;
+    }
+
+    function primary() {
+      if (at >= end) refuse();
+      const token = tokens[at];
+      const next = at + 1 < end ? tokens[at + 1] : undefined;
+      const arrow = next !== undefined && next.kind === MARK && next.text === "=>";
+      if (token.kind === NUMBER) {
+        at++;
+        return token.text[token.text.length - 1] === "n" ? INTERMEDIATE : numberName(token.text);
+      }
+      if (token.kind === STRING) {
+        at++;
+        const value = stringValue(token);
+        return value === undefined ? refuse() : '"' + value + '"';
+      }
+      if (token.kind === PATTERN) {
+        at++;
+        return token.text;
+      }
+      if (token.kind === PIECE) {
+        // Only what is put into a template is written, one after the other.
+        let text = "";
+        while (tokens[at].text[tokens[at].text.length - 1] === "{") {
+          const outerEnd = end;
+          end = tokens[at].close;
+          at++;
+          text += expression(1);
+          if (at !== end) refuse();
+          end = outerEnd;
+        }
+        at++;
+        return text;
+      }
+      if (token.kind === NAME) {
+        const word = token.text;
+        if (arrow) {
+          at++;
+          skip();
+          return INTERMEDIATE;
+        }
+        if (word === "function" || word === "class" || (word === "async" && next !== undefined && next.text === "function")) return functionBody();
+        if (word === "async" && next !== undefined && next.kind === MARK && next.text === "(" && isMark(tokens, next.close + 1, "=>")) {
+          skip();
+          return INTERMEDIATE;
+        }
+        if (word === "new") {
+          at++;
+          // The parentheses after a constructor are its own, and what it makes has no name.
+          member(primary(), false);
+          if (is("(")) at = tokens[at].close + 1;
+          return INTERMEDIATE;
+        }
+        if (word === "import" || word === "super" && next === undefined || matches(OPERATOR_WORD, word)) refuse();
+        at++;
+        return word === "super" ? INTERMEDIATE : word;
+      }
+      if (token.text === "[") return inside(elements);
+      if (token.text === "{") return inside(properties);
+      if (token.text !== "(") refuse();
+      if (isMark(tokens, token.close + 1, "=>")) {
+        skip();
+        return INTERMEDIATE;
+      }
+      return inside(() => expression(1));
+    }
+
+    function member(head, calls) {
+      let text = head;
+      for (;;) {
+        let optional = "";
+        if (is("?.")) {
+          at++;
+          optional = "?.";
+        }
+        if (optional === "" && is(".")) at++;
+        else if (optional === "" || is("[") || is("(")) {
+          if (is("[")) {
+            const key = tokens[at + 1];
+            const value = key.kind === STRING && tokens[at].close === at + 2 ? stringValue(key) : undefined;
+            const inner = inside(() => expression(1));
+            text += value === undefined ? optional + "[" + inner + "]" : (optional === "" ? "." : optional) + value;
+            joined = "";
+            continue;
+          }
+          if (!is("(") || !calls) return text;
+          at = tokens[at].close + 1;
+          text += "(...)";
+          joined = "";
+          continue;
+        }
+        if (at >= end || tokens[at].kind !== NAME) refuse();
+        const name = tokens[at].text;
+        text += name[0] === "#" ? optional + "[" + name + "]" : (optional === "" ? "." : optional) + name;
+        joined = "";
+        at++;
+      }
+    }
+
+    function unary() {
+      if (at >= end) refuse();
+      const token = tokens[at];
+      if (token.kind === MARK && (token.text === "++" || token.text === "--")) {
+        at++;
+        const text = "(" + token.text + unary() + ")";
+        joined = "";
+        return text;
+      }
+      if ((token.kind === MARK || token.kind === NAME) && matches(PREFIX, token.text)) {
+        at++;
+        const operand = unary();
+        joined = "";
+        if (token.text === "-" && matches(PLAIN_NUMBER, operand)) return numberName("-" + operand);
+        // V8 works out an operator over a literal when it reads the program.
+        if (token.kind === MARK && matches(/^(?:-?[\d.]|"|(?:true|false|null)$)/, operand)) refuse();
+        return "(" + token.text + (token.kind === NAME ? " " : "") + operand + ")";
+      }
+      if (token.kind === NAME && token.text === "await") {
+        at++;
+        unary();
+        joined = "";
+        return INTERMEDIATE;
+      }
+      joined = "";
+      const text = member(primary(), true);
+      if (is("++") || is("--")) {
+        joined = "";
+        return "(" + text + tokens[at++].text + ")";
+      }
+      return text;
+    }
+
+    function expression(lowest) {
+      let left = unary();
+      for (;;) {
+        if (at >= end) return left;
+        const operator = tokens[at].text;
+        if (tokens[at].kind !== MARK && operator !== "in" && operator !== "instanceof") refuse();
+        if (operator === "?") {
+          if (lowest > 2) return left;
+          at++;
+          expression(2);
+          if (!is(":")) refuse();
+          at++;
+          expression(2);
+          joined = "";
+          left = INTERMEDIATE + INTERMEDIATE + INTERMEDIATE;
+          continue;
+        }
+        if (matches(ASSIGNS, operator)) {
+          if (lowest > 2) refuse();
+          at++;
+          expression(2);
+          joined = "";
+          continue;
+        }
+        const level = LEVELS[operator];
+        if (level === undefined || level < lowest) return left;
+        const before = joined;
+        at++;
+        const right = expression(operator === "**" ? level : level + 1);
+        if (matches(PLAIN_NUMBER, left) && matches(PLAIN_NUMBER, right) && operator !== ",") refuse();
+        left = before === operator ? slice(left, 0, left.length - 1) + " " + operator + " " + right + ")" : "(" + left + " " + operator + " " + right + ")";
+        joined = operator;
+      }
+    }
+
+    try {
+      const text = expression(1);
+      return at === end ? text : undefined;
+    } catch (ignored) {
+      return undefined;
+    }
+  }
+
+  // Where the chain of names, indexes and calls that ends just before index starts, how many calls it has, and how many
+  // times new is written before it. Undefined when no such chain ends there.
+  function chainBefore(tokens, index) {
+    let at = index - 1;
+    let calls = 0;
+    if (isMark(tokens, at, "?.")) at--;
+    for (;;) {
+      if (!endsOperand(tokens, at) && !isMark(tokens, at, "}")) return undefined;
+      const token = tokens[at];
+      if (token.kind === MARK || token.kind === PIECE) {
+        if (token.open < 0) return undefined;
+        at = token.open;
+        if (token.kind === PIECE) {
+          while (tokens[at].open >= 0) at = tokens[at].open;
+          break;
+        }
+        let before = at - 1;
+        if (isMark(tokens, before, "?.")) before--;
+        // What an if or a loop is about is in parentheses too, and is not what is called after it.
+        const statement = isMark(tokens, before, ")") && tokens[before].open > 0 && isOperatorWord(tokens, tokens[before].open - 1) && matches(STATEMENT_WORD, tokens[tokens[before].open - 1].text);
+        if (token.text === "}" || statement || !endsOperand(tokens, before)) break;
+        if (token.text === ")") calls++;
+        at = before;
+      } else if (token.kind === NAME && (isMark(tokens, at - 1, ".") || isMark(tokens, at - 1, "?."))) {
+        at -= 2;
+      } else {
+        break;
+      }
+    }
+    if (isMark(tokens, at, "{") && !startsLiteral(tokens, at)) return undefined;
+    let news = 0;
+    while (tokens[at - 1 - news] !== undefined && tokens[at - 1 - news].kind === NAME && tokens[at - 1 - news].text === "new" && isOperatorWord(tokens, at - 1 - news)) news++;
+    return { start: at, calls, news };
+  }
+
+  // Whether the brace opens an object and not a block or the body of a function.
+  function startsLiteral(tokens, index) {
+    const before = tokens[index - 1];
+    if (before === undefined) return false;
+    return before.kind === MARK ? before.text !== ")" && before.text !== "=>" && before.text !== ";" && before.text !== "{" && before.text !== "}" : before.kind === NAME && (before.text === "return" || before.text === "yield" || before.text === "await");
+  }
+
+  // What a call tried to call, as Node names it: "obj.run is not a function", "f(...) is not a function" for a call of a
+  // result, "5 is not a function" for a number before a line that opens a bracket, or "obj.Run is not a constructor" after new.
+  function calleeWording(error) {
+    const at = nativeMethod(error) === undefined ? thrownAt(error) : undefined;
+    if (at === undefined) return undefined;
+    const { tokens } = program();
+    let end = at;
+    // A call is thrown from its bracket, and the call of a method with a template from the dot or the bracket of the method.
+    if (isMark(tokens, at, ".")) end = at + 2;
+    else if (isMark(tokens, at, "[")) end = tokens[at].close + 1;
+    const chain = chainBefore(tokens, end);
+    if (chain === undefined) return undefined;
+    // new without arguments is thrown from what comes after it.
+    const constructs = chain.news > chain.calls;
+    if (!constructs && !isMark(tokens, end, "(") && (tokens[end] === undefined || tokens[end].text[0] !== "`")) return undefined;
+    const callee = written(tokens, constructs ? chain.start : chain.start - chain.news, isMark(tokens, end - 1, "?.") ? end - 1 : end);
+    return callee === undefined ? undefined : callee + (constructs ? NOT_A_CONSTRUCTOR : " is not a function");
   }
 
   // The engine names an assignment to a const as a read-only name, which a frozen
