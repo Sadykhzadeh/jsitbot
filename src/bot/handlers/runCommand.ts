@@ -1,8 +1,8 @@
 import type { Bot } from "grammy";
-import type { Document, Message } from "grammy/types";
+import type { Document, Message, MessageEntity, TextQuote } from "grammy/types";
 
 import { createRunner, rateKey, type RunnerOptions } from "../runner";
-import { codeInMessage, stripCodeFence } from "../codeInput";
+import { codeInMessage } from "../codeInput";
 import { ReplyTracker } from "../replyTracker";
 import {
   type CodeFileOptions,
@@ -27,14 +27,33 @@ interface AddressedCode {
 
 const COMMAND = /^\/run(?:@([A-Za-z0-9_]+))?(?=\s|$)/;
 
+/** The text a message shows, with its marks: its own or the caption of what it carries. */
+function shownText(message: Message): { text: string; entities?: MessageEntity[] } {
+  return message.text !== undefined
+    ? { text: message.text, entities: message.entities }
+    : { text: message.caption ?? "", entities: message.caption_entities };
+}
+
 /** The code in a message that is being replied to: its first code block if it has one, the whole text if not. */
 function codeIn(message: Message): string {
-  const text = message.text ?? message.caption;
-  if (!text) {
-    return "";
-  }
+  const { text, entities } = shownText(message);
 
-  return codeInMessage(text, message.text !== undefined ? message.entities : message.caption_entities);
+  return codeInMessage(text, entities);
+}
+
+/**
+ * The code in the part of a message that was selected as a quote. Telegram
+ * leaves the marks for code out of a quote, so they are read from the message
+ * itself, at the place the quote says it is from or, since that is approximate,
+ * wherever its text is.
+ */
+function codeInQuote(quote: TextQuote, quoted: Message): string {
+  const { text, entities } = shownText(quoted);
+  const start = text.startsWith(quote.text, quote.position) ? quote.position : text.indexOf(quote.text);
+
+  return start === -1
+    ? codeInMessage(quote.text, quote.entities)
+    : codeInMessage(text, entities, start, start + quote.text.length);
 }
 
 /**
@@ -89,7 +108,7 @@ export function addressedCode(message: Message, botUsername: string): AddressedC
   }
   // A part of the message that the user selected before replying is what they mean, not the whole of it.
   if (message.quote?.is_manual && message.quote.text.trim() !== "") {
-    return { code: stripCodeFence(message.quote.text) };
+    return { code: codeInQuote(message.quote, quoted) };
   }
   return { code: codeIn(quoted) };
 }

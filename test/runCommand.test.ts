@@ -210,6 +210,20 @@ describe("addressedCode", () => {
     expect(addressedCode(message("@jsitbot", { reply_to_message: quoted as ReplyMessage, quote }), "jsitbot")).toEqual({ code: "6 * 7" });
   });
 
+  test("puts back the backticks of a template literal in a selected quote, which Telegram sends without its marks", () => {
+    const text = "try const n = 2; hi ${n} here";
+    const quoted = message(text, {
+      from: { id: 7, is_bot: false, first_name: "A" },
+      entities: [{ type: "code", offset: text.indexOf("hi"), length: 7 }],
+    });
+    const selected = (part: string, position = text.indexOf(part)) =>
+      addressedCode(message("/run", { reply_to_message: quoted as ReplyMessage, quote: { text: part, position, is_manual: true } }), "jsitbot");
+
+    expect(selected("const n = 2; hi ${n}")).toEqual({ code: "const n = 2; `hi ${n}`" });
+    // The place Telegram gives for a quote is approximate.
+    expect(selected("const n = 2; hi ${n}", 6)).toEqual({ code: "const n = 2; `hi ${n}`" });
+  });
+
   test("takes the fence off a selected quote, and leaves a quote the server added alone", () => {
     const quoted = message("1 + 1", { from: { id: 7, is_bot: false, first_name: "A" } });
 
