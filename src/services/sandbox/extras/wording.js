@@ -1019,6 +1019,12 @@
   // The engine has the same message for an assignment to a constant and for a write to a property that is read-only.
   const GLOBAL_CONSTANT = /^(?:undefined|NaN|Infinity)$/;
   function readOnlyWording(error, name) {
+    const call = builtInCall(error);
+    if (call !== undefined && call.method === "assign") {
+      const target = argumentOf(call, 0);
+      const text = target === undefined || isKey(target.value) ? undefined : plainText(target.value);
+      return text === undefined ? undefined : "Cannot assign to read only property '" + name + "' of object '" + text + "'";
+    }
     const at = nativeMethod(error) === undefined ? thrownAt(error) : undefined;
     if (at === undefined) return undefined;
     const { tokens } = program();
@@ -1253,6 +1259,12 @@
   // not extensible: Node names the key, from the defineProperty call or the assignment.
   function extensionWording(error) {
     if (nativeMethod(error) !== undefined) {
+      const call = builtInCall(error);
+      if (call !== undefined && call.method === "setPrototypeOf") {
+        const target = argumentOf(call, 0);
+        const text = target === undefined ? undefined : plainText(target.value);
+        return text === undefined ? undefined : text + " is not extensible";
+      }
       const key = definedKey(error);
       return key === undefined ? undefined : "Cannot define property " + key + ", object is not extensible";
     }

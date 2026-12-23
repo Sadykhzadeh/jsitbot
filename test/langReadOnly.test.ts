@@ -49,3 +49,9 @@ test("keeps the engine's wording where the program does not show the object", as
   expect(await failure(`"use strict"; const f = (o) => { o.a = 2 };\nf(Object.freeze({ a: 1 }))`)).toBe("TypeError: 'a' is read-only");
   expect(await failure(`"use strict"; const f = (o) => { o.a = 2 };\nconst o = [];\nf(Object.freeze({ a: 1 }))`)).toBe("TypeError: 'a' is read-only");
 });
+
+test("Object.assign and setPrototypeOf name the object that they could not change", async () => {
+  expect(await failure(`const defaults = Object.freeze({ a: 1 });\nObject.assign(defaults, { a: 2 })`)).toBe("TypeError: Cannot assign to read only property 'a' of object '#<Object>'");
+  expect(await failure(`const o = Object.freeze({});\nObject.setPrototypeOf(o, {})`)).toBe("TypeError: #<Object> is not extensible");
+  expect(await failure(`Object.setPrototypeOf(Object.preventExtensions([]), null)`)).toBe("TypeError: [object Array] is not extensible");
+});
