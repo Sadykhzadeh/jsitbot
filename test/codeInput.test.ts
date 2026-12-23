@@ -4,7 +4,7 @@ import type { MessageEntity } from "grammy/types";
 import { codeInMessage, stripCodeFence } from "../src/bot/codeInput";
 
 /** What a chat sends for a text typed with backticks, or other markup: the marks are gone and what was in them is marked. */
-function asSent(typed: string, mark = "`", type: "code" | "spoiler" | "bold" = "code"): { sent: string; entities: MessageEntity[] } {
+function asSent(typed: string, mark = "`", type: "code" | "spoiler" | "bold" | "strikethrough" = "code"): { sent: string; entities: MessageEntity[] } {
   const entities: MessageEntity[] = [];
   let sent = "";
   const parts = typed.split(mark);
@@ -111,13 +111,16 @@ describe("codeInMessage", () => {
     expect(codeInMessage("`${6 * 7}!`", [{ type: "code", offset: 0, length: 11 }])).toBe("`${6 * 7}!`");
   });
 
-  test("puts back the operators that a client takes for a spoiler or bold text", () => {
+  test("puts back the operators that a client takes for a spoiler, bold or struck through text", () => {
     for (const [code, mark, type] of [
       ["a || b || c", "||", "spoiler"],
       ["const x = f(1)||[2]||{}; x", "||", "spoiler"],
       ["type || b || c || d", "||", "spoiler"],
       ["2 ** 3 ** 2", "**", "bold"],
       ["(1 + 1)**x**-1", "**", "bold"],
+      ["~~'7.9' + ~~'1.5'", "~~", "strikethrough"],
+      ["Math.max(~~a, ~~b)", "~~", "strikethrough"],
+      ["return ~~(a / 2) + ~~b", "~~", "strikethrough"],
     ] as const) {
       const { sent, entities } = asSent(code, mark, type);
 
@@ -126,8 +129,8 @@ describe("codeInMessage", () => {
     }
   });
 
-  test("leaves code alone that is bold or hidden for its looks", () => {
-    const marked = (text: string, part: string, type: "bold" | "spoiler") =>
+  test("leaves code alone that is bold, hidden or struck through for its looks", () => {
+    const marked = (text: string, part: string, type: "bold" | "spoiler" | "strikethrough") =>
       codeInMessage(text, [{ type, offset: text.indexOf(part), length: part.length }]);
 
     for (const [text, part] of [
@@ -143,6 +146,7 @@ describe("codeInMessage", () => {
     ]) {
       expect(marked(text, part, "bold")).toBe(text);
       expect(marked(text, part, "spoiler")).toBe(text);
+      expect(marked(text, part, "strikethrough")).toBe(text);
     }
   });
 

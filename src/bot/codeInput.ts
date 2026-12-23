@@ -42,21 +42,28 @@ function operandsAround(text: string, at: number): { before: boolean; after: boo
   };
 }
 
+// What a client takes for the marks of each kind of text, and whether it stands between two values or before one.
+const OPERATORS: Partial<Record<MessageEntity["type"], { operator: string; isBinary: boolean }>> = {
+  spoiler: { operator: "||", isBinary: true },
+  bold: { operator: "**", isBinary: true },
+  strikethrough: { operator: "~~", isBinary: false },
+};
+
 /**
  * The operator that a client took for markup: `a || b || c` is sent with `b` as
- * a spoiler and `2 ** 3 ** 2` with `3` in bold, and neither has its operators
- * any more. The same marks also come from the menu of a client or with text
- * copied from a page, so the operator is put back only where both of its places
- * are between two values, which is not code without it.
+ * a spoiler, `2 ** 3 ** 2` with `3` in bold and `~~a + ~~b` with `a +` struck
+ * through, and none has its operators any more. The same marks also come from
+ * the menu of a client or with text copied from a page, so the operator is put
+ * back only where code can have it in both of its places.
  */
 function lostOperator(text: string, { type, offset, length }: MessageEntity): string | undefined {
-  const operator = type === "spoiler" ? "||" : type === "bold" ? "**" : undefined;
-  const isBetweenValues = [offset, offset + length].every((at) => {
+  const lost = OPERATORS[type];
+  const fits = [offset, offset + length].every((at) => {
     const { before, after } = operandsAround(text, at);
-    return before && after;
+    return after && before === lost?.isBinary;
   });
 
-  return isBetweenValues ? operator : undefined;
+  return fits ? lost?.operator : undefined;
 }
 
 /**
