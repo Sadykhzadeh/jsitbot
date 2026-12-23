@@ -1446,6 +1446,20 @@
     return text === undefined ? undefined : "Object prototype may only be an Object or null: " + text;
   }
 
+  // The first value of an iterable that is no object, where Map and Object.fromEntries want pairs. Arrays and strings are
+  // looked through; anything else would run code of its own.
+  function entryWording(box) {
+    if (box === undefined || box.made) return undefined;
+    const isText = typeof box.value === "string";
+    if (!isText && !(isObject(box.value) && !host.isProxy(box.value) && host.isArray(box.value))) return undefined;
+    for (let i = 0; i < box.value.length; i++) {
+      const entry = isText ? { value: host.characters(box.value)[0] } : propertyValue(box, i);
+      if (entry === undefined) return undefined;
+      if (!isObject(entry.value)) return "Iterator value " + plainText(entry.value) + " is not an entry object";
+    }
+    return undefined;
+  }
+
   // The Reflect methods whose target must be an object. Object.getPrototypeOf gives null and undefined a different message,
   // and takes any other value. The line has to call the method by one of the two names, once.
   const REFLECT_TARGETS = " getPrototypeOf has isExtensible ownKeys get set deleteProperty getOwnPropertyDescriptor preventExtensions ";
@@ -1485,7 +1499,8 @@
   function nonObjectWording(error, message) {
     if (nativeMethod(error) === undefined) return primitiveTarget(error);
     const call = builtInCall(error);
-    const named = call === undefined ? undefined : objectArgumentWording(call, message);
+    const takesEntries = call !== undefined && (call.method === "Map" || call.method === "WeakMap" || call.method === "fromEntries");
+    const named = call === undefined ? undefined : takesEntries ? entryWording(argumentOf(call, 0)) : objectArgumentWording(call, message);
     if (named !== undefined) return named;
     const method = nativeMethod(error);
     if (method === undefined || indexOf(REFLECT_TARGETS, " " + method + " ", 0) === -1) return undefined;
