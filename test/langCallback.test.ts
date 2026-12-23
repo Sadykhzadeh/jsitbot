@@ -34,6 +34,9 @@ const CALLBACKS: Array<[string, string]> = [
   [`const utils = { double: (x) => x * 2 };\n[1].map(utils.dubble)`, "undefined"],
   [`const names = ["a", "b"];\nnames.forEach(names[1])`, `string "b"`],
   [`const run = (list) => {\n  const limit = 5;\n  const kept = list.filter(limit);\n};\nrun([1])`, "number 5"],
+  // The call of a function that returns nothing, in place of the function.
+  [`const log = (x) => { console.log(x); };\n[1].forEach(log("x"))`, "undefined"],
+  [`function log(x) {\n  if (!x) return;\n  [x].map((y) => { return y; });\n}\n[1].forEach(log("x"))`, "undefined"],
 ];
 
 describe("a built-in given something else than a function says what it was given", () => {
@@ -45,7 +48,8 @@ describe("a built-in given something else than a function says what it was given
 
   test("keeps the engine's wording for a value the program does not show", async () => {
     // The result of a call, a parameter, and the arguments that one built-in gives to another.
-    expect(await failure(`const log = () => {};\n[1].forEach(log("x"))`)).toBe("TypeError: not a function");
+    expect(await failure(`const log = () => ({});\n[1].forEach(log("x"))`)).toBe("TypeError: not a function");
+    expect(await failure(`const log = async () => {};\n[1].forEach(log("x"))`)).toBe("TypeError: not a function");
     expect(await failure(`const f = (cb) => [1].map(cb);\nf([5].at(0))`)).toBe("TypeError: not a function");
     expect(await failure(`const cb = 1; const f = (cb) => [1].map(cb);\nf(["x"].at(0))`)).toBe("TypeError: not a function");
     expect(await failure(`[[1]].map(Array.prototype.map.call, Array.prototype.map)`)).toBe("TypeError: not a function");
@@ -84,6 +88,7 @@ const EXECUTORS: Array<[string, string]> = [
   [`new Promise`, "undefined"],
   [`new Promise(5)`, "5"],
   [`new Promise({})`, "#<Object>"],
+  [`const run = () => {};\nnew Promise(run())`, "undefined"],
   [`let start;\nconst p = new Promise(start);`, "undefined"],
 ];
 
@@ -95,7 +100,7 @@ describe("a promise made without a function says what it was given", () => {
   }
 
   test("keeps the engine's wording for a value the program does not show", async () => {
-    expect(await failure(`const f = () => {};\nnew Promise(f())`)).toBe("TypeError: not a function");
+    expect(await failure(`const f = () => "name";\nnew Promise(f())`)).toBe("TypeError: not a function");
   });
 });
 

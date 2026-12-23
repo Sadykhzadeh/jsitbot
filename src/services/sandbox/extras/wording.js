@@ -829,6 +829,12 @@
     }
     if (token.kind === NAME) {
       if (token.text === "super" || isOperatorWord(tokens, from)) return undefined;
+      if (isMark(tokens, from + 1, "(") && tokens[from + 1].close === to - 1) {
+        // A call is not made again. Only one of a function that returns nothing is known.
+        const called = declaredOnce(tokens, token.text);
+        const isEmpty = called >= 0 && startsFunction(tokens, called) && !isAsync(tokens, called) && !isMark(tokens, called + 1, "*") && returnsNothing(tokens, called, true);
+        return isEmpty ? { value: undefined } : undefined;
+      }
       found = token.text === "this" ? thisValue(tokens, from) : nameValue(tokens, token.text, from);
     } else if (token.kind === MARK && token.close >= 0) {
       at = token.close + 1;
@@ -1826,9 +1832,9 @@
     return true;
   }
 
-  // Whether the function that starts at index gives undefined when what it gives is null or undefined: every return in it
-  // has nothing after it, or an object that is written out.
-  function returnsNothing(tokens, index) {
+  // Whether the function that starts at index gives undefined whenever it gives null or undefined: every return in it has
+  // nothing after it, or an object that is written out. With always, no return has anything after it.
+  function returnsNothing(tokens, index, always) {
     const { body, end } = functionAt(tokens, index);
     if (!isMark(tokens, body, "{")) return false;
     for (let at = body + 1; at < end; at++) {
@@ -1839,10 +1845,15 @@
       if (tokens[at].text !== "return" || !isOperatorWord(tokens, at)) continue;
       const next = at + 1;
       if (isMark(tokens, next, ";") || isMark(tokens, next, "}")) continue;
-      if (!isMark(tokens, next, "{") && !isMark(tokens, next, "[")) return false;
+      if (always || (!isMark(tokens, next, "{") && !isMark(tokens, next, "["))) return false;
       if (after(tokens, next) !== expressionEnd(tokens, next)) return false;
     }
     return true;
+  }
+
+  // Whether the function whose value or name starts at index is async.
+  function isAsync(tokens, index) {
+    return tokens[index].text === "async" || (index > 1 && tokens[index - 1].text === "function" && tokens[index - 2].text === "async");
   }
 
   // What an object or a list has under a key that is not known, when that is known to be null or undefined: undefined, unless
@@ -1881,8 +1892,7 @@
     if (bracket === start + 1 && tokens[start].kind === NAME) {
       const given = declaredOnce(tokens, text);
       if (given < 0 || !startsFunction(tokens, given) || !returnsNothing(tokens, given)) return undefined;
-      const isAsync = tokens[given].text === "async" || (given > 1 && tokens[given - 1].text === "function" && tokens[given - 2].text === "async");
-      return isAsync === awaits ? { value: undefined } : undefined;
+      return isAsync(tokens, given) === awaits ? { value: undefined } : undefined;
     }
     if (awaits || !isMark(tokens, bracket - 2, ".") || !isOnlyCalled(tokens, text)) return undefined;
     if (matches(GIVES_NULL, text)) return { value: null };
