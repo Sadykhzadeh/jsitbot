@@ -1018,6 +1018,12 @@
     return undefined;
   }
 
+  // The member of an assignment that failed without its name in the message of the engine.
+  function failedWrite(error) {
+    const at = nativeMethod(error) === undefined ? thrownAt(error) : undefined;
+    return at === undefined ? undefined : writtenMember(program().tokens, at, undefined);
+  }
+
   // The value that the member is of, with the word V8 has for its type.
   function holderText(tokens, member) {
     const holder = valueOf(tokens, member.from, member.to);
@@ -1261,10 +1267,8 @@
       const key = line === undefined ? undefined : quotedKey(line.text);
       return key === undefined ? undefined : "Cannot define property " + key + ", object is not extensible";
     }
-    const from = thrownFrom(error);
-    if (from === undefined || !isPlainCode(from.text)) return undefined;
-    const name = assignedMember(from.text);
-    return name === undefined ? undefined : "Cannot add property " + name + ", object is not extensible";
+    const member = failedWrite(error);
+    return member === undefined || member.key === undefined ? undefined : "Cannot add property " + keyText(member.key.value) + ", object is not extensible";
   }
 
   function isNameCharacter(character) {
