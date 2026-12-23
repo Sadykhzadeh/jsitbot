@@ -1760,6 +1760,12 @@
     return null;
   }
 
+  // Whether the object pattern at index has a pattern in it, which can be what got null or undefined.
+  function hasPatterns(tokens, index) {
+    for (let at = index + 1; at < tokens[index].close; at++) if (isMark(tokens, at, "{") || isMark(tokens, at, "[")) return true;
+    return false;
+  }
+
   // What Node says of an object pattern that got null or undefined, with the source it names for it.
   function patternWording(tokens, index, nothing, source) {
     if (nothing === undefined || nothing === null) return undefined;
@@ -1811,6 +1817,109 @@
     return call === undefined ? undefined : atLevel(callerLevel, () => argumentOf(call, position));
   }
 
+  // Whether a method of this name can only be the one that the engine has: the program declares none and assigns to none.
+  function isOnlyCalled(tokens, name) {
+    for (let at = 0; at < tokens.length; at++) {
+      const { kind, text } = tokens[at];
+      if ((kind === STRING && stringValue(tokens[at]) === name) || (kind === NAME && text === name && (!(isMark(tokens, at - 1, ".") || isMark(tokens, at - 1, "?.")) || isAssigned(tokens, at)))) return false;
+    }
+    return true;
+  }
+
+  // Whether the function that starts at index gives undefined when what it gives is null or undefined: every return in it
+  // has nothing after it, or an object that is written out.
+  function returnsNothing(tokens, index) {
+    const { body, end } = functionAt(tokens, index);
+    if (!isMark(tokens, body, "{")) return false;
+    for (let at = body + 1; at < end; at++) {
+      if (startsFunction(tokens, at) && tokens[at].text !== "catch") {
+        at = functionAt(tokens, at).end - 1;
+        continue;
+      }
+      if (tokens[at].text !== "return" || !isOperatorWord(tokens, at)) continue;
+      const next = at + 1;
+      if (isMark(tokens, next, ";") || isMark(tokens, next, "}")) continue;
+      if (!isMark(tokens, next, "{") && !isMark(tokens, next, "[")) return false;
+      if (after(tokens, next) !== expressionEnd(tokens, next)) return false;
+    }
+    return true;
+  }
+
+  // What an object or a list has under a key that is not known, when that is known to be null or undefined: undefined, unless
+  // it has null somewhere.
+  function missingIn(tokens, member, start) {
+    const box = member === undefined || member.from !== start ? undefined : valueOf(tokens, member.from, member.to);
+    if (box === undefined || box.made || !isObject(box.value) || host.isProxy(box.value)) return undefined;
+    const keys = host.keys(box.value);
+    for (let i = 0; i < keys.length; i++) {
+      const property = propertyValue(box, keys[i]);
+      if (property === undefined || property.value === null) return undefined;
+    }
+    return { value: undefined };
+  }
+
+  // What a call gave that is known to have given null or undefined: a search that found nothing, a list or a Map that had
+  // nothing there, or a function of the program that returns nothing.
+  const GIVES_UNDEFINED = /^(?:find|findLast|pop|shift|at|get)$/;
+  const GIVES_NULL = /^(?:match|exec)$/;
+  function nothingGiven(tokens, from, to) {
+    const awaits = tokens[from].text === "await" && isOperatorWord(tokens, from);
+    const start = awaits ? from + 1 : from;
+    if (to === start + 1 && !awaits && tokens[start].kind === NAME) {
+      const { text } = tokens[start];
+      const parameter = parameterAt(tokens, text, start);
+      if (parameter !== undefined) return nothingParameter(parameter.running.caller, parameter.running.callerLevel, parameter.position);
+      const given = declaredOnce(tokens, text);
+      return given < 0 || startsFunction(tokens, given) ? undefined : nothingGiven(tokens, given, expressionEnd(tokens, given));
+    }
+    const bracket = tokens[to - 1].open;
+    if (!awaits && isMark(tokens, to - 1, "]")) return missingIn(tokens, memberBefore(tokens, to), start);
+    if (!isMark(tokens, to - 1, ")") || bracket <= start) return undefined;
+    const chain = chainBefore(tokens, bracket);
+    if (chain === undefined || chain.start - chain.news !== start || chain.news > chain.calls) return undefined;
+    const { text } = tokens[bracket - 1];
+    if (bracket === start + 1 && tokens[start].kind === NAME) {
+      const given = declaredOnce(tokens, text);
+      if (given < 0 || !startsFunction(tokens, given) || !returnsNothing(tokens, given)) return undefined;
+      const isAsync = tokens[given].text === "async" || (given > 1 && tokens[given - 1].text === "function" && tokens[given - 2].text === "async");
+      return isAsync === awaits ? { value: undefined } : undefined;
+    }
+    if (awaits || !isMark(tokens, bracket - 2, ".") || !isOnlyCalled(tokens, text)) return undefined;
+    if (matches(GIVES_NULL, text)) return { value: null };
+    // A list can hold null as well, and the web classes with a get give it.
+    return matches(GIVES_UNDEFINED, text) && !matches(/\bnull\b|\.(?:exec|match|getPrototypeOf)\b|earchParams\b|\bHeaders\b/, host.source()) ? { value: undefined } : undefined;
+  }
+
+  // What a parameter was given that is known to be null or undefined.
+  function nothingParameter(caller, callerLevel, position) {
+    const given = parameterGiven(caller, callerLevel, position, isNothing);
+    if (given !== undefined || caller === undefined) return given;
+    const call = callAt(caller, "", caller.builtIns[0], 1);
+    if (call === undefined || call.through !== undefined) return undefined;
+    const { from, to } = call.parts[position];
+    return atLevel(callerLevel, () => nothingGiven(call.tokens, from, to));
+  }
+
+  // Where the value of a constant or the function of a name starts, when the name is declared once in the program and is
+  // given nothing else, or -1.
+  function declaredOnce(tokens, name) {
+    let found = -1;
+    let declarations = 0;
+    for (let at = 0; at < tokens.length; at++) {
+      if (tokens[at].kind !== NAME || tokens[at].text !== name || isMark(tokens, at - 1, ".") || isMark(tokens, at - 1, "?.")) continue;
+      if (!isDeclared(tokens, at)) {
+        if (isAssigned(tokens, at)) return -1;
+        continue;
+      }
+      declarations++;
+      if (at === 0) continue;
+      const before = tokens[at - 1].text;
+      if (before === "function") found = at;
+      else if ((before === "const" || before === "let") && isMark(tokens, at + 1, "=")) found = at + 2;
+    }
+    return declarations === 1 ? found : -1;
+  }
+
   // A destructuring of null or undefined, which Node says the first property and the value of.
   function destructureWording(error) {
     const at = nativeMethod(error) === undefined ? thrownAt(error) : undefined;
@@ -1819,13 +1928,14 @@
     if (failsInFunction(tokens, at)) {
       const { params } = functionAt(tokens, at);
       const parts = params < 0 ? [] : partsOf(tokens, params);
-      let patterns = false;
+      let patterns = 0;
+      for (let i = 0; i < parts.length; i++) if (isMark(tokens, parts[i].from, "{") || isMark(tokens, parts[i].from, "[")) patterns++;
       for (let i = 0; i < parts.length; i++) {
         const { from, to } = parts[i];
         if (isMark(tokens, from, "[")) return undefined;
         if (!isMark(tokens, from, "{")) continue;
-        patterns = true;
-        const given = parameterOf(error, i, isNothing);
+        const only = patterns === 1 && !hasPatterns(tokens, from);
+        const given = only ? nothingParameter(placeOf(error, 1), 1, i) : parameterOf(error, i, isNothing);
         if (given === undefined) return undefined;
         // The default takes the place of undefined.
         if (given.value === undefined && after(tokens, from) !== to) return undefined;
@@ -1833,7 +1943,7 @@
         if (nothing === undefined) return undefined;
         if (nothing !== null) return patternWording(tokens, from, nothing, given.value === null ? "object null" : "undefined");
       }
-      if (patterns) return undefined;
+      if (patterns > 0) return undefined;
     }
     const iteration = iterationAt(tokens, at);
     if (iteration !== undefined) {
@@ -1846,7 +1956,9 @@
       return nothing === undefined ? undefined : nothing === null;
     });
     if (found === undefined) return undefined;
-    return patternWording(tokens, found.index, nothingIn(tokens, found.index, found.given), written(tokens, found.from, found.to));
+    let { given } = found;
+    if (given === undefined && !hasPatterns(tokens, found.index)) given = nothingGiven(tokens, found.from, found.to);
+    return patternWording(tokens, found.index, nothingIn(tokens, found.index, given), written(tokens, found.from, found.to));
   }
 
   // The first property of an object that is no object itself, as text, or undefined when there is none or it is not known.
