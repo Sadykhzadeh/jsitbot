@@ -29,10 +29,6 @@
   const FREEZE = "Object.freeze(";
   const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
   const NAME_CHARACTER = /[\w$]/;
-  const TOKEN = /[A-Za-z_$][\w$]*/g;
-  const DECLARATION_BEFORE = /(?:^|[^\w$.])(?:const|let|var)\s+$/;
-  // What follows a name that is assigned to: an update, or an assignment that is not a comparison.
-  const ASSIGNED_AFTER = /^\s*(?:\+\+|--|(?:\*\*|<<|>>>|>>|&&|\|\||\?\?|[-+*/%&|^])?=(?!=))/;
   const OBJECT_CALL = /\bObject\.\w+\s*\(/;
   const DESTRUCTURING = /\{[^{}]*\}\s*=(?!=)|\(\s*\{/;
   const SPREAD_NEEDS_ITERATOR = "Spread syntax requires ...iterable[Symbol.iterator] to be a function";
@@ -708,6 +704,12 @@
 
     let found;
     let at = from + 1;
+    if (token.text === "new" && isOperatorWord(tokens, from)) return instanceOf(tokens, from, to);
+    if (token.text === "Object" && isMark(tokens, from + 1, ".") && isMark(tokens, from + 3, "(") && tokens[from + 3].close === to - 1 && matches(/^(?:freeze|seal|preventExtensions)$/, tokens[from + 2].text)) {
+      const part = partsOf(tokens, from + 3)[0];
+      const kept = part === undefined ? undefined : valueOf(tokens, part.from, part.to);
+      return kept === undefined || isKey(kept.value) ? kept : { value: kept.value, made: true };
+    }
     if (token.kind === NAME) {
       if (token.text === "this" || token.text === "super" || isOperatorWord(tokens, from)) return undefined;
       found = nameValue(tokens, token.text);
@@ -727,6 +729,16 @@
       } else return undefined;
     }
     return found;
+  }
+
+  // An object of the class that new is given, without calling its constructor.
+  function instanceOf(tokens, from, to) {
+    let end = from + 2;
+    while (isMark(tokens, end, ".")) end += 2;
+    if (end < to && (!isMark(tokens, end, "(") || tokens[end].close !== to - 1)) return undefined;
+    const made = valueOf(tokens, from + 1, end);
+    const prototype = made === undefined ? undefined : propertyValue(made, "prototype");
+    return prototype === undefined || isKey(prototype.value) ? undefined : { value: host.create(prototype.value), made: true };
   }
 
   // Whether a value is a key as it is, without a toString of the program's that would make it one.
@@ -909,6 +921,8 @@
     const method = propertyValue({ value }, "toString");
     if (method === undefined) return undefined;
     if (host.isArray(value)) return "[object Array]";
+    // The prototype of a class is named by the class in V8, which its constructor property does not have to be.
+    if (host.descriptor(value, "constructor") !== undefined) return undefined;
     const name = method.value === host.objectToString ? host.constructorName(value) : null;
     return name === null ? undefined : "#<" + name + ">";
   }
@@ -934,31 +948,99 @@
     return given === undefined || typeof given.value === "function" ? undefined : typedText(given.value) + " is not a function";
   }
 
-  // The engine names an assignment to a const as a read-only name, which a frozen
-  // property gives too in strict code. The name is a constant only when the line is
-  // plain code and assigns it exactly once as a bare name, and nothing on the line
-  // reads or writes a property of that name or declares another one.
-  function isConstAssignment(error, name) {
-    const from = thrownFrom(error);
-    if (from === undefined || !isPlainCode(from.text)) return false;
-    const text = from.text;
-    let count = 0;
-    let other = false;
-    TOKEN.lastIndex = 0;
-    let token;
-    while ((token = exec(TOKEN, text)) !== null) {
-      if (token[0] !== name) continue;
-      const at = token.index;
-      const before = at > 0 ? text[at - 1] : "";
-      if (before === ".") {
-        other = true;
+  // The member of an object that ends just before the token at index end: where the expression of the object starts and
+  // ends, and the box of the key.
+  function memberBefore(tokens, end) {
+    let dot = end - 2;
+    if (isMark(tokens, end - 1, "]")) {
+      dot = tokens[end - 1].open;
+      if (!endsOperand(tokens, dot - 1)) return undefined;
+    } else if (end < 3 || tokens[end - 1].kind !== NAME || !isMark(tokens, dot, ".")) return undefined;
+    const chain = chainBefore(tokens, end);
+    if (chain === undefined || chain.news > 0 || chain.start >= dot) return undefined;
+    const key = isMark(tokens, dot, ".") ? { value: tokens[dot + 1].text } : valueOf(tokens, dot + 1, end - 1);
+    return { from: chain.start, to: dot, key: key === undefined || !isKey(key.value) ? undefined : key };
+  }
+
+  function isUpdate(tokens, index) {
+    const token = tokens[index];
+    return token !== undefined && token.kind === MARK && (token.text === "++" || token.text === "--");
+  }
+
+  function isAssignment(tokens, index) {
+    const token = tokens[index];
+    return token !== undefined && token.kind === MARK && (matches(ASSIGNS, token.text) || isUpdate(tokens, index));
+  }
+
+  // Whether what ends before the token at index is given a value without an operator after it: in a pattern, or in the head
+  // of a loop.
+  function isTarget(tokens, index) {
+    if (index >= tokens.length) return false;
+    const { text } = tokens[index];
+    let parent = tokens[index].open >= 0 ? tokens[index].open : tokens[index].parent;
+    if (text === "of" || text === "in") return parent > 0 && isMark(tokens, parent, "(") && tokens[parent - 1].text === "for";
+    if (text !== "," && text !== "]" && text !== "}") return false;
+    for (; parent >= 0 && !isMark(tokens, parent, "("); parent = tokens[parent].parent) if (isMark(tokens, tokens[parent].close + 1, "=")) return true;
+    return false;
+  }
+
+  // The member that a write failed on. The engine puts the error at the dot or the bracket of the member, at the operator
+  // of an update, or at the last property or call of the value that is assigned. The name is the key when the message has it.
+  function writtenMember(tokens, at, name) {
+    const fits = (member) => member !== undefined && (name === undefined || member.key === undefined || keyText(member.key.value) === name);
+    const accessed = isMark(tokens, at, ".") ? at + 2 : isMark(tokens, at, "[") ? tokens[at].close + 1 : -1;
+    let member;
+    if (accessed >= 0) {
+      member = memberBefore(tokens, accessed);
+      if (!isAssignment(tokens, accessed) && !isTarget(tokens, accessed)) member = undefined;
+    } else if (isAssignment(tokens, at)) {
+      member = memberBefore(tokens, at);
+      if (member === undefined && isUpdate(tokens, at)) {
+        let end = after(tokens, at + 1);
+        while (isMark(tokens, end, ".") || isMark(tokens, end, "[")) end = isMark(tokens, end, ".") ? end + 2 : after(tokens, end);
+        member = memberBefore(tokens, end);
+      }
+    }
+    if (fits(member)) return member;
+    for (let index = (at < tokens.length ? at : tokens.length) - 1; index >= 0; index--) {
+      const token = tokens[index];
+      if (token.open >= 0) {
+        index = token.open;
         continue;
       }
-      if (before !== "" && matches(NAME_CHARACTER, before)) continue;
-      if (matches(DECLARATION_BEFORE, slice(text, 0, at))) continue;
-      if (matches(ASSIGNED_AFTER, slice(text, at + name.length))) count++;
+      if (isMark(tokens, index, ";") || isMark(tokens, index, "=>") || (isMark(tokens, index, "{") && !startsLiteral(tokens, index))) return undefined;
+      if (token.kind === NAME && matches(DECLARES, token.text) && isOperatorWord(tokens, index)) return undefined;
+      if (!isAssignment(tokens, index)) continue;
+      if (index > 0 && tokens[index - 1].kind === NAME && tokens[index - 1].text === name && !isMark(tokens, index - 2, ".")) return undefined;
+      member = memberBefore(tokens, index);
+      if (fits(member)) return member;
     }
-    return count === 1 && !other;
+    return undefined;
+  }
+
+  // The value that the member is of, with the word V8 has for its type.
+  function holderText(tokens, member) {
+    const holder = valueOf(tokens, member.from, member.to);
+    const text = holder === undefined ? undefined : plainText(holder.value);
+    return text === undefined ? undefined : typeof holder.value + " '" + text + "'";
+  }
+
+  // The engine has the same message for an assignment to a constant and for a write to a property that is read-only.
+  const GLOBAL_CONSTANT = /^(?:undefined|NaN|Infinity)$/;
+  function readOnlyWording(error, name) {
+    const at = nativeMethod(error) === undefined ? thrownAt(error) : undefined;
+    if (at === undefined) return undefined;
+    const { tokens } = program();
+    const isName = (index) => index >= 0 && index < tokens.length && tokens[index].kind === NAME && tokens[index].text === name && !isMark(tokens, index - 1, ".");
+    const named = isName(at) || (isAssignment(tokens, at) && isName(at - 1)) || (isUpdate(tokens, at) && isName(at + 1) && !isMark(tokens, at + 2, "."));
+    if (named) return matches(GLOBAL_CONSTANT, name) ? "Cannot assign to read only property '" + name + "' of object '#<Object>'" : "Assignment to constant variable.";
+    const member = writtenMember(tokens, at, name);
+    if (member !== undefined) {
+      const holder = holderText(tokens, member);
+      return holder === undefined ? undefined : "Cannot assign to read only property '" + name + "' of " + holder;
+    }
+    for (let index = 0; index < tokens.length; index++) if (isName(index) && isDeclared(tokens, index)) return "Assignment to constant variable.";
+    return undefined;
   }
 
   // A private field that an object does not have is read or written, and Node says which. The line names the
@@ -1023,14 +1105,6 @@
     return undefined;
   }
 
-  // The message of a write to a read-only property that the line names once as o.name, with o a constant whose object
-  // objectDescription can name. Undefined otherwise, and the engine's wording stays.
-  function readOnlyWording(error, name) {
-    const object = memberObject(error, name);
-    const description = object === undefined ? undefined : objectDescription(object);
-    return description === undefined ? undefined : "Cannot assign to read only property '" + name + "' of object '" + description + "'";
-  }
-
   // The constant that the line writes the member name of, as o in o.name = 1, when the line names it once and plainly.
   function memberObject(error, name) {
     const from = thrownFrom(error);
@@ -1079,8 +1153,7 @@
   // The name a "'name' is read-only" message gives, or undefined for any other message.
   function readOnlyName(message) {
     if (message[0] !== "'" || slice(message, message.length - READ_ONLY.length) !== READ_ONLY) return undefined;
-    const name = slice(message, 1, message.length - READ_ONLY.length);
-    return matches(IDENTIFIER, name) ? name : undefined;
+    return slice(message, 1, message.length - READ_ONLY.length);
   }
 
   // Node names a number literal by its value: 1.50 is 1.5, 1e3 is 1000, 0x10 is 16, and -0 is 0.
@@ -1396,11 +1469,12 @@
     return undefined;
   }
 
-  // Whether a value has an iterator, as far as the program shows it.
+  // Whether a value has an iterator, or undefined when the program does not show it.
   function isIterable(box) {
-    if (box.value === null || box.value === undefined || box.made) return false;
+    if (box.value === null || box.value === undefined) return false;
+    if (box.made) return isObject(box.value) && host.isArray(box.value) ? true : undefined;
     const iterator = propertyValue(box, host.iterator);
-    return iterator === undefined || iterator.value !== undefined;
+    return iterator === undefined ? undefined : iterator.value !== undefined;
   }
 
   // Whether an object literal has only properties written as key: value, which V8 names it by.
@@ -1467,7 +1541,7 @@
       // What a loop takes apart is each value, and V8 has no name for it.
       const given = valueOf(tokens, from, to);
       if (given === undefined || given.made) return undefined;
-      if (isIterable(given)) return ".for is not iterable";
+      if (isIterable(given) === true) return ".for is not iterable";
     }
     if (tokens[from].text === "{" && !isPlainLiteral(tokens, from)) return "object" + NO_ITERATOR;
     const last = tokens[to - 1];
@@ -1684,7 +1758,8 @@
     const given = argumentOf(call, 0);
     // An object that has an iterator fails for what the iterator is or does.
     if (given === undefined || typeof given.value === "string") return undefined;
-    return isIterable(given) ? undefined : typedText(given.value) + NO_ITERATOR;
+    const iterable = isIterable(given);
+    return iterable === true || (iterable === undefined && !given.made) ? undefined : typedText(given.value) + NO_ITERATOR;
   }
 
   // The Reflect methods whose target must be an object. Object.getPrototypeOf gives null and undefined a different message,
@@ -1799,7 +1874,6 @@
       if (message === NOT_EXTENSIBLE) return extensionWording(error);
       if (indexOf(message, PRIVATE_HEAD) === 0 && slice(message, message.length - PRIVATE_TAIL.length) === PRIVATE_TAIL) return privateWording(error, message);
       const constant = readOnlyName(message);
-      if (constant !== undefined && isConstAssignment(error, constant)) return "Assignment to constant variable.";
       return constant === undefined ? undefined : readOnlyWording(error, constant);
     } catch (ignored) {
       return undefined;

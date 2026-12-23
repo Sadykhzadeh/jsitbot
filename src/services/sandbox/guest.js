@@ -709,6 +709,7 @@
         descriptor: getOwnPropertyDescriptor,
         prototypeOf: getPrototypeOf,
         isProxy: (value) => weakMapHas(proxyTargets, value),
+        create: objectCreate,
         define: (object, key, value) => defineProperty(object, key, { value, writable: true, enumerable: true, configurable: true }),
         symbolText: symbolToString,
         iterator: symbolIterator,

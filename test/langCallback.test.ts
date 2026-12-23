@@ -28,6 +28,7 @@ const CALLBACKS: Array<[string, string]> = [
   [`new Map([[1, 1]]).forEach()`, "undefined"],
   [`[1].values().map("x")`, `string "x"`],
   [`Array.prototype.map.call([1], 5)`, "number 5"],
+  [`[1].map(new Map())`, "object"],
   // A name of the top of the program, a property of one, and a constant of a function.
   [`let callback;\n[1].map(callback)`, "undefined"],
   [`const utils = { double: (x) => x * 2 };\n[1].map(utils.dubble)`, "undefined"],
