@@ -125,6 +125,8 @@
   // The first line that this runtime has put before the frames of a stack, by its error. It is
   // not a frame, and what it says can look like one.
   const stackHeads = new WeakMap();
+  // The errors that the program made, whose messages are its own even where the engine has the same words.
+  const programErrors = new WeakMap();
   // The engine leaves that line out: the stack of an error is only its frames. In Node it opens
   // with the name and the message, which is what a program that prints error.stack is after, so
   // each class of errors is put behind a function that adds them. An error the engine throws
@@ -154,6 +156,8 @@
     head += "\n";
     stack = stringSlice(stack, end, to);
     weakMapSet(stackHeads, error, head);
+    const place = stringIndexOf(stack, "(" + FILE + ":");
+    if (place !== -1 && place < stringIndexOf(stack + "\n", "\n")) weakMapSet(programErrors, error, true);
     error.stack = head + stack;
     return error;
   }
@@ -762,6 +766,7 @@
   }
 
   function wordingOf(error, name, message) {
+    if (weakMapHas(programErrors, error)) return message;
     // A program that throws these words itself has its own function in the first frame.
     if (name === "TypeError" && (message === "must be called with new" || message === "class constructors must be invoked with 'new'")) {
       const native = stringIndexOf(firstFrame(error), "(native)") !== -1;

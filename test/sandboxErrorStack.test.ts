@@ -91,3 +91,10 @@ describe("the stack of an error that a program makes", () => {
     expect(lineOf(result)).toBe(3);
   });
 });
+
+test("an error that a program makes keeps its message where the engine has the same words", async () => {
+  expect(await value(`const callback = 5;\nif (typeof callback !== "function") throw new TypeError("not a function");`)).toBe("TypeError: not a function");
+  expect(await value(`String(new TypeError("value is not iterable"))`)).toBe("TypeError: value is not iterable");
+  expect(await value(`throw new RangeError("invalid array length")`)).toBe("RangeError: invalid array length");
+  expect(await value(`class Refused extends TypeError {}\nthrow new Refused("empty array")`)).toBe("Refused [TypeError]: empty array");
+});
