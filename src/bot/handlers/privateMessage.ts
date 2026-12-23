@@ -2,7 +2,7 @@ import { GrammyError, type Api, type Bot } from "grammy";
 import type { Document, ParseMode } from "grammy/types";
 
 import { rateKey, createRunner, type RunnerOptions } from "../runner";
-import { codeInMessage } from "../codeInput";
+import { codeWritten } from "../codeInput";
 import { isBotCommand } from "../commands";
 import { formatRejectionMessage } from "../formatters/telegramExecutionMessage";
 import { ReplyTracker, type TrackedReply } from "../replyTracker";
@@ -334,20 +334,26 @@ export function createPrivateAnswerer(options: RunnerOptions & { replies: ReplyT
     return sendWholeOutput(api, chatId, replyId, document);
   }
 
-  async function run(api: Api, request: PrivateRequest, earlier: TrackedReply | undefined): Promise<void> {
-    const answer = await answerFor(request, earlier);
-    if (!answer) {
-      return;
-    }
+  /** Makes `answer` the answer to the message and remembers it, with the code it is from unless it is a refusal. */
+  async function show(
+    api: Api,
+    request: Omit<PrivateRequest, "code">,
+    answer: Answer,
+    earlier: TrackedReply | undefined,
+    code?: string,
+  ): Promise<void> {
     const replyId = await deliver(api, request, answer, earlier);
     const documentId = await syncDocument(api, request.chatId, replyId, answer.document, earlier?.documentId);
 
-    // An answer that only says a limit was hit is not what the code gives, so the same code edited in later still runs.
-    replies.remember(request.chatId, request.messageId, {
-      replyId,
-      ...(answer.refused ? {} : { code: request.code }),
-      documentId,
-    });
+    replies.remember(request.chatId, request.messageId, { replyId, ...(code === undefined ? {} : { code }), documentId });
+  }
+
+  async function run(api: Api, request: PrivateRequest, earlier: TrackedReply | undefined): Promise<void> {
+    const answer = await answerFor(request, earlier);
+    if (answer) {
+      // An answer that only says a limit was hit is not what the code gives, so the same code edited in later still runs.
+      await show(api, request, answer, earlier, answer.refused ? undefined : request.code);
+    }
   }
 
   async function editCode(api: Api, request: PrivateRequest): Promise<void> {
@@ -361,11 +367,20 @@ export function createPrivateAnswerer(options: RunnerOptions & { replies: ReplyT
     await run(api, request, earlier);
   }
 
-  /** The notice for a user over the request limit, once per window. */
-  async function refuseOverLimit(api: Api, request: Omit<PrivateRequest, "code">, retryAfterMs: number): Promise<void> {
-    if (shouldNotify(request.userId)) {
+  /**
+   * The notice for a user over the request limit: a new message once per window,
+   * and every time in place of an answer that is there, which would go on
+   * showing what the file before this one gave.
+   */
+  async function refuseOverLimit(
+    api: Api,
+    request: Omit<PrivateRequest, "code">,
+    retryAfterMs: number,
+    earlier?: TrackedReply,
+  ): Promise<void> {
+    if (shouldNotify(request.userId) || earlier) {
       const rejection = formatRejectionMessage(`Rate limit exceeded. Try again in ${Math.ceil(retryAfterMs / 1000)}s.`);
-      await deliver(api, request, { ...rejection, quote: true }, undefined);
+      await show(api, request, { ...rejection, quote: true }, earlier);
     }
   }
 
@@ -389,31 +404,36 @@ export function createPrivateAnswerer(options: RunnerOptions & { replies: ReplyT
   }
 
   /**
-   * Every edit of a file reads it again, and each read is a call to Telegram,
-   * so the read is charged to the limit before it is made, even when the code
-   * turns out to be what the answer already shows. When the new file cannot be
-   * read, the answer says so instead of showing what the file before it gave.
+   * Every edit of a file reads it again, and each read is a call to Telegram, so
+   * an edit is charged to the limit once whatever comes of it: by the run that
+   * follows, or here when the code turns out to be what the answer already
+   * shows. When the new file cannot be read, the answer says so instead of
+   * showing what the file before it gave.
    */
   async function editFileCode(api: Api, request: Omit<PrivateRequest, "code">, document: Document): Promise<void> {
-    const charge = options.rateLimiter.consume(rateKey(request.userId), options.rateLimitPolicy);
-    if (!charge.allowed) {
-      await refuseOverLimit(api, request, charge.retryAfterMs);
+    const key = rateKey(request.userId);
+    const limit = options.rateLimiter.check(key, options.rateLimitPolicy);
+    if (!limit.allowed) {
+      await refuseOverLimit(api, request, limit.retryAfterMs, replies.find(request.chatId, request.messageId));
       return;
     }
 
     const read = await readCodeFile(api, document, options);
+    const earlier = replies.find(request.chatId, request.messageId);
     if ("refusal" in read) {
-      const earlier = replies.find(request.chatId, request.messageId);
       if (!earlier) {
         await refuseFile(api, request, options, read.refusal);
         return;
       }
-      const replyId = await deliver(api, request, { ...formatRejectionMessage(read.refusal), quote: true }, earlier);
-      await syncDocument(api, request.chatId, replyId, undefined, earlier.documentId);
-      replies.remember(request.chatId, request.messageId, { replyId });
+      options.rateLimiter.consume(key, options.rateLimitPolicy);
+      await show(api, request, { ...formatRejectionMessage(read.refusal), quote: true }, earlier);
       return;
     }
-    await editCode(api, { ...request, code: read.code });
+    if (earlier?.code === read.code) {
+      options.rateLimiter.consume(key, options.rateLimitPolicy);
+      return;
+    }
+    await run(api, { ...request, code: read.code }, earlier);
   }
 
   async function forget(api: Api, chatId: number, messageId: number): Promise<void> {
@@ -507,7 +527,7 @@ export function registerPrivateMessageHandler(bot: Bot, options: PrivateMessageH
       chatId: ctx.chat.id,
       userId: ctx.from.id,
       messageId: ctx.message.message_id,
-      code: codeInMessage(text, ctx.message.entities),
+      code: codeWritten(text, ctx.message.entities),
     });
   });
 
@@ -527,7 +547,7 @@ export function registerPrivateMessageHandler(bot: Bot, options: PrivateMessageH
       chatId: ctx.chat.id,
       userId: ctx.from.id,
       messageId: ctx.editedMessage.message_id,
-      code: codeInMessage(text, ctx.editedMessage.entities),
+      code: codeWritten(text, ctx.editedMessage.entities),
     });
   });
 }

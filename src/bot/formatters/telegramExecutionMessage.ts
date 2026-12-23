@@ -7,36 +7,12 @@ import {
   toMarkdownV2CodeBlock,
   truncateText,
 } from "../../utils/markdownV2";
+import { errorHint } from "./hints";
 
 const TELEGRAM_MESSAGE_LIMIT = 4000;
 const INLINE_TITLE_LIMIT = 64;
 const INLINE_DESCRIPTION_LIMIT = 128;
 const ERROR_SOURCE_EXCERPT_LIMIT = 60;
-
-// Phone keyboards turn " and ' into curly quotes, and word processors turn -- into
-// a dash. The engine can only say "unexpected character" about them.
-const CURLY_QUOTES = /[\u2018\u2019\u201C\u201D]/;
-const CURLY_QUOTES_HINT = "Hint: the code has curly quotes (\u201C \u201D \u2018 \u2019), JavaScript needs straight ones (\" ').";
-const LOOKALIKE_CHARACTERS = /[\u2010-\u2015\u2212\u00D7\u00F7\u200B-\u200D\u2060\uFEFF\uFF01-\uFF0F\uFF1A-\uFF20\uFF3B-\uFF40\uFF5B-\uFF5E]/;
-const LOOKALIKE_HINT = "Hint: the code has look-alike characters (dashes, \u00D7, \u00F7, full-width signs, zero-width spaces), JavaScript needs the plain ones.";
-
-// Code copied from a tutorial often starts with an import. A script has none of
-// them, and the engine reports the first as "expecting '('" and the second as an
-// unsupported keyword (worded as Node words them: an import outside a module and
-// an unexpected export), neither of which says what is wrong.
-const MODULE_ERROR = /^SyntaxError: (?:expecting '\('|unsupported keyword: (?:export|import)|Cannot use import statement outside a module|Unexpected token 'export')/;
-const MODULE_STATEMENT = /^\s*(?:import\s*[\w${*"']|export\b)/m;
-const MODULE_HINT = "Hint: this runs as a script, not a module, so import and export do not work.";
-
-// Node programs call require, read process or fetch a URL. The sandbox has none of
-// them, and the engine says only that the name is not defined.
-const HOST_ERROR = /^ReferenceError: '?(?:require|module|exports|process|fetch|fs|__dirname|__filename)'? is not defined$/;
-const HOST_HINT = "Hint: the sandbox has no require, process, fetch or file system: it runs JavaScript with no access to files or the network.";
-
-// A code fence that is opened and never closed is not taken off, so the engine
-// reads its backticks as template literals and reports the end of the input.
-const OPENING_FENCE = /^\s*```/;
-const FENCE_HINT = "Hint: the code starts with a code fence that is never closed. Send the code without the fence, or add the closing fence at the end.";
 
 // A program can print half of a surrogate pair. Telegram cannot store that, so
 // it is shown as the replacement character. This runs on the text that is
@@ -53,24 +29,9 @@ function describeError(execution: SandboxExecution, code: string): string {
   }
 
   const located = locateError(execution, code);
-  const opening = code.indexOf("```");
-  if (OPENING_FENCE.test(code) && !code.includes("```", opening + 3)) {
-    return located + "\n" + FENCE_HINT;
-  }
-  if (/^SyntaxError: unexpected character/.test(execution.error) && CURLY_QUOTES.test(code)) {
-    return located + "\n" + CURLY_QUOTES_HINT;
-  }
-  if (/^SyntaxError: unexpected character/.test(execution.error) && LOOKALIKE_CHARACTERS.test(code)) {
-    return located + "\n" + LOOKALIKE_HINT;
-  }
-  if (MODULE_ERROR.test(execution.error) && MODULE_STATEMENT.test(code)) {
-    return located + "\n" + MODULE_HINT;
-  }
-  if (HOST_ERROR.test(execution.error)) {
-    return located + "\n" + HOST_HINT;
-  }
+  const hint = errorHint(execution, code);
 
-  return located;
+  return hint ? `${located}\n${hint}` : located;
 }
 
 /**

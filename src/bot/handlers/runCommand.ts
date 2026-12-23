@@ -1,8 +1,8 @@
 import type { Bot } from "grammy";
-import type { Document, Message } from "grammy/types";
+import type { Document, ExternalReplyInfo, Message, MessageEntity, TextQuote } from "grammy/types";
 
 import { createRunner, rateKey, type RunnerOptions } from "../runner";
-import { codeInMessage, stripCodeFence } from "../codeInput";
+import { codeInMessage, codeWritten } from "../codeInput";
 import { ReplyTracker } from "../replyTracker";
 import {
   type CodeFileOptions,
@@ -26,15 +26,50 @@ interface AddressedCode {
 }
 
 const COMMAND = /^\/run(?:@([A-Za-z0-9_]+))?(?=\s|$)/;
+// What may stand between the bot's name and the code, as in "@bot, 1 + 1".
+const AFTER_NAME = /^[,:]?(?=\s|$)/;
+
+/** The text a message shows, with its marks: its own or the caption of what it carries. */
+function shownText(message: Message): { text: string; entities?: MessageEntity[] } {
+  return message.text !== undefined
+    ? { text: message.text, entities: message.entities }
+    : { text: message.caption ?? "", entities: message.caption_entities };
+}
 
 /** The code in a message that is being replied to: its first code block if it has one, the whole text if not. */
 function codeIn(message: Message): string {
-  const text = message.text ?? message.caption;
-  if (!text) {
-    return "";
-  }
+  const { text, entities } = shownText(message);
 
-  return codeInMessage(text, message.text !== undefined ? message.entities : message.caption_entities);
+  return codeInMessage(text, entities);
+}
+
+/**
+ * The code in the part of a message that was selected as a quote. Telegram
+ * leaves the marks for code out of a quote, so they are read from the message
+ * itself, at the place the quote says it is from or, since that is approximate,
+ * wherever its text is.
+ */
+function codeInQuote(quote: TextQuote, quoted: Message): string {
+  const { text, entities } = shownText(quoted);
+  const start = text.startsWith(quote.text, quote.position) ? quote.position : text.indexOf(quote.text);
+
+  return start === -1
+    ? codeInMessage(quote.text, quote.entities)
+    : codeInMessage(text, entities, start, start + quote.text.length);
+}
+
+/**
+ * What a reply to a message of another chat holds. Telegram does not give that
+ * message, only its file and the part of its text that the reply quotes.
+ */
+function codeFromAnotherChat({ origin, document }: ExternalReplyInfo, quote: TextQuote | undefined): AddressedCode {
+  if (origin.type === "user" && origin.sender_user.is_bot) {
+    return { code: "" };
+  }
+  if (document && isCodeFile(document)) {
+    return { code: "", file: document };
+  }
+  return { code: quote ? codeInMessage(quote.text, quote.entities) : "" };
 }
 
 /**
@@ -52,33 +87,37 @@ export function addressedCode(message: Message, botUsername: string): AddressedC
     return undefined;
   }
 
-  let rest: string;
+  let start: number;
   const command = COMMAND.exec(text);
   if (command) {
     // "/run@other_bot" is meant for another bot.
     if (command[1] && command[1].toLowerCase() !== botUsername.toLowerCase()) {
       return undefined;
     }
-    rest = text.slice(command[0].length);
+    start = command[0].length;
   } else if (text.slice(0, botUsername.length + 1).toLowerCase() === `@${botUsername.toLowerCase()}`) {
-    const after = text.slice(botUsername.length + 1);
-    if (after !== "" && !/^\s/.test(after)) {
+    start = botUsername.length + 1;
+    const separator = AFTER_NAME.exec(text.slice(start));
+    if (!separator) {
       return undefined;
     }
-    rest = after;
+    start += separator[0].length;
   } else {
     return undefined;
   }
 
-  // A block the message marks as code is the code, with text around it, as in a private chat.
+  // What the message marks as blocks of code is the code, with text around it, as in a private chat.
   const entities = message.text !== undefined ? message.entities : message.caption_entities;
-  const own = entities?.some((entity) => entity.type === "pre") ? codeInMessage(text, entities) : stripCodeFence(rest.trim());
-  if (own.trim() !== "") {
+  const own = codeWritten(text, entities, start).trim();
+  if (own !== "") {
     return { code: own };
   }
 
   if (message.document && isCodeFile(message.document)) {
     return { code: "", file: message.document };
+  }
+  if (message.external_reply) {
+    return codeFromAnotherChat(message.external_reply, message.quote);
   }
   const quoted = message.reply_to_message;
   if (!quoted || quoted.from?.is_bot) {
@@ -90,7 +129,7 @@ export function addressedCode(message: Message, botUsername: string): AddressedC
   }
   // A part of the message that the user selected before replying is what they mean, not the whole of it.
   if (message.quote?.is_manual && message.quote.text.trim() !== "") {
-    return { code: stripCodeFence(message.quote.text) };
+    return { code: codeInQuote(message.quote, quoted) };
   }
   return { code: codeIn(quoted) };
 }

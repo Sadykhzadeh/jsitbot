@@ -156,6 +156,8 @@ describe("addressedCode", () => {
     expect(addressedCode(message("/run@JSitBot 1 + 1"), "jsitbot")).toEqual({ code: "1 + 1" });
     expect(addressedCode(message("@jsitbot 1 + 1"), "jsitbot")).toEqual({ code: "1 + 1" });
     expect(addressedCode(message("@JSitBot\nconst a = 2;\na * 3"), "jsitbot")).toEqual({ code: "const a = 2;\na * 3" });
+    expect(addressedCode(message("@jsitbot, 1 + 1"), "jsitbot")).toEqual({ code: "1 + 1" });
+    expect(addressedCode(message("@jsitbot:\n1 + 1"), "jsitbot")).toEqual({ code: "1 + 1" });
   });
 
   test("takes code that is written in a fence", () => {
@@ -170,8 +172,28 @@ describe("addressedCode", () => {
     expect(addressedCode(withBlock("@jsitbot here it is:\n```ts\n" + code + "\n```"), "jsitbot")).toEqual({ code });
   });
 
+  test("puts back the backticks of a template literal after the command, and takes them off code that is all in them", () => {
+    const marked = (text: string, code: string) =>
+      message(text, { entities: [{ type: "bot_command", offset: 0, length: 4 }, { type: "code", offset: text.indexOf(code), length: code.length }] });
+
+    for (const address of ["/run", "@jsitbot"]) {
+      expect(addressedCode(marked(`${address} const n = 2; hi \${n}`, "hi ${n}"), "jsitbot")).toEqual({ code: "const n = 2; `hi ${n}`" });
+      expect(addressedCode(marked(`${address} 6 * 7`, "6 * 7"), "jsitbot")).toEqual({ code: "6 * 7" });
+    }
+  });
+
+  test("takes all the blocks of the message itself, and the first one of the message that is replied to", () => {
+    const text = "/run let a = 2;\nand\na * 3";
+    const entities = ["let a = 2;", "a * 3"].map((code) => ({ type: "pre" as const, offset: text.indexOf(code), length: code.length }));
+
+    expect(addressedCode(message(text, { entities }), "jsitbot")).toEqual({ code: "let a = 2;\na * 3" });
+    expect(addressedCode(message("/run", { reply_to_message: message(text, { entities }) as ReplyMessage }), "jsitbot")).toEqual({
+      code: "let a = 2;",
+    });
+  });
+
   test("leaves everything else alone", () => {
-    for (const text of ["1 + 1", "hello @jsitbot", "/runaway 1", "/run@other_bot 1", "@jsitbotx 1", "/start", "/ru"]) {
+    for (const text of ["1 + 1", "hello @jsitbot", "/runaway 1", "/run@other_bot 1", "@jsitbotx 1", "@jsitbot.x 1", "@jsitbot,,", "/start", "/ru"]) {
       expect(addressedCode(message(text), "jsitbot")).toBeUndefined();
     }
   });
@@ -200,6 +222,20 @@ describe("addressedCode", () => {
     expect(addressedCode(message("@jsitbot", { reply_to_message: quoted as ReplyMessage, quote }), "jsitbot")).toEqual({ code: "6 * 7" });
   });
 
+  test("puts back the backticks of a template literal in a selected quote, which Telegram sends without its marks", () => {
+    const text = "try const n = 2; hi ${n} here";
+    const quoted = message(text, {
+      from: { id: 7, is_bot: false, first_name: "A" },
+      entities: [{ type: "code", offset: text.indexOf("hi"), length: 7 }],
+    });
+    const selected = (part: string, position = text.indexOf(part)) =>
+      addressedCode(message("/run", { reply_to_message: quoted as ReplyMessage, quote: { text: part, position, is_manual: true } }), "jsitbot");
+
+    expect(selected("const n = 2; hi ${n}")).toEqual({ code: "const n = 2; `hi ${n}`" });
+    // The place Telegram gives for a quote is approximate.
+    expect(selected("const n = 2; hi ${n}", 6)).toEqual({ code: "const n = 2; `hi ${n}`" });
+  });
+
   test("takes the fence off a selected quote, and leaves a quote the server added alone", () => {
     const quoted = message("1 + 1", { from: { id: 7, is_bot: false, first_name: "A" } });
 
@@ -212,6 +248,19 @@ describe("addressedCode", () => {
     expect(addressedCode(message("/run", { reply_to_message: quoted as ReplyMessage, quote: { text: "1", position: 0 } }), "jsitbot")).toEqual({
       code: "1 + 1",
     });
+  });
+
+  test("takes the quote or the code file of a message in another chat, which Telegram gives in place of the message", () => {
+    const from = (is_bot: boolean) => ({ type: "user" as const, date: 0, sender_user: { id: 7, is_bot, first_name: "A" } });
+    const quote = { text: "6 * 7", position: 0 };
+
+    expect(addressedCode(message("/run", { external_reply: { origin: from(false) }, quote }), "jsitbot")).toEqual({ code: "6 * 7" });
+    expect(addressedCode(message("/run", { external_reply: { origin: from(false), document: CODE_FILE }, quote }), "jsitbot")).toEqual({
+      code: "",
+      file: CODE_FILE,
+    });
+    expect(addressedCode(message("/run", { external_reply: { origin: from(true) }, quote }), "jsitbot")).toEqual({ code: "" });
+    expect(addressedCode(message("/run", { external_reply: { origin: from(false) } }), "jsitbot")).toEqual({ code: "" });
   });
 
   test("code of its own wins over the replied message", () => {
@@ -473,9 +522,8 @@ describe("the same commands in a private chat", () => {
 
     // The send reads the file and its run is charged; each of the first two edits is charged for its read.
     expect(read).toBe(3);
-    expect(chat.edits()).toHaveLength(0);
-    const notices = chat.sent().filter((message) => message.text.includes("Rate limit exceeded"));
-    expect(notices).toHaveLength(1);
+    expect(chat.sent()).toHaveLength(1);
+    expect(chat.edits().map((edit) => edit.text.includes("Rate limit exceeded"))).toEqual([true, true, true]);
   });
 
   test("/run works, and a message that begins with the bot's name is run once", async () => {
