@@ -874,6 +874,11 @@
       const text = comparator === undefined || typeof comparator.value === "function" ? undefined : plainText(comparator.value);
       return text === undefined ? undefined : "The comparison function must be either a function or undefined: " + text;
     }
+    if (call !== undefined && call.method === "Promise") {
+      const executor = argumentOf(call, 0);
+      const text = executor === undefined || typeof executor.value === "function" ? undefined : plainText(executor.value);
+      return text === undefined ? undefined : "Promise resolver " + text + " is not a function";
+    }
     const position = call === undefined ? undefined : CALLBACK[call.method];
     const given = position === undefined ? undefined : argumentOf(call, position);
     return given === undefined || typeof given.value === "function" ? undefined : typedText(given.value) + " is not a function";

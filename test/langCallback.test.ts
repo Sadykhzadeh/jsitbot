@@ -77,3 +77,23 @@ describe("a sort given something else than a function says what it was given", (
     expect(await failure(`const by = () => "name";\n[3, 1].sort(by())`)).toBe("TypeError: not a function");
   });
 });
+
+const EXECUTORS: Array<[string, string]> = [
+  [`new Promise()`, "undefined"],
+  [`new Promise`, "undefined"],
+  [`new Promise(5)`, "5"],
+  [`new Promise({})`, "#<Object>"],
+  [`let start;\nconst p = new Promise(start);`, "undefined"],
+];
+
+describe("a promise made without a function says what it was given", () => {
+  for (const [code, given] of EXECUTORS) {
+    test(code, async () => {
+      expect(await failure(code)).toBe(`TypeError: Promise resolver ${given} is not a function`);
+    });
+  }
+
+  test("keeps the engine's wording for a value the program does not show", async () => {
+    expect(await failure(`const f = () => {};\nnew Promise(f())`)).toBe("TypeError: not a function");
+  });
+});
