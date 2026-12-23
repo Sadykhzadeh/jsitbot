@@ -352,6 +352,13 @@ describe("curly quotes", () => {
     expect(message.text).toContain("Hint: the code has curly quotes");
   });
 
+  test("low and reversed quotes are named as well", async () => {
+    const code = "console.log(\u201Ehello\u201F)";
+    const message = formatExecutionMessage(await sandbox.execute(code), code);
+
+    expect(message.text).toContain("Hint: the code has curly quotes");
+  });
+
   test("curly quotes inside a string that runs fine get no hint", async () => {
     const code = "'“hello”'";
     const message = formatExecutionMessage(await sandbox.execute(code), code);
@@ -373,7 +380,7 @@ describe("look-alike characters", () => {
   const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
   test("an error caused by a dash, a sign or a zero-width space says so", async () => {
-    for (const code of ["2 \u2212 1", "let a = 3 \u00D7 4; a", "const s = 'a' \uFF0B 'b'; s", "const x\u200B= 5; x"]) {
+    for (const code of ["2 \u2212 1", "let a = 3 \u00D7 4; a", "const s = 'a' \uFF0B 'b'; s", "const x\u200B= 5; x", "1 \u00AB 4", "16 \u00BB 2", "[\u2026[1, 2]]"]) {
       const message = formatExecutionMessage(await sandbox.execute(code), code);
 
       expect(message.text).toContain("SyntaxError: unexpected character");
