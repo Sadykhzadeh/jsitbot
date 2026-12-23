@@ -28,10 +28,23 @@ const MODULE_ERROR = /^SyntaxError: (?:expecting '\('|unsupported keyword: (?:ex
 const MODULE_STATEMENT = /^\s*(?:import\s*[\w${*"']|export\b)/m;
 const MODULE_HINT = "Hint: this runs as a script, not a module, so import and export do not work.";
 
-// Node programs call require, read process or fetch a URL. The sandbox has none of
-// them, and the engine says only that the name is not defined.
-const HOST_ERROR = /^ReferenceError: '?(?:require|module|exports|process|fetch|fs|__dirname|__filename)'? is not defined$/;
+// Programs written for another place use what that place has, and the engine says
+// only that the name is not defined. Names that programs often give to things of
+// their own, such as Node, event or history, are left out.
+const UNDEFINED_NAME = /^ReferenceError: '?(.+?)'? is not defined$/;
 const HOST_HINT = "Hint: the sandbox has no require, process, fetch or file system: it runs JavaScript with no access to files or the network.";
+const PAGE_HINT = "Hint: this is not a browser, so there is no page, window or alert. To show a value, use console.log or leave it on the last line.";
+const HINT_OF_NAME = new Map(
+  (
+    [
+      [HOST_HINT, "require module exports process fetch fs __dirname __filename"],
+      [
+        PAGE_HINT,
+        "window document alert localStorage sessionStorage navigator location self HTMLElement getComputedStyle addEventListener requestAnimationFrame Image Audio $ jQuery",
+      ],
+    ] as const
+  ).flatMap(([hint, names]) => names.split(" ").map((name) => [name, hint] as const)),
+);
 
 // A code fence that is opened and never closed is not taken off, so the engine
 // reads its backticks as template literals and reports the end of the input.
@@ -66,8 +79,9 @@ function describeError(execution: SandboxExecution, code: string): string {
   if (MODULE_ERROR.test(execution.error) && MODULE_STATEMENT.test(code)) {
     return located + "\n" + MODULE_HINT;
   }
-  if (HOST_ERROR.test(execution.error)) {
-    return located + "\n" + HOST_HINT;
+  const missing = HINT_OF_NAME.get(UNDEFINED_NAME.exec(execution.error)?.[1] ?? "");
+  if (missing) {
+    return located + "\n" + missing;
   }
 
   return located;

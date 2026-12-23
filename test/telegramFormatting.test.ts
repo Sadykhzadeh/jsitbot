@@ -446,8 +446,23 @@ describe("host APIs the sandbox does not have", () => {
     }
   });
 
+  test("a program for a web page is told there is no page", async () => {
+    for (const code of [
+      "document.title",
+      "alert('hi')",
+      "window.innerWidth",
+      "localStorage.getItem('a')",
+      "navigator.userAgent",
+      "$('#a').hide()",
+    ]) {
+      const message = formatExecutionMessage(await sandbox.execute(code), code);
+
+      expect(message.text).toContain("Hint: this is not a browser");
+    }
+  });
+
   test("a program that defines its own name, or reads one that is there, gets no hint", async () => {
-    for (const code of ["const process = 1; process + 1", "const require = (x) => x; require(2)", "typeof fetch"]) {
+    for (const code of ["const process = 1; process + 1", "const alert = (x) => x; alert(2)", "new Node(1)", "typeof window", "const require = (x) => x; require(2)", "typeof fetch"]) {
       const message = formatExecutionMessage(await sandbox.execute(code), code);
 
       expect(message.text).not.toContain("Hint");
