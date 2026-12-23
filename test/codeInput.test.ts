@@ -53,6 +53,12 @@ describe("stripCodeFence", () => {
     expect(stripCodeFence("```js const a = 1;\na\n```")).toContain("const a = 1;");
   });
 
+  test("removes a fence whose code starts on its line and goes on after it", () => {
+    expect(stripCodeFence("```const a = 1;\na + 1```")).toBe("const a = 1;\na + 1");
+    expect(stripCodeFence("```js const a = 1;\na + 1\n```")).toBe("const a = 1;\na + 1");
+    expect(stripCodeFence("```a; b\n``` + ```\nc```")).toBe("```a; b\n``` + ```\nc```");
+  });
+
   test("ignores whitespace around the fence", () => {
     expect(stripCodeFence("\n  ```js\nfoo()\n```  \n")).toBe("foo()");
   });

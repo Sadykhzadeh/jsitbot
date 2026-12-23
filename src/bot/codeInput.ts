@@ -8,8 +8,9 @@ import type { MessageEntity } from "grammy/types";
 // Pages that render Markdown may add to the language: ```js title="a.js" {1,3} showLineNumbers.
 const FENCED_BLOCK =
   /^(([`~])\2{2,})[ \t]*(?:[A-Za-z0-9_+#-]+(?:[ \t]+(?:[\w-]+=(?:"[^"\n]*"|'[^'\n]*'|\{[^}\n]*\})|\{[\d, -]+\}|showLineNumbers))*[ \t]*)?\r?\n([\s\S]*?)(?:\r?\n\1\2*|\1)$/;
-const FENCED_ONE_LINER = /^```([^`\n][^\n]*?)```$/;
-// The name of a language that may stand before the code of a fence on one line.
+// A fence with code right after it, on one line or on several.
+const FENCED_FROM_ITS_LINE = /^```([^`\n](?:(?!```)[\s\S])*?)\s*```$/;
+// The name of a language that may stand before the code on the line of its fence.
 // Only these, and only before something that can start code: any other word, or
 // an operator after it, may be part of the code.
 const LANGUAGE_NAME = /^(?:js|javascript|mjs|node|ts|typescript)[ \t]+(?=[A-Za-z0-9_$"'`([{!~])/i;
@@ -21,9 +22,9 @@ export function stripCodeFence(text: string): string {
     return block[3];
   }
 
-  const oneLiner = FENCED_ONE_LINER.exec(trimmed);
+  const inline = FENCED_FROM_ITS_LINE.exec(trimmed);
 
-  return oneLiner ? oneLiner[1].replace(LANGUAGE_NAME, "") : text;
+  return inline ? inline[1].replace(LANGUAGE_NAME, "") : text;
 }
 
 // The words that stand where an operator could and are not what one works on.
