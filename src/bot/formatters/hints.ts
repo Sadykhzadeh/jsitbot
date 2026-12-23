@@ -48,6 +48,10 @@ const LOAD_HINT = "Hint: the sandbox has no modules or packages to import.";
 const PAGE_START = /^\s*<(?:!doctype|html|head|body|script|style)\b/i;
 const HTML_HINT = "Hint: this is HTML, and only JavaScript runs here. Send what is between <script> and </script>.";
 
+const AWAIT_BEFORE = /(?<![\p{L}\p{N}_$.])await\s+$/u;
+const VALUE_START = /^[\p{L}\p{N}_$"'`{]/u;
+const AWAIT_HINT = "Hint: await works at the top of the program and in functions that start with async. Write async before the function that this await is in.";
+
 const TIMEOUT_HINT = "Hint: the code ran longer than a run may take, which is often a loop that never ends. A sleep with setTimeout does not count.";
 
 const MEMORY_ERROR = "Sandbox exceeded its memory limit.";
@@ -60,6 +64,8 @@ const FENCE_HINT = "Hint: the code starts with a code fence that is never closed
 
 /** One line on what usually causes an error like this one and what to do, when the error itself does not say. */
 export function errorHint(execution: SandboxExecutionFailure, code: string): string | undefined {
+  const isSyntaxError = execution.error.startsWith("SyntaxError: ");
+  const source = code.split("\n")[(execution.line ?? 1) - 1] ?? "";
   const opening = code.indexOf("```");
   if (OPENING_FENCE.test(code) && !code.includes("```", opening + 3)) {
     return FENCE_HINT;
@@ -79,11 +85,17 @@ export function errorHint(execution: SandboxExecutionFailure, code: string): str
   if (execution.error === MEMORY_ERROR) {
     return MEMORY_HINT;
   }
-  if (execution.error.startsWith("SyntaxError: ") && PAGE_START.test(code)) {
+  if (isSyntaxError && PAGE_START.test(code)) {
     return HTML_HINT;
   }
   if (LOAD_ERROR.test(execution.error)) {
     return LOAD_HINT;
+  }
+  // In any other function await is a plain name, so the engine stops at what comes after it.
+  const upToError = Array.from(source).slice(0, (execution.column ?? 1) - 1).join("");
+  const isPlainAwait = isSyntaxError && AWAIT_BEFORE.test(upToError) && VALUE_START.test(source.slice(upToError.length));
+  if (isPlainAwait || execution.error === "ReferenceError: await is not defined") {
+    return AWAIT_HINT;
   }
   if (execution.line && execution.column) {
     const brackets = bracketHint(execution.error, code, execution.line, execution.column);
@@ -94,6 +106,6 @@ export function errorHint(execution: SandboxExecutionFailure, code: string): str
 
   return (
     HINT_OF_NAME.get(UNDEFINED_NAME.exec(execution.error)?.[1] ?? "") ??
-    spellingHint(execution.error, code, code.split("\n")[(execution.line ?? 1) - 1] ?? "")
+    spellingHint(execution.error, code, source)
   );
 }

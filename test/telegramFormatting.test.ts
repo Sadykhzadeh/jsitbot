@@ -715,6 +715,27 @@ describe("an HTML page", () => {
   });
 });
 
+describe("await in a function that is not async", () => {
+  const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
+  const answerTo = async (code: string) => formatExecutionMessage(await sandbox.execute(code), code).text;
+
+  test("is told where await works", async () => {
+    for (const code of [
+      "function f() {\n  const r = await g();\n}\nf()",
+      "[1].map((n) => { await n })",
+      "function f() { return await (1) }\nf()",
+    ]) {
+      expect(await answerTo(code)).toContain("Hint: await works at the top of the program and in functions that start with async");
+    }
+  });
+
+  test("another error after an await that is right gets no hint", async () => {
+    for (const code of ["await null.x", "const f = async () => { await 1; nothing };\nawait f()", "const o = {}; o.await (", "const f = async () => { await ; }"]) {
+      expect(await answerTo(code)).not.toContain("Hint: await");
+    }
+  });
+});
+
 describe("a run that hits the time limit", () => {
   test("is told what usually takes that long", async () => {
     const code = "let i = 0;\nwhile (i < 10) {}";
