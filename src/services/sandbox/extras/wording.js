@@ -27,8 +27,6 @@
   const BRAND = "invalid brand on object";
   const NOT_EXTENSIBLE = "object is not extensible";
   const NAME_CHARACTER = /[\w$]/;
-  const OBJECT_CALL = /\bObject\.\w+\s*\(/;
-  const DESTRUCTURING = /\{[^{}]*\}\s*=(?!=)|\(\s*\{/;
   const SPREAD_NEEDS_ITERATOR = "Spread syntax requires ...iterable[Symbol.iterator] to be a function";
 
   function matches(pattern, text) {
@@ -1145,6 +1143,22 @@
     return text === undefined ? undefined : "Method " + owner + ".prototype." + call.method + " called on incompatible receiver " + text;
   }
 
+  // A built-in that was given null or undefined where it wants an object: V8 names some of the methods that were called on
+  // one. The strings have a message of their own in the engine for most of theirs.
+  const FORBIDDEN = "null or undefined are forbidden";
+  const NAMED_ARRAY_METHODS = /^(?:concat|every|filter|find|findIndex|findLast|findLastIndex|forEach|indexOf|map|reduce|reduceRight|some)$/;
+  const NAMED_STRING_METHODS = /^(?:match|matchAll|replace|replaceAll|search|split)$/;
+  function nullReceiverWording(error, message) {
+    const place = placeOf(error, 0);
+    const method = place === undefined ? undefined : place.builtIns[0];
+    if (method === undefined) return undefined;
+    const tail = " called on null or undefined";
+    if (message === FORBIDDEN || matches(NAMED_STRING_METHODS, method)) {
+      return "String.prototype." + (method === "trimStart" ? "trimLeft" : method === "trimEnd" ? "trimRight" : method) + tail;
+    }
+    return matches(NAMED_ARRAY_METHODS, method) ? "Array.prototype." + method + tail : "Cannot convert undefined or null to object";
+  }
+
   // A method of an array that is frozen or takes no more elements: Node names the index the method stopped at.
   function frozenArrayWording(error, message) {
     const call = builtInCall(error);
@@ -1754,13 +1768,11 @@
         if (nativeMethod(error) === "fromEntries") return "undefined is not iterable";
         return (value === "null" ? "object null" : value) + " is not iterable (cannot read property Symbol(Symbol.iterator))";
       }
+      if (message === FORBIDDEN) return nullReceiverWording(error, message);
       if (message === NOT_CONVERTIBLE) {
         const destructured = destructureWording(error);
         if (destructured !== undefined) return destructured;
-        // Only a call of Object.keys and the like on the line, and no destructuring there:
-        // Node words a destructuring by the property it reads.
-        const line = codeLine(error);
-        return line !== undefined && matches(OBJECT_CALL, line.text) && !matches(DESTRUCTURING, line.text) ? "Cannot convert undefined or null to object" : undefined;
+        return nullReceiverWording(error, message);
       }
       if (message === NOT_EXTENSIBLE || message === "could not delete property" || readOnlyName(message) !== undefined) {
         const frozen = frozenArrayWording(error, message);

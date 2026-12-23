@@ -635,6 +635,7 @@
     "not a constructor": "TypeError",
     "value is not iterable": "TypeError",
     "cannot convert to object": "TypeError",
+    "null or undefined are forbidden": "TypeError",
     "invalid 'in' operand": "TypeError",
     "invalid 'instanceof' right operand": "TypeError",
     "operand 'prototype' property is not an object": "TypeError",
