@@ -1521,6 +1521,31 @@
     return text + (called ? " is not a function or its return value is not iterable" : " is not iterable");
   }
 
+  // What a class extends that is no constructor. The engine puts the error at the last call or property of it, and for a
+  // literal anywhere before it, where the one extends of the program is taken.
+  function heritageWording(error) {
+    const at = nativeMethod(error) === undefined ? thrownAt(error) : undefined;
+    if (at === undefined) return undefined;
+    const { tokens } = program();
+    const heritage = (index) => {
+      let end = after(tokens, index + 1);
+      while (isMark(tokens, end, ".") || isMark(tokens, end, "[") || isMark(tokens, end, "(")) end = isMark(tokens, end, ".") ? end + 2 : after(tokens, end);
+      return { from: index + 1, to: end };
+    };
+    let found;
+    let count = 0;
+    for (let index = 0; index < tokens.length; index++) {
+      if (tokens[index].text !== "extends" || !isOperatorWord(tokens, index)) continue;
+      count++;
+      const part = heritage(index);
+      if (count === 1 || (part.from <= at && at < part.to)) found = part;
+    }
+    if (found === undefined || (count > 1 && !(found.from <= at && at < found.to))) return undefined;
+    const parent = valueOf(tokens, found.from, found.to);
+    const text = parent === undefined || parent.value === null ? undefined : plainText(parent.value);
+    return text === undefined ? undefined : "Class extends value " + text + " is not a constructor or null";
+  }
+
   // The first property of an object that is no object itself, as text, or undefined when there is none or it is not known.
   function wrongProperty(box) {
     if (box === undefined || box.made || !isObject(box.value) || host.isProxy(box.value)) return undefined;
@@ -1667,6 +1692,7 @@
         if (message === NOT_A_CONSTRUCTOR) return "(intermediate value)" + message;
         return callbackWording(error);
       }
+      if (message === "parent class must be constructor") return heritageWording(error);
       if (message === "invalid 'in' operand") return inWording(error);
       if (message === "invalid 'instanceof' right operand") return instanceofWording(error);
       if (message === "operand 'prototype' property is not an object") return prototypeWording(error);

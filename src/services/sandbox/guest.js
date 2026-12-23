@@ -624,6 +624,7 @@
     "invalid 'in' operand": "TypeError",
     "invalid 'instanceof' right operand": "TypeError",
     "operand 'prototype' property is not an object": "TypeError",
+    "parent class must be constructor": "TypeError",
     "cannot read property of undefined": "TypeError",
     "cannot read property of null": "TypeError",
     "invalid brand on object": "TypeError",
