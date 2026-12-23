@@ -62,6 +62,9 @@ const FUNCTIONS: Array<[string, string]> = [
   // A template after a value that is not a function.
   ["const o = {}; o.m`x`", "o.m"],
   ["const n = 5; n`x`", "n"],
+  // A call that a function returns, of a method named in brackets.
+  [`const f = (a) => { return a["y"](); };\nf({})`, "a.y"],
+  [`class A { m() { return super["x"](); } }\nnew A().m()`, "(intermediate value).x"],
   // Names in other alphabets.
   [`const имя = 5; имя()`, "имя"],
   [`const o = {}; o.привет()`, "o.привет"],

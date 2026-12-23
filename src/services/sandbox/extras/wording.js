@@ -732,9 +732,10 @@
   // What a call tried to call, as Node names it: "obj.run is not a function", "f(...) is not a function" for a call of a
   // result, "5 is not a function" for a number before a line that opens a bracket, or "obj.Run is not a constructor" after new.
   function calleeWording(error) {
-    const at = nativeMethod(error) === undefined ? thrownAt(error) : undefined;
-    if (at === undefined) return undefined;
     const { tokens } = program();
+    let at = nativeMethod(error) === undefined ? thrownAt(error) : undefined;
+    if (at !== undefined && at < tokens.length && tokens[at].text === "return") at = callBracket(tokens, at);
+    if (at === undefined) return undefined;
     let end = at;
     // A call is thrown from its bracket, and the call of a method with a template from the dot or the bracket of the method.
     if (isMark(tokens, at, ".")) end = at + 2;
@@ -833,13 +834,26 @@
     return callAt(place, place.builtIns[0], place.builtIns[1], 2);
   }
 
+  // The bracket of the call that is at a place of the program, or what comes after a new without one. The engine puts a call
+  // that is all that a function returns at the word return. Undefined when there is no call there.
+  function callBracket(tokens, at) {
+    if (at === undefined || (isMark(tokens, at, "(") && (endsOperand(tokens, at - 1) || isMark(tokens, at - 1, "}") || isMark(tokens, at - 1, "?.")))) return at;
+    if (at < tokens.length && tokens[at].text === "return" && isOperatorWord(tokens, at)) {
+      const bracket = tokens[expressionEnd(tokens, at + 1) - 1].open;
+      const chain = bracket > 0 && isMark(tokens, bracket, "(") ? chainBefore(tokens, bracket) : undefined;
+      return chain !== undefined && chain.start - chain.news === at + 1 ? bracket : undefined;
+    }
+    const chain = chainBefore(tokens, at);
+    return chain === undefined || chain.news === 0 ? undefined : at;
+  }
+
   // The call at a place of the program, of the given method and through the given one, when there were no more built-ins
   // than that between it and what it led to.
   function callAt({ where, builtIns }, method, through, most) {
     if (builtIns.length > most || (through !== undefined && through !== "call" && through !== "apply")) return undefined;
-    const at = tokenAt(where);
-    if (at === undefined) return undefined;
     const { tokens } = program();
+    const at = callBracket(tokens, tokenAt(where));
+    if (at === undefined) return undefined;
     const parts = isMark(tokens, at, "(") ? partsOf(tokens, at) : [];
     for (let i = 0; i < parts.length; i++) if (isMark(tokens, parts[i].from, "...")) return undefined;
     return { method, through, tokens, at, parts };

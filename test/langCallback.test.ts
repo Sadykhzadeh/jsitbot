@@ -98,3 +98,19 @@ describe("a promise made without a function says what it was given", () => {
     expect(await failure(`const f = () => {};\nnew Promise(f())`)).toBe("TypeError: not a function");
   });
 });
+
+// Each row is a program and the message Node 26.15 has for it.
+const RETURNED: Array<[string, string]> = [
+  [`const keep = (list) => {\n  const limit = 5;\n  return list.filter(limit);\n};\nkeep([1])`, "number 5 is not a function"],
+  [`const keep = () => [1].filter(5);\nkeep()`, "number 5 is not a function"],
+  [`function start() {\n  return new Promise(5);\n}\nstart()`, "Promise resolver 5 is not a function"],
+  [`const pick = (list) => {\n  return list.length > 5 ? list.map(5) : list.map('x');\n};\npick([1])`, `string "x" is not a function`],
+];
+
+describe("a call that a function returns says what the built-in was given", () => {
+  for (const [code, message] of RETURNED) {
+    test(code, async () => {
+      expect(await failure(code)).toBe(`TypeError: ${message}`);
+    });
+  }
+});
