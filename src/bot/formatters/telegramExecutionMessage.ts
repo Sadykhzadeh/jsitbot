@@ -37,7 +37,7 @@ const PAGE_HINT = "Hint: this is not a browser, so there is no page, window or a
 const HINT_OF_NAME = new Map(
   (
     [
-      [HOST_HINT, "require module exports process fetch fs __dirname __filename"],
+      [HOST_HINT, "require module exports process fetch fs __dirname __filename Deno Bun WebSocket XMLHttpRequest Request Response Headers FormData axios"],
       [
         PAGE_HINT,
         "window document alert localStorage sessionStorage navigator location self HTMLElement getComputedStyle addEventListener requestAnimationFrame Image Audio $ jQuery",

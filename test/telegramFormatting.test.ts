@@ -439,6 +439,10 @@ describe("host APIs the sandbox does not have", () => {
       "fetch('https://example.com')",
       "module.exports = 1",
       "console.log(__dirname)",
+      "new WebSocket('wss://example.com')",
+      "new XMLHttpRequest()",
+      "Deno.version",
+      "await axios.get('https://example.com')",
     ]) {
       const message = formatExecutionMessage(await sandbox.execute(code), code);
 
