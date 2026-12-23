@@ -750,6 +750,8 @@
   // where a second operand follows the first, which is another statement.
   function expressionEnd(tokens, index) {
     let at = index;
+    // The words before the body of a function or a class are one operand with it.
+    if (index < tokens.length && matches(/^(?:function|class)$/, tokens[index].text)) while (at < tokens.length - 1 && !isMark(tokens, at, "{")) at = after(tokens, at);
     while (at < tokens.length) {
       const token = tokens[at];
       if (token.open >= 0 || (token.kind === MARK && (token.text === "," || token.text === ";"))) break;

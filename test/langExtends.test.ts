@@ -21,6 +21,8 @@ const PARENTS: Array<[string, string]> = [
   [`const lib = {};\nclass A extends lib.Base {}`, "undefined"],
   [`const Base = () => 1;\nclass A extends Base {\n  run() {}\n}`, "() => 1"],
   [`class A {}\nclass B extends A {}\nconst lib = { C: 1 };\nclass D extends lib.C {}`, "1"],
+  [`const mix = (Base) => class extends Base {};\nmix(5)`, "5"],
+  [`const mix = (Base) => class extends Base { run() {} };\nmix()`, "undefined"],
 ];
 
 describe("a class that extends no constructor says what it extends", () => {
