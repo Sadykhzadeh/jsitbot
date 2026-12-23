@@ -3,15 +3,19 @@ import type { MessageEntity } from "grammy/types";
 
 import { codeInMessage, stripCodeFence } from "../src/bot/codeInput";
 
-/** What a chat sends for a text typed with backticks: the backticks are gone and what was in them is marked. */
-function asSent(typed: string): { sent: string; entities: MessageEntity[] } {
+/** What a chat sends for a text typed with backticks, or other markup: the marks are gone and what was in them is marked. */
+function asSent(typed: string, mark = "`", type: "code" | "spoiler" | "bold" = "code"): { sent: string; entities: MessageEntity[] } {
   const entities: MessageEntity[] = [];
   let sent = "";
-  typed.split("`").forEach((part, index) => {
-    if (index % 2 === 1) {
-      entities.push({ type: "code", offset: sent.length, length: part.length });
+  const parts = typed.split(mark);
+  parts.forEach((part, index) => {
+    if (index % 2 === 1 && index < parts.length - 1) {
+      entities.push({ type, offset: sent.length, length: part.length });
+      sent += part;
+    } else {
+      // An opening mark that nothing closes stays in the text.
+      sent += (index % 2 === 1 ? mark : "") + part;
     }
-    sent += part;
   });
   return { sent, entities };
 }
@@ -105,6 +109,41 @@ describe("codeInMessage", () => {
     ).toBe("let a = 2;\na * 3");
     // Marked from the menu of a client, which leaves the backticks in the code alone.
     expect(codeInMessage("`${6 * 7}!`", [{ type: "code", offset: 0, length: 11 }])).toBe("`${6 * 7}!`");
+  });
+
+  test("puts back the operators that a client takes for a spoiler or bold text", () => {
+    for (const [code, mark, type] of [
+      ["a || b || c", "||", "spoiler"],
+      ["const x = f(1)||[2]||{}; x", "||", "spoiler"],
+      ["type || b || c || d", "||", "spoiler"],
+      ["2 ** 3 ** 2", "**", "bold"],
+      ["(1 + 1)**x**-1", "**", "bold"],
+    ] as const) {
+      const { sent, entities } = asSent(code, mark, type);
+
+      expect(sent).not.toBe(code);
+      expect(codeInMessage(sent, entities)).toBe(code);
+    }
+  });
+
+  test("leaves code alone that is bold or hidden for its looks", () => {
+    const marked = (text: string, part: string, type: "bold" | "spoiler") =>
+      codeInMessage(text, [{ type, offset: text.indexOf(part), length: part.length }]);
+
+    for (const [text, part] of [
+      ["const x = 1; x", "const"],
+      ["const x = 1; x", "x"],
+      ["x instanceof Map", "instanceof"],
+      ["async function f() {}", "function"],
+      ["function f(a) { return a }", "f"],
+      ["return f(1)", "f"],
+      ["new Map([[1, 2]])", "Map"],
+      ["let a = 1\na + 1\na", "a + 1"],
+      ["6 * 7", "6 * 7"],
+    ]) {
+      expect(marked(text, part, "bold")).toBe(text);
+      expect(marked(text, part, "spoiler")).toBe(text);
+    }
   });
 
   test("puts back the backticks of a message that is one template literal", () => {

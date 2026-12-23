@@ -24,30 +24,74 @@ export function stripCodeFence(text: string): string {
   return oneLiner ? oneLiner[1].replace(LANGUAGE_NAME, "") : text;
 }
 
+// The words that stand where an operator could and are not what one works on.
+const KEYWORD =
+  "as|async|await|case|class|const|default|delete|do|else|export|extends|function|if|implements|import|in|instanceof|interface|let|new|of|return|satisfies|static|throw|typeof|var|void|while|yield";
+const ENDS_IN_KEYWORD = new RegExp(`(?<![\\w$.])(?:${KEYWORD})$`);
+const LONGEST_KEYWORD = 10;
+const STARTS_WITH_KEYWORD = new RegExp(`^(?:${KEYWORD})(?![\\w$])`);
+
+/** Whether the code before a place ends in a value, and the code after it on its line starts with one. */
+function operandsAround(text: string, at: number): { before: boolean; after: boolean } {
+  const before = text.slice(0, at).trimEnd();
+  const after = text.slice(at).replace(/^[^\S\n]+/, "");
+
+  return {
+    before: /[\p{L}\d_$)\]}'"`]$/u.test(before) && !ENDS_IN_KEYWORD.test(before.slice(-LONGEST_KEYWORD - 1)),
+    after: /^[\p{L}\d_$([{'"`!~+-]/u.test(after) && !STARTS_WITH_KEYWORD.test(after),
+  };
+}
+
 /**
- * The text with the backticks that a client took out of it. Typing `text` in
+ * The operator that a client took for markup: `a || b || c` is sent with `b` as
+ * a spoiler and `2 ** 3 ** 2` with `3` in bold, and neither has its operators
+ * any more. The same marks also come from the menu of a client or with text
+ * copied from a page, so the operator is put back only where both of its places
+ * are between two values, which is not code without it.
+ */
+function lostOperator(text: string, { type, offset, length }: MessageEntity): string | undefined {
+  const operator = type === "spoiler" ? "||" : type === "bold" ? "**" : undefined;
+  const isBetweenValues = [offset, offset + length].every((at) => {
+    const { before, after } = operandsAround(text, at);
+    return before && after;
+  });
+
+  return isBetweenValues ? operator : undefined;
+}
+
+/**
+ * The text with what a client took out of it as markup. Typing `text` in
  * backticks sends the bare text marked as a `code` entity, so a template literal
  * loses its quotes on the way. When everything is marked, the backticks were
  * around the code and not a part of it, so they stay out, unless what is marked
  * has a `${` that no template literal in it explains.
  */
-function withBackticks(text: string, entities: readonly MessageEntity[]): string {
+function withMarkup(text: string, entities: readonly MessageEntity[]): string {
   let outside = "";
-  let restored = "";
   let end = 0;
   for (const { type, offset, length } of entities) {
-    if (type !== "code") {
-      continue;
+    if (type === "code") {
+      outside += text.slice(end, offset);
+      end = offset + length;
     }
-    const before = text.slice(end, offset);
-    end = offset + length;
-    outside += before;
-    restored += `${before}\`${text.slice(offset, end)}\``;
   }
-  const rest = text.slice(end);
-  const isAllCode = (outside + rest).trim() === "" && (text.includes("`") || !text.includes("${"));
+  const isAllCode = (outside + text.slice(end)).trim() === "" && (text.includes("`") || !text.includes("${"));
+  if (isAllCode) {
+    return text;
+  }
 
-  return isAllCode ? text : restored + rest;
+  const typed = entities.flatMap((entity) => {
+    const mark = entity.type === "code" ? "`" : lostOperator(text, entity);
+    return mark ? [{ at: entity.offset, mark }, { at: entity.offset + entity.length, mark }] : [];
+  });
+  let restored = "";
+  let done = 0;
+  for (const { at, mark } of typed.sort((a, b) => a.at - b.at)) {
+    restored += text.slice(done, at) + mark;
+    done = at;
+  }
+
+  return restored + text.slice(done);
 }
 
 /** The marks on a part of a text, counted from where the part starts. */
@@ -75,5 +119,5 @@ export function codeInMessage(
   const marks = marksWithin(entities, start, end);
   const block = marks.find((entity) => entity.type === "pre");
 
-  return block ? part.slice(block.offset, block.offset + block.length) : stripCodeFence(withBackticks(part, marks));
+  return block ? part.slice(block.offset, block.offset + block.length) : stripCodeFence(withMarkup(part, marks));
 }
