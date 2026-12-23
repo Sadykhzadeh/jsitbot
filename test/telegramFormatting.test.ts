@@ -638,13 +638,18 @@ describe("names that are spelled almost right", () => {
       ["Console.log(1)", "console", "Console"],
       ["json.parse('1')", "JSON", "json"],
       ["const userName = 'Ada';\nusername", "userName", "username"],
+      ["[1, 2].foreach((n) => n)", "forEach", "foreach"],
+      ["'a'.trim().touppercase()", "toUpperCase", "touppercase"],
+      ["const a = [1];\na.foreach((n) => n)", "forEach", "foreach"],
+      ["Math.Random()", "random", "Random"],
+      ["console.Log(1)", "log", "Log"],
     ]) {
       expect(await answerTo(code)).toContain(`Hint: capital letters matter in JavaScript: it is ${meant}, not ${written}.`);
     }
   });
 
   test("another error in code that has such a word gets no hint", async () => {
-    for (const code of ["const text = 'For you';\nlet b = ;", "nothing.like(it)", "class User {}\nuser", "try { null.a } catch (e) { error }", "let a = 1; let a = 2", "const Return = 1; Return.x.y"]) {
+    for (const code of ["const text = 'For you';\nlet b = ;", "nothing.like(it)", "({}).map((n) => n)", "[].nothing()", "class User {}\nuser", "try { null.a } catch (e) { error }", "let a = 1; let a = 2", "const Return = 1; Return.x.y"]) {
       expect(await answerTo(code)).not.toContain("Hint");
     }
   });

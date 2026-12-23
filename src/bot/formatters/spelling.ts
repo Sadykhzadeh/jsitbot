@@ -4,7 +4,14 @@ const GLOBALS =
   "console Math JSON Intl undefined null true false NaN Infinity parseInt parseFloat isNaN isFinite setTimeout setInterval structuredClone".split(" ");
 const KEYWORDS =
   "async await break case catch class const continue delete do else export for function if import let new return switch throw try typeof var while".split(" ");
+const METHODS = [
+  ...[Object, Array, String, Number, Date, Promise, Math, JSON, console],
+  ...[Object, Array, String, Number, Date, Promise, Map, Set, RegExp, Function].map((type) => type.prototype),
+].flatMap((owner) => Object.getOwnPropertyNames(owner));
 const UNDEFINED_NAME = /^ReferenceError: '?([\p{L}\d$_]+)'? is not defined$/u;
+// The engine names what was called unless it is a method of a literal or of a result.
+const NOT_A_FUNCTION = /^TypeError: (?:.*\.([\p{L}\d$_]+) is )?.*not a function$/u;
+const CALLED_METHOD = /\.([\p{L}\d$_]+)\s*\(/gu;
 const DECLARED_NAME = /(?<![\p{L}\d$_.])(?:const|let|var|function)\s+([\p{L}\d$_]+)/gu;
 const FIRST_WORD = /(?:^|[;{}])[ \t]*(\p{L}+)/gu;
 
@@ -18,6 +25,7 @@ function byFolded(names: Iterable<string>): Map<string, string> {
 }
 
 const KNOWN_KEYWORDS = byFolded(KEYWORDS);
+const KNOWN_METHODS = byFolded(METHODS);
 
 /**
  * A hint for an error that comes from capital letters: a phone starts a message
@@ -29,9 +37,13 @@ export function spellingHint(error: string, code: string, source: string): strin
   let words: string[] = [];
   let known = KNOWN_KEYWORDS;
   const name = UNDEFINED_NAME.exec(error)?.[1];
+  const call = NOT_A_FUNCTION.exec(error);
   if (name) {
     words = [name];
     known = byFolded([...GLOBALS, ...Array.from(code.matchAll(DECLARED_NAME), (match) => match[1])]);
+  } else if (call) {
+    words = call[1] ? [call[1]] : Array.from(source.matchAll(CALLED_METHOD), (match) => match[1]);
+    known = KNOWN_METHODS;
   } else if (error.startsWith("SyntaxError: ")) {
     words = Array.from(source.matchAll(FIRST_WORD), (match) => match[1]);
   }
