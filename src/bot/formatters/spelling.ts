@@ -15,6 +15,9 @@ const CALLED_METHOD = /\.([\p{L}\d$_]+)\s*\(/gu;
 const DECLARED_NAME = /(?<![\p{L}\d$_.])(?:const|let|var|function)\s+([\p{L}\d$_]+)/gu;
 const FIRST_WORD = /(?:^|[;{}])[ \t]*(\p{L}+)/gu;
 
+// A word right before another or a string, which code has only after a keyword.
+const FIRST_OF_TWO = /(?:^|[;{}])[ \t]*(\p{L}+)(?=[ \t]+[\p{L}\d$_"'`])/gu;
+
 // The Cyrillic letters that look like Latin ones, and those, in the same order.
 const CYRILLIC = "\u0430\u0435\u043E\u0440\u0441\u0443\u0445\u0456\u0458\u0455\u0410\u0412\u0415\u041A\u041C\u041D\u041E\u0420\u0421\u0422\u0423\u0425\u0406\u0408\u0405";
 const LATIN = "aeopcyxijsABEKMHOPCTYXIJS";
@@ -30,6 +33,32 @@ function folded(name: string): string {
 
 function byFolded(names: Iterable<string>): Map<string, string> {
   return new Map(Array.from(names, (name) => [folded(name), name]));
+}
+
+const SHORTEST_SLIP = 4;
+
+/** Whether one letter more, one less, one other or two that changed places make `written` into `meant`. */
+function isOneSlipAway(written: string, meant: string): boolean {
+  let at = 0;
+  while (at < written.length && written[at] === meant[at]) {
+    at++;
+  }
+  if (at === written.length && at === meant.length) {
+    return false;
+  }
+  const hasSwapped =
+    written[at] === meant[at + 1] && written[at + 1] === meant[at] && written.slice(at + 2) === meant.slice(at + 2);
+  if (written.length < SHORTEST_SLIP) {
+    // A short name is one letter away from many others.
+    return hasSwapped && written.length > 2;
+  }
+  return (
+    hasSwapped ||
+    written.slice(at + 1) === meant.slice(at) ||
+    written.slice(at) === meant.slice(at + 1) ||
+    // data1 and data2 are two names and no slip.
+    (written.slice(at + 1) === meant.slice(at + 1) && !/\d/.test(written[at] + meant[at]))
+  );
 }
 
 const KNOWN_KEYWORDS = byFolded(KEYWORDS);
@@ -66,6 +95,17 @@ export function spellingHint(error: string, code: string, source: string): strin
       return `Hint: a letter in ${word} is Cyrillic in one place and Latin in another. They look the same and make two names.`;
     }
     return `Hint: capital letters matter in JavaScript: it is ${meant}, not ${word}.`;
+  }
+
+  if (!name && !call) {
+    words = Array.from(source.matchAll(FIRST_OF_TWO), (match) => match[1]);
+  }
+  const forms = Array.from(known.keys());
+  for (const written of new Set(words.map(folded))) {
+    const meant = known.has(written) ? undefined : forms.find((form) => isOneSlipAway(written, form));
+    if (meant) {
+      return `Hint: did you mean ${known.get(meant)}?`;
+    }
   }
   return undefined;
 }

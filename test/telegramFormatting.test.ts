@@ -657,6 +657,29 @@ describe("names that are spelled almost right", () => {
     }
   });
 
+  test("the word that was meant is named when one letter is wrong, missing, doubled or out of its place", async () => {
+    for (const [code, meant] of [
+      ["consol.log(1)", "console"],
+      ["const total = 1;\ntotla + 1", "total"],
+      ["fucntion f() {}", "function"],
+      ["let a = 1;\nretrun a", "return"],
+      ["cosnt a = 1", "const"],
+      ["[1].filtr((n) => n)", "filter"],
+      ["const s = 'a';\ns.toUppercasse()", "toUpperCase"],
+      ["JSON.stringfy({})", "stringify"],
+      ["Array.form([1])", "from"],
+      ["[1].mpa((n) => n)", "map"],
+    ]) {
+      expect(await answerTo(code)).toContain(`Hint: did you mean ${meant}?`);
+    }
+  });
+
+  test("a name that is far from every other, short or differs in a number is not guessed at", async () => {
+    for (const code of ["const data1 = 1;\ndata2", "const a = 1;\nb", "const user = {};\nuser.run()", "{ const items = 1 }\nitems", "const count = 1;\ntotal"]) {
+      expect(await answerTo(code)).not.toContain("Hint");
+    }
+  });
+
   test("a word with a Cyrillic letter that looks like a Latin one is named", async () => {
     for (const [code, written] of [
       ["\u0441onsole.log(1)", "\u0441onsole"],
