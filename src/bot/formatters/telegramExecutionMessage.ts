@@ -54,6 +54,8 @@ const HINT_OF_NAME = new Map(
 const LOAD_ERROR = /^ReferenceError: could not load module /;
 const LOAD_HINT = "Hint: the sandbox has no modules or packages to import.";
 
+const TIMEOUT_HINT = "Hint: the code ran longer than a run may take, which is often a loop that never ends. A sleep with setTimeout does not count.";
+
 // A code fence that is opened and never closed is not taken off, so the engine
 // reads its backticks as template literals and reports the end of the input.
 const OPENING_FENCE = /^\s*```/;
@@ -86,6 +88,9 @@ function describeError(execution: SandboxExecution, code: string): string {
   }
   if (MODULE_ERROR.test(execution.error) && MODULE_STATEMENT.test(code)) {
     return located + "\n" + MODULE_HINT;
+  }
+  if (execution.timedOut) {
+    return located + "\n" + TIMEOUT_HINT;
   }
   if (LOAD_ERROR.test(execution.error)) {
     return located + "\n" + LOAD_HINT;

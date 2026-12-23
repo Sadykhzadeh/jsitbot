@@ -619,6 +619,15 @@ describe("syntax error carets in a message, from a real run", () => {
   });
 });
 
+describe("a run that hits the time limit", () => {
+  test("is told what usually takes that long", async () => {
+    const code = "let i = 0;\nwhile (i < 10) {}";
+    const message = formatExecutionMessage(await new QuickJsSandboxService({ timeoutMs: 100 }).execute(code), code);
+
+    expect(message.text).toContain("Sandbox execution timed out.\nHint: the code ran longer than a run may take");
+  });
+});
+
 describe("code fences that are never closed", () => {
   const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
