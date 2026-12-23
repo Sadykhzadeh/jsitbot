@@ -928,6 +928,23 @@
   // Which argument is the callback of a built-in that takes one.
   const CALLBACK = { __proto__: null, map: 0, forEach: 0, filter: 0, some: 0, every: 0, find: 0, findIndex: 0, findLast: 0, findLastIndex: 0, flatMap: 0, reduce: 0, reduceRight: 0, from: 1 };
 
+  // Reflect.apply and Reflect.construct given something else than a function or a constructor.
+  function reflectWording(call) {
+    const target = argumentOf(call, 0);
+    if (target === undefined) return undefined;
+    if (call.method === "apply") {
+      const text = typeof target.value === "function" ? undefined : plainText(target.value);
+      const type = isKey(target.value) ? typeof target.value : "object";
+      if (text === undefined || !matches(/^(?:number|string|object)$/, type) || target.value === null) return undefined;
+      return "Function.prototype.apply was called on " + text + ", which is " + (type === "object" ? "an " : "a ") + type + " and not a function";
+    }
+    if (call.method !== "construct") return undefined;
+    // The third argument is looked at last, so it is the one when the first is a constructor.
+    const wrong = typeof target.value === "function" && call.parts.length > 2 ? argumentOf(call, 2) : target;
+    const text = wrong === undefined ? undefined : plainText(wrong.value);
+    return text === undefined ? undefined : text + NOT_A_CONSTRUCTOR;
+  }
+
   // What a built-in was given in place of a function.
   function callbackWording(error) {
     const call = builtInCall(error);
@@ -941,6 +958,12 @@
       const text = executor === undefined || typeof executor.value === "function" ? undefined : plainText(executor.value);
       return text === undefined ? undefined : "Promise resolver " + text + " is not a function";
     }
+    if (call !== undefined && call.method === "groupBy") {
+      const callback = argumentOf(call, 1);
+      const text = callback === undefined || typeof callback.value === "function" ? undefined : plainText(callback.value);
+      return text === undefined ? undefined : text + " is not a function";
+    }
+    if (call !== undefined && ownerOf(call) === "Reflect") return reflectWording(call);
     const position = call === undefined ? undefined : CALLBACK[call.method];
     const given = position === undefined ? undefined : argumentOf(call, position);
     return given === undefined || typeof given.value === "function" ? undefined : typedText(given.value) + " is not a function";
@@ -1716,6 +1739,7 @@
     if (nativeMethod(error) === undefined) return primitiveTarget(error);
     const call = builtInCall(error);
     const takesEntries = call !== undefined && (call.method === "Map" || call.method === "WeakMap" || call.method === "fromEntries");
+    if (call !== undefined && call.method === "Proxy") return "Cannot create proxy with a non-object as target or handler";
     const named = call === undefined ? undefined : takesEntries ? entryWording(argumentOf(call, 0)) : objectArgumentWording(call, message);
     if (named !== undefined) return named;
     const method = nativeMethod(error);
@@ -1736,13 +1760,18 @@
     try {
       // The engine names the last property of what new was given, or nothing for a value that is no function: Node names the whole expression.
       if (message === "not a constructor" || (message.length > NOT_A_CONSTRUCTOR.length && slice(message, message.length - NOT_A_CONSTRUCTOR.length) === NOT_A_CONSTRUCTOR)) {
+        const call = builtInCall(error);
+        if (call !== undefined && ownerOf(call) === "Reflect") return reflectWording(call);
         const constructed = calleeWording(error);
         return constructed !== undefined && slice(constructed, constructed.length - NOT_A_CONSTRUCTOR.length) === NOT_A_CONSTRUCTOR ? constructed : undefined;
       }
       if (message === NOT_A_FUNCTION || message === NOT_A_CONSTRUCTOR) {
         const named = calleeWording(error);
         if (named !== undefined) return named;
-        if (message === NOT_A_CONSTRUCTOR) return "(intermediate value)" + message;
+        if (message === NOT_A_CONSTRUCTOR) {
+          const call = builtInCall(error);
+          return call !== undefined && ownerOf(call) === "Reflect" ? reflectWording(call) : "(intermediate value)" + message;
+        }
         return callbackWording(error);
       }
       if (message === "parent class must be constructor") return heritageWording(error);
