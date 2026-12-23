@@ -32,6 +32,11 @@ const NOTHING: Array<[string, string]> = [
   [`const show = ({ name }) => name;\nshow([].find((x) => x))`, "Cannot destructure property 'name' of 'undefined' as it is undefined."],
   [`const show = (user) => { const { name } = user; };\nshow([].find((x) => x))`, "Cannot destructure property 'name' of 'user' as it is undefined."],
   [`const add = (a) => (b) => { const { x } = b; };\nadd(1)(null)`, "Cannot destructure property 'x' of 'b' as it is null."],
+  // A property that one of the elements does not have, in a loop or in a callback.
+  [`const users = [{ address: { city: "Rome" } }, {}];\nfor (const user of users) {\n  const { city } = user.address;\n}`, "Cannot destructure property 'city' of 'user.address' as it is undefined."],
+  [`const users = [{ address: { city: "Rome" } }, { address: null }];\nusers.map((user) => {\n  const { city } = user.address;\n  return city;\n})`, "Cannot destructure property 'city' of 'user.address' as it is null."],
+  [`const users = [{ name: "Ann" }, null];\nfor (const user of users) { const { name } = user; }`, "Cannot destructure property 'name' of 'user' as it is null."],
+  [`const byId = { 1: { n: 1 } };\nfor (const id of [1, 2]) { const { n } = byId[id]; }`, "Cannot destructure property 'n' of 'byId[id]' as it is undefined."],
 ];
 
 describe("a pattern that a call gave nothing names the call", () => {
@@ -48,5 +53,6 @@ test("keeps the engine's wording when the call can have given either of null and
   expect(await failure(`const parse = (text) => JSON.parse(text);\nconst { x } = parse("null")`)).toBe("TypeError: cannot convert to object");
   expect(await failure(`const byId = { 1: null };\n[1, 2].map((id) => { const { n } = byId[id]; })`)).toBe("TypeError: cannot convert to object");
   expect(await failure(`const { x } = new URLSearchParams("a=1").get("b")`)).toBe("TypeError: cannot convert to object");
+  expect(await failure(`const users = [{ address: null }, {}];\nfor (const user of users) { const { city } = user.address; }`)).toBe("TypeError: cannot convert to object");
   expect(await failure(`const { x: { y } } = [{}].at(0)`)).toBe("TypeError: cannot convert to object");
 });

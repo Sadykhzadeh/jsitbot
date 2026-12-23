@@ -1808,17 +1808,24 @@
     return parameterGiven(placeOf(error, 1), 1, position, fails);
   }
 
+  // Whether the built-ins between two places of the program are one that calls a function with each element of an array.
+  function goesThrough(builtIns) {
+    return builtIns.length === 1 && CALLBACK[builtIns[0]] === 0 && builtIns[0] !== "reduce" && builtIns[0] !== "reduceRight";
+  }
+
+  // The box of the array that such a built-in was called on.
+  function listAt(tokens, caller, callerLevel) {
+    const at = tokenAt(caller.where);
+    if (at === undefined || !isMark(tokens, at, "(") || !isMark(tokens, at - 2, ".")) return undefined;
+    const chain = chainBefore(tokens, at - 2);
+    return chain === undefined || chain.news > 0 ? undefined : atLevel(callerLevel, () => valueOf(tokens, chain.start, at - 2));
+  }
+
   function parameterGiven(caller, callerLevel, position, fails) {
     if (caller === undefined) return undefined;
     const { tokens } = program();
     const { builtIns } = caller;
-    const callback = CALLBACK[builtIns[0]];
-    if (callback === 0 && builtIns.length === 1 && builtIns[0] !== "reduce" && builtIns[0] !== "reduceRight") {
-      const at = position === 0 ? tokenAt(caller.where) : undefined;
-      if (at === undefined || !isMark(tokens, at, "(") || !isMark(tokens, at - 2, ".")) return undefined;
-      const chain = chainBefore(tokens, at - 2);
-      return chain === undefined || chain.news > 0 ? undefined : firstElement(atLevel(callerLevel, () => valueOf(tokens, chain.start, at - 2)), fails);
-    }
+    if (goesThrough(builtIns)) return position === 0 ? firstElement(listAt(tokens, caller, callerLevel), fails) : undefined;
     const call = callAt(caller, "", builtIns[0], 1);
     return call === undefined ? undefined : atLevel(callerLevel, () => argumentOf(call, position));
   }
@@ -1869,6 +1876,33 @@
     return { value: undefined };
   }
 
+  // What a property of the elements of a list is that is known to be null or undefined for one of them, from the name that
+  // a loop or a callback gives each element. Not known when it is null for one and undefined for another.
+  function nothingInElements(tokens, from, to) {
+    const { text } = tokens[from];
+    const parameter = parameterAt(tokens, text, from);
+    let list;
+    if (parameter !== undefined) {
+      const { caller, callerLevel } = parameter.running;
+      if (parameter.position === 0 && goesThrough(caller.builtIns)) list = listAt(tokens, caller, callerLevel);
+    } else {
+      const at = declarationOf(tokens, text);
+      if (at > 2 && tokens[at + 1].text === "of" && isMark(tokens, at - 2, "(") && tokens[at - 3].text === "for") list = valueOf(tokens, at + 2, tokens[at - 2].close);
+    }
+    if (list === undefined || list.made || !isObject(list.value) || host.isProxy(list.value) || !host.isArray(list.value)) return undefined;
+    let found;
+    for (let i = 0; i < list.value.length; i++) {
+      let element = propertyValue(list, i);
+      for (let at = from + 1; element !== undefined && !isNothing(element) && at < to; at += 2) {
+        if (!isMark(tokens, at, ".") || tokens[at + 1].kind !== NAME) return undefined;
+        element = propertyValue(element, tokens[at + 1].text);
+      }
+      if (element === undefined || (found !== undefined && isNothing(element) && element.value !== found.value)) return undefined;
+      if (isNothing(element)) found = element;
+    }
+    return found;
+  }
+
   // What a call gave that is known to have given null or undefined: a search that found nothing, a list or a Map that had
   // nothing there, or a function of the program that returns nothing.
   const GIVES_UNDEFINED = /^(?:find|findLast|pop|shift|at|get)$/;
@@ -1878,6 +1912,8 @@
     const start = awaits ? from + 1 : from;
     if (to === start + 1 && !awaits && tokens[start].kind === NAME) {
       const { text } = tokens[start];
+      const element = nothingInElements(tokens, start, to);
+      if (element !== undefined) return element;
       const parameter = parameterAt(tokens, text, start);
       if (parameter !== undefined) return nothingParameter(parameter.running.caller, parameter.running.callerLevel, parameter.position);
       const given = declaredOnce(tokens, text);
@@ -1885,6 +1921,7 @@
     }
     const bracket = tokens[to - 1].open;
     if (!awaits && isMark(tokens, to - 1, "]")) return missingIn(tokens, memberBefore(tokens, to), start);
+    if (!awaits && tokens[start].kind === NAME && isMark(tokens, start + 1, ".") && tokens[to - 1].kind === NAME) return nothingInElements(tokens, start, to);
     if (!isMark(tokens, to - 1, ")") || bracket <= start) return undefined;
     const chain = chainBefore(tokens, bracket);
     if (chain === undefined || chain.start - chain.news !== start || chain.news > chain.calls) return undefined;
@@ -1910,24 +1947,26 @@
     return atLevel(callerLevel, () => nothingGiven(call.tokens, from, to));
   }
 
-  // Where the value of a constant or the function of a name starts, when the name is declared once in the program and is
-  // given nothing else, or -1.
-  function declaredOnce(tokens, name) {
+  // Where a name is declared, when that is once in the program and it is given nothing else, or -1.
+  function declarationOf(tokens, name) {
     let found = -1;
-    let declarations = 0;
     for (let at = 0; at < tokens.length; at++) {
       if (tokens[at].kind !== NAME || tokens[at].text !== name || isMark(tokens, at - 1, ".") || isMark(tokens, at - 1, "?.")) continue;
-      if (!isDeclared(tokens, at)) {
-        if (isAssigned(tokens, at)) return -1;
-        continue;
-      }
-      declarations++;
-      if (at === 0) continue;
-      const before = tokens[at - 1].text;
-      if (before === "function") found = at;
-      else if ((before === "const" || before === "let") && isMark(tokens, at + 1, "=")) found = at + 2;
+      if (isDeclared(tokens, at)) {
+        if (found >= 0) return -1;
+        found = at;
+      } else if (isAssigned(tokens, at)) return -1;
     }
-    return declarations === 1 ? found : -1;
+    return found;
+  }
+
+  // Where the value of such a constant or the name of such a function starts, or -1.
+  function declaredOnce(tokens, name) {
+    const at = declarationOf(tokens, name);
+    if (at < 1) return -1;
+    const before = tokens[at - 1].text;
+    if (before === "function") return at;
+    return (before === "const" || before === "let") && isMark(tokens, at + 1, "=") ? at + 2 : -1;
   }
 
   // A destructuring of null or undefined, which Node says the first property and the value of.
@@ -1955,10 +1994,10 @@
       }
       if (patterns > 0) return undefined;
     }
+    // What fails before the first call in the body of a loop is put in its head.
     const iteration = iterationAt(tokens, at);
-    if (iteration !== undefined) {
+    if (iteration !== undefined && iteration.pattern >= 0 && isMark(tokens, iteration.pattern, "{")) {
       const { from, to, pattern } = iteration;
-      if (!(pattern >= 0) || !isMark(tokens, pattern, "{")) return undefined;
       return patternWording(tokens, pattern, nothingIn(tokens, pattern, nothingElement(valueOf(tokens, from, to))), ".for");
     }
     const found = patternAt(tokens, at, "{", (given, index) => {
