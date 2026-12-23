@@ -1514,6 +1514,12 @@
     }
     if (found === undefined || (count > 1 && !(found.from <= at && at < found.to))) return undefined;
     const parent = valueOf(tokens, found.from, found.to);
+    if (parent !== undefined && typeof parent.value === "function") {
+      const prototype = propertyValue(parent, "prototype");
+      if (prototype === undefined) return undefined;
+      // An arrow function has no prototype, and is no constructor either.
+      if (host.descriptor(parent.value, "prototype") !== undefined) return isKey(prototype.value) ? "Class extends value does not have valid prototype property " + keyText(prototype.value) : undefined;
+    }
     const text = parent === undefined || parent.value === null ? undefined : plainText(parent.value);
     return text === undefined ? undefined : "Class extends value " + text + " is not a constructor or null";
   }
@@ -1760,7 +1766,7 @@
         }
         return callbackWording(error);
       }
-      if (message === "parent class must be constructor") return heritageWording(error);
+      if (message === "parent class must be constructor" || message === "parent prototype must be an object or null") return heritageWording(error);
       if (message === "invalid 'in' operand") return inWording(error);
       if (message === "invalid 'instanceof' right operand") return instanceofWording(error);
       if (message === "operand 'prototype' property is not an object") return prototypeWording(error);

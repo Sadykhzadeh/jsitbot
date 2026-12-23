@@ -34,3 +34,8 @@ describe("a class that extends no constructor says what it extends", () => {
 test("keeps the engine's wording for a parent the program does not show", async () => {
   expect(await failure(`const mixin = () => 5;\nclass A extends mixin() {}`)).toBe("TypeError: parent class must be constructor");
 });
+
+test("a class that extends a function with a prototype that is no object says what the prototype is", async () => {
+  expect(await failure(`function Base() {}\nBase.prototype = 5;\nclass A extends Base {}`)).toBe("TypeError: Class extends value does not have valid prototype property 5");
+  expect(await failure(`const lib = { Base: function () {} };\nlib.Base.prototype = undefined;\nclass A extends lib.Base {}`)).toBe("TypeError: Class extends value does not have valid prototype property undefined");
+});

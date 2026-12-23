@@ -640,6 +640,7 @@
     "invalid 'instanceof' right operand": "TypeError",
     "operand 'prototype' property is not an object": "TypeError",
     "parent class must be constructor": "TypeError",
+    "parent prototype must be an object or null": "TypeError",
     "cannot read property of undefined": "TypeError",
     "cannot read property of null": "TypeError",
     "invalid brand on object": "TypeError",
