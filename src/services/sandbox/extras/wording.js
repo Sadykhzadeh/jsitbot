@@ -613,6 +613,25 @@
     return found;
   }
 
+  // The object that this stands for in a method or a constructor, from the call that led to the error.
+  function thisValue(tokens, index) {
+    const around = functionsAround(tokens, index);
+    let owner = around.length - 1;
+    while (owner >= 0 && around[owner].arrow) owner--;
+    const running = owner < 0 ? undefined : runningFunction(around[owner]);
+    const call = running === undefined ? undefined : callOf(running);
+    if (call === undefined) return undefined;
+    const { callerLevel } = running;
+    const { at } = call;
+    const { start, calls, news } = chainBefore(tokens, at);
+    const from = start - news;
+    if (news === 1 && calls === 0) return atLevel(callerLevel, () => instanceOf(tokens, from, isMark(tokens, at, "(") ? tokens[at].close + 1 : at));
+    // A method of what new has just made.
+    if (news === 1 && calls === 1 && isMark(tokens, at - 2, ".")) return atLevel(callerLevel, () => instanceOf(tokens, from, at - 2));
+    const found = atLevel(callerLevel, () => (tokens[start].text === "super" && call.through === undefined && at <= start + 3 ? thisValue(tokens, start) : receiverOf(call)));
+    return found === undefined || isKey(found.value) ? undefined : found;
+  }
+
   // The functions around the token at index, the innermost last.
   function functionsAround(tokens, index) {
     const found = [];
@@ -636,7 +655,7 @@
       const holder = isMark(tokens, before, "=") || isMark(tokens, before, ":") ? tokens[before - 1] : undefined;
       // A getter and a setter are called without a call in the program.
       const accessor = before >= 0 && (tokens[before].text === "get" || tokens[before].text === "set");
-      found[found.length] = { start, params, body, end, accessor, name: named ? text : holder === undefined || holder.kind !== NAME ? undefined : holder.text };
+      found[found.length] = { start, params, body, end, arrow: isMark(tokens, body - 1, "=>"), accessor, name: named ? text : holder === undefined || holder.kind !== NAME ? undefined : holder.text };
     }
     read.functions = found;
     return found;
@@ -809,8 +828,8 @@
       return kept === undefined || isKey(kept.value) ? kept : { value: kept.value, made: true };
     }
     if (token.kind === NAME) {
-      if (token.text === "this" || token.text === "super" || isOperatorWord(tokens, from)) return undefined;
-      found = nameValue(tokens, token.text, from);
+      if (token.text === "super" || isOperatorWord(tokens, from)) return undefined;
+      found = token.text === "this" ? thisValue(tokens, from) : nameValue(tokens, token.text, from);
     } else if (token.kind === MARK && token.close >= 0) {
       at = token.close + 1;
       if (token.text === "(") found = valueOf(tokens, from + 1, token.close);
