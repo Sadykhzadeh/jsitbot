@@ -71,9 +71,6 @@
   const toObject = Object;
   const NativeArray = Array;
   const NativeMap = Map;
-  const NativeError = Error;
-  const NativeTypeError = TypeError;
-  const NativeSyntaxError = SyntaxError;
   const MAX_SAFE_INTEGER = Number.MAX_SAFE_INTEGER;
   const nativeGetOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
   // A descriptor is made fresh for each call, so it can lose its prototype: a get, set or value
@@ -124,6 +121,68 @@
   const weakMapGet = uncurry(WeakMap.prototype.get);
   const weakMapHas = uncurry(WeakMap.prototype.has);
   const weakMapSet = uncurry(WeakMap.prototype.set);
+
+  // The first line that this runtime has put before the frames of a stack, by its error. It is
+  // not a frame, and what it says can look like one.
+  const stackHeads = new WeakMap();
+  // The engine leaves that line out: the stack of an error is only its frames. In Node it opens
+  // with the name and the message, which is what a program that prints error.stack is after, so
+  // each class of errors is put behind a function that adds them. An error the engine throws
+  // itself does not come through here and has only its frames.
+  const errorTextOf = uncurry(Error.prototype.toString);
+  const reflectConstruct = Reflect.construct;
+  const errorClasses = [];
+  function openStack(error, name) {
+    let stack = error.stack;
+    if (typeof stack !== "string") return error;
+    // The frames of the function that made the error, which is the first that is not a built-in, are not the program's.
+    let end = 0;
+    for (let native = true; native; ) {
+      const next = stringIndexOf(stack, "\n", end);
+      const frame = stringSlice(stack, end, next === -1 ? stack.length : next);
+      native = next !== -1 && stringIndexOf(frame, "(native)") !== -1;
+      end = next === -1 ? stack.length : next + 1;
+    }
+    let to = stack.length;
+    if (to > end && stack[to - 1] === "\n") to--;
+    let head = name;
+    try {
+      head = errorTextOf(error);
+    } catch (ignored) {
+      // The name of a class can be a getter that wants more than what is there yet.
+    }
+    head += "\n";
+    stack = stringSlice(stack, end, to);
+    weakMapSet(stackHeads, error, head);
+    error.stack = head + stack;
+    return error;
+  }
+  function wrapErrorClass(name) {
+    const Native = globalThis[name];
+    const Wrapped = {
+      [name]: function () {
+        return openStack(new.target === undefined ? reflectApply(Native, undefined, arguments) : reflectConstruct(Native, arguments, new.target), name);
+      },
+    }[name];
+    nativeDefineOwn(Wrapped, "length", { value: Native.length, configurable: true });
+    nativeDefineOwn(Wrapped, "prototype", { value: Native.prototype, writable: false, enumerable: false, configurable: false });
+    nativeDefineOwn(Native.prototype, "constructor", { value: Wrapped, writable: true, enumerable: false, configurable: true });
+    nativeDefineOwn(globalThis, name, { value: Wrapped, writable: true, enumerable: false, configurable: true });
+    if (name !== "Error") setPrototypeOf(Wrapped, errorClasses[0]);
+    errorClasses[errorClasses.length] = Wrapped;
+  }
+  wrapErrorClass("Error");
+  wrapErrorClass("AggregateError");
+  wrapErrorClass("EvalError");
+  wrapErrorClass("RangeError");
+  wrapErrorClass("ReferenceError");
+  wrapErrorClass("SyntaxError");
+  wrapErrorClass("TypeError");
+  wrapErrorClass("URIError");
+  const NativeError = Error;
+  const NativeTypeError = TypeError;
+  const NativeSyntaxError = SyntaxError;
+
   const setForEach = uncurry(Set.prototype.forEach);
   const mapSize = uncurry(getOwnPropertyDescriptor(Map.prototype, "size").get);
   const setSize = uncurry(getOwnPropertyDescriptor(Set.prototype, "size").get);
@@ -629,9 +688,6 @@
   let codeWording;
   const regExpExec = uncurry(RegExp.prototype.exec);
   const toCharacters = Array.from;
-  // The first line that this runtime has put before the frames of a stack, by its error. It is
-  // not a frame, and what it says can look like one.
-  const stackHeads = new WeakMap();
   // Node prints a copy that structuredClone made with the header of the original's stack, so
   // it keeps the name the original had there, by its copy.
   const clonedNames = new WeakMap();
@@ -4309,6 +4365,7 @@
   }.toString;
   Object.defineProperty(Function.prototype, "toString", { value: functionSource, writable: true, configurable: true, enumerable: false });
 
+  for (let i = 0; i < errorClasses.length; i++) markBuiltIn(errorClasses[i], false);
   collectBuiltInNames();
 
   return { finish, fail, advance, fire, uncaught, source: setSource };
