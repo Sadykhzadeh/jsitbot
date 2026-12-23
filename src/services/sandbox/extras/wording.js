@@ -1,10 +1,10 @@
-// The names Node gives to some errors that the engine words without them: the callee
-// of a call that is not a function or a constructor, the value that is not iterable,
-// the constant of an assignment to a const, and the null or undefined given to
-// Object.keys and the like. Evaluated the first time such an error is printed; see
-// wordingOf in guest.js. The names are read from the line of the code the error was
-// thrown from, which the host gave the guest. Where the line does not say which name
-// it is, the engine's wording stays.
+// What Node says of an error that the engine words without it: the callee of a call that is
+// not a function, the value that is not iterable, the argument that a built-in did not take,
+// the property and the object of a write that failed. Evaluated the first time such an error
+// is printed; see wordingOf in guest.js. It is read from the program, which the host gave the
+// guest, at the place in it that the stack of the error has: first the tokens there, then
+// what they are written as and, for the messages with a value, what they are worth. Where the
+// program does not show it, the engine's wording stays.
 (function (register, seed, host) {
   "use strict";
 
@@ -29,40 +29,6 @@
 
   function matches(pattern, text) {
     return exec(pattern, text) !== null;
-  }
-
-  function countOf(text, search) {
-    let count = 0;
-    let at = indexOf(text, search, 0);
-    while (at !== -1) {
-      count++;
-      at = indexOf(text, search, at + search.length);
-    }
-    return count;
-  }
-
-  function lineOf(text, number) {
-    let start = 0;
-    for (let i = 1; i < number; i++) {
-      const next = indexOf(text, "\n", start);
-      if (next === -1) return undefined;
-      start = next + 1;
-    }
-    const end = indexOf(text, "\n", start);
-    return end === -1 ? slice(text, start) : slice(text, start, end);
-  }
-
-  // The code line an error was thrown from, and the column it was thrown at (0 when
-  // the stack does not give one). Undefined when the stack does not say.
-  function codeLine(error) {
-    const where = host.where(error);
-    const colon = indexOf(where, ":");
-    const line = +(colon === -1 ? where : slice(where, 0, colon));
-    if (!(line >= 1)) return undefined;
-
-    const text = lineOf(host.source(), line);
-    if (text === undefined) return undefined;
-    return { text, column: colon === -1 ? 0 : +slice(where, colon + 1) };
   }
 
   // The name of the native function the first frame of an error is in, or undefined when the first frame is a program's.
@@ -1666,7 +1632,7 @@
   }
 
   // The Reflect methods whose target must be an object. Object.getPrototypeOf gives null and undefined a different message,
-  // and takes any other value. The line has to call the method by one of the two names, once.
+  // and takes any other value.
   const REFLECT_TARGETS = " getPrototypeOf has isExtensible ownKeys get set deleteProperty getOwnPropertyDescriptor preventExtensions ";
   // A property set on a value that is no object, in strict code.
   function primitiveTarget(error) {
@@ -1691,13 +1657,9 @@
     if (named !== undefined) return named;
     const method = nativeMethod(error);
     if (method === undefined || indexOf(REFLECT_TARGETS, " " + method + " ", 0) === -1) return undefined;
-    const line = codeLine(error);
-    if (line === undefined) return undefined;
-    const reflect = countOf(line.text, "Reflect." + method + "(");
-    const object = countOf(line.text, "Object." + method + "(");
-    if (reflect === 1 && object === 0) return "Reflect." + method + " called on non-object";
-    if (object === 1 && reflect === 0 && method === "getPrototypeOf") return "Cannot convert undefined or null to object";
-    return undefined;
+    const owner = call === undefined ? undefined : ownerOf(call);
+    if (owner === "Reflect") return "Reflect." + method + " called on non-object";
+    return owner === "Object" && method === "getPrototypeOf" ? "Cannot convert undefined or null to object" : undefined;
   }
 
   // The message Node gives an error that the engine words without the name, or
@@ -1727,10 +1689,10 @@
       if (message === "operand 'prototype' property is not an object") return prototypeWording(error);
       if (indexOf(message, READ_WITHOUT_KEY) === 0) return indexWording(error, message);
       if (indexOf(message, NOT_ITERABLE_READ) === 0 && nativeMethod(error) === "groupBy") {
-        // Object.groupBy and Map.groupBy say what they were called on, and the line names which of them it was.
-        const line = codeLine(error);
-        const owners = line === undefined ? 0 : countOf(line.text, "Map.groupBy(") + countOf(line.text, "Object.groupBy(");
-        if (owners === 1) return (countOf(line.text, "Map.groupBy(") === 1 ? "Map" : "Object") + ".groupBy called on null or undefined";
+        // Object.groupBy and Map.groupBy say what they were called on.
+        const call = builtInCall(error);
+        const owner = call === undefined ? undefined : ownerOf(call);
+        if (owner === "Map" || owner === "Object") return owner + ".groupBy called on null or undefined";
         return undefined;
       }
       if (message === NOT_ITERABLE || indexOf(message, NOT_ITERABLE_READ) === 0) {

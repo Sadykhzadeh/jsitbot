@@ -51,3 +51,19 @@ describe("a first argument of the wrong kind is said by the built-in it was give
     });
   }
 });
+
+// Each row is a program and the message Node 26.15 has for it.
+const CALLS: Array<[string, string]> = [
+  [`Reflect.has(\n  1,\n  "a",\n)`, "Reflect.has called on non-object"],
+  [`const m = 1; Reflect.ownKeys(m); // Reflect.ownKeys(m)`, "Reflect.ownKeys called on non-object"],
+  [`const a = Reflect.get({}, "a"), b = Reflect.get(a, "b")`, "Reflect.get called on non-object"],
+  [`const by = (x) => x;\nObject.groupBy([], by); Object.groupBy(null, by)`, "Object.groupBy called on null or undefined"],
+];
+
+describe("the method is named when the line has two calls of it, or the call has more than one line", () => {
+  for (const [code, message] of CALLS) {
+    test(code, async () => {
+      expect(await failure(code)).toBe(`TypeError: ${message}`);
+    });
+  }
+});
