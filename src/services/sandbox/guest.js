@@ -621,6 +621,7 @@
     "not a constructor": "TypeError",
     "value is not iterable": "TypeError",
     "cannot convert to object": "TypeError",
+    "invalid 'in' operand": "TypeError",
     "cannot read property of undefined": "TypeError",
     "cannot read property of null": "TypeError",
     "invalid brand on object": "TypeError",

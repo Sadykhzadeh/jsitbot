@@ -789,6 +789,38 @@
     return callee === undefined ? undefined : callee + (constructs ? NOT_A_CONSTRUCTOR : " is not a function");
   }
 
+  // The operand on each side of the operator at index, with where it starts and ends. Undefined for a side where another
+  // operator binds its operands first, whose result is not known.
+  function operandsOf(tokens, index) {
+    const level = LEVELS[tokens[index].text];
+    const binds = (at) => tokens[at] !== undefined && (LEVELS[tokens[at].text] > level || (matches(PREFIX, tokens[at].text) && !endsOperand(tokens, at)));
+    const chain = chainBefore(tokens, index);
+    const left = chain === undefined || chain.news > 0 || binds(chain.start - 1) ? undefined : { from: chain.start, to: index };
+    let end = index + 1;
+    if (tokens[end] === undefined || binds(end)) return { left, right: undefined };
+    end = after(tokens, end);
+    while (isMark(tokens, end, ".") || isMark(tokens, end, "[") || isMark(tokens, end, "(")) end = isMark(tokens, end, ".") ? end + 2 : after(tokens, end);
+    return { left, right: binds(end) ? undefined : { from: index + 1, to: end } };
+  }
+
+  // The operator that an error was thrown from, with the boxes of its operands, or undefined when the engine puts the
+  // error somewhere else.
+  function operatorAt(error, word) {
+    const at = nativeMethod(error) === undefined ? thrownAt(error) : undefined;
+    const { tokens } = program();
+    if (at === undefined || at === tokens.length || tokens[at].text !== word || endsOperand(tokens, at)) return undefined;
+    const { left, right } = operandsOf(tokens, at);
+    return { left: left === undefined ? undefined : valueOf(tokens, left.from, left.to), right: right === undefined ? undefined : valueOf(tokens, right.from, right.to) };
+  }
+
+  // The in operator looked for a key in something that is no object.
+  function inWording(error) {
+    const operator = operatorAt(error, "in");
+    if (operator === undefined || operator.left === undefined || operator.right === undefined) return undefined;
+    if (!isKey(operator.left.value) || isObject(operator.right.value)) return undefined;
+    return "Cannot use 'in' operator to search for '" + keyText(operator.left.value) + "' in " + keyText(operator.right.value);
+  }
+
   // The built-ins that ran between the place in the program an error was thrown from and the error, the one that threw it
   // first. The frames of the sandbox are left out, with the apply it calls the engine's method through. Undefined when
   // the stack has no place in the program.
@@ -1620,6 +1652,7 @@
         if (message === NOT_A_CONSTRUCTOR) return "(intermediate value)" + message;
         return callbackWording(error);
       }
+      if (message === "invalid 'in' operand") return inWording(error);
       if (indexOf(message, READ_WITHOUT_KEY) === 0) return indexWording(error, message);
       if (indexOf(message, NOT_ITERABLE_READ) === 0 && nativeMethod(error) === "groupBy") {
         // Object.groupBy and Map.groupBy say what they were called on, and the line names which of them it was.
