@@ -15,9 +15,17 @@ const CALLED_METHOD = /\.([\p{L}\d$_]+)\s*\(/gu;
 const DECLARED_NAME = /(?<![\p{L}\d$_.])(?:const|let|var|function)\s+([\p{L}\d$_]+)/gu;
 const FIRST_WORD = /(?:^|[;{}])[ \t]*(\p{L}+)/gu;
 
-/** The form in which names that differ only in their capital letters are the same. */
+// The Cyrillic letters that look like Latin ones, and those, in the same order.
+const CYRILLIC = "\u0430\u0435\u043E\u0440\u0441\u0443\u0445\u0456\u0458\u0455\u0410\u0412\u0415\u041A\u041C\u041D\u041E\u0420\u0421\u0422\u0423\u0425\u0406\u0408\u0405";
+const LATIN = "aeopcyxijsABEKMHOPCTYXIJS";
+
+function inLatin(name: string): string {
+  return Array.from(name, (letter) => LATIN[CYRILLIC.indexOf(letter)] ?? letter).join("");
+}
+
+/** The form in which names that differ only in their capital or Cyrillic letters are the same. */
 function folded(name: string): string {
-  return name.toLowerCase();
+  return inLatin(name).toLowerCase();
 }
 
 function byFolded(names: Iterable<string>): Map<string, string> {
@@ -28,10 +36,11 @@ const KNOWN_KEYWORDS = byFolded(KEYWORDS);
 const KNOWN_METHODS = byFolded(METHODS);
 
 /**
- * A hint for an error that comes from capital letters: a phone starts a message
- * with one, so `const` is sent as `Const`, and a name is written in one way
- * where it is declared and in another where it is used. `source` is the line
- * the error is on.
+ * A hint for an error that comes from letters that are almost right. A phone
+ * starts a message with a capital one, so `const` is sent as `Const`, a name is
+ * written in one way where it is declared and in another where it is used, and
+ * on a keyboard with two alphabets some letters of both look the same. `source`
+ * is the line the error is on.
  */
 export function spellingHint(error: string, code: string, source: string): string | undefined {
   let words: string[] = [];
@@ -50,9 +59,13 @@ export function spellingHint(error: string, code: string, source: string): strin
 
   for (const word of words) {
     const meant = known.get(folded(word));
-    if (meant && meant !== word) {
-      return `Hint: capital letters matter in JavaScript: it is ${meant}, not ${word}.`;
+    if (!meant || meant === word) {
+      continue;
     }
+    if (inLatin(meant) === inLatin(word)) {
+      return `Hint: a letter in ${word} is Cyrillic in one place and Latin in another. They look the same and make two names.`;
+    }
+    return `Hint: capital letters matter in JavaScript: it is ${meant}, not ${word}.`;
   }
   return undefined;
 }

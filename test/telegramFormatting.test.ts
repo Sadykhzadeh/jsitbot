@@ -648,6 +648,17 @@ describe("names that are spelled almost right", () => {
     }
   });
 
+  test("a word with a Cyrillic letter that looks like a Latin one is named", async () => {
+    for (const [code, written] of [
+      ["\u0441onsole.log(1)", "\u0441onsole"],
+      ["\u0441onst a = 1", "\u0441onst"],
+      ["const \u0430 = 1;\na", "a"],
+      ["[1].m\u0430p((n) => n)", "m\u0430p"],
+    ]) {
+      expect(await answerTo(code)).toContain(`Hint: a letter in ${written} is Cyrillic in one place and Latin in another.`);
+    }
+  });
+
   test("another error in code that has such a word gets no hint", async () => {
     for (const code of ["const text = 'For you';\nlet b = ;", "nothing.like(it)", "({}).map((n) => n)", "[].nothing()", "class User {}\nuser", "try { null.a } catch (e) { error }", "let a = 1; let a = 2", "const Return = 1; Return.x.y"]) {
       expect(await answerTo(code)).not.toContain("Hint");
