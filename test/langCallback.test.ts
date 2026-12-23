@@ -1,0 +1,57 @@
+import { describe, expect, test } from "bun:test";
+
+import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
+
+const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
+
+async function failure(code: string): Promise<string> {
+  const result = await sandbox.execute(code);
+
+  return result.ok ? `ok: ${result.result}` : result.error;
+}
+
+// Each row is a program and what Node 26.15 says is not a function in it.
+const CALLBACKS: Array<[string, string]> = [
+  [`[1].map(3)`, "number 3"],
+  [`[1].forEach("x")`, `string "x"`],
+  [`[1].filter({})`, "object"],
+  [`[1].find(null)`, "object null"],
+  [`[1].every()`, "undefined"],
+  [`[1].some(true)`, "boolean true"],
+  [`[].reduce(5)`, "number 5"],
+  [`[1].reduceRight([1, 2])`, "object"],
+  [`[1].flatMap(5n)`, "bigint"],
+  [`[1].findLast(-1.50)`, "number -1.5"],
+  [`[1].findIndex(/a/)`, "object"],
+  [`Array.from([1], 5)`, "number 5"],
+  [`new Set([1]).forEach(5)`, "number 5"],
+  [`new Map([[1, 1]]).forEach()`, "undefined"],
+  [`[1].values().map("x")`, `string "x"`],
+  [`Array.prototype.map.call([1], 5)`, "number 5"],
+  // A name of the top of the program, a property of one, and a constant of a function.
+  [`let callback;\n[1].map(callback)`, "undefined"],
+  [`const utils = { double: (x) => x * 2 };\n[1].map(utils.dubble)`, "undefined"],
+  [`const names = ["a", "b"];\nnames.forEach(names[1])`, `string "b"`],
+  [`const run = (list) => {\n  const limit = 5;\n  const kept = list.filter(limit);\n};\nrun([1])`, "number 5"],
+];
+
+describe("a built-in given something else than a function says what it was given", () => {
+  for (const [code, given] of CALLBACKS) {
+    test(code, async () => {
+      expect(await failure(code)).toBe(`TypeError: ${given} is not a function`);
+    });
+  }
+
+  test("keeps the engine's wording for a value the program does not show", async () => {
+    // The result of a call, a parameter, and the arguments that one built-in gives to another.
+    expect(await failure(`const log = () => {};\n[1].forEach(log("x"))`)).toBe("TypeError: not a function");
+    expect(await failure(`const f = (cb) => [1].map(cb);\nf(5)`)).toBe("TypeError: not a function");
+    expect(await failure(`const cb = 1; const f = (cb) => [1].map(cb);\nf("x")`)).toBe("TypeError: not a function");
+    expect(await failure(`[[1]].map(Array.prototype.map.call, Array.prototype.map)`)).toBe("TypeError: not a function");
+  });
+
+  test("does not name a value that has become a function since", async () => {
+    const result = await sandbox.execute(`let cb;\ntry { [1].map(cb) } catch (e) { cb = () => 1; console.log(e) }`);
+    expect(result.logs).toEqual(["TypeError: not a function"]);
+  });
+});

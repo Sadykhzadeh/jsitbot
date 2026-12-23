@@ -669,6 +669,7 @@
     }
     if (name === "TypeError" && (message === "not a function" || message === " is not a constructor" || message === "not a constructor" || endsWith(message, " is not a constructor") || message === "value is not iterable" || startsWith(message, "cannot read property 'Symbol.iterator' of ") || message === "cannot read property of undefined" || message === "cannot read property of null" || message === "cannot convert to object" || endsWith(message, "' is read-only") || (startsWith(message, "private class field '") && endsWith(message, "' does not exist")) || message === "invalid brand on object" || message === "object is not extensible" || message === "no setter for property" || message === "could not delete property" || message === "not an object" || message === "property is not configurable")) {
       if (codeWording === undefined) codeWording = evalExtra("wording")(registerInspector, [seed0, seed1, seed2, seed3], {
+        file: FILE,
         where: whereOf,
         source: () => sourceText,
         read: indirectEval,

@@ -803,6 +803,64 @@
     return callee === undefined ? undefined : callee + (constructs ? NOT_A_CONSTRUCTOR : " is not a function");
   }
 
+  // The built-ins that ran between the place in the program an error was thrown from and the error, the one that threw it
+  // first. The frames of the sandbox are left out, with the apply it calls the engine's method through. Undefined when
+  // the stack has no place in the program.
+  function builtInsOf(error) {
+    const stack = error.stack;
+    if (typeof stack !== "string") return undefined;
+    const names = [];
+    for (let start = 0; start < stack.length; ) {
+      const next = indexOf(stack, "\n", start);
+      const end = next === -1 ? stack.length : next;
+      const frame = slice(stack, start, end);
+      if (indexOf(frame, "(" + host.file + ":") !== -1) return names;
+      if (indexOf(frame, " (native)") !== -1) names[names.length] = slice(frame, indexOf(frame, "at ") + 3, indexOf(frame, " (native)"));
+      else if (names.length > 0 && names[names.length - 1] === "apply") names.length--;
+      start = end + 1;
+    }
+    return undefined;
+  }
+
+  // The call of the program that a built-in threw an error in: its method, its arguments, and call or apply when it was
+  // called through that. Undefined when a built-in called it, whose arguments the program does not show.
+  function builtInCall(error) {
+    const names = builtInsOf(error);
+    if (names === undefined || names.length === 0 || (names.length > 1 && (names.length > 2 || (names[1] !== "call" && names[1] !== "apply")))) return undefined;
+    const at = thrownAt(error);
+    if (at === undefined) return undefined;
+    const { tokens } = program();
+    const parts = isMark(tokens, at, "(") ? partsOf(tokens, at) : [];
+    for (let i = 0; i < parts.length; i++) if (isMark(tokens, parts[i].from, "...")) return undefined;
+    return { method: names[0], through: names[1], tokens, at, parts };
+  }
+
+  // The box of the argument at a position, or undefined when it is not known.
+  function argumentOf(call, position) {
+    if (call.through === "apply") return undefined;
+    const part = call.parts[call.through === undefined ? position : position + 1];
+    return part === undefined ? { value: undefined } : valueOf(call.tokens, part.from, part.to);
+  }
+
+  // A value as V8 writes it with its type: number 5, string "x", object null, object.
+  function typedText(value) {
+    if (value === undefined) return "undefined";
+    if (value === null) return "object null";
+    if (typeof value === "string") return 'string "' + value + '"';
+    return typeof value + (typeof value === "number" || typeof value === "boolean" ? " " + String(value) : "");
+  }
+
+  // Which argument is the callback of a built-in that takes one.
+  const CALLBACK = { __proto__: null, map: 0, forEach: 0, filter: 0, some: 0, every: 0, find: 0, findIndex: 0, findLast: 0, findLastIndex: 0, flatMap: 0, reduce: 0, reduceRight: 0, from: 1 };
+
+  // What a built-in was given in place of a function.
+  function callbackWording(error) {
+    const call = builtInCall(error);
+    const position = call === undefined ? undefined : CALLBACK[call.method];
+    const given = position === undefined ? undefined : argumentOf(call, position);
+    return given === undefined || typeof given.value === "function" ? undefined : typedText(given.value) + " is not a function";
+  }
+
   // The engine names an assignment to a const as a read-only name, which a frozen
   // property gives too in strict code. The name is a constant only when the line is
   // plain code and assigns it exactly once as a bare name, and nothing on the line
@@ -1368,7 +1426,7 @@
         const named = calleeWording(error);
         if (named !== undefined) return named;
         if (message === NOT_A_CONSTRUCTOR) return "(intermediate value)" + message;
-        return undefined;
+        return callbackWording(error);
       }
       if (indexOf(message, READ_WITHOUT_KEY) === 0) return indexWording(error, message);
       if (indexOf(message, NOT_ITERABLE_READ) === 0 && nativeMethod(error) === "groupBy") {
