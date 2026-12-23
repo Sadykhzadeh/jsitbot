@@ -743,6 +743,44 @@ describe("brackets that do not match", () => {
   });
 });
 
+describe("a program in another language", () => {
+  const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
+  const answerTo = async (code: string) => formatExecutionMessage(await sandbox.execute(code), code).text;
+
+  test("is told that only JavaScript runs", async () => {
+    for (const code of [
+      "def f(x):\n    return x\nprint(f(1))",
+      "for i in range(10):\n    print(i)",
+      "import math\nprint(math.pi)",
+      "from math import sqrt\nsqrt(4)",
+      "print 'x'",
+      "#include <stdio.h>\nint main() { return 0; }",
+      'cout << "x" << endl;',
+      'System.out.println("x");',
+      'Console.WriteLine("x");',
+      "package main\nfunc main() {}",
+      "fn main() {}",
+      "<?php echo 1;",
+      "SELECT name FROM users WHERE id = 1",
+    ]) {
+      expect(await answerTo(code)).toContain("Hint: this looks like another language");
+    }
+  });
+
+  test("JavaScript and TypeScript that fail are not", async () => {
+    for (const code of [
+      "import fs from 'fs'",
+      "class A { int = 1; print = 'x' }\nlet b = ;",
+      "label:\nfor (const x of [1]) { continue label }\nlet b = ;",
+      "const f = (a: number): void => {}\nlet b = ;",
+      "abstract class A { public static make(): A { return null! } }\nlet b = ;",
+      "throw new SyntaxError('def f')",
+    ]) {
+      expect(await answerTo(code)).not.toContain("another language");
+    }
+  });
+});
+
 describe("an HTML page", () => {
   const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 

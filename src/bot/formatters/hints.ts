@@ -47,6 +47,34 @@ const MATH_NAME = /^(?:sqrt|cbrt|pow|abs|floor|ceil|round|trunc|sign|min|max|ran
 const LOAD_ERROR = /^ReferenceError: could not load module /;
 const LOAD_HINT = "Hint: the sandbox has no modules or packages to import.";
 
+// How lines of Python, C, Java, C#, Go, Rust, PHP, Ruby and SQL begin that no line of JavaScript does.
+const OTHER_LANGUAGE = new RegExp(
+  [
+    "def \\w+",
+    "elif\\b",
+    "(?:if|for|while|class) [^({\\n][^{\\n]*:[ \\t]*$",
+    "from [\\w.]+ import\\b",
+    "import [\\w.]+;?[ \\t]*$",
+    "(?:print|echo|puts) [\"']",
+    "#include\\b",
+    "(?:std::)?cout *<<",
+    "(?:int|void|char|double|float|bool|String) \\w+ ?[=;(]",
+    "public (?:static )?(?:class|void|int|String)\\b",
+    "System\\.out\\.",
+    "Console\\.(?:Write|Read)",
+    "using [\\w.]+;",
+    "package \\w+;?[ \\t]*$",
+    "func \\w+\\(",
+    "fn \\w+",
+    "<\\?php\\b",
+    "(?:SELECT|INSERT INTO|UPDATE|DELETE FROM|CREATE TABLE) \\S",
+  ]
+    .map((line) => `^[ \\t]*${line}`)
+    .join("|"),
+  "m",
+);
+const OTHER_LANGUAGE_HINT = "Hint: this looks like another language, and only JavaScript and TypeScript run here.";
+
 // A whole page starts with one of these, and what is in it reads as JSX.
 const PAGE_START = /^\s*<(?:!doctype|html|head|body|script|style)\b/i;
 const HTML_HINT = "Hint: this is HTML, and only JavaScript runs here. Send what is between <script> and </script>.";
@@ -79,6 +107,10 @@ export function errorHint(execution: SandboxExecutionFailure, code: string): str
   if (/^SyntaxError: unexpected character/.test(execution.error) && LOOKALIKE_CHARACTERS.test(code)) {
     return LOOKALIKE_HINT;
   }
+  const name = UNDEFINED_NAME.exec(execution.error)?.[1];
+  if ((isSyntaxError || /^(?:System|Console|cout|std)$/.test(name ?? "")) && OTHER_LANGUAGE.test(code)) {
+    return OTHER_LANGUAGE_HINT;
+  }
   if (MODULE_ERROR.test(execution.error) && MODULE_STATEMENT.test(code)) {
     return MODULE_HINT;
   }
@@ -106,14 +138,13 @@ export function errorHint(execution: SandboxExecutionFailure, code: string): str
       return brackets;
     }
   }
-  const name = UNDEFINED_NAME.exec(execution.error)?.[1] ?? "";
   // One that is not called may as well be a variable that was forgotten.
-  if (MATH_NAME.test(name) && (name === "PI" || new RegExp(`(?<![\\w$.])${name}\\s*\\(`).test(source))) {
+  if (name && MATH_NAME.test(name) && (name === "PI" || new RegExp(`(?<![\\w$.])${name}\\s*\\(`).test(source))) {
     return `Hint: in JavaScript it is Math.${name}.`;
   }
 
   return (
-    HINT_OF_NAME.get(name) ??
+    HINT_OF_NAME.get(name ?? "") ??
     spellingHint(execution.error, code, source)
   );
 }
