@@ -338,6 +338,13 @@ function severalLoopVariables({ tokens, at }: Stop): string | undefined {
   return tokens[at]?.text === "," && loop ? `Invalid left-hand side in for-${loop} loop: Must have a single binding.` : undefined;
 }
 
+/** What stands after a rest parameter, or as its default value. */
+function afterRest({ tokens, at }: Stop): string | undefined {
+  if (tokens[lastBefore(tokens, at, (token) => /^(?:,|\.\.\.)$/.test(token.text))]?.text !== "...") return undefined;
+  if (tokens[at]?.text === ",") return "Rest parameter must be last formal parameter";
+  return tokens[at]?.text === "=" ? "Rest parameter may not have a default initializer" : undefined;
+}
+
 /** The messages that are not about one token that does not belong, and what Node says instead. */
 const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | undefined)]> = [
   [/^break must be inside loop or switch$/, "Illegal break statement"],
@@ -383,6 +390,8 @@ const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | unde
   [/^expecting catch or finally$/, "Missing catch or finally after try"],
   [/^line terminator not allowed after throw$/, "Illegal newline after throw"],
   [/^expected '}' after template expression$/, "Missing } in template expression"],
+  [/^expecting '\)'$/, afterRest],
+  [/^(?:assignment rest property must be last|rest element must be the last one)$/, "Rest element must be last element"],
 ];
 
 /**

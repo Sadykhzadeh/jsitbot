@@ -282,3 +282,10 @@ rows("a statement or a template that is not finished", [
   ["throw\nnew Error()", "Illegal newline after throw", "2:1"],
   ["`abc ${a b}`", "Missing } in template expression", "1:10"],
 ]);
+
+rows("something after a rest element", [
+  ["function f(...a, b) {}", "Rest parameter must be last formal parameter", "1:16"],
+  ["function f(...a = []) {}", "Rest parameter may not have a default initializer", "1:17"],
+  ["let {...a, b} = c", "Rest element must be last element", "1:10"],
+  ["let [...a, b] = c", "Rest element must be last element", "1:10"],
+]);
