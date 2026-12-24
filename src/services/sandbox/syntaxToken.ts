@@ -318,6 +318,19 @@ function wrongMember({ tokens, at }: Stop): Wording | undefined {
   return { text, offset: tokens[index].start };
 }
 
+/** A getter that takes a value, or a setter that does not take one. */
+function wrongAccessor({ tokens, at }: Stop): string | undefined {
+  const kind = tokens[lastBefore(tokens, at, (token, index) => /^[gs]et$/.test(token.text) && tokens[index + 1]?.text !== "(")]?.text;
+  if (kind === "get") return "Getter must not have any formal parameters.";
+  return kind === "set" ? "Setter must have exactly one formal parameter." : undefined;
+}
+
+/** `{ a = 1 }`, which is a pattern and not an object. */
+function valueWithEqualsSign({ tokens, at }: Stop): string | undefined {
+  const brace = openBefore(tokens, at);
+  return tokens[at]?.text === "=" && tokens[brace]?.text === "{" && braceKind(tokens, brace) === "object" ? "Invalid shorthand property initializer" : undefined;
+}
+
 /** The messages that are not about one token that does not belong, and what Node says instead. */
 const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | undefined)]> = [
   [/^break must be inside loop or switch$/, "Illegal break statement"],
@@ -353,6 +366,9 @@ const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | unde
   [/^(?:lexical|function|class) declarations can't appear in single-statement context$/, declarationAsStatement],
   [/^invalid (?:method|field) name$/, wrongMember],
   [/^return in a static initializer block$/, "Illegal return statement"],
+  [/^invalid number of arguments for getter or setter$/, wrongAccessor],
+  [/^duplicate __proto__ property name$/, "Duplicate __proto__ fields are not allowed in object literals"],
+  [/^expecting '}'$/, valueWithEqualsSign],
 ];
 
 /**

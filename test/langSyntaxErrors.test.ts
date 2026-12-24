@@ -257,3 +257,10 @@ rows("a member of a class that may not have its name", [
   ["class A { static prototype() {} }", "Classes may not have a static property named 'prototype'", "1:18"],
   ["class A { static { return 1 } }", "Illegal return statement", "1:20"],
 ]);
+
+rows("a mistake in an object literal or an accessor", [
+  ["let o = { a = 1 }", "Invalid shorthand property initializer", "1:13"],
+  ["let o = { __proto__: 1, __proto__: 2 }", "Duplicate __proto__ fields are not allowed in object literals", "1:38"],
+  ["let o = { get a(x) { } }", "Getter must not have any formal parameters.", "1:18"],
+  ["class A { get x() {} set x() {} }", "Setter must have exactly one formal parameter.", "1:28"],
+]);
