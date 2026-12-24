@@ -95,3 +95,12 @@ test("an await at the top level is not blamed for a mistake after it", async () 
     expect(await failure(code), code).not.toContain("await is only valid");
   }
 });
+
+rows("a mistake in code that awaits is worded like any other", [
+  ["async function f() { await 1; a b }", "Unexpected identifier 'b'", "1:33"],
+  ["async function f() { await 1 }\nif x > 1 {}", "Unexpected identifier 'x'", "2:4"],
+  ["async function f() { await 1 }\nlet class = 1", "Unexpected token 'class'", "2:5"],
+  ["async function f() { await 1 }\nlet xs = [1 2]", "Unexpected number", "2:13"],
+  ["async function f() { await 1 }\nconsole.log(a b)", "missing ) after argument list", "2:15"],
+  ["// await\na b", "Unexpected identifier 'b'", "2:3"],
+]);

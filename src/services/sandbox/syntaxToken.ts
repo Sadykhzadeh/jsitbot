@@ -193,9 +193,9 @@ export function unexpectedToken(code: string, offset: number, message: string): 
   if (!AT_A_TOKEN.test(message) && !inExpression) return undefined;
   const stop = stopAt(code, offset, message);
   const { tokens, at } = stop;
-  // The engine reads code with an await in it a second time as the body of a function, and
-  // the place it reports may be the first reading's.
-  if (/\bawait\b/.test(code)) return undefined;
+  // An await at the top level is right, and the engine reads such code a second time as the
+  // body of a function: this is the place of the await, and what is wrong comes after it.
+  if (awaitTakenForName(stop) !== -1) return undefined;
   // The engine names the token itself here, and the code at the place is the same token.
   if (inExpression && tokens[at]?.start !== offset) return `Unexpected token '${inExpression[1]}'`;
   if (tokens[at] === undefined) return undefined;
