@@ -225,6 +225,14 @@ function wrongEscape({ tokens, at }: Stop): Wording | undefined {
   return undefined;
 }
 
+function wrongSeparator({ tokens, at }: Stop): string | undefined {
+  const token = tokens[at];
+  if (token?.kind !== "number") return undefined;
+  if (token.text.includes("__")) return "Only one underscore is allowed as numeric separator";
+  if (token.text.startsWith("0_")) return "Numeric separator can not be used after leading 0.";
+  return /[\da-f]_(?:[.en]|$)/i.test(token.text) ? "Numeric separators are not allowed at the end of numeric literals" : undefined;
+}
+
 /** The messages that are not about one token that does not belong, and what Node says instead. */
 const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | undefined)]> = [
   [/^break must be inside loop or switch$/, "Illegal break statement"],
@@ -251,6 +259,7 @@ const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | unde
   [/^cannot delete a direct reference in strict mode$/, "Delete of an unqualified identifier in strict mode."],
   [/^invalid keyword: with$/, "Strict mode code may not include a with statement"],
   [/^malformed escape sequence in string literal$|^octal escape sequences are not allowed in /, wrongEscape],
+  [/^invalid number literal$/, wrongSeparator],
 ];
 
 /**

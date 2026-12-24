@@ -167,3 +167,11 @@ rows("an escape that is wrong is pointed at", [
   ["`\\01`", "Octal escape sequences are not allowed in template strings.", "1:2"],
   ["\"use strict\"; \"a\\01\"", "Octal escape sequences are not allowed in strict mode.", "1:17"],
 ]);
+
+rows("a separator of digits that is out of its place", [
+  ["1_", "Numeric separators are not allowed at the end of numeric literals", "1:1"],
+  ["x = 1_000_.5", "Numeric separators are not allowed at the end of numeric literals", "1:5"],
+  ["1__0", "Only one underscore is allowed as numeric separator", "1:1"],
+  ["0_1", "Numeric separator can not be used after leading 0.", "1:1"],
+  ["3px", "Invalid or unexpected token", "1:1"],
+]);
