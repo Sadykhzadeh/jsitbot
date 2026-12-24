@@ -239,3 +239,12 @@ rows("a token that does not belong is named wherever the engine stops", [
   ["({ m(a b) {} })", "Unexpected identifier 'b'", "1:8"],
   ["class A { m(a b) {} }", "Unexpected identifier 'b'", "1:15"],
 ]);
+
+rows("a declaration where only a statement may be", [
+  ["if (1) let a = 1", "Lexical declaration cannot appear in a single-statement context", "1:8"],
+  ["for (;;) const a = 1", "Unexpected token 'const'", "1:10"],
+  ["if (1) class A {}", "Unexpected token 'class'", "1:8"],
+  ["while (0) function f() {}", "In non-strict mode code, functions can only be declared at top level, inside a block, or as the body of an if statement.", "1:11"],
+  ["if (1) async function f() {}", "Async functions can only be declared at the top level or inside a block.", "1:8"],
+  ["if (1) function* f() {}", "Generators can only be declared at the top level or inside a block.", "1:8"],
+]);

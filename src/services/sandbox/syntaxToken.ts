@@ -294,6 +294,17 @@ function wrongPattern({ tokens, at, offset, message }: Stop): string | undefined
   return `Invalid regular expression: /${pattern}/${flags}: ${fault}`;
 }
 
+/** A declaration where only a statement may be: `if (a) let b = 1`. */
+function declarationAsStatement({ tokens, at }: Stop): string | undefined {
+  const [first, second] = [tokens[at]?.text, tokens[at + 1]?.text];
+  if (first === "let") return "Lexical declaration cannot appear in a single-statement context";
+  if (first === "const" || first === "class") return `Unexpected token '${first}'`;
+  if (first === "async") return "Async functions can only be declared at the top level or inside a block.";
+  if (first !== "function") return undefined;
+  if (second === "*") return "Generators can only be declared at the top level or inside a block.";
+  return "In non-strict mode code, functions can only be declared at top level, inside a block, or as the body of an if statement.";
+}
+
 /** The messages that are not about one token that does not belong, and what Node says instead. */
 const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | undefined)]> = [
   [/^break must be inside loop or switch$/, "Illegal break statement"],
@@ -326,6 +337,7 @@ const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | unde
   [/^cannot delete a private class field$/, "Private fields can not be deleted"],
   [/^unexpected token in expression: '[@\\]'$|^invalid first character of private name$/, "Invalid or unexpected token"],
   [/./, wrongPattern],
+  [/^(?:lexical|function|class) declarations can't appear in single-statement context$/, declarationAsStatement],
 ];
 
 /**
