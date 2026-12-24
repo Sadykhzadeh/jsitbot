@@ -303,3 +303,9 @@ rows("a mistake after an await at the top level", [
   ["const a = await 1;\nclass A { get constructor() {} }", "Class constructor may not be an accessor", "2:15"],
   ["const a = await 1;\nthrow\na", "Illegal newline after throw", "2:6"],
 ]);
+
+rows("what a script has no use for", [
+  ["import.meta.url", "Cannot use 'import.meta' outside a module", "1:8"],
+  ["new a?.b()", "Invalid optional chain from new expression", "1:6"],
+  ["async function f(a = await 1) {}", "Illegal await-expression in formal parameters of async function", "1:22"],
+]);

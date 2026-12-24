@@ -392,6 +392,9 @@ const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | unde
   [/^expected '}' after template expression$/, "Missing } in template expression"],
   [/^expecting '\)'$/, afterRest],
   [/^(?:assignment rest property must be last|rest element must be the last one)$/, "Rest element must be last element"],
+  [/^import\.meta only valid in module code$/, "Cannot use 'import.meta' outside a module"],
+  [/^await in default expression$/, "Illegal await-expression in formal parameters of async function"],
+  [/^new keyword cannot be used with an optional chain$/, "Invalid optional chain from new expression"],
   // What the transpiler says of an error after an await at the top level, where the engine stops.
   [/^Cannot use "break" here$/, "Illegal break statement"],
   [/^Cannot use "continue" here$/, "Illegal continue statement: no surrounding iteration statement"],
