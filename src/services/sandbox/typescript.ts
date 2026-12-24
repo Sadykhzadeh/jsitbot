@@ -59,6 +59,9 @@ const RETURN_KEYWORD = /(?<![\w$.])return(?![\w$])/g;
 // JSX: a closing tag, a fragment, a self-closing element or an attribute. A
 // type assertion such as `<number>x` has none of these, so it is not JSX.
 const JSX_LIKE = /<\/[A-Za-z]|<>|<[A-Za-z][\w.-]*(?:\s+[\w:-]+=|\s*\/>)/;
+// Where the outermost element begins: a fragment, a tag that is closed further
+// on, or one of the opening tags above.
+const JSX_START = /<(?:>|([A-Za-z][\w.-]*)(?=[^\w.-][\s\S]*<\/\1\s*>)|[A-Za-z][\w.-]*(?:\s+[\w:-]+=|\s*\/>))/;
 const JSX_REFUSAL = "SyntaxError: JSX is not supported";
 
 /**
@@ -362,7 +365,12 @@ function position(code: string, index: number): { line: number; column: number }
 
 /** The refusal for code that is JSX, which the transpiler reads as TypeScript and fails on. */
 function refusedJsx(code: string): Stripped | undefined {
-  return JSX_LIKE.test(code) ? { refusal: { message: JSX_REFUSAL } } : undefined;
+  if (!JSX_LIKE.test(code)) {
+    return undefined;
+  }
+
+  const start = JSX_START.exec(code);
+  return { refusal: { message: JSX_REFUSAL, ...(start ? position(code, start.index) : {}) } };
 }
 
 /**

@@ -104,6 +104,26 @@ describe("a syntax error in typed code points at its column", () => {
   });
 });
 
+describe("the refusal of JSX points at the element", () => {
+  const cases: Array<[string, string, number, number]> = [
+    ["with an attribute", 'const el = <div className="a">hi</div>;', 1, 12],
+    ["on a later line", "const n: number = 1;\nconst el = <p>hi</p>;", 2, 12],
+    ["around another element", "const el = (\n  <ul>\n    <li>one</li>\n  </ul>\n);", 2, 3],
+    ["that closes itself", "const s = '\u{1F600}'; const el = <br/>;", 1, 27],
+    ["without a name", "const el = <>hi</>;", 1, 12],
+    ["after a type argument", "const a: Array<string> = [];\nconst el = <b>{a}</b>;", 2, 12],
+  ];
+
+  for (const [name, code, line, column] of cases) {
+    test(name, async () => {
+      const execution = await sandbox.execute(code);
+
+      expect(execution.ok ? execution.result : execution.error).toBe("SyntaxError: JSX is not supported");
+      expect(execution.ok ? undefined : [execution.line, execution.column]).toEqual([line, column]);
+    });
+  }
+});
+
 describe("a syntax error in plain JavaScript counts its column the same way", () => {
   test("after a surrogate pair on its line", async () => {
     const code = "const a = 1;\nconst s = '\u{1F600}'; let c = ;";
