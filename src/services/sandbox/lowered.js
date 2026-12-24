@@ -1,7 +1,7 @@
 // The functions the transpiler calls where a program uses syntax the engine has not got,
-// under the names it calls them by: a `using` declaration is turned into plain JavaScript
-// that leans on these. They are evaluated before the program runs, so the built-ins they
-// need are taken here. The messages and the order are Node's.
+// under the names it calls them by: a `using` declaration and an `accessor` are turned into
+// plain JavaScript that leans on these. They are evaluated before the program runs, so the built-ins they
+// need are taken here. The messages and the order are Node's where Node has the syntax.
 (function () {
   "use strict";
 
@@ -9,7 +9,8 @@
   const symbolDispose = Symbol.dispose;
   const symbolAsyncDispose = Symbol.asyncDispose;
   const toText = String;
-  const { apply, getOwnPropertyDescriptor } = Reflect;
+  const { apply, getOwnPropertyDescriptor, getPrototypeOf } = Reflect;
+  const { create, defineProperty } = Object;
 
   // The global is a getter that loads it, so it is only read when there is an error to suppress.
   const suppressedError = getOwnPropertyDescriptor(globalThis, "SuppressedError");
@@ -93,5 +94,51 @@
     disposeAll(stack, error, failed);
   }
 
-  return { __using, __callDispose };
+  // What a program's `accessor` holds is kept in a WeakMap by instance, and the instances that
+  // have a decorated private method in a WeakSet: the lowered code passes that one as the member.
+  const weakSetPrototype = WeakSet.prototype;
+  const { has: setHas, add: setAdd } = weakSetPrototype;
+  const { has: mapHas, get: mapGet, set: mapSet } = WeakMap.prototype;
+
+  const isSet = (member) => getPrototypeOf(member) === weakSetPrototype;
+  const has = (member, object) => apply(isSet(member) ? setHas : mapHas, member, [object]);
+
+  function checkMember(member, object, doing) {
+    if (!has(member, object)) throw new TypeError("Cannot " + doing + " an object whose class did not declare it");
+  }
+
+  function __privateAdd(object, member, value) {
+    if (has(member, object)) throw new TypeError("Cannot initialize a private member twice on the same object");
+    if (isSet(member)) apply(setAdd, member, [object]);
+    else apply(mapSet, member, [object, value]);
+  }
+
+  function __privateGet(object, member, getter) {
+    checkMember(member, object, "read private member from");
+    return getter ? apply(getter, object, []) : apply(mapGet, member, [object]);
+  }
+
+  function __privateSet(object, member, value, setter) {
+    checkMember(member, object, "write private member to");
+    if (setter) apply(setter, object, [value]);
+    else apply(mapSet, member, [object, value]);
+    return value;
+  }
+
+  // What the decorators of a class leave to do. At 0 are the initializers that those of the class
+  // added, at 1 those of its static members, at 2 those of its methods, getters and setters, and
+  // at 3 the metadata. Each field and accessor then adds two lists: the functions that change its
+  // first value, and the initializers that run once it is set. Before Bun 1.4 a class that has an
+  // accessor gets one even without decorators.
+  function __decoratorStart(base) {
+    // The engine has no Symbol.metadata, but a program may define it.
+    const inherited = base && Symbol.metadata ? base[Symbol.metadata] : undefined;
+    return [undefined, undefined, undefined, create(inherited === undefined ? null : inherited)];
+  }
+
+  function __decoratorMetadata(state, target) {
+    if (Symbol.metadata) defineProperty(target, Symbol.metadata, { __proto__: null, value: state[3], writable: true, enumerable: true, configurable: true });
+  }
+
+  return { __using, __callDispose, __privateAdd, __privateGet, __privateSet, __decoratorStart, __decoratorMetadata };
 })()

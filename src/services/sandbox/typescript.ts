@@ -45,14 +45,14 @@ const FUNCTION_HEAD = "(async () => {";
 // functions the transpiler imports, on the first line, from a module that only
 // Bun has. The names they get end in a hash, so a snippet does not have them.
 const HELPER_IMPORT = /^import \{ ([^}]*) \} from "bun:wrap";/;
-const HELPERS = new Set(["__using", "__callDispose"]);
+const HELPERS = new Set(["__using", "__callDispose", "__privateAdd", "__privateGet", "__privateSet", "__decoratorStart", "__decoratorMetadata"]);
 // The list of resources of a using declaration that is not inside anything, and
 // the wait for them to close when it is an await using.
 const TOP_LEVEL_USING = /^let __bun_temp_ref_\w+\$ = \[\];$/m;
 const TOP_LEVEL_AWAIT_USING = /^  (__bun_temp_ref_\w+\$) && await \1;$/m;
 // The end of a block with a using declaration: its resources, its error, and whether it had one.
 const BLOCK_CLOSES = /__callDispose_\w+\((\S+), (\S+), (\S+)\);/g;
-const HELPERS_REFUSAL = "SyntaxError: decorators and accessor are not supported";
+const HELPERS_REFUSAL = "SyntaxError: decorators are not supported";
 
 // An import or an export that only exists for types is erased by the
 // transpiler, so the code would run. So is `import x = require(...)` and
