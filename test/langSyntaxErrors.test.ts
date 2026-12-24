@@ -109,3 +109,11 @@ rows("a const without a value is said to be one when the code ends there", [
   ["let a = 1;; let b; const c", "Missing initializer in const declaration", "1:26"],
   ["const a = 1, b", "Missing initializer in const declaration", "1:14"],
 ]);
+
+rows("a pattern without a value", [
+  ["let { a };", "Missing initializer in destructuring declaration", "1:5"],
+  ["const {a, b: [c]}\nf()", "Missing initializer in destructuring declaration", "1:7"],
+  ["let {a}, b = 1", "Missing initializer in destructuring declaration", "1:5"],
+  ["const { a, b = require(\"a\")", "Unexpected end of input", "1:28"],
+  ["const [1] = c", "Invalid destructuring assignment target", "1:8"],
+]);

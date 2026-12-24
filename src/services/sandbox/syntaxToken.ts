@@ -133,6 +133,20 @@ function withoutValue({ tokens, at, offset }: Stop): Wording {
   return { text: "Missing initializer in const declaration", offset: tokens[at - 1]?.start ?? offset };
 }
 
+/** A pattern that is declared without a value: `let { a };`. */
+function patternWithoutValue({ tokens, at }: Stop): Wording | undefined {
+  if (!/^[{[]$/.test(tokens[at]?.text ?? "")) return undefined;
+  let close = at + 1;
+  while (close < tokens.length && !(closes(tokens[close]) && openBefore(tokens, close) === at)) close++;
+  if (close === tokens.length) return { text: "Unexpected end of input", offset: tokens[close - 1].end };
+  return tokens[close + 1]?.text === "=" ? undefined : { text: "Missing initializer in destructuring declaration", offset: tokens[at].start };
+}
+
+/** A value in a pattern where only a name or another pattern can be: `const [1] = a`. */
+function wrongDestructuring({ tokens, at }: Stop): string | undefined {
+  return /^[:,]$/.test(tokens[at - 1]?.text ?? "") ? undefined : "Invalid destructuring assignment target";
+}
+
 /** The messages that are not about one token that does not belong, and what Node says instead. */
 const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | undefined)]> = [
   [/^break must be inside loop or switch$/, "Illegal break statement"],
@@ -140,6 +154,8 @@ const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | unde
   [/^invalid redefinition of (?:lexical identifier|global identifier|parameter name)$/, redeclared],
   [/^(?:expecting ','|Unexpected end of input)$/, unclosedCall],
   [/^missing initializer for const variable$/, withoutValue],
+  [/^variable name expected$/, patternWithoutValue],
+  [/^invalid destructuring target$/, wrongDestructuring],
 ];
 
 /**
