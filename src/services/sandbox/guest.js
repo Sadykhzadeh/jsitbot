@@ -80,6 +80,7 @@
   };
   const isArray = Array.isArray;
   const isExtensible = Object.isExtensible;
+  const preventExtensions = Object.preventExtensions;
   const freeze = Object.freeze;
   const functionPrototype = Function.prototype;
   const getKeys = Object.keys;
@@ -585,10 +586,13 @@
   }
 
   // The code the engine is running, given by the host before each reading of it, so
-  // that the columns of a stack can be read back to the text they point at.
+  // that the columns of a stack can be read back to the text they point at. The clock
+  // of the program starts there: this runtime may have been built hours before.
   let sourceText = "";
   function setSource(code) {
     sourceText = code;
+    clockStart = dateNow();
+    performance.timeOrigin = clockStart;
   }
 
   // The names that Node gives an error from the code it was thrown from are in an extra,
@@ -596,10 +600,20 @@
   let codeWording;
   const regExpExec = uncurry(RegExp.prototype.exec);
   const toCharacters = Array.from;
-  // The first frame of an error's stack: "    at max (native)" for an error a built-in threw.
-  function firstFrame(error) {
+  // The first line that this runtime has put before the frames of a stack, by its error. It is
+  // not a frame, and what it says can look like one.
+  const stackHeads = new WeakMap();
+  // The stack of an error from its first frame on, as the engine writes it.
+  function framesOf(error) {
     const stack = error.stack;
     if (typeof stack !== "string") return "";
+    const head = weakMapGet(stackHeads, error);
+    return head !== undefined && startsWith(stack, head) ? stringSlice(stack, head.length) : stack;
+  }
+
+  // The first frame of an error's stack: "    at max (native)" for an error a built-in threw.
+  function firstFrame(error) {
+    const stack = framesOf(error);
     const end = stringIndexOf(stack, "\n");
     return end === -1 ? stack : stringSlice(stack, 0, end);
   }
@@ -614,6 +628,51 @@
     return named === "<anonymous>" ? "" : named;
   }
 
+  // The messages of the engine that the code of the program says more about, with the name of the error each has.
+  const CODE_WORDED = {
+    __proto__: null,
+    "not a function": "TypeError",
+    "not a constructor": "TypeError",
+    "value is not iterable": "TypeError",
+    "cannot convert to object": "TypeError",
+    "null or undefined are forbidden": "TypeError",
+    "invalid 'in' operand": "TypeError",
+    "invalid 'instanceof' right operand": "TypeError",
+    "operand 'prototype' property is not an object": "TypeError",
+    "parent class must be constructor": "TypeError",
+    "parent prototype must be an object or null": "TypeError",
+    "cannot read property of undefined": "TypeError",
+    "cannot read property of null": "TypeError",
+    "invalid brand on object": "TypeError",
+    "object is not extensible": "TypeError",
+    "no setter for property": "TypeError",
+    "could not delete property": "TypeError",
+    "not an object": "TypeError",
+    "not a prototype": "TypeError",
+    "invalid getter": "TypeError",
+    "invalid setter": "TypeError",
+    "property is not configurable": "TypeError",
+    "invalid code point": "RangeError",
+    "expecting ')'": "SyntaxError",
+    "extraneous characters at the end": "SyntaxError",
+    "invalid group": "SyntaxError",
+    "invalid group name": "SyntaxError",
+    "duplicate group name": "SyntaxError",
+    "nothing to repeat": "SyntaxError",
+    "invalid repetition count": "SyntaxError",
+    "invalid class range": "SyntaxError",
+    "unexpected end": "SyntaxError",
+    "invalid regular expression flags": "SyntaxError",
+    "must be positive": "RangeError",
+    "invalid array index": "RangeError",
+    "invalid length": "RangeError",
+    "invalid offset": "RangeError",
+    "invalid byteOffset": "RangeError",
+  };
+  function isCodeWorded(message) {
+    return endsWith(message, " is not a constructor") || endsWith(message, " object expected") || startsWith(message, "cannot read property 'Symbol.iterator' of ") || endsWith(message, "' is read-only") || (startsWith(message, "private class field '") && endsWith(message, "' does not exist"));
+  }
+
   function wordingOf(error, name, message) {
     // A program that throws these words itself has its own function in the first frame.
     if (name === "TypeError" && (message === "must be called with new" || message === "class constructors must be invoked with 'new'")) {
@@ -621,6 +680,11 @@
       const constructor = firstFrameName(error);
       if (message === "must be called with new" && native) return constructor === "Promise" ? "Promise constructor cannot be invoked without 'new'" : "Constructor " + constructor + " requires 'new'";
       if (message !== "must be called with new" && !native) return constructor === "" ? "Class constructors cannot be invoked without 'new'" : "Class constructor " + constructor + " cannot be invoked without 'new'";
+    }
+    // A string looked for in a string, and a regular expression given for it.
+    if (name === "TypeError" && message === "regexp not supported") {
+      const method = firstFrameName(error);
+      if (method === "startsWith" || method === "endsWith" || method === "includes") return "First argument to String.prototype." + method + " must not be a regular expression";
     }
     // The method that wants a global expression is the function in the first frame.
     if (name === "TypeError" && message === "regexp must have the 'g' flag") {
@@ -655,6 +719,7 @@
       const method = firstFrameName(error);
       if ((message === "abstract class not constructable" || message === "cannot be called") && (method === "Iterator" || method === "TypedArray")) return "Abstract class " + method + " not directly constructable";
       if (message === "constructor requires 'new'" && method === "Iterator") return "Constructor Iterator requires 'new'";
+      if (message === "ArrayBuffer object expected" && method === "DataView") return "First argument to DataView constructor must be an ArrayBuffer";
       if (message === "invalid descriptor flags" && method === "freeze") return "Cannot freeze array buffer views with elements";
       if (message === "not a Date object" && stringIndexOf(" getDate getDay getFullYear getHours getMilliseconds getMinutes getMonth getSeconds getTime getTimezoneOffset getUTCDate getUTCDay getUTCFullYear getUTCHours getUTCMilliseconds getUTCMinutes getUTCMonth getUTCSeconds valueOf ", " " + method + " ") !== -1) return "this is not a Date object.";
     }
@@ -667,8 +732,34 @@
     if (name === "TypeError" && message === "cannot convert bigint to number") {
       return stringIndexOf(firstFrame(error), "(native)") === -1 ? "Cannot mix BigInt and other types, use explicit conversions" : "Cannot convert a BigInt value to a number";
     }
-    if (name === "TypeError" && (message === "not a function" || message === " is not a constructor" || message === "not a constructor" || endsWith(message, " is not a constructor") || message === "value is not iterable" || startsWith(message, "cannot read property 'Symbol.iterator' of ") || message === "cannot convert to object" || endsWith(message, "' is read-only") || (startsWith(message, "private class field '") && endsWith(message, "' does not exist")) || message === "invalid brand on object" || message === "object is not extensible" || message === "no setter for property" || message === "could not delete property" || message === "not an object" || message === "property is not configurable")) {
-      if (codeWording === undefined) codeWording = evalExtra("wording")(registerInspector, [seed0, seed1, seed2, seed3], { where: whereOf, source: () => sourceText, indexOf: stringIndexOf, slice: stringSlice, exec: regExpExec, characters: toCharacters });
+    if (CODE_WORDED[message] === name || (name === "TypeError" && isCodeWorded(message))) {
+      if (codeWording === undefined) codeWording = evalExtra("wording")(registerInspector, [seed0, seed1, seed2, seed3], {
+        file: FILE,
+        frames: framesOf,
+        where: whereOf,
+        source: () => sourceText,
+        read: indirectEval,
+        global: globalThis,
+        indexOf: stringIndexOf,
+        slice: stringSlice,
+        exec: regExpExec,
+        characters: toCharacters,
+        object: toObject,
+        descriptor: getOwnPropertyDescriptor,
+        prototypeOf: getPrototypeOf,
+        isProxy: (value) => weakMapHas(proxyTargets, value),
+        create: objectCreate,
+        isExtensible,
+        preventExtensions,
+        define: (object, key, value) => defineProperty(object, key, { value, writable: true, enumerable: true, configurable: true }),
+        symbolText: symbolToString,
+        iterator: symbolIterator,
+        functionText: functionToString,
+        isArray,
+        constructorName,
+        keys: getKeys,
+        objectToString: captured.objectProtoToString,
+      });
       const named = codeWording(error, message);
       if (named !== undefined) return named;
     }
@@ -1689,8 +1780,7 @@
   // code points from 1, as the engine counts it.
   function whereOf(error) {
     try {
-      const stack = error.stack;
-      if (typeof stack !== "string") return "0";
+      const stack = framesOf(error);
       const at = stringIndexOf(stack, FILE + ":");
       if (at === -1) return "0";
 
@@ -2530,7 +2620,7 @@
   // time of the clock to what Date.now reads while the timers run, so this and
   // Date both move with it.
   const dateNow = Date.now;
-  const clockStart = dateNow();
+  let clockStart = dateNow();
   const performance = {
     now() {
       return dateNow() - clockStart;
@@ -3292,15 +3382,24 @@
   defineProperty(Error.prototype, "toString", { value: errorToString, writable: true, configurable: true, enumerable: false });
   markBuiltIn(errorToString, false);
 
-  // Custom error classes call this in their constructors. The engine has no
-  // call stack to hand over, so what the object gets is the line a stack opens
-  // with.
+  // Custom error classes call this in their constructors. An error has the frames
+  // the engine gave it when it was made, and keeps them under a new first line. The
+  // engine has none to hand over for another object, which gets only that line.
   defineProperty(Error, "captureStackTrace", {
     value: function captureStackTrace(target) {
       if ((typeof target !== "object" || target === null) && typeof target !== "function") {
         throw new NativeTypeError("Invalid argument");
       }
-      defineProperty(target, "stack", { value: errorText(target, { cut: false }), writable: true, configurable: true, enumerable: false });
+      let stack = errorText(target, { cut: false });
+      if (isErrorLike(target)) {
+        const frames = framesOf(target);
+        if (frames !== "") {
+          stack += "\n";
+          weakMapSet(stackHeads, target, stack);
+          stack += endsWith(frames, "\n") ? stringSlice(frames, 0, frames.length - 1) : frames;
+        }
+      }
+      defineProperty(target, "stack", { value: stack, writable: true, configurable: true, enumerable: false });
     },
     writable: true,
     configurable: true,
