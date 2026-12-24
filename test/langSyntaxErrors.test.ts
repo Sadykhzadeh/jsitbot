@@ -187,3 +187,30 @@ rows("a private name and a character that begins nothing", [
   ["a \\ b", "Invalid or unexpected token", "1:3"],
   ["# a comment\n1", "Invalid or unexpected token", "1:1"],
 ]);
+
+rows("a regular expression is shown with what is wrong with it", [
+  ["/(/", "Invalid regular expression: /(/: Unterminated group", "1:1"],
+  ["const s = \"a1\";\ns.match(/(\\d+/g)", "Invalid regular expression: /(\\d+/g: Unterminated group", "2:9"],
+  ["/a)/", "Invalid regular expression: /a)/: Unmatched ')'", "1:1"],
+  ["/a**/", "Invalid regular expression: /a**/: Nothing to repeat", "1:1"],
+  ["\"a\".replace(/+/ig, \"b\")", "Invalid regular expression: /+/ig: Nothing to repeat", "1:13"],
+  ["/(?=a)+/u", "Invalid regular expression: /(?=a)+/u: Invalid quantifier", "1:1"],
+  ["/[b-a]/", "Invalid regular expression: /[b-a]/: Range out of order in character class", "1:1"],
+  ["/[\\d-z]/u", "Invalid regular expression: /[\\d-z]/u: Invalid character class", "1:1"],
+  ["/a{2,1}/", "Invalid regular expression: /a{2,1}/: numbers out of order in {} quantifier", "1:1"],
+  ["/a{/u", "Invalid regular expression: /a{/u: Incomplete quantifier", "1:1"],
+  ["/(?a)/", "Invalid regular expression: /(?a)/: Invalid group", "1:1"],
+  ["/(?<a>.)(?<a>.)/", "Invalid regular expression: /(?<a>.)(?<a>.)/: Duplicate capture group name", "1:1"],
+  ["/\\k<x>/u", "Invalid regular expression: /\\k<x>/u: Invalid named capture referenced", "1:1"],
+  ["/(?<1>a)/", "Invalid regular expression: /(?<1>a)/: Invalid capture group name", "1:1"],
+  ["/\\u{110000}/u", "Invalid regular expression: /\\u{110000}/u: Invalid Unicode escape", "1:1"],
+  ["/\\u{41}\\-/u", "Invalid regular expression: /\\u{41}\\-/u: Invalid escape", "1:1"],
+  ["/\\p{Foo}/u", "Invalid regular expression: /\\p{Foo}/u: Invalid property name", "1:1"],
+  ["/[(]/v", "Invalid regular expression: /[(]/v: Invalid character in character class", "1:1"],
+  ["/[^\\p{RGI_Emoji}]/v", "Invalid regular expression: /[^\\p{RGI_Emoji}]/v: Negated character class may contain strings", "1:1"],
+  ["/a}/u", "Invalid regular expression: /a}/u: Lone quantifier brackets", "1:1"],
+]);
+test("the flags of a regular expression", async () => {
+  expect(await failure("/a/gig")).toBe("SyntaxError: Invalid regular expression flags");
+  expect(await failure("/a/x")).toBe("SyntaxError: Invalid regular expression flags");
+});

@@ -237,6 +237,53 @@ function undeclaredPrivate({ tokens, at }: Stop): string | undefined {
   return tokens[at]?.kind === "private" ? `Private field '${tokens[at].text}' must be declared in an enclosing class` : undefined;
 }
 
+// The last of the engine's messages is cut off where its buffer ends.
+const PATTERN_FAULTS = new Map([
+  ["expecting ')'", "Unterminated group"],
+  ["extraneous characters at the end", "Unmatched ')'"],
+  ["invalid group", "Invalid group"],
+  ["invalid group name", "Invalid capture group name"],
+  ["duplicate group name", "Duplicate capture group name"],
+  ["group name not defined", "Invalid named capture referenced"],
+  ["expecting group name", "Invalid named reference"],
+  ["nothing to repeat", "Nothing to repeat"],
+  ["invalid repetition count", "numbers out of order in {} quantifier"],
+  ["invalid class range", "Range out of order in character class"],
+  ["unexpected end", "Unterminated character class"],
+  ["syntax error", "Lone quantifier brackets"],
+  ["invalid escape sequence in regular expression", "Invalid escape"],
+  ["back reference out of range in regular expression", "Invalid escape"],
+  ["expecting '{' after \\p", "Invalid property name"],
+  ["unknown unicode property name", "Invalid property name"],
+  ["unknown unicode property value", "Invalid property name"],
+  ["unknown unicode script", "Invalid property name"],
+  ["unknown unicode general category", "Invalid property name"],
+  ["invalid character in class in regular expression", "Invalid character in character class"],
+  ["invalid operation in regular expression", "Invalid set operation in character class"],
+  ["negated character class with strings in regular expression debu", "Negated character class may contain strings"],
+]);
+// An escape that is right in the Unicode mode, or the first two characters of one that is not.
+const UNICODE_ESCAPE = /\\(?:u\{0*(?:10|[\da-f])?[\da-f]{1,4}\}|u[\da-f]{4}|c[a-z]|[^uc]|[uc])/giu;
+
+/** What is wrong with the regular expression at the place, which the engine reports where it begins. */
+function wrongPattern({ tokens, at, offset, message }: Stop): string | undefined {
+  const token = tokens[at];
+  if (token?.kind !== "regexp") return undefined;
+  if (/^invalid regular expression flags$|^(?:Duplicate|Invalid) flag "/.test(message)) return "Invalid regular expression flags";
+  let fault = PATTERN_FAULTS.get(message);
+  if (fault === undefined || token.start !== offset) return undefined;
+
+  const end = token.text.lastIndexOf("/");
+  const pattern = token.text.slice(1, end);
+  const flags = token.text.slice(end + 1);
+  // The engine has one message for some faults that Node tells apart.
+  if (message === "nothing to repeat" && /\(\?<?[=!][^()]*\)[*+?{]/.test(pattern)) fault = "Invalid quantifier";
+  if (message === "invalid repetition count" && !/\{\d+,\d+\}/.test(pattern)) fault = "Incomplete quantifier";
+  if (message === "invalid class range" && /[uv]/.test(flags) && /\\[dswp](?:\{[^}]*\})?-|-\\[dswp]/i.test(pattern)) fault = "Invalid character class";
+  if (/^invalid escape/.test(message) && pattern.match(UNICODE_ESCAPE)?.some((escape) => /^\\[uc]$/i.test(escape))) fault = "Invalid Unicode escape";
+  return `Invalid regular expression: /${pattern}/${flags}: ${fault}`;
+}
+
 /** The messages that are not about one token that does not belong, and what Node says instead. */
 const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | undefined)]> = [
   [/^break must be inside loop or switch$/, "Illegal break statement"],
@@ -268,6 +315,7 @@ const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | unde
   [/^private class field is already defined$/, redeclared],
   [/^cannot delete a private class field$/, "Private fields can not be deleted"],
   [/^unexpected token in expression: '[@\\]'$|^invalid first character of private name$/, "Invalid or unexpected token"],
+  [/./, wrongPattern],
 ];
 
 /**
