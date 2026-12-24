@@ -129,12 +129,17 @@ function redeclared({ tokens, at }: Stop): Wording | undefined {
   return { text: `Identifier '${name.text}' has already been declared`, offset: name.start };
 }
 
+function withoutValue({ tokens, at, offset }: Stop): Wording {
+  return { text: "Missing initializer in const declaration", offset: tokens[at - 1]?.start ?? offset };
+}
+
 /** The messages that are not about one token that does not belong, and what Node says instead. */
 const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | undefined)]> = [
   [/^break must be inside loop or switch$/, "Illegal break statement"],
   [/^continue must be inside loop$/, "Illegal continue statement: no surrounding iteration statement"],
   [/^invalid redefinition of (?:lexical identifier|global identifier|parameter name)$/, redeclared],
   [/^(?:expecting ','|Unexpected end of input)$/, unclosedCall],
+  [/^missing initializer for const variable$/, withoutValue],
 ];
 
 /**

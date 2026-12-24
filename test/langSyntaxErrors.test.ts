@@ -104,3 +104,8 @@ rows("a mistake in code that awaits is worded like any other", [
   ["async function f() { await 1 }\nconsole.log(a b)", "missing ) after argument list", "2:15"],
   ["// await\na b", "Unexpected identifier 'b'", "2:3"],
 ]);
+
+rows("a const without a value is said to be one when the code ends there", [
+  ["let a = 1;; let b; const c", "Missing initializer in const declaration", "1:26"],
+  ["const a = 1, b", "Missing initializer in const declaration", "1:14"],
+]);
