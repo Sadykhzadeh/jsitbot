@@ -122,3 +122,10 @@ rows("a power of a negated value", [
   ["-1 ** 2", "Unary operator used immediately before exponentiation expression. Parenthesis must be used to disambiguate operator precedence", "1:4"],
   ["x ** ** 2", "Unexpected token '**'", "1:6"],
 ]);
+
+rows("a value that cannot be counted up or down", [
+  ["1++", "Invalid left-hand side expression in postfix operation", "1:2"],
+  ["(a + b)--", "Invalid left-hand side expression in postfix operation", "1:8"],
+  ["++1", "Invalid left-hand side expression in prefix operation", "1:1"],
+  ["let i = 0;\n++i++;\ni", "Invalid left-hand side expression in prefix operation", "2:1"],
+]);

@@ -36,6 +36,13 @@ function stopAt(code: string, offset: number, message: string): Stop {
   return { tokens, at: at === -1 ? tokens.length : at, offset, message };
 }
 
+/** The index of the last token before an index that the test accepts, or -1. */
+function lastBefore(tokens: Token[], index: number, accepts: (token: Token, at: number) => boolean): number {
+  let at = index - 1;
+  while (at >= 0 && !accepts(tokens[at], at)) at--;
+  return at;
+}
+
 const isPropertyName = (tokens: Token[], at: number) => /^\??\.$/.test(tokens[at - 1]?.text ?? "");
 
 /** What the brace at an index opens. */
@@ -147,6 +154,29 @@ function wrongDestructuring({ tokens, at }: Stop): string | undefined {
   return /^[:,]$/.test(tokens[at - 1]?.text ?? "") ? undefined : "Invalid destructuring assignment target";
 }
 
+/** A value that ++ or -- cannot change: `1++`. The engine stops at the operator after it, or behind the value. */
+function wrongUpdate({ tokens, at, offset }: Stop): Wording {
+  const isUpdate = (index: number) => /^(?:\+\+|--)$/.test(tokens[index]?.text ?? "");
+  const isPostfix = (index: number) => endsValue(tokens[index - 1]) && !tokens[index].afterLineBreak;
+  if (isUpdate(at) && isPostfix(at)) return { text: "Invalid left-hand side expression in postfix operation", offset };
+  const operator = lastBefore(tokens, at, (_, index) => isUpdate(index) && !isPostfix(index));
+  return { text: "Invalid left-hand side expression in prefix operation", offset: tokens[operator]?.start ?? offset };
+}
+
+/** The transpiler gives the beginning of the value, and says the same of an assignment. */
+function wrongTarget(stop: Stop): Wording | undefined {
+  const { tokens, at } = stop;
+  if (/^(?:\+\+|--)$/.test(tokens[at - 1]?.text ?? "")) return wrongUpdate(stop);
+  let depth = 0;
+  for (let index = at; index < tokens.length; index++) {
+    if (closes(tokens[index])) depth--;
+    if (depth === 0 && /^(?:\+\+|--)$/.test(tokens[index].text)) return wrongUpdate({ ...stop, at: index });
+    if (depth === 0 && /^[^=!<>]*=$|^(?:<<|>>>?)=$/.test(tokens[index].text)) return { text: "Invalid left-hand side in assignment", offset: stop.offset };
+    if (opens(tokens[index])) depth++;
+  }
+  return undefined;
+}
+
 /** The messages that are not about one token that does not belong, and what Node says instead. */
 const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | undefined)]> = [
   [/^break must be inside loop or switch$/, "Illegal break statement"],
@@ -164,6 +194,8 @@ const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | unde
         ? "Unary operator used immediately before exponentiation expression. Parenthesis must be used to disambiguate operator precedence"
         : undefined,
   ],
+  [/^invalid increment\/decrement operand$/, wrongUpdate],
+  [/^Invalid assignment target$/, wrongTarget],
 ];
 
 /**
