@@ -136,3 +136,16 @@ rows("a label that is not there", [
   ["x: { continue x }", "Illegal continue statement: 'x' does not denote an iteration statement", "1:15"],
   ["x: { x: 1 }", "Label 'x' has already been declared", "1:6"],
 ]);
+
+rows("a reserved word", [
+  ["const enum = 1", "Unexpected reserved word", "1:7"],
+  ["x = enum", "Unexpected reserved word", "1:5"],
+  ["enum = 1", "Unexpected reserved word", "1:1"],
+  ["async function f() { let await = 1 }", "Unexpected reserved word", "1:26"],
+  ["\"use strict\"; let public = 1", "Unexpected strict mode reserved word", "1:19"],
+  ["class A { m() { let static = 1 } }", "Unexpected strict mode reserved word", "1:21"],
+]);
+test("a word that only strict code reserves is a name elsewhere", async () => {
+  expect(await failure("let public = 1; public")).toBe("ok: 1");
+  expect(await failure("let a public = 1")).toBe("SyntaxError: Unexpected identifier 'public'");
+});

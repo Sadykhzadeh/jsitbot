@@ -10,6 +10,7 @@ const KEYWORDS = new Set([
   "extends", "false", "finally", "for", "function", "if", "import", "in", "instanceof", "new", "null", "return", "super",
   "switch", "this", "throw", "true", "try", "typeof", "var", "void", "while", "with",
 ]);
+const STRICT_RESERVED = new Set(["implements", "interface", "let", "package", "private", "protected", "public", "static", "yield"]);
 
 // The messages that stop at a token that did not belong there.
 const AT_A_TOKEN = /^(?:expecting '[;,)\]}:(]'|variable name expected|invalid property name)$/;
@@ -102,6 +103,15 @@ function isInFunction(tokens: Token[], index: number): boolean {
       return true;
     }
     if (closes(token)) closed++;
+  }
+  return false;
+}
+
+/** Whether the code at an index is strict: in the body of a class, or after a "use strict". */
+function isStrict(tokens: Token[], index: number): boolean {
+  if (tokens.slice(0, index).some((token) => /^(["'])use strict\1$/.test(token.text))) return true;
+  for (let at = openBefore(tokens, index); at !== -1; at = openBefore(tokens, at)) {
+    if (tokens[at].text === "{" && braceKind(tokens, at) === "class") return true;
   }
   return false;
 }
@@ -204,6 +214,7 @@ const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | unde
   ],
   [/^invalid increment\/decrement operand$/, wrongUpdate],
   [/^Invalid assignment target$/, wrongTarget],
+  [/^unsupported keyword: enum$/, "Unexpected reserved word"],
 ];
 
 /**
@@ -245,6 +256,8 @@ function unexpected({ tokens, at, message }: Stop): string | undefined {
     case "punctuator":
       return `Unexpected token '${text}'`;
     case "word":
+      if (text === "enum" || (text === "await" && !message.startsWith("expecting"))) return "Unexpected reserved word";
+      if (STRICT_RESERVED.has(text) && isStrict(tokens, at)) return "Unexpected strict mode reserved word";
       return KEYWORDS.has(text) ? `Unexpected token '${text}'` : `Unexpected identifier '${text}'`;
     case "private":
       return `Unexpected identifier '${text}'`;
