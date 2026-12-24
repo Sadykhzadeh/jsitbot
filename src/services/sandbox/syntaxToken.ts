@@ -12,8 +12,14 @@ const KEYWORDS = new Set([
 ]);
 const STRICT_RESERVED = new Set(["implements", "interface", "let", "package", "private", "protected", "public", "static", "yield"]);
 
-// The messages that stop at a token that did not belong there.
-const AT_A_TOKEN = /^(?:expecting '[;,)\]}:(]'|variable name expected|invalid property name)$/;
+// The messages that stop at a token that did not belong there. The engine cuts the name of a
+// keyword that it expects down to a byte that is no character.
+const AT_A_TOKEN = /^(?:expecting '[;,)\]}:({\ufffd]'?|variable name expected|invalid property name)$/;
+const AT_A_TOKEN_TOO = new Set([
+  "expecting field name", "function name expected", "class statement requires a name", "missing formal parameter", "identifier expected",
+  "invalid switch statement", "meta expected", "expecting target", "expected 'of' or 'in' in for control expression",
+  "cannot mix ?? with && or ||", "unexpected 'await' keyword", "invalid destructuring target",
+]);
 
 /** Where the engine stopped, and what it said there. The message can be the transpiler's too, which reads the code as TypeScript. */
 interface Stop {
@@ -377,7 +383,7 @@ function unexpected({ tokens, at, message }: Stop): string | undefined {
  */
 export function unexpectedToken(code: string, offset: number, message: string): string | undefined {
   const inExpression = /^unexpected token in expression: '(.+)'$/.exec(message);
-  if (!AT_A_TOKEN.test(message) && !inExpression) return undefined;
+  if (!AT_A_TOKEN.test(message) && !AT_A_TOKEN_TOO.has(message) && !inExpression) return undefined;
   const stop = stopAt(code, offset, message);
   const { tokens, at } = stop;
   // An await at the top level is right, and the engine reads such code a second time as the
@@ -386,7 +392,6 @@ export function unexpectedToken(code: string, offset: number, message: string): 
   // The engine names the token itself here, and the code at the place is the same token.
   if (inExpression && tokens[at]?.start !== offset) return `Unexpected token '${inExpression[1]}'`;
   if (tokens[at] === undefined) return undefined;
-  if (message === "expecting ','") return undefined;
 
   // An import is not a program of this kind: it is what a module starts with.
   if (message === "expecting '('" && tokens[at - 1]?.text === "import") return "Cannot use import statement outside a module";

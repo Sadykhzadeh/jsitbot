@@ -219,3 +219,23 @@ rows("a class that is declared twice, or with the name of something else", [
   ["class A {}\nclass A { m() { return 1 } }", "Identifier 'A' has already been declared", "2:7"],
   ["let a = 1;\nclass a extends Array {}", "Identifier 'a' has already been declared", "2:7"],
 ]);
+
+rows("a token that does not belong is named wherever the engine stops", [
+  ["function add(a, b) return a + b", "Unexpected token 'return'", "1:20"],
+  ["function add(a, b)) { return a + b }", "Unexpected token ')'", "1:19"],
+  ["function f() => 1", "Unexpected token '=>'", "1:14"],
+  ["function f(a, , b) {}", "Unexpected token ','", "1:15"],
+  ["function f(\"a\") {}", "Unexpected string", "1:12"],
+  ["function 1f() {}", "Invalid or unexpected token", "1:10"],
+  ["class A() {}", "Unexpected token '('", "1:8"],
+  ["class A extends B, C {}", "Unexpected token ','", "1:18"],
+  ["a. .b", "Unexpected token '.'", "1:4"],
+  ["a && b ?? c", "Unexpected token '??'", "1:8"],
+  ["try { } catch () { }", "Unexpected token ')'", "1:16"],
+  ["switch (a) { foo }", "Unexpected identifier 'foo'", "1:14"],
+  ["do { } until (1)", "Unexpected identifier 'until'", "1:8"],
+  ["for (let x y) {}", "Unexpected identifier 'y'", "1:12"],
+  ["function add(a b) {}", "Unexpected identifier 'b'", "1:16"],
+  ["({ m(a b) {} })", "Unexpected identifier 'b'", "1:8"],
+  ["class A { m(a b) {} }", "Unexpected identifier 'b'", "1:15"],
+]);
