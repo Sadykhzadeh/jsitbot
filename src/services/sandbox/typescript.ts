@@ -397,6 +397,7 @@ function failure(error: unknown, source: string, head = ""): Stripped | undefine
     return undefined;
   }
 
+  const message = errorMessage(error);
   let column = typeof at.column === "number" ? at.column : undefined;
   if (column !== undefined) {
     const text = source.split("\n")[at.line - 1] ?? "";
@@ -408,7 +409,12 @@ function failure(error: unknown, source: string, head = ""): Stripped | undefine
     }
   }
 
-  return { error: { message: nodeWorded(errorMessage(error)), line: at.line, column } };
+  // The transpiler refuses this before the program runs, where the engine throws.
+  if (/^(?:This assignment will throw because|Cannot assign to) ".+" (?:is|because it is) a constant$/.test(message)) {
+    return { refusal: { message: "TypeError: Assignment to constant variable.", line: at.line, column } };
+  }
+
+  return { error: { message: nodeWorded(message), line: at.line, column } };
 }
 
 let columnsInUnits: boolean | undefined;
