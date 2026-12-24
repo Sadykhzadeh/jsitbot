@@ -58,3 +58,17 @@ rows("a call of more than a name whose arguments go wrong", [
   ["const o = { a: 1 };\no.a(b c)", "missing ) after argument list", "2:7"],
   ["class A extends B { constructor() { super(a b) } }", "missing ) after argument list", "1:45"],
 ]);
+
+rows("a call that is not closed", [
+  ["f(1, 2", "missing ) after argument list", "1:7"],
+  ["console.log(\"hi\"\n", "missing ) after argument list", "1:17"],
+  ["foo(bar(1)", "missing ) after argument list", "1:11"],
+  ["[1, 2].map(x => { return x * 2 }", "missing ) after argument list", "1:33"],
+  ["const n: number = Math.max(1, 2", "missing ) after argument list", "1:32"],
+  // More than the parenthesis is missing here.
+  ["f(1,", "Unexpected end of input", "1:5"],
+  ["f([1, 2", "Unexpected end of input", "1:8"],
+  ["f(a ? b", "Unexpected end of input", "1:8"],
+  ["const n: number = f(a ? 1", "Unexpected end of input", "1:26"],
+  ["function f(a", "Unexpected end of input", "1:13"],
+]);

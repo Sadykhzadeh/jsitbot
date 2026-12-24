@@ -65,7 +65,7 @@ function openBracketAt(code: string, end: number): OpenBracket | "none" | undefi
  */
 export function bracketHint(error: string, code: string, line: number, column: number): string | undefined {
   const closing = /^SyntaxError: Unexpected token '([)\]}])'$/.exec(error)?.[1];
-  if (!closing && error !== "SyntaxError: Unexpected end of input") {
+  if (!closing && !/^SyntaxError: (?:Unexpected end of input|missing \) after argument list)$/.test(error)) {
     return undefined;
   }
 

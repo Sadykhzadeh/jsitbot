@@ -76,6 +76,22 @@ function opensCall(tokens: Token[], parenthesis: number): boolean {
   return /^(?:function|block)$/.test(braceKind(tokens, brace));
 }
 
+/** A call that is not closed where the engine stopped, or, in the words of the transpiler, where the code ends. */
+function unclosedCall({ tokens, at, offset, message }: Stop): Wording | undefined {
+  const isEnd = message === "Unexpected end of input";
+  if (message !== "expecting ','" && !isEnd) return undefined;
+  const end = isEnd ? tokens.length : at;
+  const open = openBefore(tokens, end);
+  if (!opensCall(tokens, open)) return undefined;
+  if (isEnd) {
+    // The transpiler says the same of `f(a ? b`, where more than the parenthesis is missing.
+    const inside = tokens.slice(open + 1).map((token) => token.text);
+    const conditions = inside.filter((text) => text === "?").length - inside.filter((text) => text === ":").length;
+    if (!endsValue(tokens.at(-1)) || conditions > 0) return undefined;
+  }
+  return { text: "missing ) after argument list", offset: end === tokens.length ? tokens[end - 1].end : offset };
+}
+
 /** A name that is declared a second time, which the engine reports at the token after it. */
 function redeclared({ tokens, at }: Stop): Wording | undefined {
   const name = tokens[at - 1];
@@ -88,6 +104,7 @@ const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | unde
   [/^break must be inside loop or switch$/, "Illegal break statement"],
   [/^continue must be inside loop$/, "Illegal continue statement: no surrounding iteration statement"],
   [/^invalid redefinition of (?:lexical identifier|global identifier|parameter name)$/, redeclared],
+  [/^(?:expecting ','|Unexpected end of input)$/, unclosedCall],
 ];
 
 /**
@@ -145,7 +162,7 @@ export function unexpectedToken(code: string, offset: number, message: string): 
   // The engine names the token itself here, and the code at the place is the same token.
   if (inExpression && tokens[at]?.start !== offset) return `Unexpected token '${inExpression[1]}'`;
   if (tokens[at] === undefined) return undefined;
-  if (message === "expecting ','") return opensCall(tokens, openBefore(tokens, at)) ? "missing ) after argument list" : undefined;
+  if (message === "expecting ','") return undefined;
 
   // An import is not a program of this kind: it is what a module starts with.
   if (message === "expecting '('" && tokens[at - 1]?.text === "import") return "Cannot use import statement outside a module";
