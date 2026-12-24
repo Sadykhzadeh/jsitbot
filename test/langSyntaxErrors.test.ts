@@ -129,3 +129,10 @@ rows("a value that cannot be counted up or down", [
   ["++1", "Invalid left-hand side expression in prefix operation", "1:1"],
   ["let i = 0;\n++i++;\ni", "Invalid left-hand side expression in prefix operation", "2:1"],
 ]);
+
+rows("a label that is not there", [
+  ["x: for (;;) { break y }", "Undefined label 'y'", "1:21"],
+  ["for (;;) { continue y }", "Undefined label 'y'", "1:21"],
+  ["x: { continue x }", "Illegal continue statement: 'x' does not denote an iteration statement", "1:15"],
+  ["x: { x: 1 }", "Label 'x' has already been declared", "1:6"],
+]);

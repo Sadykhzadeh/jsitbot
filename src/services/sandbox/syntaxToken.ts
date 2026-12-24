@@ -177,10 +177,18 @@ function wrongTarget(stop: Stop): Wording | undefined {
   return undefined;
 }
 
+function wrongLabel({ tokens, at }: Stop): string | undefined {
+  const label = tokens[at]?.text;
+  const isOnBlock = tokens[at - 1]?.text === "continue" && tokens.slice(0, at).some((token, index) => token.text === label && tokens[index + 1]?.text === ":");
+  return isOnBlock ? `Illegal continue statement: '${label}' does not denote an iteration statement` : `Undefined label '${label}'`;
+}
+
 /** The messages that are not about one token that does not belong, and what Node says instead. */
 const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | undefined)]> = [
   [/^break must be inside loop or switch$/, "Illegal break statement"],
   [/^continue must be inside loop$/, "Illegal continue statement: no surrounding iteration statement"],
+  [/^break\/continue label not found$/, wrongLabel],
+  [/^duplicate label name$/, ({ tokens, at }) => `Label '${tokens[at]?.text}' has already been declared`],
   [/^invalid redefinition of (?:lexical identifier|global identifier|parameter name)$/, redeclared],
   [/^(?:expecting ','|Unexpected end of input)$/, unclosedCall],
   [/^missing initializer for const variable$/, withoutValue],
