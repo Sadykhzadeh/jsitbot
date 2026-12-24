@@ -214,3 +214,8 @@ test("the flags of a regular expression", async () => {
   expect(await failure("/a/gig")).toBe("SyntaxError: Invalid regular expression flags");
   expect(await failure("/a/x")).toBe("SyntaxError: Invalid regular expression flags");
 });
+
+rows("a class that is declared twice, or with the name of something else", [
+  ["class A {}\nclass A { m() { return 1 } }", "Identifier 'A' has already been declared", "2:7"],
+  ["let a = 1;\nclass a extends Array {}", "Identifier 'a' has already been declared", "2:7"],
+]);

@@ -139,9 +139,13 @@ function unclosedCall({ tokens, at, offset, message }: Stop): Wording | undefine
   return { text: "missing ) after argument list", offset: end === tokens.length ? tokens[end - 1].end : offset };
 }
 
-/** A name that is declared a second time, which the engine reports at the token after it. */
+/** A name that is declared a second time, which the engine reports at the token after it, or after the body of a class. */
 function redeclared({ tokens, at }: Stop): Wording | undefined {
-  const name = tokens[at - 1];
+  let name = tokens[at - 1];
+  if (name?.text === "}") {
+    const body = openBefore(tokens, at - 1);
+    if (braceKind(tokens, body) === "class") name = tokens[lastBefore(tokens, body, (token) => token.text === "class") + 1];
+  }
   if ((name?.kind !== "word" && name?.kind !== "private") || KEYWORDS.has(name.text)) return undefined;
   return { text: `Identifier '${name.text}' has already been declared`, offset: name.start };
 }
