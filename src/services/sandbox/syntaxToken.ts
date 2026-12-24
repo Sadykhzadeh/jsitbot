@@ -331,6 +331,13 @@ function valueWithEqualsSign({ tokens, at }: Stop): string | undefined {
   return tokens[at]?.text === "=" && tokens[brace]?.text === "{" && braceKind(tokens, brace) === "object" ? "Invalid shorthand property initializer" : undefined;
 }
 
+/** `for (let a, b of c)`; a head that has neither `of` nor semicolons names its token. */
+function severalLoopVariables({ tokens, at }: Stop): string | undefined {
+  const open = openBefore(tokens, at);
+  const loop = tokens.slice(at).find((token, index) => /^(?:of|in)$/.test(token.text) && openBefore(tokens, at + index) === open)?.text;
+  return tokens[at]?.text === "," && loop ? `Invalid left-hand side in for-${loop} loop: Must have a single binding.` : undefined;
+}
+
 /** The messages that are not about one token that does not belong, and what Node says instead. */
 const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | undefined)]> = [
   [/^break must be inside loop or switch$/, "Illegal break statement"],
@@ -369,6 +376,10 @@ const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | unde
   [/^invalid number of arguments for getter or setter$/, wrongAccessor],
   [/^duplicate __proto__ property name$/, "Duplicate __proto__ fields are not allowed in object literals"],
   [/^expecting '}'$/, valueWithEqualsSign],
+  [/^expected 'of' or 'in' in for control expression$/, severalLoopVariables],
+  [/^a declaration in the head of a for-of loop can't have an initializer$/, "for-of loop variable declaration may not have an initializer."],
+  [/^a declaration in the head of a for-in loop can't have an initializer$/, "for-in loop variable declaration may not have an initializer."],
+  [/^invalid for in\/of left hand-side$/, "Invalid left-hand side in for-loop"],
 ];
 
 /**

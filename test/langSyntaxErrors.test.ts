@@ -264,3 +264,14 @@ rows("a mistake in an object literal or an accessor", [
   ["let o = { get a(x) { } }", "Getter must not have any formal parameters.", "1:18"],
   ["class A { get x() {} set x() {} }", "Setter must have exactly one formal parameter.", "1:28"],
 ]);
+
+rows("a mistake in the head of a for", [
+  ["for (let i, j of x) {}", "Invalid left-hand side in for-of loop: Must have a single binding.", "1:11"],
+  ["for (var i = 0 of x) {}", "for-of loop variable declaration may not have an initializer.", "1:16"],
+  ["for (let i = 0 in x) {}", "for-in loop variable declaration may not have an initializer.", "1:16"],
+  ["for (1 of [1]) {}", "Invalid left-hand side in for-loop", "1:8"],
+]);
+test("a for with commas for its semicolons has its first comma named", async () => {
+  // Node goes on to the second `i` and says that it has already been declared.
+  expect(await failure("for (let i = 0, i < 3, i++) {}")).toBe("SyntaxError: Unexpected token ','");
+});
