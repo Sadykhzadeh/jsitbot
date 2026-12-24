@@ -72,3 +72,26 @@ rows("a call that is not closed", [
   ["const n: number = f(a ? 1", "Unexpected end of input", "1:26"],
   ["function f(a", "Unexpected end of input", "1:13"],
 ]);
+
+const AWAIT = "await is only valid in async functions and the top level bodies of modules";
+rows("an await in a function that is not async is pointed at", [
+  ["function h() { const r = await fetch('x'); return r }", AWAIT, "1:26"],
+  ["const h = () => { await 1 }", AWAIT, "1:19"],
+  ["[1].forEach(x => { await x })", AWAIT, "1:20"],
+  ["const h = () => await 1", AWAIT, "1:17"],
+  ["async function f() {\n  [1].map(x => { await g(x) })\n}", AWAIT, "2:18"],
+  ["class A { m() { return await 1 } }", AWAIT, "1:24"],
+  ["const o = { m() { if (1) { await 1 } } }", AWAIT, "1:28"],
+  ["const f = (n: number): void => { await g(n) }", AWAIT, "1:34"],
+  ["function f(n: number): Promise<void> { await g(n) }", AWAIT, "1:40"],
+  ["await 1;\n[1].map(x => { await g(x) })", AWAIT, "2:16"],
+  // Node names the token after the await in these, which does not say what is wrong.
+  ["function f() { `${await g()}` }", AWAIT, "1:19"],
+  ["[1].map(x => await g(x))", AWAIT, "1:14"],
+  ["function f() { for await (const x of y) {} }", AWAIT, "1:20"],
+]);
+test("an await at the top level is not blamed for a mistake after it", async () => {
+  for (const code of ["const a = await 1;\nconst f = x => x\nawait a b", "if (1) { await 1 2 }", "const o = { a: 1 };\nawait o p"]) {
+    expect(await failure(code), code).not.toContain("await is only valid");
+  }
+});

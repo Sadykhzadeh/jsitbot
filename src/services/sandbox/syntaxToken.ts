@@ -3,7 +3,7 @@
  * what it found instead ("Unexpected identifier 'b'"). The engine's place is the
  * token it found, so the message is made from the code there.
  */
-import { endsValue, openBefore, tokenize, type Token } from "./tokens";
+import { closes, endsValue, openBefore, opens, tokenize, type Token } from "./tokens";
 
 const KEYWORDS = new Set([
   "break", "case", "catch", "class", "const", "continue", "debugger", "default", "delete", "do", "else", "enum", "export",
@@ -76,6 +76,36 @@ function opensCall(tokens: Token[], parenthesis: number): boolean {
   return /^(?:function|block)$/.test(braceKind(tokens, brace));
 }
 
+/** Whether the token at an index stands in a function or in the body of a class, and not at the top level. */
+function isInFunction(tokens: Token[], index: number): boolean {
+  let closed = 0;
+  // Whether the token before is still in the expression or the list item that the index is in.
+  let sameExpression = true;
+  for (let at = index - 1; at >= 0; at--) {
+    const token = tokens[at];
+    const next = tokens[at + 1];
+    if (closed === 0 && next.afterLineBreak && next.kind === "word" && endsValue(token)) sameExpression = false;
+    if (opens(token) && closed-- === 0) {
+      if (token.text === "{" && /^(?:function|class)$/.test(braceKind(tokens, at))) return true;
+      closed = 0;
+      sameExpression = true;
+    } else if (closed === 0 && /^[,;]$/.test(token.text)) {
+      sameExpression = false;
+    } else if (closed === 0 && sameExpression && token.text === "=>" && next.text !== "{") {
+      return true;
+    }
+    if (closes(token)) closed++;
+  }
+  return false;
+}
+
+/** The name the engine took an await for, so that it stopped at what comes after it; -1 when it did not. */
+function awaitTakenForName({ tokens, at, message }: Stop): number {
+  if (!/^expect(?:ing|ed) '|^"await" can only be used inside |^Cannot use "await" outside /.test(message)) return -1;
+  if (tokens[at]?.text === "await" && tokens[at - 1]?.text === "for") return at;
+  return tokens[at - 1]?.text === "await" && !isPropertyName(tokens, at - 1) ? at - 1 : -1;
+}
+
 /** A call that is not closed where the engine stopped, or, in the words of the transpiler, where the code ends. */
 function unclosedCall({ tokens, at, offset, message }: Stop): Wording | undefined {
   const isEnd = message === "Unexpected end of input";
@@ -115,6 +145,13 @@ const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | unde
  */
 export function misplacedStatement(code: string, offset: number, message: string): { text: string; offset: number } | undefined {
   const stop = stopAt(code, offset, message);
+  const awaited = awaitTakenForName(stop);
+  if (awaited !== -1) {
+    // The transpiler is not mistaken about an await, where the engine stops at the ones at the top level too.
+    const isWrong = message.includes("await") || isInFunction(stop.tokens, awaited);
+    const text = "await is only valid in async functions and the top level bodies of modules";
+    return isWrong ? { text, offset: stop.tokens[awaited].start } : undefined;
+  }
 
   for (const [pattern, wording] of WORDINGS) {
     if (!pattern.test(message)) continue;

@@ -135,7 +135,7 @@ export function errorHint(execution: SandboxExecutionFailure, code: string): str
   // In any other function await is a plain name, so the engine stops at what comes after it.
   const upToError = Array.from(source).slice(0, (execution.column ?? 1) - 1).join("");
   const isPlainAwait = isSyntaxError && AWAIT_BEFORE.test(upToError) && VALUE_START.test(source.slice(upToError.length));
-  if (isPlainAwait || execution.error === "ReferenceError: await is not defined") {
+  if (isPlainAwait || execution.error.startsWith("SyntaxError: await is only valid in ") || execution.error === "ReferenceError: await is not defined") {
     return AWAIT_HINT;
   }
   if (execution.line && execution.column) {
