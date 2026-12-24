@@ -104,6 +104,12 @@ describe("errors while closing", () => {
     expect(await output(`${RESOURCES}\n${FAILING}\ntry { using a = open('a'), b = fail('b'); } catch (e) { console.log(e.message); }\n0`)).toEqual(["close a", "b", "0"]);
   });
 
+  test("an error in one turn of a loop is over in the next", async () => {
+    const attempts = "for (let i = 0; i < 3; i++) { try { using a = open(i); if (i === 0) throw new Error('once'); console.log('fine ' + i); } catch (e) { console.log(e.message); } }";
+
+    expect(await output(`${RESOURCES}\n${attempts}\n0`)).toEqual(["close 0", "once", "fine 1", "close 1", "fine 2", "close 2", "0"]);
+  });
+
   test("a thrown undefined is an error like any other", async () => {
     expect(await output("try { using a = { [Symbol.dispose]() {} }; throw undefined; } catch (e) { console.log('caught ' + e); }\n0")).toEqual(["caught undefined", "0"]);
   });

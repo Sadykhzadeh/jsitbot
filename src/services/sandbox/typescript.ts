@@ -50,6 +50,8 @@ const HELPERS = new Set(["__using", "__callDispose"]);
 // the wait for them to close when it is an await using.
 const TOP_LEVEL_USING = /^let __bun_temp_ref_\w+\$ = \[\];$/m;
 const TOP_LEVEL_AWAIT_USING = /^  (__bun_temp_ref_\w+\$) && await \1;$/m;
+// The end of a block with a using declaration: its resources, its error, and whether it had one.
+const BLOCK_CLOSES = /__callDispose_\w+\((\S+), (\S+), (\S+)\);/g;
 const HELPERS_REFUSAL = "SyntaxError: decorators and accessor are not supported";
 
 // An import or an export that only exists for types is erased by the
@@ -128,7 +130,7 @@ export function stripTypes(source: string): Stripped | undefined {
       return { refusal: { message: HELPERS_REFUSAL } };
     }
 
-    return { code: helperPrologue(names) + output.slice(imported[0].length) };
+    return { code: helperPrologue(names) + withFreshErrors(output.slice(imported[0].length)) };
   }
 
   return output.trim() === code.trim() && code === source ? undefined : { code: output };
@@ -158,6 +160,23 @@ function inScopeOfItsOwn(code: string, awaits: boolean): string {
   // A declaration can pass for an expression up to here, but it does not parse after a return.
   const valued = output.slice(0, from) + returning.slice(FUNCTION_HEAD.length, returning.lastIndexOf("\n")) + output.slice(to);
   return isProgram(valued) ? valued : output;
+}
+
+/**
+ * Declares the error of each block with a using declaration in the block. The
+ * transpiler declares it with var, which keeps it for the next turn of a loop
+ * around the block, where it would be thrown again although nothing failed.
+ */
+function withFreshErrors(output: string): string {
+  let result = output;
+  // Blocks can have the same names, but then one ends before the next begins.
+  for (const [, stack, error, failed] of output.matchAll(BLOCK_CLOSES)) {
+    result = result
+      .replace(`let ${stack} = [];`, () => `let ${stack} = [], ${error}, ${failed};`)
+      .replace(`var ${error} = __bun_temp_ref_`, () => `${error} = __bun_temp_ref_`);
+  }
+
+  return result;
 }
 
 let helperSource: string | undefined;
