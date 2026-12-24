@@ -468,6 +468,7 @@
         at = token.open;
         if (token.kind === PIECE) {
           while (tokens[at].open >= 0) at = tokens[at].open;
+          if (endsOperand(tokens, at - 1)) return undefined;
           break;
         }
         let before = at - 1;
@@ -480,6 +481,8 @@
       } else if (token.kind === NAME && (isMark(tokens, at - 1, ".") || isMark(tokens, at - 1, "?."))) {
         at -= 2;
       } else {
+        // The result of a tagged template is not the template.
+        if (token.text[0] === "`" && endsOperand(tokens, at - 1)) return undefined;
         break;
       }
     }

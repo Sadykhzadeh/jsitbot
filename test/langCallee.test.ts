@@ -94,6 +94,12 @@ const CONSTRUCTORS: Array<[string, string]> = [
   [`new Set.foo()`, "Set.foo"],
 ];
 
+test("the result of a tagged template is not named after the template", async () => {
+  for (const code of ["const tag = () => 5; tag`a``b`", "const tag = () => 5; tag`a`()", "const tag = () => 5; tag`a${1}`()"]) {
+    expect(await failure(code)).toBe("TypeError: not a function");
+  }
+});
+
 describe("a new of a value that is not a constructor names it as Node does", () => {
   for (const [code, callee] of CONSTRUCTORS) {
     test(code, async () => {
