@@ -157,3 +157,13 @@ rows("what strict code does not allow", [
   ["class A { m() { delete x } }", "Delete of an unqualified identifier in strict mode.", "1:26"],
   ["class A { m() { with (a) {} } }", "Strict mode code may not include a with statement", "1:17"],
 ]);
+
+rows("an escape that is wrong is pointed at", [
+  ["\"\\u{zz}\"", "Invalid Unicode escape sequence", "1:2"],
+  ["const path = \"C:\\users\\foo\"", "Invalid Unicode escape sequence", "1:17"],
+  ["const path = \"C:\\temp\\xampp\"", "Invalid hexadecimal escape sequence", "1:22"],
+  ["'😀 \\x1'", "Invalid hexadecimal escape sequence", "1:4"],
+  ["`a${1}\\u12`", "Invalid Unicode escape sequence", "1:7"],
+  ["`\\01`", "Octal escape sequences are not allowed in template strings.", "1:2"],
+  ["\"use strict\"; \"a\\01\"", "Octal escape sequences are not allowed in strict mode.", "1:17"],
+]);

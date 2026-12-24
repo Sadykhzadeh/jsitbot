@@ -199,6 +199,32 @@ function restrictedName({ tokens, at, offset }: Stop): Wording {
   return { text: "Unexpected eval or arguments in strict mode", offset: name?.start ?? offset };
 }
 
+const HEX = "[\\da-fA-F]";
+const ESCAPE_FAULTS: Array<[RegExp, string]> = [
+  [new RegExp(`^\\\\x(?!${HEX}{2})`), "Invalid hexadecimal escape sequence"],
+  [new RegExp(`^\\\\u(?!${HEX}{4}|\\{0*(?:10|${HEX})?${HEX}{1,4}\\})`), "Invalid Unicode escape sequence"],
+];
+// These are wrong in a template and in strict code.
+const OLD_ESCAPE_FAULTS: Array<[RegExp, string]> = [
+  [/^\\(?:[1-7]|0\d)/, "Octal escape sequences are not allowed in "],
+  [/^\\[89]/, "\\8 and \\9 are not allowed in "],
+];
+
+/** The first escape that is wrong in the string or the template at the place, which the engine reports where that begins. */
+function wrongEscape({ tokens, at }: Stop): Wording | undefined {
+  const token = tokens[at];
+  if (token?.kind !== "string" && token?.kind !== "template") return undefined;
+  const where = token.kind === "template" ? "template strings." : "strict mode.";
+  const isOldWrong = token.kind === "template" || isStrict(tokens, at);
+  for (const { index } of token.text.matchAll(/\\[^]/gu)) {
+    const rest = token.text.slice(index);
+    const old = isOldWrong ? OLD_ESCAPE_FAULTS.find(([fault]) => fault.test(rest)) : undefined;
+    const text = ESCAPE_FAULTS.find(([fault]) => fault.test(rest))?.[1] ?? (old && old[1] + where);
+    if (text !== undefined) return { text, offset: token.start + Array.from(token.text.slice(0, index)).length };
+  }
+  return undefined;
+}
+
 /** The messages that are not about one token that does not belong, and what Node says instead. */
 const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | undefined)]> = [
   [/^break must be inside loop or switch$/, "Illegal break statement"],
@@ -224,6 +250,7 @@ const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | unde
   [/^invalid (?:lvalue|variable name) in strict mode$|^invalid (?:function|argument) name in strict code$/, restrictedName],
   [/^cannot delete a direct reference in strict mode$/, "Delete of an unqualified identifier in strict mode."],
   [/^invalid keyword: with$/, "Strict mode code may not include a with statement"],
+  [/^malformed escape sequence in string literal$|^octal escape sequences are not allowed in /, wrongEscape],
 ];
 
 /**
