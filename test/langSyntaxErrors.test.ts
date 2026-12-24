@@ -149,3 +149,11 @@ test("a word that only strict code reserves is a name elsewhere", async () => {
   expect(await failure("let public = 1; public")).toBe("ok: 1");
   expect(await failure("let a public = 1")).toBe("SyntaxError: Unexpected identifier 'public'");
 });
+
+rows("what strict code does not allow", [
+  ["\"use strict\"; let arguments", "Unexpected eval or arguments in strict mode", "1:19"],
+  ["\"use strict\"; eval = 1", "Unexpected eval or arguments in strict mode", "1:15"],
+  ["class A { m(eval) {} }", "Unexpected eval or arguments in strict mode", "1:13"],
+  ["class A { m() { delete x } }", "Delete of an unqualified identifier in strict mode.", "1:26"],
+  ["class A { m() { with (a) {} } }", "Strict mode code may not include a with statement", "1:17"],
+]);

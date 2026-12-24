@@ -193,6 +193,12 @@ function wrongLabel({ tokens, at }: Stop): string | undefined {
   return isOnBlock ? `Illegal continue statement: '${label}' does not denote an iteration statement` : `Undefined label '${label}'`;
 }
 
+/** A name that strict code may not declare or change, which the engine reports after it. */
+function restrictedName({ tokens, at, offset }: Stop): Wording {
+  const name = tokens[lastBefore(tokens, at + 1, (token) => /^(?:eval|arguments)$/.test(token?.text ?? ""))];
+  return { text: "Unexpected eval or arguments in strict mode", offset: name?.start ?? offset };
+}
+
 /** The messages that are not about one token that does not belong, and what Node says instead. */
 const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | undefined)]> = [
   [/^break must be inside loop or switch$/, "Illegal break statement"],
@@ -215,6 +221,9 @@ const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | unde
   [/^invalid increment\/decrement operand$/, wrongUpdate],
   [/^Invalid assignment target$/, wrongTarget],
   [/^unsupported keyword: enum$/, "Unexpected reserved word"],
+  [/^invalid (?:lvalue|variable name) in strict mode$|^invalid (?:function|argument) name in strict code$/, restrictedName],
+  [/^cannot delete a direct reference in strict mode$/, "Delete of an unqualified identifier in strict mode."],
+  [/^invalid keyword: with$/, "Strict mode code may not include a with statement"],
 ];
 
 /**
