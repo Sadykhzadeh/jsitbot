@@ -741,6 +741,8 @@
       const { params, start, end } = around[i];
       let uses = -1;
       for (let at = params < 0 ? start : params; at < end; at++) {
+        // A write to arguments[0] changes the parameter too.
+        if (tokens[at].text === "arguments" && isMark(tokens, at + 1, "[") && isAssignment(tokens, tokens[at + 1].close + 1)) return undefined;
         if (tokens[at].kind !== NAME || tokens[at].text !== name || isMark(tokens, at - 1, ".") || isMark(tokens, at - 1, "?.")) continue;
         if (uses >= 0 && (isDeclared(tokens, at) || isAssigned(tokens, at))) return undefined;
         uses++;

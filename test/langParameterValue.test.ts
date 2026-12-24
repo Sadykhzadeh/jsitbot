@@ -53,6 +53,7 @@ test("a parameter that the call does not show keeps the engine's wording", async
   expect(await failure(`const f = (a, k) => { { let k = Date(); return a[k][k]; } };\nf({}, "q")`)).toBe("TypeError: Cannot read properties of undefined");
   expect(await failure(`const o = { get k() { return "q" } };\nconst f = (k) => null[k];\nf(o.k)`)).toBe("TypeError: Cannot read properties of null");
   expect(await failure(`const f = (k) => () => null[k];\nf("q")()`)).toBe("TypeError: Cannot read properties of null");
+  expect(await failure(`function f(callback) { arguments[0] = 9; return [1].map(callback); }\nf(1)`)).toBe("TypeError: not a function");
   expect(await failure(`const o = { set k(v) { null[v] } };\no.k = String("q")`)).toBe("TypeError: Cannot read properties of null");
 });
 
