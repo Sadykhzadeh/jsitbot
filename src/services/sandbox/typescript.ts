@@ -75,8 +75,14 @@ const JSX_LIKE = /<\/[A-Za-z]|<>|<[A-Za-z][\w.-]*(?:\s+[\w:-]+=|\s*\/>)/;
 // on, or one of the opening tags above.
 const JSX_START = /<(?:>|([A-Za-z][\w.-]*)(?=[^\w.-][\s\S]*<\/\1\s*>)|[A-Za-z][\w.-]*(?:\s+[\w:-]+=|\s*\/>))/;
 const JSX_REFUSAL = "SyntaxError: JSX is not supported";
+
+// A comment, without taking the slashes of a URL in a template for one, or a string.
+const COMMENT_OR_STRING = /(?<!:)\/\/.*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/.source;
 // Text that may hold a tag without being JSX.
-const QUOTED = /(?<!:)\/\/.*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^\\`])*`/g;
+const QUOTED = new RegExp(COMMENT_OR_STRING + /|`(?:\\[\s\S]|[^\\`])*`/.source, "g");
+// The words of a program, and what has words that do not count: a comment, and
+// the call the transpiler puts after an enum or a namespace.
+const WORDS = new RegExp(COMMENT_OR_STRING + /|\}\)\([\w$]+ \|\|= \{\}\)|[\w$#\u0080-\uffff]+/.source, "g");
 
 /**
  * Removes TypeScript syntax (annotations, interfaces, generics, enums...) and
@@ -239,170 +245,107 @@ function exportsProbe(source: string): boolean {
 }
 
 /**
- * The line of the user's code that line `outputLine` of its transpiled text
- * came from, or undefined when there is no such line. The transpiler does not
- * keep line numbers, so the code is read again one more line at a time: where
- * a prefix of the code reads as a program of its own, the lines its transpiled
- * text has so far are the lines of the code up to there. Within a stretch of
- * code that spans lines, the transpiled lines are paired with the code's lines
- * when there are as many of each; otherwise the code line whose text is the
- * transpiled line's text, or the one that shares most of it, is taken. It runs
- * only for an error, so the cost is paid rarely.
+ * The line of the user's code that line `outputLine` of its transpiled text came
+ * from, or undefined when there is no such line. The transpiler does not keep
+ * line numbers, but it keeps the names, numbers and strings of the code, nearly
+ * always in their order, among those it adds. So the two texts are paired word by
+ * word, and the line is that of the word at the column (counted in code points
+ * from 1) or, without one, of the first word on the output line. It runs only for
+ * an error, so the cost is paid rarely.
  */
 export function sourceLine(code: string, outputLine: number, outputColumn?: number): number | undefined {
-  // A function body is printed between its opening line and its closing one,
-  // so the first output line is the opening and is not counted. The column of
-  // a line in a function body is moved by the wrapper, so it is not used there.
-  const wrapped = needsFunctionBody(code);
-  const target = outputLine - (wrapped ? 1 : 0);
-  if (target < 1) {
+  const stripped = stripTypes(code);
+  const output = stripped && "code" in stripped ? stripped.code : code;
+  const text = output.trimEnd().split("\n")[outputLine - 1];
+  if (text === undefined) {
     return undefined;
   }
 
-  const lines = code.split("\n");
-  const whole = transpilePrefix(code, wrapped);
-  const text = whole?.[target - 1] ?? "";
-  let before = { source: 0, output: 0 };
+  const own = wordsOf(code);
+  // The value of an enum member is printed with its name in a comment, which is the only kind of comment printed.
+  const printed = wordsOf(output.replace(/\/\*( .*? )\*\//g, "  $1  "));
+  const paired = pairWords(own, printed).flatMap((at, index) => (at === undefined ? [] : [{ ...printed[index], source: own[at].line }]));
 
-  for (let source = 1; source <= lines.length; source++) {
-    const output = transpilePrefix(lines.slice(0, source).join("\n"), wrapped);
-    if (output === undefined) {
-      continue;
-    }
-
-    if (output.length >= target) {
-      // Where the name under the column is on one line of the whole code, that
-      // is the line. A prefix can read as a statement of its own before the
-      // statement is over (`const a = b` and a line that starts `.map(...)`),
-      // so the chunk is only used when the column does not settle it.
-      if (outputColumn !== undefined && !wrapped) {
-        const exact = lineOfToken(lines, 1, text, outputColumn);
-        if (exact !== undefined) {
-          return exact;
-        }
-      }
-
-      const stretch = lines.slice(before.source, source);
-      if (stretch.length === output.length - before.output) {
-        return before.source + (target - before.output);
-      }
-
-      return matchingLine(stretch, before.source + 1, text);
-    }
-    before = { source, output: output.length };
+  // A line of nothing but what the transpiler added belongs to the code before it.
+  const onLine = paired.filter((word) => word.line === outputLine);
+  if (onLine.length === 0) {
+    return (paired.filter((word) => word.line < outputLine).at(-1) ?? paired[0])?.source;
   }
 
-  return undefined;
+  const unit = outputColumn === undefined ? 0 : Array.from(text).slice(0, outputColumn - 1).join("").length;
+  return (onLine.filter((word) => word.column <= unit).at(-1) ?? onLine[0]).source;
 }
 
-// A name, or a chain of member names such as `a.b.c`.
-const NAME_CHAIN = /[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*/g;
+interface Word {
+  text: string;
+  line: number;
+  /** Where the word starts on its line, in code units from 0. */
+  column: number;
+}
+
+/** The names, numbers and strings of a text. A string counts without its quotes and backslashes, which are printed anew. */
+function wordsOf(text: string): Word[] {
+  const words: Word[] = [];
+  let line = 1;
+  let lineStart = 0;
+  let seen = 0;
+  for (const { 0: word, index } of text.matchAll(WORDS)) {
+    for (let at = text.indexOf("\n", seen); at !== -1 && at < index; at = text.indexOf("\n", at + 1)) {
+      line++;
+      lineStart = at + 1;
+    }
+    seen = Math.max(index, lineStart);
+    if (!/^[/}]/.test(word)) {
+      words.push({ text: word.replace(/["'\\]/g, ""), line, column: index - lineStart });
+    }
+  }
+
+  return words;
+}
 
 /**
- * The line of a stretch of code that holds, once, the name or member chain that
- * the output has at a column (counted in code points from 1). Undefined when
- * the chain is not there, or is on more than one line.
+ * For each printed word the index of the word of the code it is, or undefined
+ * for one the transpiler added: the longest common subsequence, where words that
+ * follow each other in both texts count for more.
  */
-function lineOfToken(stretch: string[], first: number, outputText: string, column: number): number | undefined {
-  const unit = Array.from(outputText).slice(0, column - 1).join("").length;
+function pairWords(own: Word[], printed: Word[]): Array<number | undefined> {
+  const width = printed.length + 1;
+  // The best score of the words from a pair of places on, and the best that pairs the two words there.
+  const best = new Int32Array((own.length + 1) * width);
+  const matched = new Int32Array((own.length + 1) * width);
+  const following = (cell: number) => (matched[cell] > 0 ? matched[cell] + 1 : 0);
 
-  let chain: string | undefined;
-  for (const match of outputText.matchAll(NAME_CHAIN)) {
-    const start = match.index ?? 0;
-    if (start <= unit && unit < start + match[0].length) {
-      chain = match[0];
-      break;
-    }
-  }
-  if (chain === undefined) {
-    return undefined;
-  }
-
-  // A non-null assertion is gone from the output, so it is ignored in the code.
-  const onLines = (name: string) =>
-    stretch
-      .map((text, index) => (containsName(text.replace(/!(?=[.[])/g, ""), name) ? index : -1))
-      .filter((index) => index >= 0);
-
-  const whole = onLines(chain);
-  if (whole.length === 1) {
-    return first + whole[0];
-  }
-  if (whole.length > 1) {
-    return undefined;
-  }
-
-  // The whole chain is not there, as when the transpiler dropped a cast in the
-  // middle of it: its first name decides, if that is on one line only.
-  const base = onLines(chain.split(".")[0]);
-  return base.length === 1 ? first + base[0] : undefined;
-}
-
-/** Whether a name or member chain occurs in a line as a whole, not inside a longer one. */
-function containsName(text: string, name: string): boolean {
-  for (let at = text.indexOf(name); at !== -1; at = text.indexOf(name, at + 1)) {
-    const before = text[at - 1] ?? "";
-    const after = text[at + name.length] ?? "";
-    if (!/[\w$.]/.test(before) && !/[\w$]/.test(after)) {
-      return true;
+  for (let i = own.length - 1; i >= 0; i--) {
+    for (let j = printed.length - 1; j >= 0; j--) {
+      const cell = i * width + j;
+      const next = cell + width + 1;
+      if (own[i].text === printed[j].text) {
+        matched[cell] = 2 + Math.max(best[next], following(next));
+      }
+      best[cell] = Math.max(best[cell + width], best[cell + 1], matched[cell]);
     }
   }
 
-  return false;
-}
-
-/** The line of a stretch of code (numbered from `first`) whose text matches an output line best. */
-function matchingLine(stretch: string[], first: number, outputText: string): number {
-  const wanted = squash(outputText);
-  let best = first + stretch.length - 1;
-  let bestScore = 0;
-
-  for (let i = 0; i < stretch.length; i++) {
-    const own = squash(stretch[i]);
-    if (own === "") {
-      continue;
-    }
-    if (own === wanted) {
-      return first + i;
-    }
-
-    const score = own.includes(wanted) ? wanted.length : wanted.includes(own) ? own.length : 0;
-    if (score > bestScore) {
-      best = first + i;
-      bestScore = score;
+  const pairs = new Array<number | undefined>(printed.length).fill(undefined);
+  let follows = false;
+  for (let i = 0, j = 0; i < own.length && j < printed.length; ) {
+    const cell = i * width + j;
+    if (follows || matched[cell] === best[cell]) {
+      if (matched[cell] === 0) {
+        break;
+      }
+      pairs[j] = i;
+      follows = following(cell + width + 1) > best[cell + width + 1];
+      i++;
+      j++;
+    } else if (best[cell + 1] === best[cell]) {
+      j++;
+    } else {
+      i++;
     }
   }
 
-  return best;
-}
-
-/** A line of code without its spaces, semicolons and commas, which the transpiler moves or adds. */
-function squash(line: string): string {
-  return line.replace(/[\s;,]/g, "");
-}
-
-function needsFunctionBody(code: string): boolean {
-  try {
-    transform(code);
-    return false;
-  } catch (error) {
-    return /return/i.test(errorMessage(error));
-  }
-}
-
-/** The lines a prefix of the code is transpiled to, without the lines of its function wrapper. */
-function transpilePrefix(prefix: string, wrapped: boolean): string[] | undefined {
-  try {
-    const lines = outputLines(transform(wrapped ? `(async () => {${prefix}\n})()` : prefix));
-
-    return wrapped ? lines.slice(1, -1) : lines;
-  } catch {
-    return undefined;
-  }
-}
-
-function outputLines(text: string): string[] {
-  return text.trim() === "" ? [] : text.replace(/\n+$/, "").split("\n");
+  return pairs;
 }
 
 function errorMessage(error: unknown): string {

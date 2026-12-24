@@ -62,6 +62,30 @@ describe("a runtime error inside a statement that spans lines", () => {
   }
 });
 
+describe("a runtime error in code with a using declaration", () => {
+  const OPEN = "const open = (v: any) => ({ v, [Symbol.dispose]() {} });";
+  const cases: Array<[string, string, number]> = [
+    ["in the block", `${OPEN}\n{\n  using a = open(1);\n  const n = 1;\n  null.x;\n}`, 5],
+    ["after the block", `${OPEN}\n{\n  using a = open(1);\n}\n\nnull.x;`, 6],
+    ["before the block", `${OPEN}\nnull.x;\n{\n  using a = open(1);\n}`, 2],
+    ["in what is declared", `${OPEN}\n{\n  using a = open(1),\n    b = missing(2);\n}`, 4],
+    ["in a function", `${OPEN}\nfunction f(n: number) {\n  using a = open(n);\n  if (n > 1) {\n    return a.v.b.c;\n  }\n  return f(n + 1);\n}\nf(0);`, 5],
+    ["at the top level", `${OPEN}\nusing a = open(1);\n\nconst n: number = 2;\nnull.x;`, 5],
+    ["at the top level of code that awaits", `${OPEN}\nawait using a = open(1);\n\nconst n: number = await 2;\nnull.x;`, 5],
+    ["at the top level of code that returns", `${OPEN}\nusing a = open(1);\n// done\nif (a.v > 5) return 1;\nreturn a.v.b.c;`, 5],
+    ["in the declaration of what cannot be closed", "const n = 1;\n\nfunction f() {\n  using a = {};\n}\nf();", 4],
+    ["while closing", "{\n  using a = {\n    [Symbol.dispose]() {\n      null.x;\n    },\n  };\n  a;\n}", 4],
+  ];
+
+  for (const [name, code, line] of cases) {
+    test(name, async () => {
+      const execution = await sandbox.execute(code);
+
+      expect(execution.ok ? execution.result : execution.line).toBe(line);
+    });
+  }
+});
+
 describe("a syntax error in typed code points at its column", () => {
   const cases: Array<[string, string, number]> = [
     ["plain", "const a: number = 1;\nlet b: number = ;", 2],
