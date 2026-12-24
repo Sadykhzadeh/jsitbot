@@ -28,3 +28,33 @@ describe("syntax errors about declarations and jumps", () => {
     expect(await failure("if (1) continue")).toBe("SyntaxError: Illegal continue statement: no surrounding iteration statement");
   }, 30_000);
 });
+
+/**
+ * One test a row: the program, the message Node 26.15 has for it without its types, and
+ * the line and the column of the caret, which is where the engine stopped or nearer to
+ * the mistake, and not always where Node puts its own.
+ */
+function rows(title: string, table: Array<[code: string, message: string, at: string]>): void {
+  describe(title, () => {
+    for (const [code, message, at] of table) {
+      test(code, async () => {
+        const result = await sandbox.execute(code);
+        expect(result.ok ? "ok" : result.error).toBe(`SyntaxError: ${message}`);
+        if (!result.ok) expect(`${result.line}:${result.column}`).toBe(at);
+      });
+    }
+  });
+}
+
+rows("a name in another alphabet is named whole", [
+  ["привет мир", "Unexpected identifier 'мир'", "1:8"],
+  ["let имя = 5 let b = 1", "Unexpected identifier 'let'", "1:13"],
+  ["let имя = 1; let имя = 2", "Identifier 'имя' has already been declared", "1:18"],
+]);
+
+rows("a call of more than a name whose arguments go wrong", [
+  ["a[0](c d)", "missing ) after argument list", "1:8"],
+  ["`${a(b c)}`", "missing ) after argument list", "1:8"],
+  ["const o = { a: 1 };\no.a(b c)", "missing ) after argument list", "2:7"],
+  ["class A extends B { constructor() { super(a b) } }", "missing ) after argument list", "1:45"],
+]);
