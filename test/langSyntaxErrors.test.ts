@@ -117,3 +117,8 @@ rows("a pattern without a value", [
   ["const { a, b = require(\"a\")", "Unexpected end of input", "1:28"],
   ["const [1] = c", "Invalid destructuring assignment target", "1:8"],
 ]);
+
+rows("a power of a negated value", [
+  ["-1 ** 2", "Unary operator used immediately before exponentiation expression. Parenthesis must be used to disambiguate operator precedence", "1:4"],
+  ["x ** ** 2", "Unexpected token '**'", "1:6"],
+]);

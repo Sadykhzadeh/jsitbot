@@ -156,6 +156,14 @@ const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | unde
   [/^missing initializer for const variable$/, withoutValue],
   [/^variable name expected$/, patternWithoutValue],
   [/^invalid destructuring target$/, wrongDestructuring],
+  // The engine gives no place for this one, so it is the transpiler that reports it.
+  [
+    /^Unexpected token '\*\*'$/,
+    ({ tokens, at }) =>
+      endsValue(tokens[at - 1])
+        ? "Unary operator used immediately before exponentiation expression. Parenthesis must be used to disambiguate operator precedence"
+        : undefined,
+  ],
 ];
 
 /**
