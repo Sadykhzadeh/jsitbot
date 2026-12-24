@@ -2122,6 +2122,34 @@
     return owner === "Object" && method === "getPrototypeOf" ? "Cannot convert undefined or null to object" : undefined;
   }
 
+  function isErrorClass(box) {
+    let holder = box === undefined || typeof box.value !== "function" ? null : box.value;
+    while (holder !== null && holder !== host.errorClass) holder = host.isProxy(holder) ? null : host.prototypeOf(holder);
+    return holder !== null;
+  }
+
+  // Whether the program made the error itself, as in throw new TypeError("not a function"). The engine puts such an error at
+  // the call of its class, at the super of a class with a constructor, or at the end of a class without one.
+  function isMadeByProgram(error, message) {
+    const built = nativeMethod(error) === "construct" ? builtInCall(error) : undefined;
+    if (built !== undefined) return isErrorClass(argumentOf(built, 0));
+    const at = nativeMethod(error) === undefined ? thrownAt(error) : undefined;
+    const { tokens } = program();
+    if (at === undefined) return false;
+    if (isBareClass(tokens, at)) return true;
+    const bracket = callBracket(tokens, at);
+    if (bracket === undefined || !isMark(tokens, bracket, "(")) return false;
+    if (tokens[bracket - 1].text === "super") return true;
+    const chain = chainBefore(tokens, bracket);
+    if (chain === undefined) return false;
+    const declared = bracket === chain.start + 1 ? declarationOf(tokens, tokens[chain.start].text) : -1;
+    if (declared > 0 && tokens[declared - 1].text === "class") return true;
+    const [text] = partsOf(tokens, bracket);
+    const said = text === undefined ? undefined : valueOf(tokens, text.from, text.to);
+    if (said !== undefined && said.value === message) return true;
+    return isErrorClass(valueOf(tokens, chain.start, bracket));
+  }
+
   // The message Node gives an error that the engine words without the name, or
   // undefined when there is no such rule for it or the line does not say which name.
   return function codeWording(error, message) {
@@ -2129,6 +2157,7 @@
     thrown = error;
     level = 0;
     try {
+      if (isMadeByProgram(error, message)) return message;
       // The engine names the last property of what new was given, or nothing for a value that is no function: Node names the whole expression.
       if (message === "not a constructor" || (message.length > NOT_A_CONSTRUCTOR.length && slice(message, message.length - NOT_A_CONSTRUCTOR.length) === NOT_A_CONSTRUCTOR)) {
         const call = builtInCall(error);

@@ -67,6 +67,7 @@
   const toObject = Object;
   const NativeArray = Array;
   const NativeMap = Map;
+  const NativeError = Error;
   const NativeTypeError = TypeError;
   const NativeSyntaxError = SyntaxError;
   const MAX_SAFE_INTEGER = Number.MAX_SAFE_INTEGER;
@@ -759,6 +760,7 @@
         constructorName,
         keys: getKeys,
         objectToString: captured.objectProtoToString,
+        errorClass: NativeError,
       });
       const named = codeWording(error, message);
       if (named !== undefined) return named;

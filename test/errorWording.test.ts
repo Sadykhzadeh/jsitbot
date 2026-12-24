@@ -120,6 +120,19 @@ describe("errors the engine throws are worded the way Node words them", () => {
     ]);
   });
 
+  test("keeps the message of an error that the program makes, where the engine has the same words", async () => {
+    expect(await failure(`const callback = 5;\nif (typeof callback !== "function") throw new TypeError("not a function");`)).toBe("TypeError: not a function");
+    expect(await failure(`String(new TypeError("value is not iterable"))`)).toBe("ok: TypeError: value is not iterable");
+    expect(await failure(`function check(n) {\n  if (n < 1) throw RangeError("must be positive");\n}\ncheck(0);`)).toBe("RangeError: must be positive");
+    expect(await failure(`class Refused extends TypeError {}\nthrow new Refused("not a function")`)).toBe("Refused [TypeError]: not a function");
+    expect(await failure(`class Refused extends TypeError { constructor(m) { super(m); } }\nthrow new Refused("not a function")`)).toBe("Refused [TypeError]: not a function");
+    expect(await failure(`(() => { class Refused extends TypeError {}\nthrow new Refused("not a function"); })()`)).toBe("Refused [TypeError]: not a function");
+    expect(await failure(`(() => { const kinds = { type: TypeError };\nthrow new kinds.type("not a function"); })()`)).toBe("TypeError: not a function");
+    expect(await failure(`throw Reflect.construct(TypeError, ["not a function"])`)).toBe("TypeError: not a function");
+    // The engine's own error at the same place.
+    expect(await failure(`const TypeProblem = 5;\nthrow new TypeProblem("x");`)).toBe("TypeError: TypeProblem is not a constructor");
+  });
+
   test("leaves other errors alone", async () => {
     expect(await failure(`throw new Error("x is not defined")`)).toBe("Error: x is not defined");
     expect(await failure(`throw new URIError("custom")`)).toBe("URIError: custom");
