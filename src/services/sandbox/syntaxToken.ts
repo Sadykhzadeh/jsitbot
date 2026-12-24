@@ -380,6 +380,9 @@ const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | unde
   [/^a declaration in the head of a for-of loop can't have an initializer$/, "for-of loop variable declaration may not have an initializer."],
   [/^a declaration in the head of a for-in loop can't have an initializer$/, "for-in loop variable declaration may not have an initializer."],
   [/^invalid for in\/of left hand-side$/, "Invalid left-hand side in for-loop"],
+  [/^expecting catch or finally$/, "Missing catch or finally after try"],
+  [/^line terminator not allowed after throw$/, "Illegal newline after throw"],
+  [/^expected '}' after template expression$/, "Missing } in template expression"],
 ];
 
 /**

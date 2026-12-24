@@ -275,3 +275,10 @@ test("a for with commas for its semicolons has its first comma named", async () 
   // Node goes on to the second `i` and says that it has already been declared.
   expect(await failure("for (let i = 0, i < 3, i++) {}")).toBe("SyntaxError: Unexpected token ','");
 });
+
+rows("a statement or a template that is not finished", [
+  ["try { }", "Missing catch or finally after try", "1:8"],
+  ["try { } foo", "Missing catch or finally after try", "1:9"],
+  ["throw\nnew Error()", "Illegal newline after throw", "2:1"],
+  ["`abc ${a b}`", "Missing } in template expression", "1:10"],
+]);
