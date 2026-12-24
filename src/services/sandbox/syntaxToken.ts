@@ -392,6 +392,21 @@ const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | unde
   [/^expected '}' after template expression$/, "Missing } in template expression"],
   [/^expecting '\)'$/, afterRest],
   [/^(?:assignment rest property must be last|rest element must be the last one)$/, "Rest element must be last element"],
+  // What the transpiler says of an error after an await at the top level, where the engine stops.
+  [/^Cannot use "break" here$/, "Illegal break statement"],
+  [/^Cannot use "continue" here$/, "Illegal continue statement: no surrounding iteration statement"],
+  [/^There is no containing label named /, wrongLabel],
+  [/^The constant ".+" must be initialized$/, "Missing initializer in const declaration"],
+  [/^This constant must be initialized$/, "Missing initializer in destructuring declaration"],
+  [/^Syntax Error$/, (stop) => wrongEscape(stop) ?? wrongSeparator(stop)],
+  [/^".+" cannot be bound multiple times in the same parameter list$/, "Duplicate parameter name not allowed in this context"],
+  [/^".+" is a reserved word and cannot be used in strict mode$/, "Unexpected strict mode reserved word"],
+  [/^Declarations with the name "(?:eval|arguments)" cannot be used in strict mode$/, restrictedName],
+  [/^Cannot use a declaration in a single-statement context$/, declarationAsStatement],
+  [/^Class constructor cannot be |^Invalid static method name |^Invalid field name\b/, wrongMember],
+  [/^[GS]etter .+ must have /, wrongAccessor],
+  [/^Cannot specify the "__proto__" property more than once per object$/, "Duplicate __proto__ fields are not allowed in object literals"],
+  [/^Unexpected newline after "throw"$/, "Illegal newline after throw"],
 ];
 
 /**

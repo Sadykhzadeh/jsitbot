@@ -289,3 +289,17 @@ rows("something after a rest element", [
   ["let {...a, b} = c", "Rest element must be last element", "1:10"],
   ["let [...a, b] = c", "Rest element must be last element", "1:10"],
 ]);
+
+// The engine stops at the await, so these are found by the transpiler.
+rows("a mistake after an await at the top level", [
+  ["const a = await 1;\nbreak", "Illegal break statement", "2:1"],
+  ["const a = await 1;\ncontinue", "Illegal continue statement: no surrounding iteration statement", "2:1"],
+  ["const a = await 1;\nx: for (;;) { break y }", "Undefined label 'y'", "2:21"],
+  ["const a = await 1;\nconst c", "Missing initializer in const declaration", "2:7"],
+  ["const a = await 1;\nconst {b};", "Missing initializer in destructuring declaration", "2:7"],
+  ["const a = await 1;\n\"\\u{zz}\"", "Invalid Unicode escape sequence", "2:2"],
+  ["const a = await 1;\nfunction g(a, a) { \"use strict\" }", "Duplicate parameter name not allowed in this context", "2:15"],
+  ["const a = await 1;\nif (a) let b = 1", "Lexical declaration cannot appear in a single-statement context", "2:8"],
+  ["const a = await 1;\nclass A { get constructor() {} }", "Class constructor may not be an accessor", "2:15"],
+  ["const a = await 1;\nthrow\na", "Illegal newline after throw", "2:6"],
+]);
