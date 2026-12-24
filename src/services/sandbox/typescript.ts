@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 
+import { awaitsAtTopLevel, wrapAsStatementsWithValue } from "./executionWrapper";
+
 export interface SourceError {
   message: string;
   /** Line of the user's code, from 1. */
@@ -44,6 +46,10 @@ const FUNCTION_HEAD = "(async () => {";
 // Bun has. The names they get end in a hash, so a snippet does not have them.
 const HELPER_IMPORT = /^import \{ ([^}]*) \} from "bun:wrap";/;
 const HELPERS = new Set(["__using", "__callDispose"]);
+// The list of resources of a using declaration that is not inside anything, and
+// the wait for them to close when it is an await using.
+const TOP_LEVEL_USING = /^let __bun_temp_ref_\w+\$ = \[\];$/m;
+const TOP_LEVEL_AWAIT_USING = /^  (__bun_temp_ref_\w+\$) && await \1;$/m;
 const HELPERS_REFUSAL = "SyntaxError: decorators and accessor are not supported";
 
 // An import or an export that only exists for types is erased by the
@@ -98,6 +104,10 @@ export function stripTypes(source: string): Stripped | undefined {
   let output: string;
   try {
     output = transform(code);
+    if (TOP_LEVEL_USING.test(output)) {
+      const awaits = TOP_LEVEL_AWAIT_USING.test(output) || awaitsAtTopLevel(output.replace(HELPER_IMPORT, ""));
+      output = inScopeOfItsOwn(code, awaits);
+    }
   } catch (error) {
     if (!/return/i.test(errorMessage(error))) {
       return refusedJsx(code, failure(error, code));
@@ -122,6 +132,32 @@ export function stripTypes(source: string): Stripped | undefined {
   }
 
   return output.trim() === code.trim() && code === source ? undefined : { code: output };
+}
+
+/**
+ * The output for code with a using declaration at its top level. The code after
+ * the declaration goes into a try block, and at the top level the transpiler
+ * lifts functions out of it but leaves the classes they use inside, out of their
+ * reach. In a block both stay together, and a block has the value of its last
+ * statement. Code that awaits needs a function, which has to return that value.
+ */
+function inScopeOfItsOwn(code: string, awaits: boolean): string {
+  if (!awaits) {
+    return transform(`{${code}\n}`);
+  }
+
+  const output = transform(`${FUNCTION_HEAD}${code}\n})()`);
+  const opening = "\n  try {\n";
+  const from = output.indexOf(opening) + opening.length;
+  const to = output.lastIndexOf("\n  } catch (");
+  const returning = wrapAsStatementsWithValue(output.slice(from, to));
+  if (returning === undefined) {
+    return output;
+  }
+
+  // A declaration can pass for an expression up to here, but it does not parse after a return.
+  const valued = output.slice(0, from) + returning.slice(FUNCTION_HEAD.length, returning.lastIndexOf("\n")) + output.slice(to);
+  return isProgram(valued) ? valued : output;
 }
 
 let helperSource: string | undefined;
@@ -164,6 +200,15 @@ export function blankEmptyExports(code: string): string {
   }
 
   return result;
+}
+
+function isProgram(code: string): boolean {
+  try {
+    transform(code);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function exportsProbe(source: string): boolean {

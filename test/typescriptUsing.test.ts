@@ -61,6 +61,31 @@ describe("await using", () => {
   }
 });
 
+describe("using at the top level of the program", () => {
+  // Node takes the declaration there only in a module, which has no value: the last line is the bot's.
+  const rows: Row[] = [
+    ["closes when the program ends, and gives the last value", "using a = open('a');\nconsole.log('body');\na.name + '!'", ["body", "close a", "a!"]],
+    ["does not reach a class that is declared further down", "using r = make();\nfunction make() { return new Resource(); }\nclass Resource { v = 3; [Symbol.dispose]() { console.log('closed'); } }\nr.v", ["error: ReferenceError: Cannot access 'Resource' before initialization"]],
+    ["lets a function make a resource of a class", "class Resource { v = 3; [Symbol.dispose]() { console.log('closed'); } }\nfunction make() { return new Resource(); }\nusing r = make();\nr.v", ["closed", "3"]],
+    ["waits, and gives the last value", "await using a = connect('a');\nconst n = await Promise.resolve(2);\nn + 1", ["closing a", "closed a", "3"]],
+    ["gives the last value when the program awaits something else", "using a = open('a');\nconst n = await Promise.resolve(2);\n[n, a.name]", ["close a", "[ 2, 'a' ]"]],
+    ["gives what the program returns", "using a = open('a');\nreturn a.name;", ["close a", "a"]],
+    ["has no value when the last statement has none", "await using a = connect('a');\nconst n = 1;", ["closing a", "closed a", "undefined"]],
+    ["runs a program that ends with a comment", "using a = open('a');\na.name // the name", ["close a", "a"]],
+    ["takes types", "using a: { name: string } = open('a');\nconst n: string = a.name;\nn", ["close a", "a"]],
+  ];
+
+  for (const [name, code, lines] of rows) {
+    test(name, async () => {
+      expect(await output(`${RESOURCES}\n${code}`)).toEqual(lines);
+    });
+  }
+
+  test("reports an error the program throws after the resource is closed", async () => {
+    expect(await output(`${RESOURCES}\nusing a = open('a');\nthrow new RangeError('no');`)).toEqual(["close a", "error: RangeError: no"]);
+  });
+});
+
 describe("errors while closing", () => {
   const FAILING = "const fail = (name) => ({ [Symbol.dispose]() { throw new Error(name); }, async [Symbol.asyncDispose]() { await null; throw new Error(name); } });";
   const CHAIN = "console.log([e.name, e.message, e.error.message, e.suppressed.error.message, e.suppressed.suppressed.message].join(' | '));";
