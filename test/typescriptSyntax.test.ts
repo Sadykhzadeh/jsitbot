@@ -53,17 +53,14 @@ const TYPE_ONLY: Array<[string, string, string]> = [
 ];
 
 // The transpiler lowers enums, namespaces and parameter properties to plain
-// code, as tsc does, so they run. Accessors, decorators and `using` are lowered
-// to calls of helpers the sandbox does not have, so they are refused with one
-// line. Module statements that exist only for types are refused like the
+// code, as tsc does, so they run. Accessors and decorators are lowered to calls
+// of helpers the sandbox does not have, so they are refused with one line. Module statements that exist only for types are refused like the
 // module statements they are, since the sandbox runs scripts.
 const REFUSED: Array<[string, string, string]> = [
-  ["accessor", "class C { accessor n = 1; }\nnew C().n", "error: SyntaxError: decorators, accessor and using are not supported"],
-  ["decorator", "function dec(t: any) { return t; }\n@dec class D {}\nnew D()", "error: SyntaxError: decorators, accessor and using are not supported"],
-  ["using", "const r = { [Symbol.dispose]() {} };\n{ using h = r; }\n1", "error: SyntaxError: decorators, accessor and using are not supported"],
+  ["accessor", "class C { accessor n = 1; }\nnew C().n", "error: SyntaxError: decorators and accessor are not supported"],
+  ["decorator", "function dec(t: any) { return t; }\n@dec class D {}\nnew D()", "error: SyntaxError: decorators and accessor are not supported"],
   ["import type", "import type { X } from './x';\nconst y = 1;\ny", "error: SyntaxError: unsupported keyword: import"],
   ["export type", "export type T = number;\n1", "error: SyntaxError: unsupported keyword: export"],
-  ["await using", "const r = { async [Symbol.asyncDispose]() {} };\n{ await using h = r; }\n1", "error: SyntaxError: decorators, accessor and using are not supported"],
   ["import equals require", 'import fs = require("fs");\n1', "error: SyntaxError: unsupported keyword: import"],
   ["export equals", "const a = 5;\nexport = a;", "error: SyntaxError: unsupported keyword: export"],
   ["JSX self-closing element", "const x = <div/>;\nx", "error: SyntaxError: JSX is not supported"],

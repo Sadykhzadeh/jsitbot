@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 export interface SourceError {
   message: string;
   /** Line of the user's code, from 1. */
@@ -37,10 +39,12 @@ function transform(source: string): string {
 // The head of the function a snippet that returns is wrapped in.
 const FUNCTION_HEAD = "(async () => {";
 
-// Where the transpiler puts a helper it needs for these. The helpers are
-// imported from a module the script does not have, so they are refused.
-const NEEDS_HELPERS = 'from "bun:wrap"';
-const HELPERS_REFUSAL = "SyntaxError: decorators, accessor and using are not supported";
+// Syntax the engine has not got is turned into plain JavaScript that calls
+// functions the transpiler imports, on the first line, from a module that only
+// Bun has. The names they get end in a hash, so a snippet does not have them.
+const HELPER_IMPORT = /^import \{ ([^}]*) \} from "bun:wrap";/;
+const HELPERS = new Set(["__using", "__callDispose"]);
+const HELPERS_REFUSAL = "SyntaxError: decorators and accessor are not supported";
 
 // An import or an export that only exists for types is erased by the
 // transpiler, so the code would run. So is `import x = require(...)` and
@@ -107,11 +111,32 @@ export function stripTypes(source: string): Stripped | undefined {
     }
   }
 
-  if (output.includes(NEEDS_HELPERS)) {
-    return { refusal: { message: HELPERS_REFUSAL } };
+  const imported = HELPER_IMPORT.exec(output);
+  if (imported) {
+    const names = imported[1].split(", ").map((entry) => entry.split(" as "));
+    if (!names.every(([name]) => HELPERS.has(name))) {
+      return { refusal: { message: HELPERS_REFUSAL } };
+    }
+
+    return { code: helperPrologue(names) + output.slice(imported[0].length) };
   }
 
   return output.trim() === code.trim() && code === source ? undefined : { code: output };
+}
+
+let helperSource: string | undefined;
+
+/**
+ * The statement that takes the place of the import of the helpers. It is one
+ * line, as the import was. The helpers are evaluated from a string, which gives
+ * their stack frames another file name, so an error they throw is placed at the
+ * line of the code that called them.
+ */
+function helperPrologue(names: string[][]): string {
+  helperSource ??= JSON.stringify(readFileSync(new URL("./lowered.js", import.meta.url), "utf8"));
+  const bindings = names.map(([name, alias]) => `${name}: ${alias}`).join(", ");
+
+  return `const { ${bindings} } = (0, eval)(${helperSource});`;
 }
 
 /**
