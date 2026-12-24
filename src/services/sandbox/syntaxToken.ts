@@ -305,6 +305,19 @@ function declarationAsStatement({ tokens, at }: Stop): string | undefined {
   return "In non-strict mode code, functions can only be declared at top level, inside a block, or as the body of an if statement.";
 }
 
+/** A member of a class that may not have the name it has. The engine reports it after the name. */
+function wrongMember({ tokens, at }: Stop): Wording | undefined {
+  const index = lastBefore(tokens, at + 1, (token) => /^(?:#?constructor|prototype)$/.test(token?.text ?? ""));
+  const before = tokens[index - 1]?.text ?? "";
+  if (index === -1) return undefined;
+  const role = new Map([["get", "an accessor"], ["set", "an accessor"], ["async", "an async method"], ["*", "a generator"]]).get(before);
+  const text =
+    tokens[index].text === "prototype" ? "Classes may not have a static property named 'prototype'"
+    : role ? `Class constructor may not be ${role}`
+    : "Classes may not have a field named 'constructor'";
+  return { text, offset: tokens[index].start };
+}
+
 /** The messages that are not about one token that does not belong, and what Node says instead. */
 const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | undefined)]> = [
   [/^break must be inside loop or switch$/, "Illegal break statement"],
@@ -338,6 +351,8 @@ const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | unde
   [/^unexpected token in expression: '[@\\]'$|^invalid first character of private name$/, "Invalid or unexpected token"],
   [/./, wrongPattern],
   [/^(?:lexical|function|class) declarations can't appear in single-statement context$/, declarationAsStatement],
+  [/^invalid (?:method|field) name$/, wrongMember],
+  [/^return in a static initializer block$/, "Illegal return statement"],
 ];
 
 /**

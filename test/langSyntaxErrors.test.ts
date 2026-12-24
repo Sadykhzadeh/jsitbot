@@ -248,3 +248,12 @@ rows("a declaration where only a statement may be", [
   ["if (1) async function f() {}", "Async functions can only be declared at the top level or inside a block.", "1:8"],
   ["if (1) function* f() {}", "Generators can only be declared at the top level or inside a block.", "1:8"],
 ]);
+
+rows("a member of a class that may not have its name", [
+  ["class A { get constructor() {} }", "Class constructor may not be an accessor", "1:15"],
+  ["class A { async constructor() {} }", "Class constructor may not be an async method", "1:17"],
+  ["class A { *constructor() {} }", "Class constructor may not be a generator", "1:12"],
+  ["class A { constructor = 1 }", "Classes may not have a field named 'constructor'", "1:11"],
+  ["class A { static prototype() {} }", "Classes may not have a static property named 'prototype'", "1:18"],
+  ["class A { static { return 1 } }", "Illegal return statement", "1:20"],
+]);
