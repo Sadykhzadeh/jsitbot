@@ -142,7 +142,7 @@ function unclosedCall({ tokens, at, offset, message }: Stop): Wording | undefine
 /** A name that is declared a second time, which the engine reports at the token after it. */
 function redeclared({ tokens, at }: Stop): Wording | undefined {
   const name = tokens[at - 1];
-  if (name?.kind !== "word" || KEYWORDS.has(name.text)) return undefined;
+  if ((name?.kind !== "word" && name?.kind !== "private") || KEYWORDS.has(name.text)) return undefined;
   return { text: `Identifier '${name.text}' has already been declared`, offset: name.start };
 }
 
@@ -233,6 +233,10 @@ function wrongSeparator({ tokens, at }: Stop): string | undefined {
   return /[\da-f]_(?:[.en]|$)/i.test(token.text) ? "Numeric separators are not allowed at the end of numeric literals" : undefined;
 }
 
+function undeclaredPrivate({ tokens, at }: Stop): string | undefined {
+  return tokens[at]?.kind === "private" ? `Private field '${tokens[at].text}' must be declared in an enclosing class` : undefined;
+}
+
 /** The messages that are not about one token that does not belong, and what Node says instead. */
 const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | undefined)]> = [
   [/^break must be inside loop or switch$/, "Illegal break statement"],
@@ -260,6 +264,10 @@ const WORDINGS: Array<[RegExp, string | ((stop: Stop) => string | Wording | unde
   [/^invalid keyword: with$/, "Strict mode code may not include a with statement"],
   [/^malformed escape sequence in string literal$|^octal escape sequences are not allowed in /, wrongEscape],
   [/^invalid number literal$/, wrongSeparator],
+  [/^unexpected token in expression: '#|^Private name "#.+" must be declared |^Unexpected (?:token ')?#/, undeclaredPrivate],
+  [/^private class field is already defined$/, redeclared],
+  [/^cannot delete a private class field$/, "Private fields can not be deleted"],
+  [/^unexpected token in expression: '[@\\]'$|^invalid first character of private name$/, "Invalid or unexpected token"],
 ];
 
 /**
@@ -307,7 +315,7 @@ function unexpected({ tokens, at, message }: Stop): string | undefined {
     case "private":
       return `Unexpected identifier '${text}'`;
     case "unknown":
-      return undefined;
+      return "Invalid or unexpected token";
   }
 }
 

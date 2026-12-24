@@ -175,3 +175,15 @@ rows("a separator of digits that is out of its place", [
   ["0_1", "Numeric separator can not be used after leading 0.", "1:1"],
   ["3px", "Invalid or unexpected token", "1:1"],
 ]);
+
+rows("a private name and a character that begins nothing", [
+  ["#x", "Private field '#x' must be declared in an enclosing class", "1:1"],
+  ["class A { m() { return this.#y } }", "Private field '#y' must be declared in an enclosing class", "1:29"],
+  ["const a = {};\na.#x", "Private field '#x' must be declared in an enclosing class", "2:3"],
+  ["class A { #x; #x }", "Identifier '#x' has already been declared", "1:15"],
+  ["class A { #a; m() { delete this.#a } }", "Private fields can not be deleted", "1:36"],
+  ["@", "Invalid or unexpected token", "1:1"],
+  ["a @ b", "Invalid or unexpected token", "1:3"],
+  ["a \\ b", "Invalid or unexpected token", "1:3"],
+  ["# a comment\n1", "Invalid or unexpected token", "1:1"],
+]);
