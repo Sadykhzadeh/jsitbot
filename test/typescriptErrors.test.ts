@@ -124,6 +124,29 @@ describe("the refusal of JSX points at the element", () => {
   }
 });
 
+describe("a syntax error next to a tag that is not to blame", () => {
+  const cases: Array<[string, string, string, number, number]> = [
+    ["in a string", "const s: string = '<b>hi</b>';\nconst n: number = ;", "SyntaxError: Unexpected token ';'", 2, 19],
+    ["in a template", "const s: string = `<li>${1}</li>`;\nconst n: number = ;", "SyntaxError: Unexpected token ';'", 2, 19],
+    ["in a comment", "// makes a <br/>\nconst n: number = ;", "SyntaxError: Unexpected token ';'", 2, 19],
+    ["in an element after the error", "const n: number = ;\nconst el = <br/>;", "SyntaxError: Unexpected token ';'", 1, 19],
+  ];
+
+  for (const [name, code, error, line, column] of cases) {
+    test(name, async () => {
+      const execution = await sandbox.execute(code);
+
+      expect(execution.ok ? undefined : [execution.error, execution.line, execution.column]).toEqual([error, line, column]);
+    });
+  }
+
+  test("an element with a quoted attribute and an apostrophe in its text is still refused", async () => {
+    const execution = await sandbox.execute("const el = <p id='a'>don't go to http://x</p>;");
+
+    expect(execution.ok ? undefined : [execution.error, execution.line, execution.column]).toEqual(["SyntaxError: JSX is not supported", 1, 12]);
+  });
+});
+
 describe("a syntax error in plain JavaScript counts its column the same way", () => {
   test("after a surrogate pair on its line", async () => {
     const code = "const a = 1;\nconst s = '\u{1F600}'; let c = ;";

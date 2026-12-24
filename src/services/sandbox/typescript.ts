@@ -63,6 +63,8 @@ const JSX_LIKE = /<\/[A-Za-z]|<>|<[A-Za-z][\w.-]*(?:\s+[\w:-]+=|\s*\/>)/;
 // on, or one of the opening tags above.
 const JSX_START = /<(?:>|([A-Za-z][\w.-]*)(?=[^\w.-][\s\S]*<\/\1\s*>)|[A-Za-z][\w.-]*(?:\s+[\w:-]+=|\s*\/>))/;
 const JSX_REFUSAL = "SyntaxError: JSX is not supported";
+// Text that may hold a tag without being JSX.
+const QUOTED = /(?<!:)\/\/.*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^\\`])*`/g;
 
 /**
  * Removes TypeScript syntax (annotations, interfaces, generics, enums...) and
@@ -94,14 +96,14 @@ export function stripTypes(source: string): Stripped | undefined {
     output = transform(code);
   } catch (error) {
     if (!/return/i.test(errorMessage(error))) {
-      return refusedJsx(code) ?? failure(error, code);
+      return refusedJsx(code, failure(error, code));
     }
 
     const wrapped = `${FUNCTION_HEAD}${code}\n})()`;
     try {
       output = transform(wrapped);
     } catch (wrappedError) {
-      return refusedJsx(code) ?? failure(wrappedError, wrapped, FUNCTION_HEAD);
+      return refusedJsx(code, failure(wrappedError, wrapped, FUNCTION_HEAD));
     }
   }
 
@@ -363,14 +365,23 @@ function position(code: string, index: number): { line: number; column: number }
   return { line, column };
 }
 
-/** The refusal for code that is JSX, which the transpiler reads as TypeScript and fails on. */
-function refusedJsx(code: string): Stripped | undefined {
-  if (!JSX_LIKE.test(code)) {
-    return undefined;
+/**
+ * The refusal for code that is JSX, which the transpiler reads as TypeScript and
+ * fails on. Where it failed before the first element, that is the error.
+ */
+function refusedJsx(code: string, failed: Stripped | undefined): Stripped | undefined {
+  const bare = code.replace(QUOTED, (text) => text.replace(/[^\n]/g, " "));
+  if (!JSX_LIKE.test(bare)) {
+    return failed;
   }
 
-  const start = JSX_START.exec(code);
-  return { refusal: { message: JSX_REFUSAL, ...(start ? position(code, start.index) : {}) } };
+  const start = JSX_START.exec(bare);
+  const at = start ? position(code, start.index) : undefined;
+  if (at && failed && "error" in failed && failed.error.line !== undefined && failed.error.line < at.line) {
+    return failed;
+  }
+
+  return { refusal: { message: JSX_REFUSAL, ...at } };
 }
 
 /**
