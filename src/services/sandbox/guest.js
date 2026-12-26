@@ -755,7 +755,9 @@
         define: (object, key, value) => defineProperty(object, key, { value, writable: true, enumerable: true, configurable: true }),
         symbolText: symbolToString,
         iterator: symbolIterator,
-        functionText: functionToString,
+        // As the program itself sees a function: a built-in has no body, so an error about one
+        // does not hand out the source of this runtime.
+        functionText: (value) => reflectApply(functionSource, value, []),
         isArray,
         constructorName,
         keys: getKeys,

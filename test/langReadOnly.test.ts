@@ -45,6 +45,14 @@ describe("a write to what cannot be written is worded as Node words it", () => {
   }
 });
 
+test("a built-in is named the way the program sees it, without the body it is written with", async () => {
+  const head = "TypeError: Cannot assign to read only property 'name' of function ";
+  expect(await failure(`"use strict"; Math.max.name = "x"`)).toBe(`${head}'function max() { [native code] }'`);
+  expect(await failure(`"use strict"; JSON.parse.name = "x"`)).toBe(`${head}'function parse() { [native code] }'`);
+  expect(await failure(`"use strict"; console.log.name = "x"`)).toBe(`${head}'function () { [native code] }'`);
+  expect(await failure(`"use strict"; const own = (a) => a + 1;\nown.name = "x"`)).toBe(`${head}'(a) => a + 1'`);
+});
+
 test("keeps the engine's wording where the program does not show the object", async () => {
   expect(await failure(`"use strict"; const f = (o) => { o.a = 2 };\nf([Object.freeze({ a: 1 })].at(0))`)).toBe("TypeError: 'a' is read-only");
   expect(await failure(`"use strict"; const f = (o) => { o.a = 2 };\nconst o = [];\nf([Object.freeze({ a: 1 })].at(0))`)).toBe("TypeError: 'a' is read-only");
