@@ -45,14 +45,39 @@ const FUNCTION_HEAD = "(async () => {";
 // functions the transpiler imports, on the first line, from a module that only
 // Bun has. The names they get end in a hash, so a snippet does not have them.
 const HELPER_IMPORT = /^import \{ ([^}]*) \} from "bun:wrap";/;
-const HELPERS = new Set(["__using", "__callDispose", "__privateAdd", "__privateGet", "__privateSet", "__decoratorStart", "__decoratorMetadata"]);
+// The ones lowered.js has. A newer transpiler may call one that is not there,
+// which would fail where the program used it, so such code is refused instead.
+const HELPERS = new Set([
+  "__using",
+  "__callDispose",
+  "__privateAdd",
+  "__privateGet",
+  "__privateSet",
+  "__privateMethod",
+  "__privateIn",
+  "__decoratorStart",
+  "__decoratorMetadata",
+  "__decorateElement",
+  "__runInitializers",
+]);
+const HELPERS_REFUSAL = "SyntaxError: this syntax is not supported";
 // The list of resources of a using declaration that is not inside anything, and
 // the wait for them to close when it is an await using.
 const TOP_LEVEL_USING = /^let __bun_temp_ref_\w+\$ = \[\];$/m;
 const TOP_LEVEL_AWAIT_USING = /^  (__bun_temp_ref_\w+\$) && await \1;$/m;
 // The end of a block with a using declaration: its resources, its error, and whether it had one.
 const BLOCK_CLOSES = /__callDispose_\w+\((\S+), (\S+), (\S+)\);/g;
-const HELPERS_REFUSAL = "SyntaxError: decorators are not supported";
+
+// What the transpiler keeps for a class with an accessor or decorators.
+const CLASS_STATE = /^( *)var (_\w*\$\d+(?:, _\w*\$\d+)*;)$/gm;
+// Before Bun 1.4 it is printed another way, with the same names for every class.
+const OLD_CLASS_STATE = /^( *)var _\w+ = [\s\S]*?^\1let _([\w$]+) = \2;$/gm;
+const OLD_STATE_NAME = /^ *var (?:(_init|_base|_dec\d*|_computedKey\d*) = |(_\w+) = new Weak(?:Map|Set)(?:, (_\w+))?;$|(_\w+_set);$)/gm;
+
+// A decorated private member that is changed in place. The transpiler prints a
+// call there, which cannot be assigned to.
+const PRIVATE_CHANGE =
+  /(\+\+|--)?\b(__privateGet_\w+)\(([^(),]+), ([\w$]+)(?:, ([\w$.]+))?\)(\+\+|--| (?:\*\*|<<|>>>?|&&|\|\||\?\?|[-+*/%&|^])=)?/g;
 
 // An import or an export that only exists for types is erased by the
 // transpiler, so the code would run. So is `import x = require(...)` and
@@ -136,7 +161,8 @@ export function stripTypes(source: string): Stripped | undefined {
       return { refusal: { message: HELPERS_REFUSAL } };
     }
 
-    return { code: helperPrologue(names) + withFreshErrors(output.slice(imported[0].length)) };
+    const body = withAssignablePrivates(withOwnState(withFreshErrors(output.slice(imported[0].length))));
+    return { code: helperPrologue(names) + body };
   }
 
   return output.trim() === code.trim() && code === source ? undefined : { code: output };
@@ -225,6 +251,42 @@ export function blankEmptyExports(code: string): string {
   }
 
   return result;
+}
+
+/**
+ * Declares what belongs to a class in the block of the class. Declared with var it
+ * is shared by the classes that each turn of a loop makes, and the last one takes
+ * over the members of the others; and it is a global next to those of the program.
+ */
+function withOwnState(output: string): string {
+  let classes = 0;
+
+  return output.replace(CLASS_STATE, "$1let $2").replace(OLD_CLASS_STATE, (text) => {
+    const names = Array.from(text.matchAll(OLD_STATE_NAME), (match) => match.slice(1).filter(Boolean)).flat();
+    if (names.length === 0) {
+      return text;
+    }
+
+    classes++;
+    return text
+      .replace(OLD_STATE_NAME, (line) => line.replace("var ", "let "))
+      .replace(new RegExp(`(?<![\\w$.#])(?:${names.join("|")})(?![\\w$])`, "g"), (name) => `${name}$${classes}`);
+  });
+}
+
+/** Makes `this.#x++` and `this.#x += 1` work where #x is a decorated member. */
+function withAssignablePrivates(output: string): string {
+  return output.replace(PRIVATE_CHANGE, (text, before, get, object, member, getter = "undefined", after) => {
+    if (before === undefined && after === undefined) {
+      return text;
+    }
+
+    // The setter is next to the getter of an accessor, and is a function of its own otherwise.
+    const setter = getter.endsWith(".get")
+      ? getter.replace(/\.get$/, ".set")
+      : (output.match(new RegExp(`\\b${getter.replace(/_get(?:\$\d+)*$/, "_set")}(?:\\$\\d+)*(?![\\w$])`))?.[0] ?? "undefined");
+    return `${before ?? ""}${get}.reference(${object}, ${member}, ${getter}, ${setter}).value${after ?? ""}`;
+  });
 }
 
 function isProgram(code: string): boolean {
