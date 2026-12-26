@@ -67,6 +67,8 @@ const TOP_LEVEL_USING = /^let __bun_temp_ref_\w+\$ = \[\];$/m;
 const TOP_LEVEL_AWAIT_USING = /^  (__bun_temp_ref_\w+\$) && await \1;$/m;
 // The end of a block with a using declaration: its resources, its error, and whether it had one.
 const BLOCK_CLOSES = /__callDispose_\w+\((\S+), (\S+), (\S+)\);/g;
+// The mark of a block, set to nothing in front of the block it belongs to.
+const CLEARED_MARK = /var (\S+) = 0;\s*$/;
 
 // What the transpiler keeps for a class with an accessor or decorators.
 const CLASS_STATE = /^( *)var (_\w*\$\d+(?:, _\w*\$\d+)*;)$/gm;
@@ -205,18 +207,30 @@ function withFreshErrors(output: string): string {
   const bare = bareCode(output);
   const after = new Map<string, number>();
   const edits: Array<[number, string, string]> = [];
-  const edit = (text: string, replacement: string): void => {
+  const find = (text: string): number => {
     const at = bare.indexOf(text, after.get(text) ?? 0);
     if (at !== -1) {
       after.set(text, at + text.length);
-      edits.push([at, text, replacement]);
     }
+
+    return at;
   };
 
   // Blocks can have the same names, but then one ends before the next begins.
   for (const [, stack, error, failed] of bare.matchAll(BLOCK_CLOSES)) {
-    edit(`let ${stack} = [];`, `let ${stack} = [], ${error}, ${failed};`);
-    edit(`var ${error} = __bun_temp_ref_`, `${error} = __bun_temp_ref_`);
+    const list = `let ${stack} = [];`;
+    const kept = `var ${error} = __bun_temp_ref_`;
+    const [at, keptAt] = [find(list), find(kept)];
+    // Bun 1.5 clears the mark of a block in a loop in front of the block, which
+    // is what this does, and declaring the mark a second time would not parse.
+    if (at === -1 || CLEARED_MARK.exec(bare.slice(0, at))?.[1] === failed) {
+      continue;
+    }
+
+    edits.push([at, list, `let ${stack} = [], ${error}, ${failed};`]);
+    if (keptAt !== -1) {
+      edits.push([keptAt, kept, `${error} = __bun_temp_ref_`]);
+    }
   }
 
   let result = "";
