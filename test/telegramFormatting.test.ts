@@ -352,6 +352,13 @@ describe("curly quotes", () => {
     expect(message.text).toContain("Hint: the code has curly quotes");
   });
 
+  test("low and reversed quotes are named as well", async () => {
+    const code = "console.log(\u201Ehello\u201F)";
+    const message = formatExecutionMessage(await sandbox.execute(code), code);
+
+    expect(message.text).toContain("Hint: the code has curly quotes");
+  });
+
   test("curly quotes inside a string that runs fine get no hint", async () => {
     const code = "'“hello”'";
     const message = formatExecutionMessage(await sandbox.execute(code), code);
@@ -373,7 +380,7 @@ describe("look-alike characters", () => {
   const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
   test("an error caused by a dash, a sign or a zero-width space says so", async () => {
-    for (const code of ["2 \u2212 1", "let a = 3 \u00D7 4; a", "const s = 'a' \uFF0B 'b'; s", "const x\u200B= 5; x"]) {
+    for (const code of ["2 \u2212 1", "let a = 3 \u00D7 4; a", "const s = 'a' \uFF0B 'b'; s", "const x\u200B= 5; x", "1 \u00AB 4", "16 \u00BB 2", "[\u2026[1, 2]]"]) {
       const message = formatExecutionMessage(await sandbox.execute(code), code);
 
       expect(message.text).toContain("SyntaxError: unexpected character");
@@ -419,8 +426,16 @@ describe("import and export", () => {
     }
   });
 
-  test("a dynamic import and other errors get no hint", async () => {
-    for (const code of ['await import("x")', "if (1 {", "const s = 'import a from b'; s.x.y"]) {
+  test("a program that loads a module with import() is told there are none", async () => {
+    for (const code of ['await import("fs")', 'const { chunk } = await import("lodash");\nchunk([1, 2])']) {
+      const message = formatExecutionMessage(await sandbox.execute(code), code);
+
+      expect(message.text).toContain("Hint: the sandbox has no modules or packages to import");
+    }
+  });
+
+  test("other errors get no hint", async () => {
+    for (const code of ["if (1 {", "const s = 'import a from b'; s.x.y"]) {
       const message = formatExecutionMessage(await sandbox.execute(code), code);
 
       expect(message.text).not.toContain("Hint");
@@ -439,6 +454,10 @@ describe("host APIs the sandbox does not have", () => {
       "fetch('https://example.com')",
       "module.exports = 1",
       "console.log(__dirname)",
+      "new WebSocket('wss://example.com')",
+      "new XMLHttpRequest()",
+      "Deno.version",
+      "await axios.get('https://example.com')",
     ]) {
       const message = formatExecutionMessage(await sandbox.execute(code), code);
 
@@ -446,8 +465,48 @@ describe("host APIs the sandbox does not have", () => {
     }
   });
 
+  test("a program for a web page is told there is no page", async () => {
+    for (const code of [
+      "document.title",
+      "alert('hi')",
+      "window.innerWidth",
+      "localStorage.getItem('a')",
+      "navigator.userAgent",
+      "$('#a').hide()",
+    ]) {
+      const message = formatExecutionMessage(await sandbox.execute(code), code);
+
+      expect(message.text).toContain("Hint: this is not a browser");
+    }
+  });
+
+  test("a program that prints the way another language does is told about console.log", async () => {
+    for (const code of ["print('hi')", "const a = 1;\nprintln(a)"]) {
+      const message = formatExecutionMessage(await sandbox.execute(code), code);
+
+      expect(message.text).toContain("Hint: in JavaScript, console.log prints a value");
+    }
+  });
+
+  test("a program that calls a function of Math by its name alone is told where it is", async () => {
+    for (const [code, name] of [["sqrt(16)", "sqrt"], ["const a = 2;\npow (a, 3)", "pow"], ["2 * PI", "PI"], ["max(1, 2)", "max"]]) {
+      expect(formatExecutionMessage(await sandbox.execute(code), code).text).toContain(`Hint: in JavaScript it is Math.${name}.`);
+    }
+    for (const code of ["const a = 1;\na > max", "log(5)"]) {
+      expect(formatExecutionMessage(await sandbox.execute(code), code).text).not.toContain("Hint");
+    }
+  });
+
+  test("a program that asks for a value is told to have it in the code", async () => {
+    for (const code of ["const name = prompt('Your name?');\nname", "Number(input())"]) {
+      const message = formatExecutionMessage(await sandbox.execute(code), code);
+
+      expect(message.text).toContain("Write the value in the code");
+    }
+  });
+
   test("a program that defines its own name, or reads one that is there, gets no hint", async () => {
-    for (const code of ["const process = 1; process + 1", "const require = (x) => x; require(2)", "typeof fetch"]) {
+    for (const code of ["const process = 1; process + 1", "const alert = (x) => x; alert(2)", "new Node(1)", "typeof window", "const require = (x) => x; require(2)", "typeof fetch"]) {
       const message = formatExecutionMessage(await sandbox.execute(code), code);
 
       expect(message.text).not.toContain("Hint");
@@ -573,6 +632,224 @@ describe("syntax error carets in a message, from a real run", () => {
 
     expect(message.text).toContain("\\`x\\`");
     expect(caret.indexOf("^")).toBe(source.indexOf("1"));
+  });
+});
+
+describe("names that are spelled almost right", () => {
+  const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
+  const answerTo = async (code: string) => formatExecutionMessage(await sandbox.execute(code), code).text;
+
+  test("a word that begins with a capital letter it should not have is named", async () => {
+    for (const [code, meant, written] of [
+      ["Const a = 5", "const", "Const"],
+      ["let a = 1;\nIf (a) { a = 2 }", "if", "If"],
+      ["function f() { Return 5 }", "return", "Return"],
+      ["Console.log(1)", "console", "Console"],
+      ["json.parse('1')", "JSON", "json"],
+      ["const userName = 'Ada';\nusername", "userName", "username"],
+      ["[1, 2].foreach((n) => n)", "forEach", "foreach"],
+      ["'a'.trim().touppercase()", "toUpperCase", "touppercase"],
+      ["const a = [1];\na.foreach((n) => n)", "forEach", "foreach"],
+      ["Math.Random()", "random", "Random"],
+      ["console.Log(1)", "log", "Log"],
+    ]) {
+      expect(await answerTo(code)).toContain(`Hint: capital letters matter in JavaScript: it is ${meant}, not ${written}.`);
+    }
+  });
+
+  test("the word that was meant is named when one letter is wrong, missing, doubled or out of its place", async () => {
+    for (const [code, meant] of [
+      ["consol.log(1)", "console"],
+      ["const total = 1;\ntotla + 1", "total"],
+      ["fucntion f() {}", "function"],
+      ["let a = 1;\nretrun a", "return"],
+      ["cosnt a = 1", "const"],
+      ["[1].filtr((n) => n)", "filter"],
+      ["const s = 'a';\ns.toUppercasse()", "toUpperCase"],
+      ["JSON.stringfy({})", "stringify"],
+      ["Array.form([1])", "from"],
+      ["[1].mpa((n) => n)", "map"],
+    ]) {
+      expect(await answerTo(code)).toContain(`Hint: did you mean ${meant}?`);
+    }
+  });
+
+  test("a name that is far from every other, short or differs in a number is not guessed at", async () => {
+    for (const code of ["const data1 = 1;\ndata2", "const a = 1;\nb", "const user = {};\nuser.run()", "{ const items = 1 }\nitems", "const count = 1;\ntotal"]) {
+      expect(await answerTo(code)).not.toContain("Hint");
+    }
+  });
+
+  test("a method of another language is told what it is in JavaScript", async () => {
+    for (const [code, hint] of [
+      ["[1, 2].contains(1)", "in JavaScript contains is includes."],
+      ["const a = [1];\na.append(2)", "in JavaScript append is push for an array"],
+      ["' a '.strip().upper()", "in JavaScript strip is trim."],
+      ["'abc'.length()", "length is a value and not a function."],
+      ["new Map().size()", "size is a value and not a function."],
+    ]) {
+      expect(await answerTo(code)).toContain(`Hint: ${hint}`);
+    }
+  });
+
+  test("a word with a Cyrillic letter that looks like a Latin one is named", async () => {
+    for (const [code, written] of [
+      ["\u0441onsole.log(1)", "\u0441onsole"],
+      ["\u0441onst a = 1", "\u0441onst"],
+      ["const \u0430 = 1;\na", "a"],
+      ["[1].m\u0430p((n) => n)", "m\u0430p"],
+    ]) {
+      expect(await answerTo(code)).toContain(`Hint: a letter in ${written} is Cyrillic in one place and Latin in another.`);
+    }
+  });
+
+  test("another error in code that has such a word gets no hint", async () => {
+    for (const code of ["const text = 'For you';\nlet b = ;", "nothing.like(it)", "({}).map((n) => n)", "[].nothing()", "class User {}\nuser", "try { null.a } catch (e) { error }", "let a = 1; let a = 2", "const Return = 1; Return.x.y"]) {
+      expect(await answerTo(code)).not.toContain("Hint");
+    }
+  });
+});
+
+describe("brackets that do not match", () => {
+  const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
+  const answerTo = async (code: string) => formatExecutionMessage(await sandbox.execute(code), code).text;
+
+  test("the one that is never closed is named, with its line", async () => {
+    for (const [code, hint] of [
+      ["function f() {\n  console.log(1)", "the { on line 1"],
+      ["class A {\n  m() {\n    return 1\n\n}", "the { on line 1"],
+      ["function f() {\n  if (1) {\n    g(\n}", "the ( on line 3"],
+      ["const x = { a: 1, b: [1, 2, }", "the ["],
+      ["console.log('hi'", "the ("],
+      ["/* 1/2 { */ const constructor = {", "the {"],
+      ["const s = \"(\"; // {\nconst re = /[(]/;\nconst half = 4 / 2;\nif (half) {", "the { on line 4"],
+      ["const a = `x ${[1].map((n) => `<${n}>`)} {`;\nf(", "the ( on line 2"],
+    ]) {
+      // A backtick and a backslash would be escaped in the message, and none of these hints has one.
+      expect(await answerTo(code)).toContain(`Hint: ${hint} is never closed.`);
+    }
+    expect(await answerTo("const a = `abc")).toContain("Hint: the \\` is never closed.");
+  });
+
+  test("the one that closes nothing is said to", async () => {
+    expect(await answerTo("if (1) {\n  2\n}\n}")).toContain("Hint: this } closes nothing.");
+    expect(await answerTo("console.log(1))")).toContain("Hint: this ) closes nothing.");
+  });
+
+  test("an error between brackets that match gets no hint", async () => {
+    for (const code of ["f(1 +)", "[1, 2].map((n) => )", "2 +", "try { 1 }", "JSON.parse('{')", "const a = { b: }"]) {
+      expect(await answerTo(code)).not.toContain("Hint");
+    }
+  });
+});
+
+describe("a program in another language", () => {
+  const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
+  const answerTo = async (code: string) => formatExecutionMessage(await sandbox.execute(code), code).text;
+
+  test("is told that only JavaScript runs", async () => {
+    for (const code of [
+      "def f(x):\n    return x\nprint(f(1))",
+      "for i in range(10):\n    print(i)",
+      "import math\nprint(math.pi)",
+      "from math import sqrt\nsqrt(4)",
+      "print 'x'",
+      "#include <stdio.h>\nint main() { return 0; }",
+      'cout << "x" << endl;',
+      'System.out.println("x");',
+      'Console.WriteLine("x");',
+      "package main\nfunc main() {}",
+      "fn main() {}",
+      "<?php echo 1;",
+      "SELECT name FROM users WHERE id = 1",
+    ]) {
+      expect(await answerTo(code)).toContain("Hint: this looks like another language");
+    }
+  });
+
+  test("JavaScript and TypeScript that fail are not", async () => {
+    for (const code of [
+      "import fs from 'fs'",
+      "class A { int = 1; print = 'x' }\nlet b = ;",
+      "label:\nfor (const x of [1]) { continue label }\nlet b = ;",
+      "const f = (a: number): void => {}\nlet b = ;",
+      "abstract class A { public static make(): A { return null! } }\nlet b = ;",
+      "throw new SyntaxError('def f')",
+    ]) {
+      expect(await answerTo(code)).not.toContain("another language");
+    }
+  });
+});
+
+describe("a message that is no code", () => {
+  const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
+  const answerTo = async (code: string) => formatExecutionMessage(await sandbox.execute(code), code).text;
+
+  test("is told what the bot is for", async () => {
+    for (const text of ["hello", "Hi, how are you?", "привет", "Привет, как дела?", "salam necəsən", "Don't you speak English", "What does this bot do?", "npm install lodash"]) {
+      expect(await answerTo(text)).toContain("Hint: this does not look like code");
+    }
+  });
+
+  test("code that fails is not", async () => {
+    for (const code of ["foo", "typeof foo.bar", "new Foo", "const имя = 1;\nдругое", "console.log hello world", "5 mod 2", "total, count"]) {
+      expect(await answerTo(code)).not.toContain("does not look like code");
+    }
+  });
+});
+
+describe("an HTML page", () => {
+  const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
+
+  test("is told to be one, and other JSX is not", async () => {
+    for (const [code, hinted] of [
+      ["<!DOCTYPE html>\n<html><body>hi</body></html>", true],
+      ["<script>\nconsole.log(1)\n</script>", true],
+      ["const a = <div>hi</div>;", false],
+    ] as const) {
+      const message = formatExecutionMessage(await sandbox.execute(code), code);
+
+      expect(message.text.includes("Hint: this is HTML")).toBe(hinted);
+    }
+  });
+});
+
+describe("await in a function that is not async", () => {
+  const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
+  const answerTo = async (code: string) => formatExecutionMessage(await sandbox.execute(code), code).text;
+
+  test("is told where await works", async () => {
+    for (const code of [
+      "function f() {\n  const r = await g();\n}\nf()",
+      "[1].map((n) => { await n })",
+      "function f() { return await (1) }\nf()",
+    ]) {
+      expect(await answerTo(code)).toContain("Hint: await works at the top of the program and in functions that start with async");
+    }
+  });
+
+  test("another error after an await that is right gets no hint", async () => {
+    for (const code of ["await null.x", "const f = async () => { await 1; nothing };\nawait f()", "const o = {}; o.await (", "const f = async () => { await ; }"]) {
+      expect(await answerTo(code)).not.toContain("Hint: await");
+    }
+  });
+});
+
+describe("a run that hits the time limit", () => {
+  test("is told what usually takes that long", async () => {
+    const code = "let i = 0;\nwhile (i < 10) {}";
+    const message = formatExecutionMessage(await new QuickJsSandboxService({ timeoutMs: 100 }).execute(code), code);
+
+    expect(message.text).toContain("Sandbox execution timed out.\nHint: the code ran longer than a run may take");
+  });
+});
+
+describe("a run that hits the memory limit", () => {
+  test("is told what usually takes that much", async () => {
+    const code = "const a = [];\nwhile (true) a.push('x'.repeat(1e6).split(''));";
+    const message = formatExecutionMessage(await new QuickJsSandboxService({ timeoutMs: 10_000 }).execute(code), code);
+
+    expect(message.text).toContain("Hint: the code kept more in memory than a run may have");
   });
 });
 

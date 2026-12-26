@@ -43,7 +43,7 @@ describe("errors the engine throws are worded the way Node words them", () => {
     ["a property of a frozen object written in strict code", `"use strict";\nconst o = Object.freeze({ a: 1 });\no.a = 2;`, "TypeError: Cannot assign to read only property 'a' of object '#<Object>'"],
     ["an increment of a read-only property of a frozen object", `"use strict";\nconst o = Object.freeze({ a: 1 });\no.a++;`, "TypeError: Cannot assign to read only property 'a' of object '#<Object>'"],
     ["a read-only property of an instance of a class", `"use strict";\nclass Foo { constructor() { Object.defineProperty(this, "k", { value: 1 }); } }\nconst f = new Foo();\nf.k = 2;`, "TypeError: Cannot assign to read only property 'k' of object '#<Foo>'"],
-    ["a read-only property of an object that is not a constant", `"use strict";\nfunction set(o) {\n  o.a = 2;\n}\nset(Object.freeze({ a: 1 }));`, "TypeError: 'a' is read-only"],
+    ["a read-only property of an object that the program does not show", `"use strict";\nfunction set(o) {\n  o.a = 2;\n}\nset([Object.freeze({ a: 1 })].at(0));`, "TypeError: 'a' is read-only"],
     ["a WeakRef of a value that is not an object", `new WeakRef(1);`, "TypeError: WeakRef: invalid target"],
     ["a FinalizationRegistry without a cleanup function", `new FinalizationRegistry();`, "TypeError: FinalizationRegistry: cleanup must be callable"],
     ["a FinalizationRegistry holding its own target", `const t = {};\nnew FinalizationRegistry(() => {}).register(t, t);`, "TypeError: FinalizationRegistry.prototype.register: target and holdings must not be same"],
@@ -120,11 +120,20 @@ describe("errors the engine throws are worded the way Node words them", () => {
     ]);
   });
 
-
-  test("keeps the engine's wording where the line does not say which name failed", async () => {
-    expect(await failure(`"use strict"; const o = Object.freeze({ x: 1 }); o.x = 2; const x = 1`)).toBe("TypeError: 'x' is read-only");
-    expect(await failure(`"use strict"; const o = Object.freeze({ x: 1 }); o.x = 2 // x = 3`)).toBe("TypeError: 'x' is read-only");
-    expect(await failure(`const o = {}; const p = {}; [...p, ...o]`)).toBe("TypeError: value is not iterable");
+  test("keeps the message of an error that the program makes, where the engine has the same words", async () => {
+    expect(await failure(`const callback = 5;\nif (typeof callback !== "function") throw new TypeError("not a function");`)).toBe("TypeError: not a function");
+    expect(await failure(`String(new TypeError("value is not iterable"))`)).toBe("ok: TypeError: value is not iterable");
+    expect(await failure(`function check(n) {\n  if (n < 1) throw RangeError("must be positive");\n}\ncheck(0);`)).toBe("RangeError: must be positive");
+    expect(await failure(`class Refused extends TypeError {}\nthrow new Refused("not a function")`)).toBe("Refused [TypeError]: not a function");
+    expect(await failure(`class Refused extends TypeError { constructor(m) { super(m); } }\nthrow new Refused("not a function")`)).toBe("Refused [TypeError]: not a function");
+    expect(await failure(`(() => { class Refused extends TypeError {}\nthrow new Refused("not a function"); })()`)).toBe("Refused [TypeError]: not a function");
+    expect(await failure(`(() => { const kinds = { type: TypeError };\nthrow new kinds.type("not a function"); })()`)).toBe("TypeError: not a function");
+    expect(await failure(`throw Reflect.construct(TypeError, ["not a function"])`)).toBe("TypeError: not a function");
+    // The engine's own error at the same place.
+    expect(await failure(`const TypeProblem = 5;\nthrow new TypeProblem("x");`)).toBe("TypeError: TypeProblem is not a constructor");
+    // The same, where what the program would have said is what the engine says.
+    expect(await failure(`TypeError = 5;\nthrow new TypeError("not a function");`)).toBe("TypeError: TypeError is not a constructor");
+    expect(await failure(`const kinds = { type: 5 };\nthrow new kinds.type("not a function");`)).toBe("TypeError: kinds.type is not a constructor");
   });
 
   test("leaves other errors alone", async () => {

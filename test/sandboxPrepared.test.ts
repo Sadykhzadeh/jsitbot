@@ -1,4 +1,4 @@
-import { describe, expect, setDefaultTimeout, test } from "bun:test";
+import { describe, expect, setDefaultTimeout, spyOn, test } from "bun:test";
 
 import { QuickJsSandboxService } from "../src/services/sandbox/quickjsSandbox";
 
@@ -43,6 +43,20 @@ describe("runtimes built ahead of time", () => {
 
     expect(first.logs).toEqual(["one"]);
     expect(second.logs).toEqual(["two"]);
+  });
+
+  test("the clock of a program starts with it, not when its runtime was built", async () => {
+    const idle = new QuickJsSandboxService();
+    await idle.warmUp();
+
+    const later = Date.now() + 3_600_000;
+    const clock = spyOn(Date, "now").mockReturnValue(later);
+    try {
+      const result = await idle.execute(`[performance.now(), performance.timeOrigin]`);
+      expect(result.ok ? result.result : result.error).toBe(`[ 0, ${later} ]`);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   test("a run that overflowed the stack or ran out of memory leaves the next one working", async () => {

@@ -32,6 +32,20 @@ describe("syntax errors in TypeScript programs are worded as Node words them", (
     });
   }
 
+  test("an assignment to a const is the TypeError it is in Node", async () => {
+    // It is thrown while the program runs, so it has the line and no column.
+    const cases: Array<[string, number]> = [
+      ["const limit: number = 1;\nlimit = 2;", 2],
+      ["const limit: number = 1;\nfor (const step of [1, 2]) step++;", 2],
+      ["const limit: number = 1;\n{\n  limit += 1;\n}", 3],
+    ];
+    for (const [code, line] of cases) {
+      const result = await sandbox.execute(code);
+
+      expect(result.ok ? undefined : [result.error, result.line, result.column]).toEqual(["TypeError: Assignment to constant variable.", line, undefined]);
+    }
+  });
+
   test("leaves the wording that is Node's already", async () => {
     for (const [code, expected] of [
       ["let y: number = 3 +\n", "SyntaxError: Unexpected end of input"],
