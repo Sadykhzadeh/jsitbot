@@ -247,8 +247,11 @@ function undeclaredPrivate({ tokens, at }: Stop): string | undefined {
   return tokens[at]?.kind === "private" ? `Private field '${tokens[at].text}' must be declared in an enclosing class` : undefined;
 }
 
+// The one fault the transpiler finds in a pattern itself, which it reports at the character it stopped on.
+const INSIDE_PATTERN = 'Unexpected ")" in regular expression';
 // The last of the engine's messages is cut off where its buffer ends.
 const PATTERN_FAULTS = new Map([
+  [INSIDE_PATTERN, "Unmatched ')'"],
   ["expecting ')'", "Unterminated group"],
   ["extraneous characters at the end", "Unmatched ')'"],
   ["invalid group", "Invalid group"],
@@ -275,13 +278,17 @@ const PATTERN_FAULTS = new Map([
 // An escape that is right in the Unicode mode, or the first two characters of one that is not.
 const UNICODE_ESCAPE = /\\(?:u\{0*(?:10|[\da-f])?[\da-f]{1,4}\}|u[\da-f]{4}|c[a-z]|[^uc]|[uc])/giu;
 
-/** What is wrong with the regular expression at the place, which the engine reports where it begins. */
-function wrongPattern({ tokens, at, offset, message }: Stop): string | undefined {
+/**
+ * What is wrong with the regular expression at the place, which the engine reports
+ * where it begins and the transpiler at the character of the pattern it stopped on.
+ * Node reports it where the literal begins, so that is the place it is given.
+ */
+function wrongPattern({ tokens, at, offset, message }: Stop): string | Wording | undefined {
   const token = tokens[at];
   if (token?.kind !== "regexp") return undefined;
   if (/^invalid regular expression flags$|^(?:Duplicate|Invalid) flag "/.test(message)) return "Invalid regular expression flags";
   let fault = PATTERN_FAULTS.get(message);
-  if (fault === undefined || token.start !== offset) return undefined;
+  if (fault === undefined || (token.start !== offset && message !== INSIDE_PATTERN)) return undefined;
 
   const end = token.text.lastIndexOf("/");
   const pattern = token.text.slice(1, end);
@@ -291,7 +298,7 @@ function wrongPattern({ tokens, at, offset, message }: Stop): string | undefined
   if (message === "invalid repetition count" && !/\{\d+,\d+\}/.test(pattern)) fault = "Incomplete quantifier";
   if (message === "invalid class range" && /[uv]/.test(flags) && /\\[dswp](?:\{[^}]*\})?-|-\\[dswp]/i.test(pattern)) fault = "Invalid character class";
   if (/^invalid escape/.test(message) && pattern.match(UNICODE_ESCAPE)?.some((escape) => /^\\[uc]$/i.test(escape))) fault = "Invalid Unicode escape";
-  return `Invalid regular expression: /${pattern}/${flags}: ${fault}`;
+  return { text: `Invalid regular expression: /${pattern}/${flags}: ${fault}`, offset: token.start };
 }
 
 /** A declaration where only a statement may be: `if (a) let b = 1`. */
