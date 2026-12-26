@@ -6,12 +6,15 @@ const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
 
 async function answer(code: string): Promise<string> {
   const execution = await sandbox.execute(code);
+  const text = execution.ok ? execution.result : `error: ${execution.error}`;
 
-  return execution.ok ? execution.result : `error: ${execution.error}`;
+  // The slot an accessor keeps its value in belongs to whoever wrote the plain
+  // code, which names it #x_accessor_storage in tsc and leaves it unnamed here.
+  return text.replace(/(private member )#\w+ /, "$1");
 }
 
 // Node has no accessor. Each value is what Node 26.15.1 gives for the output of
-// tsc 7.0.2 for the same program.
+// tsc 7.0.2 for the same program, but for the name of the slot.
 describe("accessor", () => {
   const rows: Array<[string, string, string]> = [
     ["is read and written as a property", "class A { accessor x = 1; }\nconst a = new A();\na.x += 4;\na.x", "5"],
