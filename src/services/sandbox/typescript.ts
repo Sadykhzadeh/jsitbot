@@ -245,6 +245,12 @@ function withFreshErrors(output: string): string {
 
 let helperSource: string | undefined;
 
+/** The helpers as a string in the code. Read once, so a process that is about to lose its access to files asks for it before. */
+export function readHelpers(): string {
+  helperSource ??= JSON.stringify(readFileSync(new URL("./lowered.js", import.meta.url), "utf8"));
+  return helperSource;
+}
+
 /**
  * The statement that takes the place of the import of the helpers. It is one
  * line, as the import was. The helpers are evaluated from a string, which gives
@@ -252,10 +258,9 @@ let helperSource: string | undefined;
  * line of the code that called them.
  */
 function helperPrologue(names: string[][]): string {
-  helperSource ??= JSON.stringify(readFileSync(new URL("./lowered.js", import.meta.url), "utf8"));
   const bindings = names.map(([name, alias]) => `${name}: ${alias}`).join(", ");
 
-  return `const { ${bindings} } = (0, eval)(${helperSource});`;
+  return `const { ${bindings} } = (0, eval)(${readHelpers()});`;
 }
 
 /**

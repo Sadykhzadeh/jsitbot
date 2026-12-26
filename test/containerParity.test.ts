@@ -25,6 +25,13 @@ beforeAll(() => {
 });
 afterAll(() => container.dispose());
 
+// Syntax that is turned into plain JavaScript leans on helpers of its own, which
+// no program of the comparison with Node uses.
+const LOWERED = [
+  "{ using file = { [Symbol.dispose]() { console.log('closed') } }; console.log('open') }",
+  "function twice(method) { return function () { return 2 * method.call(this) } }\nclass A { @twice four() { return 4 } }\nnew A().four()",
+];
+
 /** What differs from run to run: the clock, the random numbers and how long it took. */
 const settled = (code: string) => !/Date\.now|new Date\(\)|Date\(\)|random|performance|console\.time|getRandomValues/.test(code);
 
@@ -46,3 +53,13 @@ test.skipIf(!CONTAINER_PLATFORM)(
   },
   180_000,
 );
+
+test.skipIf(!CONTAINER_PLATFORM)("syntax the engine has not got runs in the container", async () => {
+  const engine = new QuickJsSandboxService(options);
+  for (const code of LOWERED) {
+    const [here, there] = await Promise.all([engine.execute(code), sandbox.execute(code, "a")]);
+
+    expect(here.ok).toBe(true);
+    expect({ ...there, durationMs: 0 }).toEqual({ ...here, durationMs: 0 });
+  }
+});

@@ -6,6 +6,7 @@ import { QuickJsSandboxService } from "../quickjsSandbox";
 import type { SandboxOptions } from "../types";
 import { prepareToLoseFiles } from "../executionWrapper";
 import { zoneInfo } from "../timeZone";
+import { readHelpers } from "../typescript";
 import { confineProcess } from "./confine";
 
 const output = Bun.stdout.writer();
@@ -36,6 +37,7 @@ for await (const line of lines()) {
     // parts of the guest's environment, what the transpilers look at and the
     // time zone of the process.
     prepareToLoseFiles();
+    readHelpers();
     await sandbox.warmUp();
     zoneInfo("", Date.now(), "short");
     new Date().toString();
