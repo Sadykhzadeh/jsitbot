@@ -200,15 +200,33 @@ function inScopeOfItsOwn(code: string, awaits: boolean): string {
  * around the block, where it would be thrown again although nothing failed.
  */
 function withFreshErrors(output: string): string {
-  let result = output;
+  // Blanked once: each block looks for what it has to say from the end of what
+  // the block before it took, and the text is rewritten in a single pass.
+  const bare = bareCode(output);
+  const after = new Map<string, number>();
+  const edits: Array<[number, string, string]> = [];
+  const edit = (text: string, replacement: string): void => {
+    const at = bare.indexOf(text, after.get(text) ?? 0);
+    if (at !== -1) {
+      after.set(text, at + text.length);
+      edits.push([at, text, replacement]);
+    }
+  };
+
   // Blocks can have the same names, but then one ends before the next begins.
-  for (const [, stack, error, failed] of output.matchAll(BLOCK_CLOSES)) {
-    result = result
-      .replace(`let ${stack} = [];`, () => `let ${stack} = [], ${error}, ${failed};`)
-      .replace(`var ${error} = __bun_temp_ref_`, () => `${error} = __bun_temp_ref_`);
+  for (const [, stack, error, failed] of bare.matchAll(BLOCK_CLOSES)) {
+    edit(`let ${stack} = [];`, `let ${stack} = [], ${error}, ${failed};`);
+    edit(`var ${error} = __bun_temp_ref_`, `${error} = __bun_temp_ref_`);
   }
 
-  return result;
+  let result = "";
+  let from = 0;
+  for (const [at, text, replacement] of edits.sort(([one], [other]) => one - other)) {
+    result += output.slice(from, at) + replacement;
+    from = at + text.length;
+  }
+
+  return result + output.slice(from);
 }
 
 let helperSource: string | undefined;
@@ -254,29 +272,59 @@ export function blankEmptyExports(code: string): string {
 }
 
 /**
+ * A copy of the code with the text of its strings, templates and comments
+ * blanked, character for character, so that a pattern of the lowered code is not
+ * found in text the program only prints.
+ */
+function bareCode(code: string): string {
+  return code.replace(QUOTED, (text) => text.replace(/[^\n]/g, " "));
+}
+
+/**
+ * The code with every match of `pattern` outside the program's own strings,
+ * templates and comments put through `patch`. It is given the text of the match
+ * as the transpiler printed it, that text with any quoted part of it blanked, so
+ * a pattern of its own finds nothing there either, and the groups of the match.
+ */
+function patchCode(code: string, pattern: RegExp, patch: (text: string, bare: string, groups: Array<string | undefined>) => string): string {
+  let result = "";
+  let from = 0;
+  for (const match of bareCode(code).matchAll(pattern)) {
+    const at = match.index;
+    const to = at + match[0].length;
+    result += code.slice(from, at) + patch(code.slice(at, to), match[0], match.slice(1));
+    from = to;
+  }
+
+  return result + code.slice(from);
+}
+
+/**
  * Declares what belongs to a class in the block of the class. Declared with var it
  * is shared by the classes that each turn of a loop makes, and the last one takes
  * over the members of the others; and it is a global next to those of the program.
  */
 function withOwnState(output: string): string {
   let classes = 0;
+  const declared = patchCode(output, CLASS_STATE, (text, bare, [indent, names]) => `${indent}let ${names}`);
 
-  return output.replace(CLASS_STATE, "$1let $2").replace(OLD_CLASS_STATE, (text) => {
-    const names = Array.from(text.matchAll(OLD_STATE_NAME), (match) => match.slice(1).filter(Boolean)).flat();
+  return patchCode(declared, OLD_CLASS_STATE, (text, bare) => {
+    const names = Array.from(bare.matchAll(OLD_STATE_NAME), (match) => match.slice(1).filter(Boolean)).flat();
     if (names.length === 0) {
       return text;
     }
 
     classes++;
-    return text
-      .replace(OLD_STATE_NAME, (line) => line.replace("var ", "let "))
-      .replace(new RegExp(`(?<![\\w$.#])(?:${names.join("|")})(?![\\w$])`, "g"), (name) => `${name}$${classes}`);
+    const own = patchCode(text, OLD_STATE_NAME, (line) => line.replace("var ", "let "));
+    return patchCode(own, new RegExp(`(?<![\\w$.#])(?:${names.join("|")})(?![\\w$])`, "g"), (name) => `${name}$${classes}`);
   });
 }
 
 /** Makes `this.#x++` and `this.#x += 1` work where #x is a decorated member. */
 function withAssignablePrivates(output: string): string {
-  return output.replace(PRIVATE_CHANGE, (text, before, get, object, member, getter = "undefined", after) => {
+  const bareOutput = bareCode(output);
+
+  return patchCode(output, PRIVATE_CHANGE, (text, bare, [before, get, object, member, getter = "undefined", after]) => {
     if (before === undefined && after === undefined) {
       return text;
     }
@@ -284,7 +332,7 @@ function withAssignablePrivates(output: string): string {
     // The setter is next to the getter of an accessor, and is a function of its own otherwise.
     const setter = getter.endsWith(".get")
       ? getter.replace(/\.get$/, ".set")
-      : (output.match(new RegExp(`\\b${getter.replace(/_get(?:\$\d+)*$/, "_set")}(?:\\$\\d+)*(?![\\w$])`))?.[0] ?? "undefined");
+      : (bareOutput.match(new RegExp(`\\b${getter.replace(/_get(?:\$\d+)*$/, "_set")}(?:\\$\\d+)*(?![\\w$])`))?.[0] ?? "undefined");
     return `${before ?? ""}${get}.reference(${object}, ${member}, ${getter}, ${setter}).value${after ?? ""}`;
   });
 }
@@ -464,7 +512,7 @@ function position(code: string, index: number): { line: number; column: number }
  * fails on. Where it failed before the first element, that is the error.
  */
 function refusedJsx(code: string, failed: Stripped | undefined): Stripped | undefined {
-  const bare = code.replace(QUOTED, (text) => text.replace(/[^\n]/g, " "));
+  const bare = bareCode(code);
   if (!JSX_LIKE.test(bare)) {
     return failed;
   }
