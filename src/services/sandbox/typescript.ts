@@ -565,9 +565,11 @@ function failure(error: unknown, source: string, head = ""): Stripped | undefine
     }
   }
 
-  // The transpiler refuses this before the program runs, where the engine throws.
+  // The transpiler refuses this before the program runs, where the engine throws
+  // it while the program runs, with the line and no column. Bun 1.5 lets it run,
+  // so the column is left out for every version to answer the same.
   if (/^(?:This assignment will throw because|Cannot assign to) ".+" (?:is|because it is) a constant$/.test(message)) {
-    return { refusal: { message: "TypeError: Assignment to constant variable.", line: at.line, column } };
+    return { refusal: { message: "TypeError: Assignment to constant variable.", line: at.line } };
   }
 
   return { error: { message: nodeWorded(message), line: at.line, column } };
