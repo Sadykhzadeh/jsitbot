@@ -131,6 +131,9 @@ describe("errors the engine throws are worded the way Node words them", () => {
     expect(await failure(`throw Reflect.construct(TypeError, ["not a function"])`)).toBe("TypeError: not a function");
     // The engine's own error at the same place.
     expect(await failure(`const TypeProblem = 5;\nthrow new TypeProblem("x");`)).toBe("TypeError: TypeProblem is not a constructor");
+    // The same, where what the program would have said is what the engine says.
+    expect(await failure(`TypeError = 5;\nthrow new TypeError("not a function");`)).toBe("TypeError: TypeError is not a constructor");
+    expect(await failure(`const kinds = { type: 5 };\nthrow new kinds.type("not a function");`)).toBe("TypeError: kinds.type is not a constructor");
   });
 
   test("leaves other errors alone", async () => {

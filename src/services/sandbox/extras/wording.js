@@ -2146,10 +2146,19 @@
     if (chain === undefined) return false;
     const declared = bracket === chain.start + 1 ? declarationOf(tokens, tokens[chain.start].text) : -1;
     if (declared > 0 && tokens[declared - 1].text === "class") return true;
+    const callee = valueOf(tokens, chain.start, bracket);
+    if (callee !== undefined) return isErrorClass(callee);
+    // A name of the global object is worth what it is worth now, even where the program gave it
+    // that value, since the engine refuses the call of anything that is not a class right here.
+    if (bracket === chain.start + 1) {
+      const held = host.descriptor(host.global, tokens[chain.start].text);
+      if (held !== undefined && "value" in held) return isErrorClass(held);
+    }
+    // Where the class cannot be read at all, the words of the error are the program's if that is
+    // what it gave the call.
     const [text] = partsOf(tokens, bracket);
     const said = text === undefined ? undefined : valueOf(tokens, text.from, text.to);
-    if (said !== undefined && said.value === message) return true;
-    return isErrorClass(valueOf(tokens, chain.start, bracket));
+    return said !== undefined && said.value === message;
   }
 
   // The message Node gives an error that the engine words without the name, or
