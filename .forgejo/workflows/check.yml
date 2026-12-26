@@ -18,11 +18,12 @@ jobs:
   check:
     # The only label this forge's runner answers to.
     runs-on: docker
-    # The oldest Bun the README supports and the newest, so a change that needs
-    # a newer Bun is caught instead of silently dropping the oldest.
+    # The oldest Bun the README supports, the one the bot runs on, and the one
+    # between them, so a change that needs a newer Bun is caught instead of
+    # silently dropping the oldest, and what runs in production is tested.
     strategy:
       matrix:
-        bun-version: ["1.3.10", "1.4.4"]
+        bun-version: ["1.3.10", "1.4.4", "1.5.0"]
 
     # The oldest Bun took four to five minutes when this was set to 8. By the
     # week to 2026-12-20 its green runs had a median of 6.3 and a maximum of

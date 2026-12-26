@@ -62,6 +62,30 @@ describe("a runtime error inside a statement that spans lines", () => {
   }
 });
 
+describe("a runtime error in code with a using declaration", () => {
+  const OPEN = "const open = (v: any) => ({ v, [Symbol.dispose]() {} });";
+  const cases: Array<[string, string, number]> = [
+    ["in the block", `${OPEN}\n{\n  using a = open(1);\n  const n = 1;\n  null.x;\n}`, 5],
+    ["after the block", `${OPEN}\n{\n  using a = open(1);\n}\n\nnull.x;`, 6],
+    ["before the block", `${OPEN}\nnull.x;\n{\n  using a = open(1);\n}`, 2],
+    ["in what is declared", `${OPEN}\n{\n  using a = open(1),\n    b = missing(2);\n}`, 4],
+    ["in a function", `${OPEN}\nfunction f(n: number) {\n  using a = open(n);\n  if (n > 1) {\n    return a.v.b.c;\n  }\n  return f(n + 1);\n}\nf(0);`, 5],
+    ["at the top level", `${OPEN}\nusing a = open(1);\n\nconst n: number = 2;\nnull.x;`, 5],
+    ["at the top level of code that awaits", `${OPEN}\nawait using a = open(1);\n\nconst n: number = await 2;\nnull.x;`, 5],
+    ["at the top level of code that returns", `${OPEN}\nusing a = open(1);\n// done\nif (a.v > 5) return 1;\nreturn a.v.b.c;`, 5],
+    ["in the declaration of what cannot be closed", "const n = 1;\n\nfunction f() {\n  using a = {};\n}\nf();", 4],
+    ["while closing", "{\n  using a = {\n    [Symbol.dispose]() {\n      null.x;\n    },\n  };\n  a;\n}", 4],
+  ];
+
+  for (const [name, code, line] of cases) {
+    test(name, async () => {
+      const execution = await sandbox.execute(code);
+
+      expect(execution.ok ? execution.result : execution.line).toBe(line);
+    });
+  }
+});
+
 describe("a syntax error in typed code points at its column", () => {
   const cases: Array<[string, string, number]> = [
     ["plain", "const a: number = 1;\nlet b: number = ;", 2],
@@ -84,6 +108,14 @@ describe("a syntax error in typed code points at its column", () => {
     });
   }
 
+  test("the first one, when there are more", async () => {
+    for (const code of ["const a: number = 1;\nlet b: number = ;\nlet c: number = ;", "const a: number = await 1;\nlet b: number = ;\nlet c: number = ;\nreturn a;"]) {
+      const execution = await sandbox.execute(code);
+
+      expect(execution.ok ? undefined : [execution.error, execution.line, execution.column]).toEqual(["SyntaxError: Unexpected token ';'", 2, 17]);
+    }
+  });
+
   test("the caret is drawn under the same character as the column", async () => {
     const code = "const a = 1;\nconst s: string = '\u{1F600}'; let c: number = ;";
     const lines = formatExecutionMessage(await sandbox.execute(code), code).text.split("\n");
@@ -101,6 +133,49 @@ describe("a syntax error in typed code points at its column", () => {
     const errorSource = lines.filter((line) => line.includes("let b: number = ;")).pop();
 
     expect(errorSource!.endsWith("\r")).toBe(false);
+  });
+});
+
+describe("the refusal of JSX points at the element", () => {
+  const cases: Array<[string, string, number, number]> = [
+    ["with an attribute", 'const el = <div className="a">hi</div>;', 1, 12],
+    ["on a later line", "const n: number = 1;\nconst el = <p>hi</p>;", 2, 12],
+    ["around another element", "const el = (\n  <ul>\n    <li>one</li>\n  </ul>\n);", 2, 3],
+    ["that closes itself", "const s = '\u{1F600}'; const el = <br/>;", 1, 27],
+    ["without a name", "const el = <>hi</>;", 1, 12],
+    ["after a type argument", "const a: Array<string> = [];\nconst el = <b>{a}</b>;", 2, 12],
+  ];
+
+  for (const [name, code, line, column] of cases) {
+    test(name, async () => {
+      const execution = await sandbox.execute(code);
+
+      expect(execution.ok ? execution.result : execution.error).toBe("SyntaxError: JSX is not supported");
+      expect(execution.ok ? undefined : [execution.line, execution.column]).toEqual([line, column]);
+    });
+  }
+});
+
+describe("a syntax error next to a tag that is not to blame", () => {
+  const cases: Array<[string, string, string, number, number]> = [
+    ["in a string", "const s: string = '<b>hi</b>';\nconst n: number = ;", "SyntaxError: Unexpected token ';'", 2, 19],
+    ["in a template", "const s: string = `<li>${1}</li>`;\nconst n: number = ;", "SyntaxError: Unexpected token ';'", 2, 19],
+    ["in a comment", "// makes a <br/>\nconst n: number = ;", "SyntaxError: Unexpected token ';'", 2, 19],
+    ["in an element after the error", "const n: number = ;\nconst el = <br/>;", "SyntaxError: Unexpected token ';'", 1, 19],
+  ];
+
+  for (const [name, code, error, line, column] of cases) {
+    test(name, async () => {
+      const execution = await sandbox.execute(code);
+
+      expect(execution.ok ? undefined : [execution.error, execution.line, execution.column]).toEqual([error, line, column]);
+    });
+  }
+
+  test("an element with a quoted attribute and an apostrophe in its text is still refused", async () => {
+    const execution = await sandbox.execute("const el = <p id='a'>don't go to http://x</p>;");
+
+    expect(execution.ok ? undefined : [execution.error, execution.line, execution.column]).toEqual(["SyntaxError: JSX is not supported", 1, 12]);
   });
 });
 

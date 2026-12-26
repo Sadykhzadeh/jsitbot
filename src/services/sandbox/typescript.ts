@@ -1,3 +1,7 @@
+import { readFileSync } from "node:fs";
+
+import { awaitsAtTopLevel, wrapAsStatementsWithValue } from "./executionWrapper";
+
 export interface SourceError {
   message: string;
   /** Line of the user's code, from 1. */
@@ -37,10 +41,45 @@ function transform(source: string): string {
 // The head of the function a snippet that returns is wrapped in.
 const FUNCTION_HEAD = "(async () => {";
 
-// Where the transpiler puts a helper it needs for these. The helpers are
-// imported from a module the script does not have, so they are refused.
-const NEEDS_HELPERS = 'from "bun:wrap"';
-const HELPERS_REFUSAL = "SyntaxError: decorators, accessor and using are not supported";
+// Syntax the engine has not got is turned into plain JavaScript that calls
+// functions the transpiler imports, on the first line, from a module that only
+// Bun has. The names they get end in a hash, so a snippet does not have them.
+const HELPER_IMPORT = /^import \{ ([^}]*) \} from "bun:wrap";/;
+// The ones lowered.js has. A newer transpiler may call one that is not there,
+// which would fail where the program used it, so such code is refused instead.
+const HELPERS = new Set([
+  "__using",
+  "__callDispose",
+  "__privateAdd",
+  "__privateGet",
+  "__privateSet",
+  "__privateMethod",
+  "__privateIn",
+  "__decoratorStart",
+  "__decoratorMetadata",
+  "__decorateElement",
+  "__runInitializers",
+]);
+const HELPERS_REFUSAL = "SyntaxError: this syntax is not supported";
+// The list of resources of a using declaration that is not inside anything, and
+// the wait for them to close when it is an await using.
+const TOP_LEVEL_USING = /^let __bun_temp_ref_\w+\$ = \[\];$/m;
+const TOP_LEVEL_AWAIT_USING = /^  (__bun_temp_ref_\w+\$) && await \1;$/m;
+// The end of a block with a using declaration: its resources, its error, and whether it had one.
+const BLOCK_CLOSES = /__callDispose_\w+\((\S+), (\S+), (\S+)\);/g;
+// The mark of a block, set to nothing in front of the block it belongs to.
+const CLEARED_MARK = /var (\S+) = 0;\s*$/;
+
+// What the transpiler keeps for a class with an accessor or decorators.
+const CLASS_STATE = /^( *)var (_\w*\$\d+(?:, _\w*\$\d+)*;)$/gm;
+// Before Bun 1.4 it is printed another way, with the same names for every class.
+const OLD_CLASS_STATE = /^( *)var _\w+ = [\s\S]*?^\1let _([\w$]+) = \2;$/gm;
+const OLD_STATE_NAME = /^ *var (?:(_init|_base|_dec\d*|_computedKey\d*) = |(_\w+) = new Weak(?:Map|Set)(?:, (_\w+))?;$|(_\w+_set);$)/gm;
+
+// A decorated private member that is changed in place. The transpiler prints a
+// call there, which cannot be assigned to.
+const PRIVATE_CHANGE =
+  /(\+\+|--)?\b(__privateGet_\w+)\(([^(),]+), ([\w$]+)(?:, ([\w$.]+))?\)(\+\+|--| (?:\*\*|<<|>>>?|&&|\|\||\?\?|[-+*/%&|^])=)?/g;
 
 // An import or an export that only exists for types is erased by the
 // transpiler, so the code would run. So is `import x = require(...)` and
@@ -59,7 +98,18 @@ const RETURN_KEYWORD = /(?<![\w$.])return(?![\w$])/g;
 // JSX: a closing tag, a fragment, a self-closing element or an attribute. A
 // type assertion such as `<number>x` has none of these, so it is not JSX.
 const JSX_LIKE = /<\/[A-Za-z]|<>|<[A-Za-z][\w.-]*(?:\s+[\w:-]+=|\s*\/>)/;
+// Where the outermost element begins: a fragment, a tag that is closed further
+// on, or one of the opening tags above.
+const JSX_START = /<(?:>|([A-Za-z][\w.-]*)(?=[^\w.-][\s\S]*<\/\1\s*>)|[A-Za-z][\w.-]*(?:\s+[\w:-]+=|\s*\/>))/;
 const JSX_REFUSAL = "SyntaxError: JSX is not supported";
+
+// A comment, without taking the slashes of a URL in a template for one, or a string.
+const COMMENT_OR_STRING = /(?<!:)\/\/.*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/.source;
+// Text that may hold a tag without being JSX.
+const QUOTED = new RegExp(COMMENT_OR_STRING + /|`(?:\\[\s\S]|[^\\`])*`/.source, "g");
+// The words of a program, and what has words that do not count: a comment, and
+// the call the transpiler puts after an enum or a namespace.
+const WORDS = new RegExp(COMMENT_OR_STRING + /|\}\)\([\w$]+ \|\|= \{\}\)|[\w$#\u0080-\uffff]+/.source, "g");
 
 /**
  * Removes TypeScript syntax (annotations, interfaces, generics, enums...) and
@@ -89,24 +139,123 @@ export function stripTypes(source: string): Stripped | undefined {
   let output: string;
   try {
     output = transform(code);
+    if (TOP_LEVEL_USING.test(output)) {
+      const awaits = TOP_LEVEL_AWAIT_USING.test(output) || awaitsAtTopLevel(output.replace(HELPER_IMPORT, ""));
+      output = inScopeOfItsOwn(code, awaits);
+    }
   } catch (error) {
     if (!/return/i.test(errorMessage(error))) {
-      return refusedJsx(code) ?? failure(error, code);
+      return refusedJsx(code, failure(error, code));
     }
 
     const wrapped = `${FUNCTION_HEAD}${code}\n})()`;
     try {
       output = transform(wrapped);
     } catch (wrappedError) {
-      return refusedJsx(code) ?? failure(wrappedError, wrapped, FUNCTION_HEAD);
+      return refusedJsx(code, failure(wrappedError, wrapped, FUNCTION_HEAD));
     }
   }
 
-  if (output.includes(NEEDS_HELPERS)) {
-    return { refusal: { message: HELPERS_REFUSAL } };
+  const imported = HELPER_IMPORT.exec(output);
+  if (imported) {
+    const names = imported[1].split(", ").map((entry) => entry.split(" as "));
+    if (!names.every(([name]) => HELPERS.has(name))) {
+      return { refusal: { message: HELPERS_REFUSAL } };
+    }
+
+    const body = withAssignablePrivates(withOwnState(withFreshErrors(output.slice(imported[0].length))));
+    return { code: helperPrologue(names) + body };
   }
 
   return output.trim() === code.trim() && code === source ? undefined : { code: output };
+}
+
+/**
+ * The output for code with a using declaration at its top level. The code after
+ * the declaration goes into a try block, and at the top level the transpiler
+ * lifts functions out of it but leaves the classes they use inside, out of their
+ * reach. In a block both stay together, and a block has the value of its last
+ * statement. Code that awaits needs a function, which has to return that value.
+ */
+function inScopeOfItsOwn(code: string, awaits: boolean): string {
+  if (!awaits) {
+    return transform(`{${code}\n}`);
+  }
+
+  const output = transform(`${FUNCTION_HEAD}${code}\n})()`);
+  const opening = "\n  try {\n";
+  const from = output.indexOf(opening) + opening.length;
+  const to = output.lastIndexOf("\n  } catch (");
+  const returning = wrapAsStatementsWithValue(output.slice(from, to));
+  if (returning === undefined) {
+    return output;
+  }
+
+  // A declaration can pass for an expression up to here, but it does not parse after a return.
+  const valued = output.slice(0, from) + returning.slice(FUNCTION_HEAD.length, returning.lastIndexOf("\n")) + output.slice(to);
+  return isProgram(valued) ? valued : output;
+}
+
+/**
+ * Declares the error of each block with a using declaration in the block. The
+ * transpiler declares it with var, which keeps it for the next turn of a loop
+ * around the block, where it would be thrown again although nothing failed.
+ */
+function withFreshErrors(output: string): string {
+  // Blanked once: each block looks for what it has to say from the end of what
+  // the block before it took, and the text is rewritten in a single pass.
+  const bare = bareCode(output);
+  const after = new Map<string, number>();
+  const edits: Array<[number, string, string]> = [];
+  const find = (text: string): number => {
+    const at = bare.indexOf(text, after.get(text) ?? 0);
+    if (at !== -1) {
+      after.set(text, at + text.length);
+    }
+
+    return at;
+  };
+
+  // Blocks can have the same names, but then one ends before the next begins.
+  for (const [, stack, error, failed] of bare.matchAll(BLOCK_CLOSES)) {
+    const list = `let ${stack} = [];`;
+    const kept = `var ${error} = __bun_temp_ref_`;
+    const [at, keptAt] = [find(list), find(kept)];
+    // Bun 1.5 clears the mark of a block in a loop in front of the block, which
+    // is what this does, and declaring the mark a second time would not parse.
+    if (at === -1 || CLEARED_MARK.exec(bare.slice(0, at))?.[1] === failed) {
+      continue;
+    }
+
+    edits.push([at, list, `let ${stack} = [], ${error}, ${failed};`]);
+    if (keptAt !== -1) {
+      edits.push([keptAt, kept, `${error} = __bun_temp_ref_`]);
+    }
+  }
+
+  let result = "";
+  let from = 0;
+  for (const [at, text, replacement] of edits.sort(([one], [other]) => one - other)) {
+    result += output.slice(from, at) + replacement;
+    from = at + text.length;
+  }
+
+  return result + output.slice(from);
+}
+
+let helperSource: string | undefined;
+
+/**
+ * The statement that takes the place of the import of the helpers. It is one
+ * line, as the import was. The helpers are evaluated from a string, which gives
+ * their stack frames another file name, so an error they throw is placed at the
+ * line of the code that called them.
+ */
+function helperPrologue(names: string[][]): string {
+  helperSource ??= JSON.stringify(readFileSync(new URL("./lowered.js", import.meta.url), "utf8"));
+  const bindings = names.map(([name, alias]) => `${name}: ${alias}`).join(", ");
+
+  return `const { ${bindings} } = (0, eval)(${helperSource});`;
 }
 
 /**
@@ -136,6 +285,81 @@ export function blankEmptyExports(code: string): string {
   return result;
 }
 
+/**
+ * A copy of the code with the text of its strings, templates and comments
+ * blanked, character for character, so that a pattern of the lowered code is not
+ * found in text the program only prints.
+ */
+function bareCode(code: string): string {
+  return code.replace(QUOTED, (text) => text.replace(/[^\n]/g, " "));
+}
+
+/**
+ * The code with every match of `pattern` outside the program's own strings,
+ * templates and comments put through `patch`. It is given the text of the match
+ * as the transpiler printed it, that text with any quoted part of it blanked, so
+ * a pattern of its own finds nothing there either, and the groups of the match.
+ */
+function patchCode(code: string, pattern: RegExp, patch: (text: string, bare: string, groups: Array<string | undefined>) => string): string {
+  let result = "";
+  let from = 0;
+  for (const match of bareCode(code).matchAll(pattern)) {
+    const at = match.index;
+    const to = at + match[0].length;
+    result += code.slice(from, at) + patch(code.slice(at, to), match[0], match.slice(1));
+    from = to;
+  }
+
+  return result + code.slice(from);
+}
+
+/**
+ * Declares what belongs to a class in the block of the class. Declared with var it
+ * is shared by the classes that each turn of a loop makes, and the last one takes
+ * over the members of the others; and it is a global next to those of the program.
+ */
+function withOwnState(output: string): string {
+  let classes = 0;
+  const declared = patchCode(output, CLASS_STATE, (text, bare, [indent, names]) => `${indent}let ${names}`);
+
+  return patchCode(declared, OLD_CLASS_STATE, (text, bare) => {
+    const names = Array.from(bare.matchAll(OLD_STATE_NAME), (match) => match.slice(1).filter(Boolean)).flat();
+    if (names.length === 0) {
+      return text;
+    }
+
+    classes++;
+    const own = patchCode(text, OLD_STATE_NAME, (line) => line.replace("var ", "let "));
+    return patchCode(own, new RegExp(`(?<![\\w$.#])(?:${names.join("|")})(?![\\w$])`, "g"), (name) => `${name}$${classes}`);
+  });
+}
+
+/** Makes `this.#x++` and `this.#x += 1` work where #x is a decorated member. */
+function withAssignablePrivates(output: string): string {
+  const bareOutput = bareCode(output);
+
+  return patchCode(output, PRIVATE_CHANGE, (text, bare, [before, get, object, member, getter = "undefined", after]) => {
+    if (before === undefined && after === undefined) {
+      return text;
+    }
+
+    // The setter is next to the getter of an accessor, and is a function of its own otherwise.
+    const setter = getter.endsWith(".get")
+      ? getter.replace(/\.get$/, ".set")
+      : (bareOutput.match(new RegExp(`\\b${getter.replace(/_get(?:\$\d+)*$/, "_set")}(?:\\$\\d+)*(?![\\w$])`))?.[0] ?? "undefined");
+    return `${before ?? ""}${get}.reference(${object}, ${member}, ${getter}, ${setter}).value${after ?? ""}`;
+  });
+}
+
+function isProgram(code: string): boolean {
+  try {
+    transform(code);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function exportsProbe(source: string): boolean {
   try {
     return getTranspiler().scan(source).exports.includes(EXPORT_PROBE);
@@ -145,170 +369,107 @@ function exportsProbe(source: string): boolean {
 }
 
 /**
- * The line of the user's code that line `outputLine` of its transpiled text
- * came from, or undefined when there is no such line. The transpiler does not
- * keep line numbers, so the code is read again one more line at a time: where
- * a prefix of the code reads as a program of its own, the lines its transpiled
- * text has so far are the lines of the code up to there. Within a stretch of
- * code that spans lines, the transpiled lines are paired with the code's lines
- * when there are as many of each; otherwise the code line whose text is the
- * transpiled line's text, or the one that shares most of it, is taken. It runs
- * only for an error, so the cost is paid rarely.
+ * The line of the user's code that line `outputLine` of its transpiled text came
+ * from, or undefined when there is no such line. The transpiler does not keep
+ * line numbers, but it keeps the names, numbers and strings of the code, nearly
+ * always in their order, among those it adds. So the two texts are paired word by
+ * word, and the line is that of the word at the column (counted in code points
+ * from 1) or, without one, of the first word on the output line. It runs only for
+ * an error, so the cost is paid rarely.
  */
 export function sourceLine(code: string, outputLine: number, outputColumn?: number): number | undefined {
-  // A function body is printed between its opening line and its closing one,
-  // so the first output line is the opening and is not counted. The column of
-  // a line in a function body is moved by the wrapper, so it is not used there.
-  const wrapped = needsFunctionBody(code);
-  const target = outputLine - (wrapped ? 1 : 0);
-  if (target < 1) {
+  const stripped = stripTypes(code);
+  const output = stripped && "code" in stripped ? stripped.code : code;
+  const text = output.trimEnd().split("\n")[outputLine - 1];
+  if (text === undefined) {
     return undefined;
   }
 
-  const lines = code.split("\n");
-  const whole = transpilePrefix(code, wrapped);
-  const text = whole?.[target - 1] ?? "";
-  let before = { source: 0, output: 0 };
+  const own = wordsOf(code);
+  // The value of an enum member is printed with its name in a comment, which is the only kind of comment printed.
+  const printed = wordsOf(output.replace(/\/\*( .*? )\*\//g, "  $1  "));
+  const paired = pairWords(own, printed).flatMap((at, index) => (at === undefined ? [] : [{ ...printed[index], source: own[at].line }]));
 
-  for (let source = 1; source <= lines.length; source++) {
-    const output = transpilePrefix(lines.slice(0, source).join("\n"), wrapped);
-    if (output === undefined) {
-      continue;
-    }
-
-    if (output.length >= target) {
-      // Where the name under the column is on one line of the whole code, that
-      // is the line. A prefix can read as a statement of its own before the
-      // statement is over (`const a = b` and a line that starts `.map(...)`),
-      // so the chunk is only used when the column does not settle it.
-      if (outputColumn !== undefined && !wrapped) {
-        const exact = lineOfToken(lines, 1, text, outputColumn);
-        if (exact !== undefined) {
-          return exact;
-        }
-      }
-
-      const stretch = lines.slice(before.source, source);
-      if (stretch.length === output.length - before.output) {
-        return before.source + (target - before.output);
-      }
-
-      return matchingLine(stretch, before.source + 1, text);
-    }
-    before = { source, output: output.length };
+  // A line of nothing but what the transpiler added belongs to the code before it.
+  const onLine = paired.filter((word) => word.line === outputLine);
+  if (onLine.length === 0) {
+    return (paired.filter((word) => word.line < outputLine).at(-1) ?? paired[0])?.source;
   }
 
-  return undefined;
+  const unit = outputColumn === undefined ? 0 : Array.from(text).slice(0, outputColumn - 1).join("").length;
+  return (onLine.filter((word) => word.column <= unit).at(-1) ?? onLine[0]).source;
 }
 
-// A name, or a chain of member names such as `a.b.c`.
-const NAME_CHAIN = /[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*/g;
+interface Word {
+  text: string;
+  line: number;
+  /** Where the word starts on its line, in code units from 0. */
+  column: number;
+}
+
+/** The names, numbers and strings of a text. A string counts without its quotes and backslashes, which are printed anew. */
+function wordsOf(text: string): Word[] {
+  const words: Word[] = [];
+  let line = 1;
+  let lineStart = 0;
+  let seen = 0;
+  for (const { 0: word, index } of text.matchAll(WORDS)) {
+    for (let at = text.indexOf("\n", seen); at !== -1 && at < index; at = text.indexOf("\n", at + 1)) {
+      line++;
+      lineStart = at + 1;
+    }
+    seen = Math.max(index, lineStart);
+    if (!/^[/}]/.test(word)) {
+      words.push({ text: word.replace(/["'\\]/g, ""), line, column: index - lineStart });
+    }
+  }
+
+  return words;
+}
 
 /**
- * The line of a stretch of code that holds, once, the name or member chain that
- * the output has at a column (counted in code points from 1). Undefined when
- * the chain is not there, or is on more than one line.
+ * For each printed word the index of the word of the code it is, or undefined
+ * for one the transpiler added: the longest common subsequence, where words that
+ * follow each other in both texts count for more.
  */
-function lineOfToken(stretch: string[], first: number, outputText: string, column: number): number | undefined {
-  const unit = Array.from(outputText).slice(0, column - 1).join("").length;
+function pairWords(own: Word[], printed: Word[]): Array<number | undefined> {
+  const width = printed.length + 1;
+  // The best score of the words from a pair of places on, and the best that pairs the two words there.
+  const best = new Int32Array((own.length + 1) * width);
+  const matched = new Int32Array((own.length + 1) * width);
+  const following = (cell: number) => (matched[cell] > 0 ? matched[cell] + 1 : 0);
 
-  let chain: string | undefined;
-  for (const match of outputText.matchAll(NAME_CHAIN)) {
-    const start = match.index ?? 0;
-    if (start <= unit && unit < start + match[0].length) {
-      chain = match[0];
-      break;
-    }
-  }
-  if (chain === undefined) {
-    return undefined;
-  }
-
-  // A non-null assertion is gone from the output, so it is ignored in the code.
-  const onLines = (name: string) =>
-    stretch
-      .map((text, index) => (containsName(text.replace(/!(?=[.[])/g, ""), name) ? index : -1))
-      .filter((index) => index >= 0);
-
-  const whole = onLines(chain);
-  if (whole.length === 1) {
-    return first + whole[0];
-  }
-  if (whole.length > 1) {
-    return undefined;
-  }
-
-  // The whole chain is not there, as when the transpiler dropped a cast in the
-  // middle of it: its first name decides, if that is on one line only.
-  const base = onLines(chain.split(".")[0]);
-  return base.length === 1 ? first + base[0] : undefined;
-}
-
-/** Whether a name or member chain occurs in a line as a whole, not inside a longer one. */
-function containsName(text: string, name: string): boolean {
-  for (let at = text.indexOf(name); at !== -1; at = text.indexOf(name, at + 1)) {
-    const before = text[at - 1] ?? "";
-    const after = text[at + name.length] ?? "";
-    if (!/[\w$.]/.test(before) && !/[\w$]/.test(after)) {
-      return true;
+  for (let i = own.length - 1; i >= 0; i--) {
+    for (let j = printed.length - 1; j >= 0; j--) {
+      const cell = i * width + j;
+      const next = cell + width + 1;
+      if (own[i].text === printed[j].text) {
+        matched[cell] = 2 + Math.max(best[next], following(next));
+      }
+      best[cell] = Math.max(best[cell + width], best[cell + 1], matched[cell]);
     }
   }
 
-  return false;
-}
-
-/** The line of a stretch of code (numbered from `first`) whose text matches an output line best. */
-function matchingLine(stretch: string[], first: number, outputText: string): number {
-  const wanted = squash(outputText);
-  let best = first + stretch.length - 1;
-  let bestScore = 0;
-
-  for (let i = 0; i < stretch.length; i++) {
-    const own = squash(stretch[i]);
-    if (own === "") {
-      continue;
-    }
-    if (own === wanted) {
-      return first + i;
-    }
-
-    const score = own.includes(wanted) ? wanted.length : wanted.includes(own) ? own.length : 0;
-    if (score > bestScore) {
-      best = first + i;
-      bestScore = score;
+  const pairs = new Array<number | undefined>(printed.length).fill(undefined);
+  let follows = false;
+  for (let i = 0, j = 0; i < own.length && j < printed.length; ) {
+    const cell = i * width + j;
+    if (follows || matched[cell] === best[cell]) {
+      if (matched[cell] === 0) {
+        break;
+      }
+      pairs[j] = i;
+      follows = following(cell + width + 1) > best[cell + width + 1];
+      i++;
+      j++;
+    } else if (best[cell + 1] === best[cell]) {
+      j++;
+    } else {
+      i++;
     }
   }
 
-  return best;
-}
-
-/** A line of code without its spaces, semicolons and commas, which the transpiler moves or adds. */
-function squash(line: string): string {
-  return line.replace(/[\s;,]/g, "");
-}
-
-function needsFunctionBody(code: string): boolean {
-  try {
-    transform(code);
-    return false;
-  } catch (error) {
-    return /return/i.test(errorMessage(error));
-  }
-}
-
-/** The lines a prefix of the code is transpiled to, without the lines of its function wrapper. */
-function transpilePrefix(prefix: string, wrapped: boolean): string[] | undefined {
-  try {
-    const lines = outputLines(transform(wrapped ? `(async () => {${prefix}\n})()` : prefix));
-
-    return wrapped ? lines.slice(1, -1) : lines;
-  } catch {
-    return undefined;
-  }
-}
-
-function outputLines(text: string): string[] {
-  return text.trim() === "" ? [] : text.replace(/\n+$/, "").split("\n");
+  return pairs;
 }
 
 function errorMessage(error: unknown): string {
@@ -360,9 +521,23 @@ function position(code: string, index: number): { line: number; column: number }
   return { line, column };
 }
 
-/** The refusal for code that is JSX, which the transpiler reads as TypeScript and fails on. */
-function refusedJsx(code: string): Stripped | undefined {
-  return JSX_LIKE.test(code) ? { refusal: { message: JSX_REFUSAL } } : undefined;
+/**
+ * The refusal for code that is JSX, which the transpiler reads as TypeScript and
+ * fails on. Where it failed before the first element, that is the error.
+ */
+function refusedJsx(code: string, failed: Stripped | undefined): Stripped | undefined {
+  const bare = bareCode(code);
+  if (!JSX_LIKE.test(bare)) {
+    return failed;
+  }
+
+  const start = JSX_START.exec(bare);
+  const at = start ? position(code, start.index) : undefined;
+  if (at && failed && "error" in failed && failed.error.line !== undefined && failed.error.line < at.line) {
+    return failed;
+  }
+
+  return { refusal: { message: JSX_REFUSAL, ...at } };
 }
 
 /**
@@ -378,6 +553,7 @@ function failure(error: unknown, source: string, head = ""): Stripped | undefine
     return undefined;
   }
 
+  const message = errorMessage(error);
   let column = typeof at.column === "number" ? at.column : undefined;
   if (column !== undefined) {
     const text = source.split("\n")[at.line - 1] ?? "";
@@ -389,7 +565,14 @@ function failure(error: unknown, source: string, head = ""): Stripped | undefine
     }
   }
 
-  return { error: { message: nodeWorded(errorMessage(error)), line: at.line, column } };
+  // The transpiler refuses this before the program runs, where the engine throws
+  // it while the program runs, with the line and no column. Bun 1.5 lets it run,
+  // so the column is left out for every version to answer the same.
+  if (/^(?:This assignment will throw because|Cannot assign to) ".+" (?:is|because it is) a constant$/.test(message)) {
+    return { refusal: { message: "TypeError: Assignment to constant variable.", line: at.line } };
+  }
+
+  return { error: { message: nodeWorded(message), line: at.line, column } };
 }
 
 let columnsInUnits: boolean | undefined;

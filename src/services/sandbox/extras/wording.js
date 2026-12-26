@@ -1229,10 +1229,23 @@
   // dot before the name. A compound assignment and an increment read first.
   function privateWording(error, message) {
     const name = slice(message, PRIVATE_HEAD.length, message.length - PRIVATE_TAIL.length);
-    const at = thrownAt(error);
     const { tokens } = program();
+    const at = memberWritten(tokens, thrownAt(error), name);
     if (at === undefined || !(isMark(tokens, at, ".") || isMark(tokens, at, "?.")) || tokens[at + 1].text !== name) return undefined;
     return isMark(tokens, at + 2, "=") ? "Cannot write private member " + name + " to an object whose class did not declare it" : "Cannot read private member " + name + " from an object whose class did not declare it";
+  }
+
+  // The dot of `.name =` earlier in the statement, for a write the engine puts where its value ends rather than at the dot:
+  // the write is the last thing the statement does, and what follows the name is a value it has to work out first. The
+  // place itself otherwise, which is where a read is, and a write whose value is a constant.
+  function memberWritten(tokens, at, name) {
+    if (at === undefined || ((isMark(tokens, at, ".") || isMark(tokens, at, "?.")) && tokens[at + 1] !== undefined && tokens[at + 1].text === name)) return at;
+    for (let index = at; index > 0; index--) {
+      if (isMark(tokens, index, ";") || isMark(tokens, index, "{") || isMark(tokens, index, "}")) break;
+      if (isMark(tokens, index, "=") && tokens[index - 1] !== undefined && tokens[index - 1].text === name) return index - 2;
+    }
+
+    return at;
   }
 
   // A delete of a property that cannot be deleted, in strict code: Node names the key and the object. The engine puts the
