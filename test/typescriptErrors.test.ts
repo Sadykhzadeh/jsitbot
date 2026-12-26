@@ -84,6 +84,14 @@ describe("a syntax error in typed code points at its column", () => {
     });
   }
 
+  test("the first one, when there are more", async () => {
+    for (const code of ["const a: number = 1;\nlet b: number = ;\nlet c: number = ;", "const a: number = await 1;\nlet b: number = ;\nlet c: number = ;\nreturn a;"]) {
+      const execution = await sandbox.execute(code);
+
+      expect(execution.ok ? undefined : [execution.error, execution.line, execution.column]).toEqual(["SyntaxError: Unexpected token ';'", 2, 17]);
+    }
+  });
+
   test("the caret is drawn under the same character as the column", async () => {
     const code = "const a = 1;\nconst s: string = '\u{1F600}'; let c: number = ;";
     const lines = formatExecutionMessage(await sandbox.execute(code), code).text.split("\n");
