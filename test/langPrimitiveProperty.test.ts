@@ -21,9 +21,26 @@ describe("a property set on a number, boolean or bigint literal in strict code",
     expect(await failure(`"use strict";\n(false).x = 1;`)).toBe("TypeError: Cannot create property 'x' on boolean 'false'");
     expect(await failure(`"use strict";\n(0x1fn).x = 1;`)).toBe("TypeError: Cannot create property 'x' on bigint '31'");
   }, 30_000);
+});
 
-  test("keeps the engine's text where the line does not give the value alone", async () => {
-    expect(await failure(`"use strict";\nconst n = 5;\nn.x = 1;`)).toBe("TypeError: not an object");
-    expect(await failure(`"use strict";\n(1).x = (2).y = 3;`)).toBe("TypeError: not an object");
-  }, 30_000);
+// Each row is a program and the message Node 26.15 has for it.
+const PRIMITIVES: Array<[string, string]> = [
+  [`"use strict"; const n = 5;\nn.x = 1;`, "Cannot create property 'x' on number '5'"],
+  [`"use strict"; (1).x = (2).y = 3;`, "Cannot create property 'y' on number '2'"],
+  [`"use strict"; "abc".x = 1`, "Cannot create property 'x' on string 'abc'"],
+  [`"use strict"; const user = { name: "Ann" };\nuser.name.first = user.name`, "Cannot create property 'first' on string 'Ann'"],
+  [`"use strict"; const s = "abc";\ns[5] = "x"`, "Cannot create property '5' on string 'abc'"],
+  [`"use strict"; const s = "abc";\ns[0] = "x"`, "Cannot assign to read only property '0' of string 'abc'"],
+];
+
+describe("a property set on any value that is no object, in strict code", () => {
+  for (const [code, message] of PRIMITIVES) {
+    test(code, async () => {
+      expect(await failure(code)).toBe(`TypeError: ${message}`);
+    });
+  }
+});
+
+test("keeps the engine's text for a value the program does not show", async () => {
+  expect(await failure(`"use strict"; const f = (v) => { v.x = 1 };\nf([5].at(0))`)).toBe("TypeError: not an object");
 });
