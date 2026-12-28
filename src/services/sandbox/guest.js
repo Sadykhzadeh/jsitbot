@@ -1274,6 +1274,8 @@
 
   function formatInspected(inspect, name, value, depth, state) {
     const described = inspect(value);
+    // What the program put on Object.prototype is not part of the description.
+    setPrototypeOf(described, null);
     if (described.text !== undefined) return described.text;
     const entries = described.entries;
     const parts = [];
@@ -1281,7 +1283,7 @@
     if (described.name !== undefined) name = described.name;
     // A URL is printed by Node's own inspect method, which starts the depth over inside it.
     const outerLimit = depthLimit;
-    if (hasOwn(described, "restart")) depthLimit += depth;
+    if (described.restart) depthLimit += depth;
 
     for (let i = 0; i < entries.length && i < maxEntries && state.left > 0; i++) {
       const shown = nested(described.list ? entries[i] : entries[i][1], depth + 1, state);
