@@ -162,12 +162,15 @@ export function registerRunCommandHandler(bot: Bot, options: RunCommandOptions):
       return;
     }
     const request = addressedCode(ctx.message, options.botUsername);
-    if (!request || !ctx.from || ctx.from.is_bot) {
+    // An anonymous admin and a channel write under the name of a bot; the chat they post as is who they are.
+    const senderChat = ctx.message.sender_chat;
+    if (!request || !ctx.from || (ctx.from.is_bot && !senderChat)) {
       await next();
       return;
     }
 
-    const ids = { chatId: ctx.chat.id, userId: ctx.from.id, messageId: ctx.message.message_id };
+    const userId = senderChat?.id ?? ctx.from.id;
+    const ids = { chatId: ctx.chat.id, userId, messageId: ctx.message.message_id };
     if (ctx.chat.type === "private") {
       if (request.file) {
         await answerer.sendFile(ctx.api, ids, request.file);
@@ -180,7 +183,7 @@ export function registerRunCommandHandler(bot: Bot, options: RunCommandOptions):
     let code = request.code;
     if (request.file) {
       // A user over the limit gets no answer in a group, and the file is not downloaded for them.
-      if (!options.rateLimiter.check(rateKey(ctx.from.id), options.rateLimitPolicy).allowed) {
+      if (!options.rateLimiter.check(rateKey(userId), options.rateLimitPolicy).allowed) {
         return;
       }
       const read = await readCodeFile(ctx.api, request.file, options);
@@ -193,7 +196,7 @@ export function registerRunCommandHandler(bot: Bot, options: RunCommandOptions):
 
     if (code.trim() === "") {
       // Nothing to run, but a reply costs the chat a message all the same.
-      if (options.rateLimiter.consume(rateKey(ctx.from.id), options.rateLimitPolicy).allowed) {
+      if (options.rateLimiter.consume(rateKey(userId), options.rateLimitPolicy).allowed) {
         await ctx.reply(USAGE, {
           parse_mode: "MarkdownV2",
           reply_parameters: { message_id: ctx.message.message_id, allow_sending_without_reply: true },
@@ -202,7 +205,7 @@ export function registerRunCommandHandler(bot: Bot, options: RunCommandOptions):
       return;
     }
 
-    const outcome = await runCode(ctx.from.id, code);
+    const outcome = await runCode(userId, code);
     // In a group, a user who is over a limit is not worth a message everybody reads.
     if (!outcome.ran && outcome.refusal !== "too-long") {
       return;

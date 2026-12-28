@@ -140,7 +140,8 @@ export function handleConcurrently<C extends Context>(
       return;
     }
 
-    const userId = ctx.from?.id;
+    // Anonymous admins of every chat share one `from`, so the chat they post as stands for the user.
+    const userId = ctx.message?.sender_chat?.id ?? ctx.from?.id;
     const seriesKey = seriesOf(ctx);
     const pending = seriesKey === undefined ? undefined : pendingSeries.get(seriesKey);
 

@@ -56,6 +56,25 @@ async function until(condition: () => boolean, limitMs = 3_000): Promise<void> {
 }
 
 describe("handling updates concurrently", () => {
+  test("does not put the anonymous admins of different chats into one queue", async () => {
+    const { bot, message, poll } = createBot({ limit: 8, perUser: 1 });
+    const done: number[] = [];
+    bot.on("message:text", async (ctx) => {
+      await sleep(5);
+      done.push(ctx.chat.id);
+    });
+    const anonymous = (groupId: number): Update => {
+      const update = message(1087968824, "/run 1", groupId);
+      update.message!.sender_chat = { id: groupId, type: "supergroup", title: "G" };
+      return update;
+    };
+
+    await poll(anonymous(-1), anonymous(-2));
+    await until(() => done.length === 2, 500);
+
+    expect(done.sort()).toEqual([-1, -2].sort());
+  });
+
   test("updates from different users are handled at the same time", async () => {
     const { bot, message, poll } = createBot({ limit: 8, perUser: 3 });
     const done: string[] = [];

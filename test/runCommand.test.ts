@@ -81,6 +81,8 @@ function createBotUnderTest(
         entities?: MessageEntity[];
         userId?: number;
         messageId?: number;
+        /** Who wrote it when not a person: Telegram names a bot in `from` and the chat they post as here. */
+        senderChat?: number;
       } = {},
     ): Promise<number> {
       const id = extra.messageId ?? messageId++;
@@ -95,7 +97,8 @@ function createBotUnderTest(
           message_id: id,
           date: 0,
           chat,
-          from: { id: userId, is_bot: false, first_name: "T" },
+          from: { id: userId, is_bot: extra.senderChat !== undefined, first_name: "T" },
+          ...(extra.senderChat !== undefined ? { sender_chat: { id: extra.senderChat, type: "supergroup", title: "Chat" } } : {}),
           text,
           ...(extra.entities ? { entities: extra.entities } : {}),
           ...(extra.replyTo ? { reply_to_message: { message_id: 1, date: 0, chat, ...extra.replyTo } } : {}),
@@ -400,6 +403,17 @@ describe("running code in a group", () => {
     await chat.say("/run@another_bot 1 + 1");
 
     expect(chat.sent()).toHaveLength(0);
+  });
+
+  test("answers an anonymous admin, whom Telegram names as a bot, and counts each chat they post as on its own", async () => {
+    const chat = createBotUnderTest({ maxRequests: 1 });
+    const anonymousAdmin = 1087968824;
+
+    await chat.say("/run 6 * 7", { userId: anonymousAdmin, senderChat: GROUP_ID });
+    await chat.say("/run 6 * 8", { userId: anonymousAdmin, senderChat: -100999 });
+    await chat.say("/run 6 * 9", { userId: anonymousAdmin, senderChat: GROUP_ID });
+
+    expect(chat.sent().map((reply) => /```\n(\d+)\n```/.exec(reply.text)?.[1])).toEqual(["42", "48"]);
   });
 
   test("explains /run when there is nothing to run", async () => {
