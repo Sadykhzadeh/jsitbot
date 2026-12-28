@@ -1736,7 +1736,7 @@
     if (typeof custom !== "function") return undefined;
 
     const remaining = depthLimit - depth;
-    const options = { depth: depthLimit, showHidden, colors: false, stylize: identityStylize, compact: 3, breakLength: LINE_WIDTH };
+    const options = { depth: depthLimit, showHidden, colors: false, stylize: identityStylize, compact: compactLevel, breakLength: lineWidth, sorted: sortComparator !== undefined ? sortComparator : sortOutput };
     // Formats on its own, from the margin, with the options asked for.
     const inspectValue = function inspect(item, asked) {
       return withOptions(asked, true, function () {
