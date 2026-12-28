@@ -555,4 +555,10 @@ export function registerPrivateMessageHandler(bot: Bot, options: PrivateMessageH
       code: codeWritten(text, ctx.editedMessage.entities),
     });
   });
+
+  // Text and files are handled above. What is left, such as a photo or a video put
+  // in the place of a file, has no code to answer.
+  bot.chatType("private").on("edited_message", async (ctx) => {
+    await answerer.forget(ctx.api, ctx.chat.id, ctx.editedMessage.message_id);
+  });
 }

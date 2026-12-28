@@ -126,6 +126,26 @@ describe("code files sent in a private chat", () => {
     expect(harness.callsTo("editMessageText")).toHaveLength(0);
   });
 
+  test("a file that is replaced by a photo takes the answer with it", async () => {
+    const harness = createHarness({ readFile: async () => encode("6 * 7") });
+
+    await harness.sendFile("answer.js", 10, 5);
+    const user = { id: 42, is_bot: false, first_name: "Tester" };
+    await harness.bot.handleUpdate({
+      update_id: 900,
+      edited_message: {
+        message_id: 5,
+        date: 0,
+        edit_date: 1,
+        from: user,
+        chat: { id: 42, type: "private", first_name: "Tester" },
+        photo: [{ file_id: "p", file_unique_id: "p", width: 1, height: 1 }],
+      },
+    });
+
+    expect(harness.callsTo("deleteMessage").map((call) => call.payload.message_id)).toEqual([1_000]);
+  });
+
   test("reads a file that Telegram sent without a size", async () => {
     const harness = createHarness({ readFile: async () => encode("6 * 7") });
 
