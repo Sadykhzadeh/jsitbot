@@ -1731,34 +1731,22 @@
 
     const remaining = depthLimit - depth;
     const options = { depth: depthLimit, showHidden, colors: false, stylize: identityStylize, compact: 3, breakLength: LINE_WIDTH };
-    // Formats on its own, from the margin, with the depth, the width and the layout asked for.
+    // Formats on its own, from the margin, with the options asked for.
     const inspectValue = function inspect(item, asked) {
-      const outer = currentDepth;
-      const limit = depthLimit;
-      const width = lineWidth;
-      const compact = compactLevel;
-      const level = indentLevel;
-      const indent = stringIndent;
-      try {
-        if (typeof asked === "object" && asked !== null) {
-          if (asked.depth !== undefined) {
-            const levels = asked.depth === null ? Infinity : toNumber(asked.depth);
-            depthLimit = levels < MAX_NESTING ? levels : MAX_NESTING;
-          }
-          if (asked.breakLength !== undefined) lineWidth = limitOf(asked.breakLength, Infinity);
-          if (asked.compact !== undefined) compactLevel = asked.compact === true ? true : toNumber(asked.compact);
-        }
+      return withOptions(asked, true, function () {
+        const outer = currentDepth;
+        const level = indentLevel;
+        const indent = stringIndent;
         indentLevel = 0;
         stringIndent = 0;
-        return format(item, 0, { left: maxLogLength, room: maxLogLength / 10, cut: false, stack: [] });
-      } finally {
-        currentDepth = outer;
-        depthLimit = limit;
-        lineWidth = width;
-        compactLevel = compact;
-        indentLevel = level;
-        stringIndent = indent;
-      }
+        try {
+          return format(item, 0, { left: maxLogLength, room: maxLogLength / 10, cut: false, stack: [] });
+        } finally {
+          currentDepth = outer;
+          indentLevel = level;
+          stringIndent = indent;
+        }
+      });
     };
     let result;
     try {
@@ -2290,7 +2278,10 @@
     return number !== number ? fallback : number < 0 ? 0 : number;
   }
 
-  function dir(value, options) {
+  // Runs `run` with the options of console.dir, or with those of the function a custom
+  // inspector is given, which is util.inspect and calls custom inspectors unless told
+  // otherwise.
+  function withOptions(options, inspecting, run) {
     let depth = MAX_DEPTH;
     let hidden = false;
     let entries = MAX_ENTRIES;
@@ -2299,12 +2290,12 @@
     let stringLength = -1;
     let sorted = false;
     let comparator;
-    let custom = false;
+    let custom = inspecting;
     let getters = false;
     let digits = false;
     try {
       if (typeof options === "object" && options !== null) {
-        custom = !!options.customInspect;
+        custom = options.customInspect === undefined ? inspecting : !!options.customInspect;
         getters = options.getters === "get" || options.getters === "set" ? options.getters : !!options.getters;
         digits = !!options.numericSeparator;
         if (options.sorted) {
@@ -2318,7 +2309,7 @@
         hidden = !!options.showHidden;
         entries = limitOf(options.maxArrayLength, MAX_ENTRIES);
         // A breakLength that is undefined on purpose or not a number never breaks a line, as every comparison with it is false.
-        width = options.breakLength === undefined ? (hasOwn(options, "breakLength") ? Infinity : LINE_WIDTH) : options.breakLength === null ? 0 : limitOf(options.breakLength, Infinity);
+        width = options.breakLength === undefined ? (hasOwn(options, "breakLength") ? Infinity : width) : options.breakLength === null ? 0 : limitOf(options.breakLength, Infinity);
         if (options.compact === false) compact = 0;
         else if (typeof options.compact === "number") compact = options.compact;
         else if (options.compact === true) compact = true;
@@ -2328,6 +2319,8 @@
       }
     } catch (ignored) {}
 
+    const depthBefore = depthLimit;
+    const quoteBefore = quoteStrings;
     const hiddenBefore = showHidden;
     const customBefore = customInspect;
     const gettersBefore = runGetters;
@@ -2352,14 +2345,14 @@
     separateDigits = digits;
     quoteStrings = true;
     try {
-      write(value);
+      return run();
     } finally {
-      depthLimit = MAX_DEPTH;
+      depthLimit = depthBefore;
       showHidden = hiddenBefore;
       customInspect = customBefore;
       runGetters = gettersBefore;
       separateDigits = digitsBefore;
-      quoteStrings = false;
+      quoteStrings = quoteBefore;
       maxEntries = entriesBefore;
       lineWidth = widthBefore;
       compactLevel = compactBefore;
@@ -2368,6 +2361,12 @@
       sortComparator = comparatorBefore;
       sortRefusal = undefined;
     }
+  }
+
+  function dir(value, options) {
+    withOptions(options, false, function () {
+      write(value);
+    });
   }
 
   // Objects nested deeper than this are cut even when console.dir asks for all of them.

@@ -35,3 +35,19 @@ test("the options of a custom inspector name the depth asked for, not the depth 
 
   expect(result.logs).toEqual(["{ a: { b: 1 3 } }"]);
 });
+
+test("that function takes the other options console.dir takes", async () => {
+  const result = await sandbox.execute(`${CUSTOM}
+    console.log({ [custom](depth, options, inspect) {
+      return [
+        inspect([1], { showHidden: true }),
+        inspect({ b: 2, a: 1 }, { sorted: true }),
+        inspect("x".repeat(9), { maxStringLength: 2 }),
+        inspect([1, 2, 3], { ...options, maxArrayLength: 1 }),
+      ].join(" ");
+    } });
+    console.log([1, 2, 3], "xxxxx");
+  `);
+
+  expect(result.logs).toEqual(["[ 1, [length]: 1 ] { a: 1, b: 2 } 'xx'... 7 more characters [ 1, ... 2 more items ]", "[ 1, 2, 3 ] xxxxx"]);
+});
