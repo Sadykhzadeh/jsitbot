@@ -824,7 +824,8 @@
   function columnize(parts, indentation, numeric) {
     let count = parts.length;
     // The "... n more items" entry is not part of the table, whether the array was cut by its length or for want of room.
-    if (count > maxEntries || startsWith(parts[count - 1], "... ")) count--;
+    const last = parts[count - 1];
+    if (count > maxEntries || (startsWith(last, "... ") && (endsWith(last, " more item") || endsWith(last, " more items")))) count--;
 
     const lengths = [];
     let total = 0;
