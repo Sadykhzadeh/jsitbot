@@ -27,6 +27,13 @@ describe("event arguments, as Node words them", () => {
     ["new EventTarget().addEventListener('a', () => 1, { signal: null })", 'TypeError ERR_INVALID_ARG_TYPE The "options.signal" property must be an instance of AbortSignal. Received null'],
     ["new EventTarget().addEventListener('a', () => 1, { signal: 5 })", 'TypeError ERR_INVALID_ARG_TYPE The "options.signal" property must be an instance of AbortSignal. Received type number (5)'],
     ["new AbortSignal()", "TypeError ERR_ILLEGAL_CONSTRUCTOR Illegal constructor"],
+    ["new Event('a', [])", 'TypeError ERR_INVALID_ARG_TYPE The "options" argument must be of type object. Received an instance of Array'],
+    ["new CustomEvent('a', [])", 'TypeError ERR_INVALID_ARG_TYPE The "options" argument must be of type object. Received an instance of Array'],
+    ["new EventTarget().addEventListener('a', () => 1, 'once')", `TypeError ERR_INVALID_ARG_TYPE The "options" argument must be of type object. Received type string ('once')`],
+    ["new EventTarget().addEventListener('a', () => 1, 1)", 'TypeError ERR_INVALID_ARG_TYPE The "options" argument must be of type object. Received type number (1)'],
+    ["new Event(Symbol('a'))", "TypeError undefined Cannot convert a Symbol value to a string"],
+    ["new DOMException(Symbol('a'))", "TypeError undefined Cannot convert a Symbol value to a string"],
+    ["new DOMException('a', Symbol('b'))", "TypeError undefined Cannot convert a Symbol value to a string"],
   ];
 
   test("every case gives the error name, code and message of Node", async () => {
@@ -38,6 +45,11 @@ describe("event arguments, as Node words them", () => {
   test("the first line of an uncaught one carries the code", async () => {
     const result = await sandbox.execute("new EventTarget().dispatchEvent()");
     expect(result.ok ? "" : result.error).toBe('TypeError [ERR_MISSING_ARGS]: The "event" argument must be specified');
+  }, 30_000);
+
+  test("a listener takes any object, a function or a boolean as its options", async () => {
+    const result = await sandbox.execute("const t = new EventTarget(); for (const o of [true, false, null, undefined, {}, [], () => 1]) t.addEventListener('a', () => 1, o); t.removeEventListener('a', () => 1, 'x'); console.log('ok')");
+    expect(result.logs).toEqual(["ok"]);
   }, 30_000);
 
   test("a null or missing options argument is fine", async () => {

@@ -55,6 +55,12 @@
     return nodeError(builtins.TypeError, "ERR_INVALID_THIS", 'Value of "this" must be of type ' + name);
   }
 
+  // String() describes a symbol, where the types and names Node reads refuse one with a TypeError.
+  function toText(value) {
+    if (typeof value === "symbol") throw new builtins.TypeError("Cannot convert a Symbol value to a string");
+    return `${value}`;
+  }
+
   function isObject(value) {
     return value !== null && (typeof value === "object" || typeof value === "function");
   }
@@ -66,7 +72,7 @@
   }
 
   function checkInit(init) {
-    if (init !== undefined && init !== null && typeof init !== "object") {
+    if (init !== undefined && init !== null && (typeof init !== "object" || builtins.isArray(init))) {
       throw nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", 'The "options" argument must be of type object. Received ' + describe(init));
     }
   }
@@ -112,8 +118,8 @@
 
     constructor(message = "", options = "Error") {
       const detailed = typeof options === "object" && options !== null;
-      const name = builtins.string(detailed ? options.name : options);
-      super(builtins.string(message), detailed && "cause" in options ? { cause: options.cause } : undefined);
+      const name = toText(detailed ? options.name : options);
+      super(toText(message), detailed && "cause" in options ? { cause: options.cause } : undefined);
 
       let code = 0;
       for (let i = 0; i < CODES.length; i++) {
@@ -183,7 +189,7 @@
       }
       checkInit(init);
       this.#state = {
-        type: builtins.string(type),
+        type: toText(type),
         bubbles: !!(init && init.bubbles),
         cancelable: !!(init && init.cancelable),
         composed: !!(init && init.composed),
@@ -284,7 +290,7 @@
       const state = eventState(this);
       if (arguments.length === 0) throw nodeError(builtins.TypeError, "ERR_MISSING_ARGS", 'The "type" argument must be specified');
       if (state.dispatching) return;
-      state.type = builtins.string(type);
+      state.type = toText(type);
       state.bubbles = !!bubbles;
       state.cancelable = !!cancelable;
       state.canceled = false;
@@ -424,6 +430,10 @@
       checkListener(callback);
       if (callback === null || callback === undefined) return;
 
+      // A boolean is the capture flag and any object holds the options; Node refuses the rest.
+      if (options !== undefined && typeof options !== "boolean" && options !== null && !isObject(options)) {
+        throw nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", 'The "options" argument must be of type object. Received ' + describe(options));
+      }
       const { capture, once, passive, signal } = normalize(options);
       if (signal !== undefined) {
         let aborted;
@@ -433,12 +443,12 @@
           throw nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", 'The "options.signal" property must be an instance of AbortSignal. Received ' + describe(signal));
         }
         if (aborted) return;
-        const name = builtins.string(type);
+        const name = toText(type);
         addListener(this, name, callback, capture, once, passive);
         addListener(signal, "abort", () => removeListener(this, name, callback, capture), false, true, false);
         return;
       }
-      addListener(this, builtins.string(type), callback, capture, once, passive);
+      addListener(this, toText(type), callback, capture, once, passive);
     }
 
     removeEventListener(type, callback, options) {
@@ -448,7 +458,7 @@
       }
       checkListener(callback);
       if (callback === null || callback === undefined) return;
-      removeListener(this, builtins.string(type), callback, normalize(options).capture);
+      removeListener(this, toText(type), callback, normalize(options).capture);
     }
 
     dispatchEvent(event) {
