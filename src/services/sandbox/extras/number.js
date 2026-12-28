@@ -204,6 +204,28 @@
     "kilometer-per-hour": [" km/h"," km/h","km/h"," kilometre per hour"," kilometres per hour"],
     "meter-per-second": [" m/s"," m/s","m/s"," metre per second"," metres per second"],
   };
+  // en-NZ and en-IE write their units as en-GB does; en-AU and en-CA differ from it in these.
+  const UNITS_AU = builtins.assign({ __proto__: null }, UNITS_GB, {
+    "gallon": [" gal US", " gal US", " gal US", " US gallon", " US gallons"],
+    "liter": [" L", " L", "L", " litre", " litres"],
+    "milliliter": [" mL", " mL", "mL", " millilitre", " millilitres"],
+    "kilometer-per-hour": [" km/h", " km/h", " km/h", " kilometre per hour", " kilometres per hour"],
+    "meter-per-second": [" m/s.", " m/s.", "m/s", " metre per second", " metres per second"],
+  });
+  const UNITS_CA = builtins.assign({ __proto__: null }, UNITS_GB, {
+    "bit": [" bit", " bits", "bit", " bit", " bits", "bits"],
+    "byte": [" byte", " bytes", "B", " byte", " bytes"],
+    "celsius": [" °C", " °C", "°", " degree Celsius", " degrees Celsius"],
+    "fahrenheit": [" °F", " °F", "°F", " degree Fahrenheit", " degrees Fahrenheit"],
+    "liter": [" L", " L", "L", " litre", " litres"],
+    "microsecond": [" μsec", " μsecs", "μs", " microsecond", " microseconds"],
+    "milliliter": [" mL", " mL", "mL", " millilitre", " millilitres"],
+    "millisecond": [" millisec", " millisecs", "ms", " millisecond", " milliseconds"],
+    "minute": [" min", " mins", "min", " minute", " minutes"],
+    "month": [" mo", " mos", "m", " month", " months"],
+    "nanosecond": [" nanosec", " nanosecs", "ns", " nanosecond", " nanoseconds"],
+    "percent": ["%", "%", "%", " percent", " percent"],
+  });
   // The symbols en-GB writes differently from en-US, and the short compact suffixes it writes in lower case.
   const SYMBOLS_GB = { USD: "US$", JPY: "JP\u00a5" };
   const COMPACT_GB = { K: "k", M: "m", B: "bn", T: "tn" };
@@ -212,7 +234,8 @@
   const THREE_DIGIT_CURRENCIES = ["BHD", "JOD", "KWD", "LYD", "OMR", "TND"];
   const FOUR_DIGIT_CURRENCIES = ["CLF", "UYW"];
   // What follows the number in each unit: the short form for one and for more,
-  // the narrow form, and the long form for one and for more.
+  // the narrow form, and the long form for one and for more. A sixth entry is the
+  // narrow form for more than one, where it differs.
   const UNITS = {
     "acre": [" ac", " ac", "ac", " acre", " acres"],
     "bit": [" bit", " bit", "bit", " bit", " bits"],
@@ -700,7 +723,7 @@
       && !(form !== undefined && (form.plainAccounting === true || form.plainAccounting === currency));
     if (form !== undefined) text = localize(text, form);
     if (style === "percent") text = form === undefined ? text + "%" : form.percentFirst ? "%" + text : text + form.percent;
-    if (style === "unit") text += unitSuffix(options, text, british);
+    if (style === "unit") text += unitSuffix(options, text, british ? UNITS_GB : regional === undefined ? undefined : regional.units);
     if (style === "currency") {
       const display = options.currencyDisplay;
       if (display === "name") {
@@ -834,12 +857,12 @@
   // The unit after the number, with its space when the form has one. A number of
   // exactly one takes the singular, with no fraction digits shown: 001 and 1E0
   // are one, as 1.0 is not.
-  function unitSuffix(options, text, british) {
+  function unitSuffix(options, text, regionForms) {
     const name = builtins.string(options.unit);
-    const forms = british && builtins.hasOwn(UNITS_GB, name) ? UNITS_GB[name] : UNITS[name];
+    const forms = regionForms !== undefined && builtins.hasOwn(regionForms, name) ? regionForms[name] : UNITS[name];
     const display = unitDisplayOf(options);
     const one = builtins.test(/^0*1(E0)?$/, builtins.replace(text, /,/g, ""));
-    if (display === "narrow") return forms[2];
+    if (display === "narrow") return !one && forms.length === 6 ? forms[5] : forms[2];
     if (display === "long") return forms[one ? 3 : 4];
     return forms[one ? 0 : 1];
   }
@@ -920,10 +943,10 @@
   // The symbols the regions of English that write currencies their own way give their own dollar and the
   // American one; en-AU writes the code for every currency but its own.
   const REGION_SYMBOLS = {
-    "en-au": { codeOnly: true, AUD: "$" },
-    "en-ca": { CAD: "$", USD: "US$", JPY: "JP\u00a5" },
-    "en-nz": { NZD: "$", USD: "US$", JPY: "JP\u00a5" },
-    "en-ie": { USD: "US$", JPY: "JP\u00a5" },
+    "en-au": { codeOnly: true, AUD: "$", units: UNITS_AU },
+    "en-ca": { CAD: "$", USD: "US$", JPY: "JP\u00a5", units: UNITS_CA },
+    "en-nz": { NZD: "$", USD: "US$", JPY: "JP\u00a5", units: UNITS_GB },
+    "en-ie": { USD: "US$", JPY: "JP\u00a5", units: UNITS_GB },
     "en-in": { indian: true, JPY: "JP\u00a5" },
   };
 
