@@ -556,7 +556,7 @@ export class QuickJsSandboxService implements SandboxService {
     expired: () => boolean,
   ): Attempt {
     const attempts: Array<() => Attempt> = [
-      () => this.attemptWrapped(context, runtime, guest, wrapAsExpression(code), expired),
+      () => this.attemptWrapped(context, runtime, guest, wrapAsExpression(code), expired, true),
       () => this.attemptScript(context, runtime, guest, code, expired),
       () => this.attemptStatements(context, runtime, guest, code, expired),
     ];
@@ -596,12 +596,13 @@ export class QuickJsSandboxService implements SandboxService {
     guest: Guest,
     source: string,
     expired: () => boolean,
+    followed = false,
   ): Attempt {
     giveSource(context, guest, source);
     const evaluated = context.evalCode(source, GUEST_FILE);
 
     if (evaluated.error) {
-      return this.afterParseFailure(this.packFailure(context, guest.fail, evaluated.error));
+      return (followed && this.passedOver(context, evaluated.error)) || this.afterParseFailure(this.packFailure(context, guest.fail, evaluated.error));
     }
 
     return { settled: true, packed: this.settle(context, runtime, guest, evaluated.value, expired) };
@@ -617,7 +618,8 @@ export class QuickJsSandboxService implements SandboxService {
     const compiled = context.evalCode(code, GUEST_FILE, { compileOnly: true });
 
     if (compiled.error) {
-      return this.afterParseFailure(this.packFailure(context, guest.fail, compiled.error));
+      // The function body is always read after the script.
+      return this.passedOver(context, compiled.error) || this.afterParseFailure(this.packFailure(context, guest.fail, compiled.error));
     }
     compiled.value.dispose();
 
@@ -711,6 +713,22 @@ export class QuickJsSandboxService implements SandboxService {
       uncaught: context.getProp(api, "uncaught"),
       source: context.getProp(api, "source"),
     };
+  }
+
+  /**
+   * For a reading that is followed by another one: when it did not parse, what
+   * its error says is never shown, so only the name of the error is read.
+   */
+  private passedOver(context: QuickJSContext, error: QuickJSHandle): Attempt | undefined {
+    const name = context.getProp(error, "name");
+    const unparsed = readString(context, name) === "SyntaxError";
+    name.dispose();
+    if (!unparsed) {
+      return undefined;
+    }
+
+    error.dispose();
+    return { settled: false, parseError: { ok: false, text: "SyntaxError", truncated: false } };
   }
 
   private packFailure(
