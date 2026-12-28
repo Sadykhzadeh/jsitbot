@@ -346,10 +346,11 @@
         throw error;
       }
 
-      const formatWith = (value, withOptions) =>
-        typeof value === "bigint"
-          ? builtins.bigintToLocaleString(value, locales, withOptions)
-          : builtins.numberToLocaleString(builtins.number(value), locales, withOptions);
+      const formatWith = (value, withOptions, tag = locales) => {
+        if (typeof value === "bigint") return builtins.bigintToLocaleString(value, tag, withOptions);
+        const exact = typeof value === "string" ? host.extra("number").exactText(value, tag, withOptions) : undefined;
+        return exact === undefined ? builtins.numberToLocaleString(builtins.number(value), tag, withOptions) : exact;
+      };
       const format = (value) => formatWith(value, options);
       define(this, "format", format);
       const layout = snapshot(options, ["style", "notation", "currencyDisplay", "currencySign", "compactDisplay"]);
@@ -359,7 +360,7 @@
         if (builtins.indexOfIn(LOCAL_LANGUAGES, builtins.toLowerCase(builtins.split(reported, "-")[0])) !== -1) {
           const form = LOCAL_SEPARATORS[builtins.toLowerCase(builtins.split(reported, "-")[0])];
           const grouped = form.minimumGrouping && options.useGrouping === undefined ? builtins.assign({ __proto__: null }, options, { useGrouping: "min2" }) : options;
-          const english = typeof value === "bigint" ? builtins.bigintToLocaleString(value, "en-US", grouped) : builtins.numberToLocaleString(builtins.number(value), "en-US", grouped);
+          const english = formatWith(value, grouped, "en-US");
           const local = localParts(english, form);
           return layout.style === "currency" ? currencyParts(text, local) : local;
         }

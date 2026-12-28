@@ -1012,6 +1012,24 @@
 
   function numberToLocaleString(locales, options) {
     const value = builtins.numberValueOf(this);
+    return writeNumber(value, value < 0 || builtins.is(value, -0), builtins.abs(value), locales, options);
+  }
+
+  // Intl.NumberFormat writes a number given as text with all its digits, also those a double cannot hold.
+  // This is that text, or undefined when the double nearest to it is written the same.
+  function exactText(text, locales, options) {
+    const written = builtins.replace(builtins.replace(text, /^\s+|\s+$/g, ""), /^[+-]/, "");
+    if (!builtins.test(/^(\d+(\.\d*)?|\.\d+)$/, written)) return undefined;
+    // A double keeps any 15 digits, so only a longer number can differ from it.
+    const digits = builtins.replace(builtins.replace(written, /(\.\d*?)0+$/, "$1"), ".", "");
+    if (builtins.replace(digits, /^0+/, "").length <= 15) return undefined;
+    const magnitude = builtins.replace(written, /^0+(?=\d)/, "");
+    const value = builtins.number(text);
+    return writeNumber(value, value < 0 || builtins.is(value, -0), magnitude[0] === "." ? "0" + magnitude : magnitude, locales, options);
+  }
+
+  // The number is `value` for the engine's own method, and `magnitude` with its sign apart for this one.
+  function writeNumber(value, negative, magnitude, locales, options) {
     locales = checkLocales(locales);
     if (options === null) throw new builtins.TypeError("Number.prototype.toLocaleString called on null or undefined");
     const read = readOnce(options);
@@ -1024,11 +1042,11 @@
         if (form.packed !== undefined) return builtins.apply(original, value, [locales, read]);
         refuseLocalOptions(read);
       }
-      return format(value < 0 || builtins.is(value, -0), builtins.abs(value), read, form);
+      return format(negative, magnitude, read, form);
     }
     if (!handled(locales, read)) return builtins.apply(original, value, [locales, read]);
 
-    return format(value < 0 || builtins.is(value, -0), builtins.abs(value), read, undefined, britishTag(locales, read), regionalSymbols(locales));
+    return format(negative, magnitude, read, undefined, britishTag(locales, read), regionalSymbols(locales));
   }
 
   function bigintToLocaleString(locales, options) {
@@ -1052,5 +1070,5 @@
     return format(value < 0n, value < 0n ? -value : value, read, undefined, britishTag(locales, read), regionalSymbols(locales));
   }
 
-  return { toLocaleString: owner === builtins.BigInt.prototype ? bigintToLocaleString : numberToLocaleString };
+  return { toLocaleString: owner === builtins.BigInt.prototype ? bigintToLocaleString : numberToLocaleString, exactText };
 })
