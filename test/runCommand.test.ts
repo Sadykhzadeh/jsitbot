@@ -298,6 +298,18 @@ describe("addressedCode", () => {
     });
   });
 
+  test("takes the code of a message that an anonymous admin or a channel wrote, which Telegram signs with a bot", () => {
+    const signedBy = (id: number, username: string) =>
+      message("6 * 7", {
+        from: { id, is_bot: true, first_name: "Group", username },
+        sender_chat: { id: -100123, type: "supergroup", title: "t" },
+      });
+
+    for (const quoted of [signedBy(1087968824, "GroupAnonymousBot"), signedBy(136817688, "Channel_Bot")]) {
+      expect(addressedCode(message("/run", { reply_to_message: quoted as ReplyMessage }), "jsitbot")).toEqual({ code: "6 * 7" });
+    }
+  });
+
   test("has no code when the replied message is a bot's or has no text", () => {
     const fromBot = message("*Code*", { from: { id: BOT_ID, is_bot: true, first_name: "JS" } });
     const photo = { message_id: 1, date: 0, chat: { id: 1, type: "supergroup", title: "t" } } as Message;

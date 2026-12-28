@@ -134,7 +134,8 @@ export function addressedCode(message: Message, botUsername: string): AddressedC
     return codeFromAnotherChat(message.external_reply, message.quote);
   }
   const quoted = message.reply_to_message;
-  if (!quoted || quoted.from?.is_bot) {
+  // An anonymous admin and a channel write under the name of a bot, with the chat as the sender.
+  if (!quoted || (quoted.from?.is_bot && !quoted.sender_chat)) {
     return { code: "" };
   }
   // The file is the code, and whatever was written with it is not.
