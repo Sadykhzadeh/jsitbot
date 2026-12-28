@@ -823,8 +823,8 @@
   // when they are too uneven in length to be worth it.
   function columnize(parts, indentation, numeric) {
     let count = parts.length;
-    // The "... n more items" entry is not part of the table.
-    if (count > maxEntries) count--;
+    // The "... n more items" entry is not part of the table, whether the array was cut by its length or for want of room.
+    if (count > maxEntries || startsWith(parts[count - 1], "... ")) count--;
 
     const lengths = [];
     let total = 0;
