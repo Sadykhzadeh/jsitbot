@@ -36,11 +36,34 @@ function shownText(message: Message): { text: string; entities?: MessageEntity[]
     : { text: message.caption ?? "", entities: message.caption_entities };
 }
 
-/** The code in a message that is being replied to: its first code block if it has one, the whole text if not. */
-function codeIn(message: Message): string {
-  const { text, entities } = shownText(message);
+/**
+ * Where the code of a request starts, after "/run" or the bot's name, and the
+ * bot the command names. Undefined for a text that is not addressed this way.
+ */
+function addressedStart(text: string, botUsername: string): { start: number; commandFor?: string } | undefined {
+  const command = COMMAND.exec(text);
+  if (command) {
+    return { start: command[0].length, commandFor: command[1] };
+  }
+  if (text.slice(0, botUsername.length + 1).toLowerCase() !== `@${botUsername.toLowerCase()}`) {
+    return undefined;
+  }
+  const start = botUsername.length + 1;
+  const separator = AFTER_NAME.exec(text.slice(start));
 
-  return codeInMessage(text, entities);
+  return separator ? { start: start + separator[0].length } : undefined;
+}
+
+/**
+ * The code in a message that is being replied to: its first code block if it has
+ * one, the whole text if not. A message that was itself a request to run code,
+ * for this bot or another, is run without the command or the name before it.
+ */
+function codeIn(message: Message, botUsername: string): string {
+  const { text, entities } = shownText(message);
+  const request = addressedStart(text, botUsername);
+
+  return codeInMessage(text, entities, request?.start).trim();
 }
 
 /**
@@ -49,13 +72,16 @@ function codeIn(message: Message): string {
  * itself, at the place the quote says it is from or, since that is approximate,
  * wherever its text is.
  */
-function codeInQuote(quote: TextQuote, quoted: Message): string {
+function codeInQuote(quote: TextQuote, quoted: Message, botUsername: string): string {
   const { text, entities } = shownText(quoted);
   const start = text.startsWith(quote.text, quote.position) ? quote.position : text.indexOf(quote.text);
+  if (start === -1) {
+    return codeInMessage(quote.text, quote.entities);
+  }
+  // A quote that takes in the command of a request starts after it.
+  const from = Math.max(start, addressedStart(text, botUsername)?.start ?? 0);
 
-  return start === -1
-    ? codeInMessage(quote.text, quote.entities)
-    : codeInMessage(text, entities, start, start + quote.text.length);
+  return codeInMessage(text, entities, from, start + quote.text.length).trim();
 }
 
 /**
@@ -87,24 +113,12 @@ export function addressedCode(message: Message, botUsername: string): AddressedC
     return undefined;
   }
 
-  let start: number;
-  const command = COMMAND.exec(text);
-  if (command) {
-    // "/run@other_bot" is meant for another bot.
-    if (command[1] && command[1].toLowerCase() !== botUsername.toLowerCase()) {
-      return undefined;
-    }
-    start = command[0].length;
-  } else if (text.slice(0, botUsername.length + 1).toLowerCase() === `@${botUsername.toLowerCase()}`) {
-    start = botUsername.length + 1;
-    const separator = AFTER_NAME.exec(text.slice(start));
-    if (!separator) {
-      return undefined;
-    }
-    start += separator[0].length;
-  } else {
+  const request = addressedStart(text, botUsername);
+  // "/run@other_bot" is meant for another bot.
+  if (!request || (request.commandFor && request.commandFor.toLowerCase() !== botUsername.toLowerCase())) {
     return undefined;
   }
+  const { start } = request;
 
   // What the message marks as blocks of code is the code, with text around it, as in a private chat.
   const entities = message.text !== undefined ? message.entities : message.caption_entities;
@@ -129,9 +143,9 @@ export function addressedCode(message: Message, botUsername: string): AddressedC
   }
   // A part of the message that the user selected before replying is what they mean, not the whole of it.
   if (message.quote?.is_manual && message.quote.text.trim() !== "") {
-    return { code: codeInQuote(message.quote, quoted) };
+    return { code: codeInQuote(message.quote, quoted, botUsername) };
   }
-  return { code: codeIn(quoted) };
+  return { code: codeIn(quoted, botUsername) };
 }
 
 export function registerRunCommandHandler(bot: Bot, options: RunCommandOptions): void {

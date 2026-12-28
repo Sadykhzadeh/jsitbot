@@ -278,6 +278,26 @@ describe("addressedCode", () => {
     });
   });
 
+  test("takes the code of a replied message that was itself a request, without the command or the name before it", () => {
+    const repliedTo = (text: string, rest: Partial<Message> = {}) =>
+      addressedCode(message("/run", { reply_to_message: message(text, rest) as ReplyMessage }), "jsitbot");
+
+    for (const text of ["/run 6 * 7", "/run@jsitbot 6 * 7", "/run@other_bot 6 * 7", "@jsitbot 6 * 7", "@JSitBot, 6 * 7"]) {
+      expect(repliedTo(text)).toEqual({ code: "6 * 7" });
+    }
+    expect(repliedTo("/run")).toEqual({ code: "" });
+    expect(repliedTo("@jsitbot.x")).toEqual({ code: "@jsitbot.x" });
+
+    const text = "/run let a = 2;\nand\na * 3";
+    const entities = ["let a = 2;", "a * 3"].map((code) => ({ type: "pre" as const, offset: text.indexOf(code), length: code.length }));
+    expect(repliedTo(text, { entities })).toEqual({ code: "let a = 2;" });
+
+    const quote = { text: "/run 6 * 7", position: 0, is_manual: true as const };
+    expect(addressedCode(message("/run", { reply_to_message: message("/run 6 * 7") as ReplyMessage, quote }), "jsitbot")).toEqual({
+      code: "6 * 7",
+    });
+  });
+
   test("has no code when the replied message is a bot's or has no text", () => {
     const fromBot = message("*Code*", { from: { id: BOT_ID, is_bot: true, first_name: "JS" } });
     const photo = { message_id: 1, date: 0, chat: { id: 1, type: "supergroup", title: "t" } } as Message;
