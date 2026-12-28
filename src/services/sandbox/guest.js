@@ -922,7 +922,8 @@
       const count = parts.length;
       let used = count + indentation + prefix.length + open.length - (kind === BASE || stringIndexOf(prefix, "<ref *") === 0 ? 1 : 0) + 10;
       let fits = used + count <= lineWidth;
-      let multiline = false;
+      // Text in front of the braces that has lines of its own, such as an error, keeps them apart.
+      let multiline = kind === BASE && stringIndexOf(prefix, "\n") !== -1;
       for (let i = 0; fits && i < count; i++) {
         used += parts[i].length + 1;
         if (stringIndexOf(parts[i], "\n") !== -1) multiline = true;
@@ -1217,7 +1218,23 @@
   const textClasses = new Map();
   let anyInherited = false;
 
-  function registerInspector(Class, inspect, inherit, asText) {
+  // What Node prints of an instance past the depth shown: "object" is [Object], "tag"
+  // is the class in brackets, "name" the class alone, "empty" the class with braces.
+  const deepForms = new Map();
+
+  function deepText(value, label) {
+    const own = getPrototypeOf(value);
+    for (let proto = own; proto !== null; proto = getPrototypeOf(proto)) {
+      const form = mapGet(deepForms, proto);
+      if (form === "object") return "[Object]";
+      if (form === "name") return label;
+      if (proto === own && form !== undefined && !hasEnumerableKeys(value)) return form === "tag" ? "[" + label + "]" : label + " {}";
+    }
+    return undefined;
+  }
+
+  function registerInspector(Class, inspect, inherit, asText, deep) {
+    if (deep) mapSet(deepForms, Class.prototype, deep);
     mapSet(inspectors, Class.prototype, inspect);
     if (inherit) {
       mapSet(inheritedInspectors, Class.prototype, inspect);
@@ -1420,17 +1437,18 @@
   // Text that stands for the whole value, followed by the properties that were
   // added to it, as in `[Function: f] { calls: 2 }`.
   function withProperties(text, object, depth, state, indexLimit) {
-    // Past the depth shown, a function or a date that has properties is only named by its constructor.
-    if (depth > depthLimit && (typeof object === "function" || hasSlotsOf(object, "[object Date]")) && hasEnumerableKeys(object)) {
-      const kind = constructorName(object);
-      if (kind !== null) return "[" + kind + "]";
-    }
     // A regular expression past that depth is its own text.
     if (depth > depthLimit && typeof object === "object" && hasSlotsOf(object, "[object RegExp]")) return text;
     const parts = [];
     const before = enter(depth);
     addProperties(object, parts, depth, state, indexLimit);
     if (parts.length === 0) currentDepth = before;
+    // Past the depth shown, a value that has properties is only named by its constructor.
+    const kind = parts.length > 0 && depth > depthLimit ? constructorName(object) : null;
+    if (kind !== null) {
+      currentDepth = before;
+      return "[" + kind + "]";
+    }
     return parts.length === 0 ? text : layout(reference(object, state) + text + " ", "{", parts, "}", depth, BASE);
   }
 
@@ -1451,6 +1469,11 @@
     }
 
     if (parts.length === 0) currentDepth = before;
+    const kind = parts.length > 0 && depth > depthLimit ? constructorName(error) : null;
+    if (kind !== null) {
+      currentDepth = before;
+      return "[" + kind + "]";
+    }
     // Inside a container the lines after the first are indented to the depth, as Node does.
     const shown = depth === 0 ? text : "[" + text.split("\n").join("\n" + spaces(depth)) + "]";
     return parts.length === 0 ? shown : layout(reference(error, state) + shown + " ", "{", parts, "}", depth, BASE);
@@ -1580,8 +1603,8 @@
     if (prototype === dataViewPrototype && hasSlotsOf(value, "[object DataView]")) {
       return depth > depthLimit ? "[DataView]" : formatDataView(value, depth, state);
     }
-    if (prototype === mapIteratorPrototype) return "[Map Iterator] { <items unknown> }";
-    if (prototype === setIteratorPrototype) return "[Set Iterator] { <items unknown> }";
+    if (prototype === mapIteratorPrototype) return depth > depthLimit ? "[Object [Map Iterator]]" : "[Map Iterator] { <items unknown> }";
+    if (prototype === setIteratorPrototype) return depth > depthLimit ? "[Object [Set Iterator]]" : "[Set Iterator] { <items unknown> }";
 
     let reported;
     try {
@@ -1624,6 +1647,11 @@
 
     const name = constructorName(value);
     const label = name === null ? "[" + (tag === "[object Object]" || (!isArray(value) && getOwnPropertyDescriptor(value, Symbol.toStringTag) !== undefined) ? nullPrototypeName(value) : stringSlice(tag, 8, tag.length - 1)) + ": null prototype]" : name;
+
+    if (depth > depthLimit && customInspect) {
+      const deep = deepText(value, label);
+      if (deep !== undefined) return deep;
+    }
 
     if (depth > depthLimit && !isEmptyContainer(value, tag) && !isTextClass(value)) {
       if (name === null) return isArray(value) ? "[Array: null prototype]" : label;

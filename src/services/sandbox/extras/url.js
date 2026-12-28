@@ -1351,12 +1351,12 @@
 
   register(URLSearchParams, function (params) {
     return { entries: builtins.weakMapGet(lists, params), map: true };
-  });
+  }, false, false, "object");
   const readHref = builtins.getOwnPropertyDescriptor(URL.prototype, "href").get;
 
   register(ParamsIterator, function (iterator) {
     return { entries: ParamsIterator.rest(iterator), list: true, name: "URLSearchParams Iterator" };
-  });
+  }, false, false, "object");
 
   register(URL, function (url) {
     // Throws for anything that is not a real URL, such as a proxy that says it is.
@@ -1378,7 +1378,7 @@
       ],
       map: false,
     };
-  });
+  }, false, false, "empty");
 
   return { URL, URLSearchParams };
 })

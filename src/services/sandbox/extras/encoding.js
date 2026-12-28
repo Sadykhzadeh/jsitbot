@@ -399,10 +399,10 @@
       ],
       map: false,
     };
-  }, true);
+  }, true, false, "tag");
   register(TextEncoder, function () {
     return { text: "{ encoding: 'utf-8' }" };
-  }, true);
+  }, true, false, "tag");
 
   const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 

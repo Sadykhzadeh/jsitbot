@@ -227,7 +227,7 @@
   // Node prints a blob as its size and type, and a file with its name and time too.
   register(Blob, function (blob) {
     return { entries: [["size", bytesOf.get(blob).length], ["type", types.get(blob)]], map: false };
-  });
+  }, false, false, "tag");
   register(File, function (file) {
     return {
       entries: [
@@ -238,7 +238,7 @@
       ],
       map: false,
     };
-  });
+  }, false, false, "tag");
 
   return { Blob, File, isBlob };
 })
