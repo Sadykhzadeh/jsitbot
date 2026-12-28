@@ -780,7 +780,7 @@
     let message = "";
     try {
       const n = error.name;
-      if (typeof n === "string" && n) name = stringSlice(n, 0, 100);
+      if (typeof n === "string") name = stringSlice(n, 0, 100);
       const m = error.message;
       if (typeof m === "string") message = cut(wordingOf(error, name, m), maxResultLength, state);
       if (name === "RangeError" && message === STACK_OVERFLOW && getPrototypeOf(error) === internalErrorPrototype) {
@@ -799,7 +799,8 @@
       const code = getOwnPropertyDescriptor(error, "code");
       if (code !== undefined && typeof code.value === "string" && stringIndexOf(NODE_CODES, " " + code.value + " ") !== -1 && !startsWith(message, "Failed to execute ")) name += " [" + code.value + "]";
     } catch (ignored) {}
-    return message ? name + ": " + message : name;
+    // An error with an empty name is its message, as in Node.
+    return message && name ? name + ": " + message : message || name;
   }
 
   function blanks(count) {
