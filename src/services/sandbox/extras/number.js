@@ -15,8 +15,8 @@
 // number is rounded on the digits it is written with, half away from zero by
 // default, so 1.005 gives 1.01, and the roundingMode option picks another rule.
 // For the style unit, the units are the ones Intl.supportedValuesOf lists for
-// units and the three per units that are most used, in the short, narrow and long
-// forms of English.
+// units and any one of them per another, in the short, narrow and long forms of
+// English.
 // Anything else, another language or an option that is not listed, is left to
 // the engine's own method, which is the `original` it is given, together with
 // the prototype it belongs to.
@@ -287,6 +287,31 @@
     "meter-per-second": [" m/s", " m/s", "m/s", " meter per second", " meters per second"],
   };
   const UNIT_DISPLAYS = ["short", "narrow", "long"];
+  // A unit that is one unit per another writes the second after a slash, in its narrow form. These are the
+  // ones written otherwise, in the short and in the narrow style, by each kind of English.
+  const PER_US = {
+    short: { __proto__: null, "byte": "byte", "degree": "deg", "fahrenheit": "°F", "foot": "ft", "gallon": "gal US", "inch": "in", "minute": "min", "pound": "lb" },
+    narrow: { __proto__: null, "foot": "ft", "inch": "in", "minute": "min", "pound": "lb" },
+  };
+  const PER_GB = {
+    short: { __proto__: null, "byte": "byte", "degree": "deg", "foot": "ft", "gallon": "US gal", "inch": "in", "minute": "min" },
+    narrow: { __proto__: null, "foot": "ft", "inch": "in", "minute": "min" },
+  };
+  const PER_AU = {
+    short: { __proto__: null, "byte": "byte", "degree": "deg", "foot": "ft", "inch": "in", "minute": "min" },
+    narrow: { __proto__: null, "foot": "ft", "gallon": "USgal", "inch": "in", "minute": "min" },
+  };
+  const PER_CA = {
+    short: {
+      __proto__: null, "byte": "byte", "celsius": "°C", "degree": "deg", "foot": "ft", "gallon": "US gal", "hour": "hr", "inch": "in",
+      "microsecond": "μsec", "millisecond": "millisec", "month": "mo", "nanosecond": "nanosec", "second": "sec", "week": "wk", "year": "yr",
+    },
+    narrow: { __proto__: null, "foot": "ft", "hour": "hr", "inch": "in", "month": "mo", "second": "sec", "week": "wk", "year": "yr" },
+  };
+  const DIALECT_US = { forms: UNITS, per: PER_US, mpg: " mpg" };
+  const DIALECT_GB = { forms: UNITS_GB, per: PER_GB, mpg: " mpg US" };
+  const DIALECT_AU = { forms: UNITS_AU, per: PER_AU, mpg: " mpg US" };
+  const DIALECT_CA = { forms: UNITS_CA, per: PER_CA, mpg: " mpg US" };
   // The values an option of a number format takes, as Node 26 reads them. Any other
   // value is refused, whatever the locale, and a currency is a code of three letters.
   const OPTION_VALUES = {
@@ -723,7 +748,7 @@
       && !(form !== undefined && (form.plainAccounting === true || form.plainAccounting === currency));
     if (form !== undefined) text = localize(text, form);
     if (style === "percent") text = form === undefined ? text + "%" : form.percentFirst ? "%" + text : text + form.percent;
-    if (style === "unit") text += unitSuffix(options, text, british ? UNITS_GB : regional === undefined ? undefined : regional.units);
+    if (style === "unit") text += unitSuffix(options, text, (british ? DIALECT_GB : regional === undefined ? undefined : regional.units) || DIALECT_US);
     if (style === "currency") {
       const display = options.currencyDisplay;
       if (display === "name") {
@@ -839,7 +864,7 @@
   }
 
   function unitKnown(options) {
-    return builtins.hasOwn(UNITS, builtins.string(options.unit)) && builtins.indexOfIn(UNIT_DISPLAYS, unitDisplayOf(options)) !== -1;
+    return unitWellFormed(builtins.string(options.unit)) && builtins.indexOfIn(UNIT_DISPLAYS, unitDisplayOf(options)) !== -1;
   }
 
   // A unit is well formed when it is a simple unit, or two simple units joined by
@@ -854,12 +879,39 @@
     return at !== -1 && isSimpleUnit(builtins.slice(unit, 0, at)) && isSimpleUnit(builtins.slice(unit, at + 5));
   }
 
+  // What follows the number in a unit: a unit of its own where the kind of English has one for it,
+  // otherwise the two units of a "per" unit put together.
+  function unitForms(name, dialect) {
+    if (builtins.hasOwn(dialect.forms, name)) return dialect.forms[name];
+    if (builtins.hasOwn(UNITS, name)) return UNITS[name];
+    const at = builtins.indexOf(name, "-per-");
+    const first = builtins.slice(name, 0, at);
+    const second = builtins.slice(name, at + 5);
+    const a = unitForms(first, dialect);
+    const b = unitForms(second, dialect);
+    // The narrow form of a simple unit starts with a space in a few, which the slash takes the place of.
+    const bare = builtins.replace(b[2], /^ /, "");
+    const per = (table) => "/" + (builtins.hasOwn(table, second) ? table[second] : bare);
+    // A percentage per unit is written as a percentage alone, except in the long style.
+    let short = per(dialect.per.short);
+    let narrow = per(dialect.per.narrow);
+    if (first === "percent") short = narrow = "";
+    const long = " per" + b[3];
+    const forms = [a[0] + short, a[1] + short, a[2] + narrow, a[3] + long, a[4] + long];
+    if (a.length === 6) forms[5] = a[5] + narrow;
+    if (first === "mile" && second === "gallon") {
+      forms[0] = forms[1] = dialect.mpg;
+      forms[2] = builtins.replace(builtins.slice(dialect.mpg, 1), " ", "");
+    }
+    return forms;
+  }
+
   // The unit after the number, with its space when the form has one. A number of
   // exactly one takes the singular, with no fraction digits shown: 001 and 1E0
   // are one, as 1.0 is not.
-  function unitSuffix(options, text, regionForms) {
+  function unitSuffix(options, text, dialect) {
     const name = builtins.string(options.unit);
-    const forms = regionForms !== undefined && builtins.hasOwn(regionForms, name) ? regionForms[name] : UNITS[name];
+    const forms = unitForms(name, dialect);
     const display = unitDisplayOf(options);
     const one = builtins.test(/^0*1(E0)?$/, builtins.replace(text, /,/g, ""));
     if (display === "narrow") return !one && forms.length === 6 ? forms[5] : forms[2];
@@ -943,10 +995,10 @@
   // The symbols the regions of English that write currencies their own way give their own dollar and the
   // American one; en-AU writes the code for every currency but its own.
   const REGION_SYMBOLS = {
-    "en-au": { codeOnly: true, AUD: "$", units: UNITS_AU },
-    "en-ca": { CAD: "$", USD: "US$", JPY: "JP\u00a5", units: UNITS_CA },
-    "en-nz": { NZD: "$", USD: "US$", JPY: "JP\u00a5", units: UNITS_GB },
-    "en-ie": { USD: "US$", JPY: "JP\u00a5", units: UNITS_GB },
+    "en-au": { codeOnly: true, AUD: "$", units: DIALECT_AU },
+    "en-ca": { CAD: "$", USD: "US$", JPY: "JP\u00a5", units: DIALECT_CA },
+    "en-nz": { NZD: "$", USD: "US$", JPY: "JP\u00a5", units: DIALECT_GB },
+    "en-ie": { USD: "US$", JPY: "JP\u00a5", units: DIALECT_GB },
     "en-in": { indian: true, JPY: "JP\u00a5" },
   };
 
