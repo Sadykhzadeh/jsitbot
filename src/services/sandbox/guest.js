@@ -24,6 +24,8 @@
   let showHidden = false;
   // Whether the inspect.custom method of a value is called. console.dir does not call it unless customInspect is asked for.
   let customInspect = true;
+  // Whether %o is being written, which Node tells a custom inspector as showProxy.
+  let inPercentO = false;
   // Whether console.dir groups the digits of numbers with underscores.
   let separateDigits = false;
   // Whether console.dir runs getters: true for all, "get" or "set" for those without or with a setter.
@@ -1738,7 +1740,12 @@
     if (typeof custom !== "function") return undefined;
 
     const remaining = depthLimit - depth;
-    const options = { depth: depthLimit, showHidden, colors: false, stylize: identityStylize, compact: compactLevel, breakLength: lineWidth, sorted: sortComparator !== undefined ? sortComparator : sortOutput };
+    // Every option Node passes, in Node's order. 10000 is its own limit for a string.
+    const options = {
+      stylize: identityStylize, showHidden, depth: depthLimit, colors: false, customInspect: true, showProxy: inPercentO,
+      maxArrayLength: maxEntries, maxStringLength: maxStringLength < 0 ? 10000 : maxStringLength, breakLength: lineWidth, compact: compactLevel,
+      sorted: sortComparator !== undefined ? sortComparator : sortOutput, getters: runGetters, numericSeparator: separateDigits,
+    };
     // Formats on its own, from the margin, with the options asked for.
     const inspectValue = function inspect(item, asked) {
       return withOptions(asked, true, function () {
@@ -2063,13 +2070,16 @@
         // Node's %o shows hidden properties and goes four levels down.
         const limit = depthLimit;
         const hiddenBefore = showHidden;
+        const percentBefore = inPercentO;
         depthLimit = 4;
         showHidden = true;
+        inPercentO = true;
         try {
           return format(argument, 0, state);
         } finally {
           depthLimit = limit;
           showHidden = hiddenBefore;
+          inPercentO = percentBefore;
         }
       }
       case "d":
@@ -2322,7 +2332,7 @@
         else if (typeof options.compact === "number") compact = options.compact;
         else if (options.compact === true) compact = true;
         else if (options.compact !== undefined || hasOwn(options, "compact")) compact = 0;
-        if (options.maxStringLength === null) stringLength = -1;
+        if (options.maxStringLength === null) stringLength = Infinity;
         else if (options.maxStringLength !== undefined) stringLength = limitOf(options.maxStringLength, -1);
       }
     } catch (ignored) {}
