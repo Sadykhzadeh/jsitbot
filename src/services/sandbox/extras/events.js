@@ -642,19 +642,6 @@
     };
   }, true, false, "name");
 
-  register(CustomEvent, function (event) {
-    return {
-      entries: [
-        ["type", event.type],
-        ["defaultPrevented", event.defaultPrevented],
-        ["cancelable", event.cancelable],
-        ["timeStamp", event.timeStamp],
-        ["detail", event.detail],
-      ],
-      map: false,
-    };
-  }, true, false, "name");
-
   register(AbortSignal, function (signal) {
     return { entries: [["aborted", signal.aborted]], map: false };
   }, false, false, "tag");

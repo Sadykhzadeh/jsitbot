@@ -88,6 +88,15 @@ describe("Event", () => {
     ).toBe("true,false");
   });
 
+  test("a CustomEvent prints like an Event, without its detail, as in Node 26", async () => {
+    const result = await sandbox.execute(`const e = new CustomEvent("x", { detail: { n: 1 } }); console.log(e); console.log(e.detail)`);
+
+    expect(result.logs.map((line) => line.replace(/timeStamp: \d+/, "timeStamp: 0"))).toEqual([
+      "CustomEvent {\n  type: 'x',\n  defaultPrevented: false,\n  cancelable: false,\n  timeStamp: 0\n}",
+      "{ n: 1 }",
+    ]);
+  });
+
   test("CustomEvent carries a detail", async () => {
     expect(
       await value(`
