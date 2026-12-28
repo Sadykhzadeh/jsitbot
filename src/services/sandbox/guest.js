@@ -1228,7 +1228,11 @@
       const form = mapGet(deepForms, proto);
       if (form === "object") return "[Object]";
       if (form === "name") return label;
-      if (proto === own && form !== undefined && !hasEnumerableKeys(value)) return form === "tag" ? "[" + label + "]" : label + " {}";
+      if (form === undefined) continue;
+      if (hasEnumerableKeys(value)) return undefined;
+      // An instance of a subclass is named with the class it extends, as any other object is.
+      if (proto === own) return form === "tag" ? "[" + label + "]" : label + " {}";
+      return form === "tag" ? cutName(value, "Object") : label + " [" + tagOf(value) + "] {}";
     }
     return undefined;
   }
@@ -1254,6 +1258,9 @@
   // The inspector of an object: the one of its own class, or of a class it
   // inherits from when that one was registered for its subclasses.
   function findInspector(value) {
+    // The prototype of a subclass is not an instance, and has none of what one holds.
+    const made = getOwnPropertyDescriptor(value, "constructor");
+    if (made !== undefined && typeof made.value === "function" && getOwnPropertyDescriptor(made.value, "prototype")?.value === value) return undefined;
     const own = getPrototypeOf(value);
     const inspect = mapGet(inspectors, own);
     if (inspect !== undefined || !anyInherited) return inspect;

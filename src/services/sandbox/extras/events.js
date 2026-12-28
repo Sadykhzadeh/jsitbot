@@ -630,7 +630,7 @@
       ],
       map: false,
     };
-  }, false, false, "name");
+  }, true, false, "name");
 
   register(CustomEvent, function (event) {
     return {
@@ -643,7 +643,7 @@
       ],
       map: false,
     };
-  }, false, false, "name");
+  }, true, false, "name");
 
   register(AbortSignal, function (signal) {
     return { entries: [["aborted", signal.aborted]], map: false };
@@ -651,7 +651,12 @@
 
   register(AbortController, function (controller) {
     return { entries: [["signal", controller.signal]], map: false };
-  }, false, false, "empty");
+  }, true, false, "empty");
+
+  // Node shows the listeners of a target, and nothing of its properties.
+  register(EventTarget, function () {
+    return { entries: [], map: false };
+  }, true, false, "name");
 
   return { DOMException, Event, CustomEvent, EventTarget, AbortController, AbortSignal };
 })

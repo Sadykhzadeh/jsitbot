@@ -402,7 +402,7 @@
   }, true, false, "tag");
   register(TextEncoder, function () {
     return { text: "{ encoding: 'utf-8' }" };
-  }, true, false, "tag");
+  }, true, false, "empty");
 
   const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 

@@ -57,7 +57,7 @@ test("a web object is not opened past the depth shown", async () => {
     "Ping",
     "[Blob]",
     "[File]",
-    "[TextEncoder]",
+    "TextEncoder {}",
     "[TextDecoder]",
     "[Object [Map Iterator]]",
     "[Object [Set Iterator]]",

@@ -1351,7 +1351,7 @@
 
   register(URLSearchParams, function (params) {
     return { entries: builtins.weakMapGet(lists, params), map: true };
-  }, false, false, "object");
+  }, true, false, "object");
   const readHref = builtins.getOwnPropertyDescriptor(URL.prototype, "href").get;
 
   register(ParamsIterator, function (iterator) {
@@ -1378,7 +1378,7 @@
       ],
       map: false,
     };
-  }, false, false, "empty");
+  }, true, false, "empty");
 
   return { URL, URLSearchParams };
 })
