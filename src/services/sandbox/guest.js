@@ -1475,17 +1475,18 @@
     const parts = [];
     const before = enter(depth);
     addProperties(error, parts, depth, state, false, true);
-    if (hasOwn(error, "cause") && !isEnumerable(error, "cause")) {
+    // With showHidden the loop above has already listed the fields that follow.
+    if (!showHidden && hasOwn(error, "cause") && !isEnumerable(error, "cause")) {
       parts[parts.length] = "[cause]: " + format(error.cause, depth + 1, state);
     }
-    if (hasOwn(error, "errors") && !isEnumerable(error, "errors") && isArray(error.errors)) {
+    if (!showHidden && hasOwn(error, "errors") && !isEnumerable(error, "errors") && isArray(error.errors)) {
       parts[parts.length] = "[errors]: " + format(error.errors, depth + 1, state);
     }
     // What a SuppressedError holds.
-    if (hasOwn(error, "error") && !isEnumerable(error, "error")) {
+    if (!showHidden && hasOwn(error, "error") && !isEnumerable(error, "error")) {
       parts[parts.length] = "[error]: " + format(error.error, depth + 1, state);
     }
-    if (hasOwn(error, "suppressed") && !isEnumerable(error, "suppressed")) {
+    if (!showHidden && hasOwn(error, "suppressed") && !isEnumerable(error, "suppressed")) {
       parts[parts.length] = "[suppressed]: " + format(error.suppressed, depth + 1, state);
     }
 
