@@ -1609,7 +1609,8 @@
         }
       }
 
-      const shown = builtins.numberToLocaleString(builtins.abs(number), "en-US");
+      // India groups the digits in its own way.
+      const shown = builtins.numberToLocaleString(builtins.abs(number), askedRegion(this.#locale) === "IN" ? "en-IN" : "en-US");
       const names = UNIT_NAMES[style][name];
       const unitName = typeof names === "string" ? names : names[shown === "1" ? 0 : 1];
       const amount = builtins.map(numberParts(shown), (part) => ({ type: part.type, value: part.value, unit: name }));
