@@ -121,6 +121,27 @@ describe("setTimeout", () => {
     expect(!result.ok && result.error).toContain("from a timer");
   });
 
+  test("an error the code itself throws ends the run before the timers still waiting fire", async () => {
+    const awaited = await sandbox.execute(`
+      setInterval(() => console.log("tick"), 10);
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      throw new Error("after a sleep");
+    `);
+
+    expect(!awaited.ok && awaited.error).toContain("after a sleep");
+    expect(awaited.logs).toEqual(["tick", "tick"]);
+
+    const jobs = await sandbox.execute(`
+      setTimeout(() => console.log("late"), 1);
+      Promise.resolve().then(() => console.log("job"));
+      await null;
+      throw new Error("from the code");
+    `);
+
+    expect(!jobs.ok && jobs.error).toContain("from the code");
+    expect(jobs.logs).toEqual(["job"]);
+  });
+
   test("still reports a promise that nothing will settle", async () => {
     const result = await sandbox.execute(`await new Promise(() => {}); return 1`);
 

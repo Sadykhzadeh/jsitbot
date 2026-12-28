@@ -753,14 +753,18 @@ export class QuickJsSandboxService implements SandboxService {
   /**
    * Runs the promise jobs, then fires the guest's timers one at a time, earliest
    * first, running the jobs each one leaves behind, until no timer is left. A
-   * timer whose callback throws ends the run with that error.
+   * timer whose callback throws ends the run with that error, and so does the
+   * code itself: once its promise has failed, the timers still waiting are dropped.
    */
   private runTimers(
     context: QuickJSContext,
     runtime: QuickJSRuntime,
     guest: Guest,
     expired: () => boolean,
+    settled: QuickJSHandle,
   ): Packed | undefined {
+    // Whether the code's promise has been seen to succeed, after which it need not be read again.
+    let succeeded = false;
     // The engine reads the time from Date.now of this process, so the time the timers
     // have skipped is added to it for as long as they run. Nothing else runs in between,
     // and the real function is back before this returns.
@@ -770,6 +774,21 @@ export class QuickJsSandboxService implements SandboxService {
         drainPendingJobs(context, runtime, guest, expired);
         if (expired()) {
           throw new Error("InternalError: interrupted");
+        }
+
+        if (!succeeded) {
+          const state = context.getPromiseState(settled);
+          if (state.type === "fulfilled") {
+            const raw = readString(context, state.value);
+            state.value.dispose();
+            if (raw !== undefined && unpack(raw)?.ok === false) {
+              return undefined;
+            }
+            succeeded = true;
+          } else if (state.type === "rejected") {
+            state.error.dispose();
+            return undefined;
+          }
         }
 
         const advanced = context.callFunction(guest.advance, context.undefined);
@@ -815,7 +834,7 @@ export class QuickJsSandboxService implements SandboxService {
 
     const settled = called.value;
     try {
-      const timerFailure = this.runTimers(context, runtime, guest, expired);
+      const timerFailure = this.runTimers(context, runtime, guest, expired, settled);
       if (timerFailure) {
         return timerFailure;
       }
