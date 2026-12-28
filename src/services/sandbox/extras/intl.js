@@ -1427,9 +1427,17 @@
 
   // The words and the amounts of a language other than English, from relativetime.js. The number is
   // written as NumberFormat writes it in that language, and the phrase is chosen by its plural category.
+  // The number that numeric "auto" looks for a phrase under. As ICU does, a number that is within 0.005
+  // of -2, -1, 0, 1 or 2 counts as that number; any other stays itself.
+  function phraseNumber(number) {
+    const hundredths = number * 100;
+    const near = hundredths < 0 ? builtins.ceil(hundredths - 0.5) : builtins.floor(hundredths + 0.5);
+    return builtins.abs(near) <= 200 && near % 100 === 0 ? near / 100 || 0 : number;
+  }
+
   function localRelativeParts(language, style, numeric, name, number) {
     const table = host.extra("relativetime")[language][style][name];
-    const key = number === 0 ? "0" : String(number);
+    const key = String(phraseNumber(number));
     if (numeric === "auto" && builtins.hasOwn(table.auto, key)) {
       return [{ type: "literal", value: table.auto[key] }];
     }
@@ -1588,8 +1596,8 @@
 
       const style = this.#style;
       const word = (text) => [{ type: "literal", value: text }];
-      if (this.#numeric === "auto" && (number === -1 || number === 0 || number === 1)) {
-        const key = builtins.is(number, -0) ? 0 : number;
+      const key = phraseNumber(number);
+      if (this.#numeric === "auto" && (key === -1 || key === 0 || key === 1)) {
         if (name === "day") return word(DAY_WORDS[key]);
         if (name === "second" && key === 0) return word("now");
         if ((name === "minute" || name === "hour") && key === 0) return word("this " + name);
