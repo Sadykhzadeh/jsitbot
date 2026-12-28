@@ -56,6 +56,30 @@ describe("private messages", () => {
     expect(harness.callsTo("setMessageReaction")).toHaveLength(1);
   });
 
+  test("runs only the code of one of its own answers that is forwarded back to it", async () => {
+    const harness = createHarness();
+    // The answer to `console.log("a"); 6 * 7` as Telegram shows it, with its blocks marked.
+    const text = 'Code\nconsole.log("a"); 6 * 7\nConsole\na\nResult\n42\nDuration: 1ms';
+    const block = (content: string, after = 0) => ({ type: "pre" as const, offset: text.indexOf(content, after), length: content.length });
+
+    await harness.bot.handleUpdate({
+      update_id: 501,
+      message: {
+        message_id: 2,
+        date: 0,
+        chat: { id: USER_ID, type: "private", first_name: "Tester" },
+        from: { id: USER_ID, is_bot: false, first_name: "Tester" },
+        forward_origin: { type: "user", date: 0, sender_user: { id: BOT_ID, is_bot: true, first_name: "JS", username: "jsitbot" } },
+        text,
+        entities: [block('console.log("a"); 6 * 7'), block("a", text.indexOf("Console\n") + 8), block("42")],
+      },
+    });
+
+    const [reply] = harness.callsTo("sendMessage");
+    expect(reply.payload.text).toContain("*Result*\n```\n42\n```");
+    expect(reply.payload.text).not.toContain("*Error*");
+  });
+
   test("tells a user who is over the rate limit instead of running the code", async () => {
     const harness = createHarness({ maxRequests: 2 });
 

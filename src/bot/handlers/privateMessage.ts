@@ -2,7 +2,7 @@ import { GrammyError, type Api, type Bot } from "grammy";
 import type { Document, ParseMode } from "grammy/types";
 
 import { rateKey, createRunner, type RunnerOptions } from "../runner";
-import { codeWritten } from "../codeInput";
+import { codeInMessage, codeWritten } from "../codeInput";
 import { isBotCommand } from "../commands";
 import { formatRejectionMessage } from "../formatters/telegramExecutionMessage";
 import { ReplyTracker, type TrackedReply } from "../replyTracker";
@@ -523,11 +523,16 @@ export function registerPrivateMessageHandler(bot: Bot, options: PrivateMessageH
       return;
     }
 
+    // One of the bot's own answers, forwarded back to it, has what the run printed
+    // and gave in blocks after the code: only the first block is the program.
+    const origin = ctx.message.forward_origin;
+    const isOwnAnswer = origin?.type === "user" && origin.sender_user.id === options.botUserId;
+
     await answerer.send(ctx.api, {
       chatId: ctx.chat.id,
       userId: ctx.from.id,
       messageId: ctx.message.message_id,
-      code: codeWritten(text, ctx.message.entities),
+      code: (isOwnAnswer ? codeInMessage : codeWritten)(text, ctx.message.entities),
     });
   });
 
