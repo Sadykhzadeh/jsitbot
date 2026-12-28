@@ -1730,13 +1730,34 @@
     if (typeof custom !== "function") return undefined;
 
     const remaining = depthLimit - depth;
-    const options = { depth: remaining, showHidden, colors: false, stylize: identityStylize, compact: 3, breakLength: LINE_WIDTH };
-    const inspectValue = function inspect(item) {
+    const options = { depth: depthLimit, showHidden, colors: false, stylize: identityStylize, compact: 3, breakLength: LINE_WIDTH };
+    // Formats on its own, from the margin, with the depth, the width and the layout asked for.
+    const inspectValue = function inspect(item, asked) {
       const outer = currentDepth;
+      const limit = depthLimit;
+      const width = lineWidth;
+      const compact = compactLevel;
+      const level = indentLevel;
+      const indent = stringIndent;
       try {
-        return format(item, 0, { left: maxLogLength, cut: false, stack: [] });
+        if (typeof asked === "object" && asked !== null) {
+          if (asked.depth !== undefined) {
+            const levels = asked.depth === null ? Infinity : toNumber(asked.depth);
+            depthLimit = levels < MAX_NESTING ? levels : MAX_NESTING;
+          }
+          if (asked.breakLength !== undefined) lineWidth = limitOf(asked.breakLength, Infinity);
+          if (asked.compact !== undefined) compactLevel = asked.compact === true ? true : toNumber(asked.compact);
+        }
+        indentLevel = 0;
+        stringIndent = 0;
+        return format(item, 0, { left: maxLogLength, room: maxLogLength / 10, cut: false, stack: [] });
       } finally {
         currentDepth = outer;
+        depthLimit = limit;
+        lineWidth = width;
+        compactLevel = compact;
+        indentLevel = level;
+        stringIndent = indent;
       }
     };
     let result;
