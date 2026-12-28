@@ -24,3 +24,12 @@ describe("sort of a frozen array", () => {
     expect(await run("[3, 1, 2].sort()")).toBe("ok: [ 1, 2, 3 ]");
   }, 30_000);
 });
+
+// The characters of a string cannot be written back either.
+describe("sort borrowed for a string", () => {
+  test("throws for a string that is already in order, as it does for one that is not", async () => {
+    expect(await run(`Array.prototype.sort.call("abc")`)).toStartWith("TypeError:");
+    expect(await run(`Array.prototype.sort.call("ab", () => 0)`)).toStartWith("TypeError:");
+    expect(await run(`Array.prototype.sort.call("a")`)).toStartWith("ok:");
+  }, 30_000);
+});

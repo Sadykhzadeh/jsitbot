@@ -3733,8 +3733,8 @@
   const sortedInPlace = {
     sort(compare) {
       if (typeof compare !== "function" || !isArray(this) || this.length < 2 || this.length >= SHORT_SORT) {
-        // V8 writes the elements back even when they are in order, so a frozen array throws; the engine only writes what moved.
-        if (isArray(this) && this.length >= 2 && !isExtensible(this)) this[0] = this[0];
+        // V8 writes the elements back even when they are in order, so a frozen array or a string throws; the engine only writes what moved.
+        if ((typeof this === "string" || (isArray(this) && !isExtensible(this))) && this.length >= 2) this[0] = this[0];
         return reflectApply(engineSort, this, arguments);
       }
       const length = this.length;
