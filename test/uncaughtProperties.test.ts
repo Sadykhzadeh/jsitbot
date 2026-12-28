@@ -31,3 +31,8 @@ test("an error a microtask throws is printed with its properties", async () => {
 
   expect(result.logs).toEqual(["Uncaught Error: micro { n: 1 }"]);
 });
+
+test("a code of the program's own that starts with ERR_ is shown like any other property", async () => {
+  expect(await uncaught(`throw Object.assign(new Error("x"), { code: "ERR_MY_APP" })`)).toBe("Error: x { code: 'ERR_MY_APP' }");
+  expect(await uncaught(`new URL("nope")`)).toBe("TypeError: Invalid URL");
+});

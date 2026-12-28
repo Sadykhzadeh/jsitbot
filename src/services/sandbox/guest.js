@@ -1893,7 +1893,7 @@
     const keys = getKeys(error);
     if (keys.length === 0) return true;
     const code = getOwnPropertyDescriptor(error, "code");
-    if (code === undefined || typeof code.value !== "string" || stringIndexOf(code.value, "ERR_") !== 0) return false;
+    if (code === undefined || typeof code.value !== "string" || stringIndexOf(NODE_CODES + "ERR_INVALID_URL ERR_ENCODING_INVALID_ENCODED_DATA ", " " + code.value + " ") === -1) return false;
     for (let i = 0; i < keys.length; i++) {
       if (keys[i] !== "code" && keys[i] !== "input" && keys[i] !== "base" && keys[i] !== "errno") return false;
     }
