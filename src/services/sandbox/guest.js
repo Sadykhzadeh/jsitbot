@@ -1467,6 +1467,13 @@
     if (hasOwn(error, "errors") && !isEnumerable(error, "errors") && isArray(error.errors)) {
       parts[parts.length] = "[errors]: " + format(error.errors, depth + 1, state);
     }
+    // What a SuppressedError holds.
+    if (hasOwn(error, "error") && !isEnumerable(error, "error")) {
+      parts[parts.length] = "[error]: " + format(error.error, depth + 1, state);
+    }
+    if (hasOwn(error, "suppressed") && !isEnumerable(error, "suppressed")) {
+      parts[parts.length] = "[suppressed]: " + format(error.suppressed, depth + 1, state);
+    }
 
     if (parts.length === 0) currentDepth = before;
     const kind = parts.length > 0 && depth > depthLimit ? constructorName(error) : null;
@@ -1857,7 +1864,7 @@
   // Whether an error holds nothing but what the built-ins give theirs: the code of
   // Node's, with what goes with it, or an empty list of errors.
   function hasOnlyBuiltInProperties(error) {
-    if (hasOwn(error, "cause")) return false;
+    if (hasOwn(error, "cause") || hasOwn(error, "error") || hasOwn(error, "suppressed")) return false;
     const held = getOwnPropertyDescriptor(error, "errors");
     if (held !== undefined && !(isArray(held.value) && held.value.length === 0)) return false;
     const keys = getKeys(error);
