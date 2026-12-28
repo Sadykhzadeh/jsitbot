@@ -2707,7 +2707,7 @@
   // An error in a callback that runs as a job is not the run's result, since by
   // then the code has moved on; it is logged the way a browser logs it.
   function uncaught(error) {
-    write("Uncaught " + (isErrorLike(error) ? uncaughtText(error, { left: maxLogLength, cut: false, stack: [] }) : render(error, maxLogLength, false).text));
+    write("Uncaught " + (isErrorLike(error) ? uncaughtText(error, { left: maxLogLength, room: maxLogLength / 10, cut: false, stack: [] }) : render(error, maxLogLength, false).text));
   }
 
   function queueMicrotask(callback) {

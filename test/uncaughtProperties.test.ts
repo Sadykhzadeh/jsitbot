@@ -36,3 +36,9 @@ test("a code of the program's own that starts with ERR_ is shown like any other 
   expect(await uncaught(`throw Object.assign(new Error("x"), { code: "ERR_MY_APP" })`)).toBe("Error: x { code: 'ERR_MY_APP' }");
   expect(await uncaught(`new URL("nope")`)).toBe("TypeError: Invalid URL");
 });
+
+test("an array that an error from a microtask holds is printed with its items", async () => {
+  const result = await sandbox.execute(`queueMicrotask(() => { throw Object.assign(new Error("micro"), { list: [1, 2, 3] }) })`);
+
+  expect(result.logs).toEqual(["Uncaught Error: micro { list: [ 1, 2, 3 ] }"]);
+});
