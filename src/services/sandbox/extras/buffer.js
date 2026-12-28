@@ -429,7 +429,11 @@
   // encoding, or the bytes of a view.
   function needleOf(value, encoding) {
     if (typeof value === "number") return builtins.typedArrayOf(value & 255);
-    if (typeof value === "string") return bytesOfString(value, encodingOf(encoding));
+    if (typeof value === "string") {
+      // A search takes no empty name for UTF-8, as the other readers of bytes do.
+      if (encoding === "") throw unknownEncoding(encoding);
+      return bytesOfString(value, encodingOf(encoding));
+    }
     if (builtins.isInstance(value, builtins.Uint8Array)) return value;
     throw nodeError(
       builtins.TypeError,
@@ -887,7 +891,8 @@
           encoding = encodingArgument === undefined ? "utf8" : encodingArgument;
         }
       }
-      const checked = strictEncodingOf(encoding);
+      // write takes an empty name, or none, for UTF-8.
+      const checked = encoding ? strictEncodingOf(encoding) : "utf8";
       if (typeof string !== "string") throw nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", "argument must be a string");
       return writeInto(this, string, checked, offset, length);
     }
