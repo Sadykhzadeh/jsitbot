@@ -1377,6 +1377,7 @@
         ["hash", url.hash],
       ],
       map: false,
+      restart: true,
     };
   }, true, false, "empty");
 

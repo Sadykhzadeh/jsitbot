@@ -1279,6 +1279,9 @@
     const parts = [];
     const before = enter(depth);
     if (described.name !== undefined) name = described.name;
+    // A URL is printed by Node's own inspect method, which starts the depth over inside it.
+    const outerLimit = depthLimit;
+    if (hasOwn(described, "restart")) depthLimit += depth;
 
     for (let i = 0; i < entries.length && i < maxEntries && state.left > 0; i++) {
       const shown = nested(described.list ? entries[i] : entries[i][1], depth + 1, state);
@@ -1290,6 +1293,7 @@
       parts[parts.length] = part;
       state.left -= part.length;
     }
+    depthLimit = outerLimit;
     if (entries.length > parts.length) {
       state.cut = true;
       parts[parts.length] = more(entries.length - parts.length, "item", "items");
