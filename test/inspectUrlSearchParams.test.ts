@@ -14,3 +14,25 @@ test("the searchParams of a URL are shown however deep the URL sits within the d
   expect(result.logs[0]).toContain("searchParams: URLSearchParams { 'q' => '1' },");
   expect(result.logs[1]).toContain("searchParams: URLSearchParams { 'q' => '1' },");
 });
+
+// What Node 26.13.0 prints. Its own inspect method keeps the entries on one line until they are longer than 80 characters
+// together, then puts one on each, with the closing brace after the last.
+test("a URLSearchParams and its iterators break their lines where Node does", async () => {
+  const result = await sandbox.execute(`
+    const make = (n) => new URLSearchParams(Array.from({ length: n }, (_, i) => ["k" + i, "vvv"]));
+    console.log(make(5));
+    console.log({ params: make(6) });
+    console.log(make(4).entries());
+    console.log([make(5).entries()]);
+    console.log(make(7).keys());
+  `);
+  const pairs = (n: number, indent: string) => Array.from({ length: n }, (_, i) => `${indent}[ 'k${i}', 'vvv' ]`).join(",\n");
+
+  expect(result.logs).toEqual([
+    "URLSearchParams { 'k0' => 'vvv', 'k1' => 'vvv', 'k2' => 'vvv', 'k3' => 'vvv', 'k4' => 'vvv' }",
+    "{\n  params: URLSearchParams {\n    'k0' => 'vvv',\n    'k1' => 'vvv',\n    'k2' => 'vvv',\n    'k3' => 'vvv',\n    'k4' => 'vvv',\n    'k5' => 'vvv' }\n}",
+    "URLSearchParams Iterator { [ 'k0', 'vvv' ], [ 'k1', 'vvv' ], [ 'k2', 'vvv' ], [ 'k3', 'vvv' ] }",
+    `[\n  URLSearchParams Iterator {\n${pairs(5, "    ")} }\n]`,
+    "URLSearchParams Iterator {\n  'k0',\n  'k1',\n  'k2',\n  'k3',\n  'k4',\n  'k5',\n  'k6' }",
+  ]);
+});

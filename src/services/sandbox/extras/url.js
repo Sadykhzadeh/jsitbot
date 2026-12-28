@@ -1350,12 +1350,12 @@
   builtins.defineProperty(URL.prototype, builtins.symbolToStringTag, { value: "URL", configurable: true });
 
   register(URLSearchParams, function (params) {
-    return { entries: builtins.weakMapGet(lists, params), map: true };
+    return { entries: builtins.weakMapGet(lists, params), map: true, ownLines: true };
   }, true, false, "object");
   const readHref = builtins.getOwnPropertyDescriptor(URL.prototype, "href").get;
 
   register(ParamsIterator, function (iterator) {
-    return { entries: ParamsIterator.rest(iterator), list: true, name: "URLSearchParams Iterator" };
+    return { entries: ParamsIterator.rest(iterator), list: true, ownLines: true, name: "URLSearchParams Iterator" };
   }, false, false, "object");
 
   register(URL, function (url) {

@@ -1311,10 +1311,31 @@
     if (parts.length === 0) currentDepth = before;
     // Node leaves two spaces between the braces of an iterator with nothing left.
     if (described.list && parts.length === 0) return reference(value, state) + name + " {  }";
-    const text = layout(reference(value, state) + name + " ", "{", parts, "}", depth);
+    const text = described.ownLines && parts.length > 0 ? ownLines(reference(value, state) + name, described, parts, depth, state) : layout(reference(value, state) + name + " ", "{", parts, "}", depth);
     // Node prints these through their own inspect method, so what they hold is not a level of the object around them.
     currentDepth = before;
     return text;
+  }
+
+  // The layout of the inspect methods of URLSearchParams and its iterators: one line, or one entry on each with the
+  // closing brace after the last. The entries of the params break when they are longer than a line together, those of
+  // an iterator when an array of them would not fit on one.
+  function ownLines(head, described, parts, depth, state) {
+    let broken;
+    if (described.list) {
+      const limit = depthLimit;
+      depthLimit -= depth + 1;
+      broken = stringIndexOf(nested(described.entries, 0, state), "\n") !== -1;
+      depthLimit = limit;
+    } else {
+      let length = -2;
+      for (let i = 0; i < parts.length; i++) length += parts[i].length + 2;
+      broken = length > lineWidth;
+    }
+    const gap = broken ? "\n" + spaces(depth + 1) : " ";
+    let out = head + " {" + gap + parts[0];
+    for (let i = 1; i < parts.length; i++) out += "," + gap + parts[i];
+    return out + " }";
   }
 
   // An index such as "0" or "12" below `limit`, which the items of an array, a
