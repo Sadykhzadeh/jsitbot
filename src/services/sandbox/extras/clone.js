@@ -157,7 +157,8 @@
           });
           return out;
         case "[object Error]": {
-          const Type = typeof source.name === "string" && builtins.hasOwn(errorTypes, source.name) ? errorTypes[source.name] : builtins.Error;
+          const name = source.name;
+          const Type = typeof name === "string" && builtins.hasOwn(errorTypes, name) ? errorTypes[name] : builtins.Error;
           // Like V8, read the message and the cause only from own data properties.
           const messageProperty = builtins.getOwnPropertyDescriptor(source, "message");
           let message = "";
@@ -168,6 +169,9 @@
           }
           out = new Type(message === "" ? undefined : message);
           builtins.mapSet(seen, source, out);
+          // A copy of a copy still has the header of the first original.
+          const printed = host.nameInCopy(source) ?? name;
+          if (printed !== Type.prototype.name && typeof printed !== "symbol") host.nameOfClone(out, printed);
           // The stack comes first and an empty message is left out, as in Node.
           if (message !== "") delete out.message;
           builtins.defineProperty(out, "stack", { value: typeof source.stack === "string" ? source.stack : undefined, writable: true, configurable: true });

@@ -606,6 +606,9 @@
   // The first line that this runtime has put before the frames of a stack, by its error. It is
   // not a frame, and what it says can look like one.
   const stackHeads = new WeakMap();
+  // Node prints a copy that structuredClone made with the header of the original's stack, so
+  // it keeps the name the original had there, by its copy.
+  const clonedNames = new WeakMap();
   // The stack of an error from its first frame on, as the engine writes it.
   function framesOf(error) {
     const stack = error.stack;
@@ -783,11 +786,13 @@
     try {
       const n = error.name;
       if (typeof n === "string") name = stringSlice(n, 0, 100);
+      const original = weakMapGet(clonedNames, error);
+      if (original !== undefined) name = original;
       const m = error.message;
       if (typeof m === "string") message = cut(wordingOf(error, name, m), maxResultLength, state);
       if (name === "RangeError" && message === STACK_OVERFLOW && getPrototypeOf(error) === internalErrorPrototype) {
         message = "Maximum call stack size exceeded";
-      } else if (endsWith(name, "Error") && inherits(error, errorPrototype)) {
+      } else if (original === undefined && endsWith(name, "Error") && inherits(error, errorPrototype)) {
         // A subclass that did not name itself is shown by its class, as Node does:
         // ValidationError, or Foo [Error] when the class name does not hold the name.
         // A DOMException always names itself, and is shown as DOMException [AbortError].
@@ -3359,6 +3364,10 @@
     now: performance.now,
     isProxy: (value) => weakMapHas(proxyTargets, value),
     cloneKind,
+    nameOfClone(error, name) {
+      weakMapSet(clonedNames, error, name === undefined ? "Error" : stringSlice(toText(name), 0, 100));
+    },
+    nameInCopy: (error) => weakMapGet(clonedNames, error),
     extra: (module) => loaders[module](),
   };
 
