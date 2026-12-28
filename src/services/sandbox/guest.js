@@ -1854,6 +1854,42 @@
     return "o\n0\n" + flags(rendered.cut) + "\n" + rendered.text;
   }
 
+  // Whether an error holds nothing but what the built-ins give theirs: the code of
+  // Node's, with what goes with it, or an empty list of errors.
+  function hasOnlyBuiltInProperties(error) {
+    if (hasOwn(error, "cause")) return false;
+    const held = getOwnPropertyDescriptor(error, "errors");
+    if (held !== undefined && !(isArray(held.value) && held.value.length === 0)) return false;
+    const keys = getKeys(error);
+    if (keys.length === 0) return true;
+    const code = getOwnPropertyDescriptor(error, "code");
+    if (code === undefined || typeof code.value !== "string" || stringIndexOf(code.value, "ERR_") !== 0) return false;
+    for (let i = 0; i < keys.length; i++) {
+      if (keys[i] !== "code" && keys[i] !== "input" && keys[i] !== "base" && keys[i] !== "errno") return false;
+    }
+    return true;
+  }
+
+  // An error nothing caught, shown with its properties, its cause and the errors it
+  // holds, as Node shows it. A built-in's own error is its name and message, and so
+  // is a proxy, so that no trap runs.
+  function uncaughtText(error, state) {
+    if (!proxiesMade || weakMapGet(proxyTargets, error) === undefined) {
+      try {
+        if (hasOnlyBuiltInProperties(error)) return errorText(error, state);
+        state.stack[0] = error;
+        state.circular = undefined;
+        currentDepth = 0;
+        return formatError(error, 0, state);
+      } catch (ignored) {
+        // What cannot be shown whole, such as with the memory full, is its name and message.
+      } finally {
+        state.stack.length = 0;
+      }
+    }
+    return errorText(error, state);
+  }
+
   function packError(error) {
     let text;
     let where = "0";
@@ -1861,7 +1897,7 @@
 
     if (isErrorLike(error)) {
       const state = { left: maxResultLength, room: maxResultLength / 10, cut: false, stack: [] };
-      text = bound(errorText(error, state), maxResultLength, state);
+      text = bound(uncaughtText(error, state), maxResultLength, state);
       cutShort = state.cut;
       where = whereOf(error);
     } else {
@@ -2630,7 +2666,7 @@
   // An error in a callback that runs as a job is not the run's result, since by
   // then the code has moved on; it is logged the way a browser logs it.
   function uncaught(error) {
-    write("Uncaught " + (isErrorLike(error) ? errorText(error, { cut: false }) : render(error, maxLogLength, false).text));
+    write("Uncaught " + (isErrorLike(error) ? uncaughtText(error, { left: maxLogLength, cut: false, stack: [] }) : render(error, maxLogLength, false).text));
   }
 
   function queueMicrotask(callback) {
