@@ -74,7 +74,19 @@ const WIDE_RANGES: ReadonlyArray<readonly [number, number]> = [
   [0xffe0, 0xffe6],
 ];
 
+// Emoji drawn as pictures, on their own or because a variation selector asks for it.
+const PICTURE = /\p{Emoji_Presentation}|\uFE0F/u;
+const INVISIBLE = /^\p{Cf}+$/u;
+const GRAPHEMES = new Intl.Segmenter();
+
+/** The cells one character takes as a reader sees it: a letter with its marks, or a whole emoji sequence. */
 function cellsOf(character: string): number {
+  if (INVISIBLE.test(character)) {
+    return 0;
+  }
+  if (PICTURE.test(character)) {
+    return 2;
+  }
   const code = character.codePointAt(0) ?? 0;
   if (code > 0xffff) {
     return 2;
@@ -103,7 +115,7 @@ function caretBlock(source: string, column: number): string {
   const shown = `${lead}${chars.slice(from, to).join("")}${to < chars.length ? "..." : ""}`;
 
   let caret = " ".repeat(lead.length);
-  for (const character of chars.slice(from, Math.min(at, to))) {
+  for (const { segment: character } of GRAPHEMES.segment(chars.slice(from, Math.min(at, to)).join(""))) {
     if (character === "\t") {
       caret += "\t";
     } else {

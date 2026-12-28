@@ -260,6 +260,43 @@ describe("syntax error carets", () => {
   });
 });
 
+describe("syntax error carets after characters that are not one cell wide", () => {
+  /** How many cells the caret line has before its caret, for a line that has `before` ahead of the error. */
+  function cellsBefore(before: string): number {
+    const line = `${before};`;
+    const message = formatExecutionMessage(
+      {
+        ok: false,
+        logs: [],
+        error: "SyntaxError: unexpected token",
+        line: 1,
+        column: Array.from(line).length,
+        durationMs: 1,
+        timedOut: false,
+        truncated: false,
+      },
+      line,
+    );
+
+    return message.text.split("\n").find((text) => text.endsWith("^"))!.length - 1;
+  }
+
+  test("an emoji of the BMP takes two cells, as the other emoji do", () => {
+    expect(cellsBefore("✅❌⭐")).toBe(6);
+    // A sign that is text by itself is drawn as an emoji when the variation selector follows it.
+    expect(cellsBefore("\u26A0\uFE0F \u2764\uFE0F")).toBe(5);
+    expect(cellsBefore("\u26A0 \u2764")).toBe(3);
+  });
+
+  test("a combining mark, a joiner and a zero width space take no cell of their own", () => {
+    expect(cellsBefore("и\u0306e\u0301")).toBe(2);
+    expect(cellsBefore("a\u200Bb")).toBe(2);
+    // Two emoji joined into one picture.
+    expect(cellsBefore("\u{1F469}\u200D\u{1F4BB}")).toBe(2);
+    expect(cellsBefore("\u{1F44D}\u{1F3FD}\u{1F1E6}\u{1F1FF}")).toBe(4);
+  });
+});
+
 describe("cutting text that holds characters outside the BMP", () => {
   test("a cut that would split a pair drops the whole pair", () => {
     expect(truncateText("ab\u{1F600}cdef", 6)).toEqual({ value: "ab...", truncated: true });
