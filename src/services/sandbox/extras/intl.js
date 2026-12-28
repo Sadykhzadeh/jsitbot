@@ -404,8 +404,10 @@
         const compactDigits = asked.notation === "compact" && !sigAsked && !fracAsked && (asked.roundingPriority === undefined || asked.roundingPriority === "auto");
         const priority = compactDigits ? "morePrecision" : asked.roundingPriority === undefined ? "auto" : builtins.string(asked.roundingPriority);
         if (!sigAsked || priority !== "auto") {
-          const base = style === "currency" ? currencyDigits(out.currency) : 0;
-          const top = style === "currency" ? base : style === "percent" ? 0 : 3;
+          // A currency's own digits are the defaults in the standard notation only.
+          const money = style === "currency" && (asked.notation === undefined || builtins.string(asked.notation) === "standard");
+          const base = money ? currencyDigits(out.currency) : 0;
+          const top = money ? base : style === "percent" ? 0 : 3;
           const min = asked.minimumFractionDigits === undefined ? undefined : builtins.floor(builtins.number(asked.minimumFractionDigits));
           const max = asked.maximumFractionDigits === undefined ? undefined : builtins.floor(builtins.number(asked.maximumFractionDigits));
           out.minimumFractionDigits = compactDigits ? 0 : min === undefined ? builtins.min(base, max === undefined ? base : max) : min;
