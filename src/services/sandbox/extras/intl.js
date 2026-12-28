@@ -229,7 +229,7 @@
         add("nan", "NaN");
         i += 3;
         continue;
-      } else if (c === "E" && (last === "integer" || last === "fraction")) {
+      } else if ((c === "E" || c === "e") && (last === "integer" || last === "fraction")) {
         exponent = true;
         add("exponentSeparator", c);
       } else {

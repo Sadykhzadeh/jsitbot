@@ -740,6 +740,7 @@
     if (british && notation === "compact" && (options.compactDisplay !== "long" || style === "currency")) {
       text = builtins.replace(text, /[KMBT]$/, (letter) => COMPACT_GB[letter]);
     }
+    if (regional !== undefined && regional.smallExponent) text = builtins.replace(text, "E", "e");
     if (((regional !== undefined && regional.indian) || (form !== undefined && form.indian)) && builtins.test(/^\d+,/, text)) text = groupIndian(text);
     let sign = signOf(negative, text, options);
     const minused = sign === "-";
@@ -913,7 +914,7 @@
     const name = builtins.string(options.unit);
     const forms = unitForms(name, dialect);
     const display = unitDisplayOf(options);
-    const one = builtins.test(/^0*1(E0)?$/, builtins.replace(text, /,/g, ""));
+    const one = builtins.test(/^0*1([Ee]0)?$/, builtins.replace(text, /,/g, ""));
     if (display === "narrow") return !one && forms.length === 6 ? forms[5] : forms[2];
     if (display === "long") return forms[one ? 3 : 4];
     return forms[one ? 0 : 1];
@@ -995,7 +996,7 @@
   // The symbols the regions of English that write currencies their own way give their own dollar and the
   // American one; en-AU writes the code for every currency but its own.
   const REGION_SYMBOLS = {
-    "en-au": { codeOnly: true, AUD: "$", units: DIALECT_AU },
+    "en-au": { codeOnly: true, smallExponent: true, AUD: "$", units: DIALECT_AU },
     "en-ca": { CAD: "$", USD: "US$", JPY: "JP\u00a5", units: DIALECT_CA },
     "en-nz": { NZD: "$", USD: "US$", JPY: "JP\u00a5", units: DIALECT_GB },
     "en-ie": { USD: "US$", JPY: "JP\u00a5", units: DIALECT_GB },
