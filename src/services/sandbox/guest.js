@@ -1301,12 +1301,15 @@
     const outerLimit = depthLimit;
     if (described.restart) depthLimit += depth;
 
-    for (let i = 0; i < entries.length && i < maxEntries && state.left > 0; i++) {
-      const shown = nested(described.list ? entries[i] : entries[i][1], depth + 1, state);
+    // The inspect methods of URLSearchParams show every entry, each formatted from the margin with the depth left there.
+    const most = described.ownLines ? entries.length : maxEntries;
+    const format = described.ownLines ? fromMargin : nested;
+    for (let i = 0; i < entries.length && i < most && state.left > 0; i++) {
+      const shown = format(described.list ? entries[i] : entries[i][1], depth + 1, state);
       const part = described.list
         ? shown
         : described.map
-          ? nested(entries[i][0], depth + 1, state) + " => " + shown
+          ? format(entries[i][0], depth + 1, state) + " => " + shown
           : entries[i][0] + ": " + shown;
       parts[parts.length] = part;
       state.left -= part.length;
@@ -1325,25 +1328,41 @@
     return text;
   }
 
+  // A value as inspect formats it on its own, with what is left of the depth at `depth`.
+  function fromMargin(value, depth, state) {
+    const limit = depthLimit;
+    const outer = indentLevel;
+    const outerString = stringIndent;
+    depthLimit -= depth;
+    indentLevel = 0;
+    stringIndent = 0;
+    try {
+      return nested(value, 0, state);
+    } finally {
+      depthLimit = limit;
+      indentLevel = outer;
+      stringIndent = outerString;
+    }
+  }
+
   // The layout of the inspect methods of URLSearchParams and its iterators: one line, or one entry on each with the
   // closing brace after the last. The entries of the params break when they are longer than a line together, those of
   // an iterator when an array of them would not fit on one.
   function ownLines(head, described, parts, depth, state) {
     let broken;
     if (described.list) {
-      const limit = depthLimit;
-      depthLimit -= depth + 1;
-      broken = stringIndexOf(nested(described.entries, 0, state), "\n") !== -1;
-      depthLimit = limit;
+      broken = stringIndexOf(fromMargin(described.entries, depth + 1, state), "\n") !== -1;
     } else {
       let length = -2;
       for (let i = 0; i < parts.length; i++) length += parts[i].length + 2;
       broken = length > lineWidth;
     }
-    const gap = broken ? "\n" + spaces(depth + 1) : " ";
+    const gap = broken ? "\n  " : " ";
     let out = head + " {" + gap + parts[0];
     for (let i = 1; i < parts.length; i++) out += "," + gap + parts[i];
-    return out + " }";
+    out += " }";
+    // The whole is indented to where it stands, so the inner lines of an entry get no more than that.
+    return depth === 0 ? out : ownReplace(out, /\n/g, "\n" + spaces(depth));
   }
 
   // An index such as "0" or "12" below `limit`, which the items of an array, a

@@ -36,3 +36,20 @@ test("a URLSearchParams and its iterators break their lines where Node does", as
     "URLSearchParams Iterator {\n  'k0',\n  'k1',\n  'k2',\n  'k3',\n  'k4',\n  'k5',\n  'k6' }",
   ]);
 });
+
+// Node prints every entry, and formats each from the margin, so only its first line takes the indentation of the list.
+test("a URLSearchParams shows all of its entries, and a long pair is indented as Node indents it", async () => {
+  const result = await sandbox.execute(`
+    console.log(new URLSearchParams(Array.from({ length: 120 }, (_, i) => ["k" + i, "v"])));
+    console.log(new URLSearchParams([["k", "v".repeat(80)]]).entries());
+    console.log([new URLSearchParams([["k", "v".repeat(80)]]).entries()]);
+  `);
+  const all = Array.from({ length: 120 }, (_, i) => `  'k${i}' => 'v'`).join(",\n");
+  const v = "v".repeat(80);
+
+  expect(result.logs).toEqual([
+    `URLSearchParams {\n${all} }`,
+    `URLSearchParams Iterator {\n  [\n  'k',\n  '${v}'\n] }`,
+    `[\n  URLSearchParams Iterator {\n    [\n    'k',\n    '${v}'\n  ] }\n]`,
+  ]);
+});
