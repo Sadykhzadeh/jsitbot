@@ -601,6 +601,8 @@
         const zone = given.timeZone === undefined ? hostTimeZone : builtins.string(given.timeZone);
         const out = { locale: reported, calendar: "gregory", numberingSystem: "latn", timeZone: builtins.indexOfIn(UTC_ZONES, builtins.toLowerCase(zone)) === -1 ? host.extra("date").timeZoneId(zone) : "UTC" };
         const local = builtins.indexOfIn(LOCAL_LANGUAGES, builtins.toLowerCase(builtins.split(asked, "-")[0])) !== -1;
+        // Spanish alone among them writes an hour of one digit as it is.
+        const spanish = builtins.toLowerCase(builtins.split(asked, "-")[0]) === "es";
         if (given.hour !== undefined || given.timeStyle !== undefined || hourDropped) {
           const cycle = given.hour12 !== undefined ? (given.hour12 ? "h12" : "h23") : given.hourCycle !== undefined ? given.hourCycle : dayFirst || local ? "h23" : "h12";
           out.hourCycle = cycle;
@@ -663,7 +665,8 @@
         }
         // A 24-hour hour is written with two digits, as Node reports it.
         // These languages write an hour of one digit before a minute that was asked for with two.
-        if (out.hour === "numeric" && (out.hourCycle === "h23" || out.hourCycle === "h24") && !((local || (dayFirst && ((given.second === undefined && given.fractionalSecondDigits === undefined) || given.second === "2-digit"))) && given.minute === "2-digit")
+        if (out.hour === "numeric" && (out.hourCycle === "h23" || out.hourCycle === "h24") && !(local && (spanish || (given.minute === "2-digit" && given.second !== "numeric")))
+          && !(dayFirst && ((given.second === undefined && given.fractionalSecondDigits === undefined) || given.second === "2-digit") && given.minute === "2-digit")
           && !(dayFirst && given.hourCycle === "h24" && given.hour12 === undefined && given.minute !== undefined
             && !(given.weekday !== undefined && given.day === undefined && given.month === undefined && given.year === undefined && given.minute === "numeric" && given.second === undefined)
             && (given.minute === "2-digit" || given.second === "2-digit" || (given.second === undefined && given.fractionalSecondDigits === undefined)))

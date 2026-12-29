@@ -114,8 +114,6 @@
     if (!numeric("day") || !numeric("hour") || !numeric("minute") || !numeric("second")) return false;
     if (options.year !== undefined && options.year !== "numeric") return false;
     if (options.weekday !== undefined && !textual("weekday") && options.weekday !== "long") return false;
-    if (options.minute !== undefined && options.minute !== "2-digit") return false;
-    if (options.second !== undefined && options.second !== "2-digit") return false;
     const dateGiven = builtins.filter([options.year, options.month, options.day], (value) => value !== undefined).length;
     const timeGiven = options.hour !== undefined || options.minute !== undefined || options.second !== undefined;
     if (!named && dateGiven !== 0 && dateGiven !== 3) return false;
@@ -215,7 +213,10 @@
     }
     if (f.hour !== undefined) {
       if (parts.length > 0) parts[parts.length] = { type: "literal", value: style !== undefined ? timeGlue(form, style, f.weekday !== undefined) : form.glue };
-      const hourPad = options !== undefined && options !== null && options.hour !== undefined ? options.hour === "2-digit" : form.defaultHourPad;
+      // Where the language pads the hour, a numeric minute or second makes Node write two digits whatever width the hour asked for.
+      const hourPad = options !== undefined && options !== null && options.hour !== undefined
+        ? options.hour === "2-digit" || (form.defaultHourPad && (options.minute === "numeric" || options.second === "numeric"))
+        : form.defaultHourPad;
       parts[parts.length] = { type: "hour", value: hourPad ? pad(c.hours) : builtins.string(c.hours) };
       parts[parts.length] = { type: "literal", value: ":" };
       parts[parts.length] = { type: "minute", value: pad(c.minutes) };
