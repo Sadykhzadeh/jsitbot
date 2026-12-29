@@ -253,7 +253,8 @@
 
       let lower = letter === "I" && builtins.indexOf(order, "ı") !== -1 ? "ı" : builtins.toLowerCase(letter);
       let upper = lower !== letter;
-      if (nordic !== undefined) {
+      // A fullwidth, circled or other compatibility form is never part of a letter of the language.
+      if (nordic !== undefined && variantHere === 0) {
         // aa, Aa and AA are å, and the mixed one sorts between the cases of the others; aA is two letters.
         const next = letters[i + 1];
         if (nordic.aa !== undefined && lower === "a" && (next === "a" || (upper && next === "A"))) {
@@ -277,7 +278,7 @@
         }
         if (tailored === undefined) tailored = nordicLetter(nordic, lower);
         if (tailored !== undefined) {
-          builtins.push(list, { weight: nordicWeight(nordic, tailored.base), marks: tailored.marks, upper, variant: variantHere === 0 ? 0 : VARIANT_RANK[variantHere - 1][upper ? 1 : 0] });
+          builtins.push(list, { weight: nordicWeight(nordic, tailored.base), marks: tailored.marks, upper, variant: 0 });
           continue;
         }
       }

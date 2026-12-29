@@ -69,3 +69,9 @@ test("the letters of a Nordic language follow every letter of the Latin alphabet
 
   expect(result).toEqual(["z ʒ ʼ å æ ö ø α", "z ʒ ʼ æ ø ö å α", "z ʒ ʼ æ ø ö å α"]);
 }, 30_000);
+
+test("a fullwidth or mathematical letter is not part of a Nordic letter", async () => {
+  const result = await run(`return JSON.stringify(["sv", "fi", "da", "nb"].map((l) => ["ａ\\u0308", "Ａ\\u030a", "𝐀\\u0308", "ｏ\\u0308", "ａa", "ＡÅ", "aａ"].map((w) => w.localeCompare("z", l)).join()));`);
+
+  expect(result).toEqual(["-1,-1,-1,-1,-1,-1,-1", "-1,-1,-1,-1,-1,-1,-1", "-1,-1,-1,-1,-1,-1,-1", "-1,-1,-1,-1,-1,-1,-1"]);
+}, 30_000);
