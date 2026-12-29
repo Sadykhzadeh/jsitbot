@@ -28,3 +28,22 @@ test("Blob and File refuse symbols, bigints and bad options in Node's words", as
     "0 0 0",
   ]);
 }, 30_000);
+
+// Blob.slice takes its ends the way Web IDL clamps a number: to the nearest whole one, and to the even one from halfway.
+test("Blob.slice rounds a fractional start and end as Node does", async () => {
+  const result = await sandbox.execute(`
+    const b = new Blob(["abcdefg"]);
+    for (const at of [0.5, 1.5, 2.5, 3.5, 2.7, -1.5, -2.5]) console.log(at, await b.slice(at).text(), await b.slice(0, at).text());
+    console.log(new File([], "a\\ud800").name === "a\\ufffd");
+  `);
+  expect(result.logs).toEqual([
+    "0.5 abcdefg ",
+    "1.5 cdefg ab",
+    "2.5 cdefg ab",
+    "3.5 efg abcd",
+    "2.7 defg abc",
+    "-1.5 fg abcde",
+    "-2.5 fg abcde",
+    "true",
+  ]);
+}, 30_000);

@@ -128,7 +128,7 @@
     }
     const file = create(new.target, parts, options);
     const settings = options || { __proto__: null };
-    names.set(file, textOf(name));
+    names.set(file, builtins.toWellFormed(textOf(name)));
     const modified = settings.lastModified === undefined ? builtins.dateNow() : builtins.number(settings.lastModified);
     lastModified.set(file, modified === modified ? modified : 0);
     return file;
@@ -177,7 +177,12 @@
 
   // A slice index: negative counts from the end, and the result stays in the blob.
   function relative(index, size) {
-    const number = builtins.trunc(+index) || 0;
+    // To the nearest whole number, and to the even one from halfway, as Web IDL clamps.
+    const value = +index;
+    let number = builtins.trunc(value) || 0;
+    const rest = value - number;
+    if (rest > 0.5 || (rest === 0.5 && number % 2 !== 0)) number++;
+    else if (rest < -0.5 || (rest === -0.5 && number % 2 !== 0)) number--;
     return number < 0 ? builtins.max(size + number, 0) : builtins.min(number, size);
   }
 
