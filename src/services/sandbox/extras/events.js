@@ -321,7 +321,7 @@
   tag(CustomEvent, "CustomEvent");
 
   function normalize(options) {
-    if (typeof options === "object" && options !== null) {
+    if (isObject(options)) {
       return {
         capture: !!options.capture,
         once: !!options.once,

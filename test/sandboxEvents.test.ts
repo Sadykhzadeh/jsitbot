@@ -503,3 +503,22 @@ describe("AbortSignal", () => {
     ).toBe("true,true,[object AbortSignal]");
   });
 });
+
+// The lines are what Node 26.13 prints.
+describe("listener options that are not a plain object", () => {
+  const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
+
+  test("a function given as options is read for once and capture", async () => {
+    const result = await sandbox.execute(`
+      const t = new EventTarget(); let n = 0;
+      t.addEventListener('a', () => n++, Object.assign(() => 1, { once: true }));
+      t.dispatchEvent(new Event('a')); t.dispatchEvent(new Event('a'));
+      console.log(n);
+      const h = () => n++;
+      t.addEventListener('b', h); t.removeEventListener('b', h, () => 1); t.dispatchEvent(new Event('b'));
+      console.log(n);
+    `);
+
+    expect(result.logs).toEqual(["1", "1"]);
+  }, 30_000);
+});
