@@ -22,3 +22,12 @@ test("an object whose prototype chain has no constructor is named by its Symbol.
   expect(result.ok).toBe(true);
   expect(result.logs.join("\n")).toBe(chainedExpected);
 }, 30_000);
+
+test("a built-in moved to a chain with no constructor keeps the chain in its name, as Node prints it", async () => {
+  const result = await new QuickJsSandboxService({ timeoutMs: 10_000 }).execute(`
+    const moved = (value) => Object.setPrototypeOf(value, Object.create(null));
+    console.log(moved(new Map()), moved(new Set()), moved(new WeakMap()).constructor);
+  `);
+
+  expect(result.logs).toEqual(["Map <[Object: null prototype] {}> {} Set <[Object: null prototype] {}> {} undefined"]);
+}, 30_000);

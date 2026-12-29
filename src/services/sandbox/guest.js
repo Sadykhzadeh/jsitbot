@@ -1766,7 +1766,11 @@
     // A tag the object has as an own property is shown as a property already.
     const tagName = tagOf(value);
     let prefix = (name === null ? label : name) + " ";
-    if (name === null && getPrototypeOf(value) !== null && slotKind(value) === "[object Object]") prefix = chainName(value) + " <" + describeBareChain(getPrototypeOf(value)) + "> ";
+    if (name === null && getPrototypeOf(value) !== null) {
+      const kind = slotKind(value);
+      // A built-in that Object.prototype.toString no longer knows is named by what it is.
+      if (kind === "[object Object]" || tag === "[object Object]") prefix = (kind === "[object Object]" ? chainName(value) : stringSlice(kind, 8, -1)) + " <" + describeBareChain(getPrototypeOf(value)) + "> ";
+    }
     if (reported === "[object Arguments]" && name === "Object") prefix = "[Arguments] ";
     else if (tagName !== "" && tagName !== name) prefix = namesClass(name, tagName) ? tagName + " " : prefix + "[" + tagName + "] ";
     else if (name === "Object") prefix = "";
