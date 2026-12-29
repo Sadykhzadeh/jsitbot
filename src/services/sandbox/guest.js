@@ -4056,7 +4056,7 @@
   // The formatters the extras install are read once they are in place, so these
   // reach the extras and not the engine's own methods.
   captured.localeCompare = uncurry(String.prototype.localeCompare);
-  captured.collationScripts = () => evalExtra("collatescripts")(captured);
+  captured.collationPart = (name, root) => evalExtra(name)(captured, root);
   captured.numberToLocaleString = uncurry(Number.prototype.toLocaleString);
   captured.numberToFixed = numberToFixed;
   captured.bigintToLocaleString = uncurry(BigInt.prototype.toLocaleString);

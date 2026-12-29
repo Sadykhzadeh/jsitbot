@@ -27,8 +27,6 @@
   const VARIANT = { "\ufb00": 1, "\ufb01": 1, "\ufb02": 1, "\ufb03": 1, "\ufb04": 1, "\ufb05": 1, "\ufb06": 1, "\u0133": 1 };
   // Letters that sort as their own primary just after the letter they stand for in the root order.
   const AFTER_LETTER = { "\u0259": "e", "\u0131": "i", "\u014b": "n", "\u0138": "q", "\u00fe": "z", "\u0192": "f", "\u0167": "t" };
-  // In Azerbaijani, q sits after k, so kra and thorn take the places of q and w in the root order.
-  const AFTER_LETTER_AZ = { ...AFTER_LETTER, "\u0138": "p", "\u00fe": "w" };
   // The order the root collation gives the accents on a letter, as the secondary weights of the
   // combining marks; a mark that is not here sorts after all of them, by its code point.
   const MARK_ORDER = {
@@ -51,36 +49,9 @@
   // orders them, with the upper case of each kind after the lower case of the kinds before it.
   const VARIANT_RANK = [[2, 4], [3, 5], [6, 7]];
   const COMPATIBLE = /^[0-9A-Za-z\u2044]+$/;
-  // What Swedish, Finnish, Danish and Norwegian change in the root order. The letters of
-  // `last` follow z, and each of `like` sorts as its letter with a secondary difference, in the
-  // order given. Thorn is a form of th where `thorn` is set, and aa a form of å: a secondary
-  // one in Norwegian, and below the accents and the case in Danish.
-  const NORWEGIAN = { last: "\u00e6\u00f8\u00e5", like: { "\u00e6": "\u00e4\u0119", "\u00f8": "\u00f6\u0151\u0153", y: "\u00fc\u0171" }, thorn: true, aa: "accent" };
-  const NORDIC = {
-    __proto__: null,
-    sv: { last: "\u00e5\u00e4\u00f6", like: { "\u00e4": "\u00e6\u0119", "\u00f6": "\u00f8\u0151\u0153\u00f4", y: "\u00fc\u0171" }, thorn: true },
-    fi: { last: "\u00e5\u00e4\u00f6", like: { "\u00e4": "\u00e6", "\u00f6": "\u00f8", y: "\u00fc", n: "\u014b", g: "\u01e5", t: "\u0167", z: "\u0292\u01ef" } },
-    da: { last: "\u00e6\u00f8\u00e5", like: { "\u00e6": "\u00e4", "\u00f8": "\u00f6\u0151", y: "\u00fc\u0171" }, thorn: true, aa: "variant" },
-    nb: NORWEGIAN,
-    nn: NORWEGIAN,
-    no: NORWEGIAN,
-  };
-  // The place of such a letter among the accents of the one it sorts as, after all the marks.
-  const AFTER_ACCENTS = 0x100000;
-  // The alphabet of a language whose letters do not sit where the root order puts them. The letters
-  // of Azerbaijani are in its own order, with x and ı between h and i, and the letters it has of its
-  // own inside; Turkish has ı between h and i and the same letters inside as Azerbaijani. A letter
-  // that is not in the list sorts after all of them, as w does in Azerbaijani.
-  // In Russian and Ukrainian, ё sorts as е with a mark; ґ and ї are letters of their own in Ukrainian only.
-  const RUSSIAN = "абвгдеєжзиійклмнопрстуфхцчшщъыьэюя";
-  const UKRAINIAN = "абвгґдеєжзиіїйклмнопрстуфхцчшщъыьэюя";
   // The primary letters of the Cyrillic root order, as node gives them: the letters outside the Russian and
   // Ukrainian alphabets sit where node puts them, and the letters with a mark sort with their base letter.
   const ROOT_CYRILLIC = "абвгдђеєжзѕиіїйјклљмнњопрстћуфхцчџшщъыьэюя";
-  const ORDER = { __proto__: null, az: "abcçdeəfgğhxıijkqlmnoöprsştuüvyz", tr: "abcçdeəfgğhıijklmnoöpqrsştuüvwxyz", ru: RUSSIAN, uk: UKRAINIAN, es: "abcdefghijklmnñopqrstuvwxyz" };
-  // The weight after z, where the Nordic letters start.
-  const AFTER_Z = 0x360;
-
   // The marks a text starts with, when there are none. They have no letter, so they are kept apart.
   const NO_MARKS = [];
   const GROUP = 0x200000;
@@ -136,55 +107,12 @@
     return (builtins.test(SIGN(), letter) ? PUNCTUATION_GROUP : SYMBOL_GROUP) * GROUP + code;
   }
 
-  // The primary weight of a letter in the alphabet of its language: its place in the order when the
-  // language gives one, and after all the letters of the order otherwise.
-  function alphabetWeight(order, letter) {
-    const place = builtins.indexOf(order, letter);
-    if (place !== -1) return LETTER_GROUP * GROUP + place;
-    const standard = weight(letter);
-    return standard >= LETTER_GROUP * GROUP ? standard + 0x100 : standard;
-  }
-
-  // What a letter counts as in a Nordic language: the letter whose primary weight it has, and its
-  // marks. Undefined when the language leaves it where the root order has it.
-  function nordicLetter(nordic, lower) {
-    if (builtins.indexOf(nordic.last, lower) !== -1) return { base: lower, marks: [] };
-    const bases = builtins.keys(nordic.like);
-    for (let i = 0; i < bases.length; i++) {
-      const at = builtins.indexOf(nordic.like[bases[i]], lower);
-      if (at !== -1) return { base: bases[i], marks: [STROKE_BASE + AFTER_ACCENTS + at] };
-    }
-    return undefined;
-  }
-
-  function composedLetter(nordic, lower, mark) {
-    const composed = builtins.normalize(lower + mark, "NFC");
-    return composed.length === 1 ? nordicLetter(nordic, composed) : undefined;
-  }
-
-  // Whether the mark at `at` is of a higher class than every mark between it and its letter at `from`,
-  // which is when decomposition would put it behind each of them.
-  function passes(letters, from, at) {
-    for (let i = from + 1; i < at; i++) {
-      const swapped = "a" + letters[at] + letters[i];
-      if (builtins.normalize(swapped, "NFD") === swapped) return false;
-    }
-    return true;
-  }
-
-  function nordicWeight(nordic, base) {
-    const at = builtins.indexOf(nordic.last, base);
-    return at === -1 ? weight(base) : LETTER_GROUP * GROUP + AFTER_Z + at;
-  }
-
   function isDigit(letter) {
     return letter >= "0" && letter <= "9";
   }
 
   // The text as a list of characters with their accents and case set apart.
   // With numeric, a run of digits is one element that has its number in `digits`.
-  // The pieces of a text in an alphabet: a letter of the order stays whole, as o with a diaeresis is
-  // not o and a mark there, and anything else is taken apart as it is in the root order.
   // A compatibility character, such as a fullwidth letter, a superscript or circled digit or a fraction, is
   // written as the characters it stands for, each marked as a variant of them, when those are letters,
   // digits or the fraction slash.
@@ -233,29 +161,12 @@
     return pieces;
   }
 
-  function alphabetPieces(text, order) {
-    const pieces = [];
-    const chars = builtins.characters(builtins.normalize(expandCompatibility(text), "NFC"));
-    for (let i = 0; i < chars.length; i++) {
-      const lower = builtins.toLowerCase(chars[i]);
-      if (lower.length === 1 && builtins.indexOf(order, lower) !== -1) {
-        builtins.push(pieces, chars[i]);
-      } else if (chars[i] === "\u0439" || chars[i] === "\u0419") {
-        builtins.push(pieces, chars[i]);
-      } else {
-        const parts = builtins.characters(builtins.normalize(chars[i], "NFD"));
-        for (let j = 0; j < parts.length; j++) builtins.push(pieces, parts[j]);
-      }
-    }
-    return pieces;
-  }
-
   function elements(text, numeric, ignorePunctuation, order, umlauts, nordic, search) {
-    const weightOf = (letter) => (order === "" ? weight(letter) : alphabetWeight(order, letter));
-    const afterTable = order === ORDER.az ? AFTER_LETTER_AZ : AFTER_LETTER;
+    const weightOf = (letter) => (order === "" ? weight(letter) : tailorings.alphabetWeight(order, letter));
+    const afterTable = order !== "" && order === tailorings.ORDER.az ? tailorings.AFTER_LETTER_AZ : AFTER_LETTER;
     const list = [];
     list.before = NO_MARKS;
-    const letters = order === "" ? rootPieces(`${text}`) : alphabetPieces(`${text}`, order);
+    const letters = order === "" ? rootPieces(`${text}`) : tailorings.alphabetPieces(`${text}`, order);
     let pendingVariant = 0;
     // A mark on a character that was left out is left out with it.
     let shifted = false;
@@ -283,7 +194,7 @@
         if (shifted) continue;
         // A dotted capital I of Turkish or Azerbaijani is an I with a dot, and is the letter i.
         if (last && last.capital && !last.apart && builtins.codePointAt(letter, 0) === 0x307) {
-          last.weight = alphabetWeight(order, "i");
+          last.weight = tailorings.alphabetWeight(order, "i");
           last.capital = false;
           continue;
         }
@@ -316,41 +227,9 @@
       let upper = lower !== letter;
       // A fullwidth, circled or other compatibility form is never part of a letter of the language.
       if (nordic !== undefined && variantHere === 0) {
-        // aa, Aa and AA are å, and the mixed one sorts between the cases of the others; aA is two letters.
-        const next = letters[i + 1];
-        if (nordic.aa !== undefined && lower === "a" && (next === "a" || (upper && next === "A"))) {
-          const cased = upper && next === "a" ? 0.5 : upper;
-          const marks = nordic.aa === "accent" ? [STROKE_BASE + AFTER_ACCENTS] : [];
-          builtins.push(list, { weight: nordicWeight(nordic, "\u00e5"), marks, upper: cased, variant: nordic.aa === "variant" ? 1 : 0, doubled: true });
-          i++;
-          continue;
-        }
-        if (nordic.thorn && lower === "\u00fe") {
-          builtins.push(list, { weight: weight("t"), marks: [], upper, variant: 1 });
-          builtins.push(list, { weight: weight("h"), marks: [], upper, variant: 1 });
-          continue;
-        }
-        // The text is decomposed, so a letter with its mark is put together to be looked up.
-        let tailored;
-        if (next !== undefined && next >= "\u0300" && builtins.test(MARK, next)) {
-          // The mark of the letter can sit behind marks of other classes, which decomposition puts first,
-          // as the circumflex of o does behind a dot below. It is moved next to its letter.
-          for (let j = i + 2; j < letters.length && builtins.test(MARK, letters[j]); j++) {
-            if (composedLetter(nordic, lower, letters[j]) === undefined) continue;
-            if (passes(letters, i, j)) {
-              const found = letters[j];
-              for (let k = j; k > i + 1; k--) letters[k] = letters[k - 1];
-              letters[i + 1] = found;
-            }
-            // Only the first such mark is looked at, so a long run of marks is gone through once.
-            break;
-          }
-          tailored = composedLetter(nordic, lower, letters[i + 1]);
-          if (tailored !== undefined) i++;
-        }
-        if (tailored === undefined) tailored = nordicLetter(nordic, lower);
-        if (tailored !== undefined) {
-          builtins.push(list, { weight: nordicWeight(nordic, tailored.base), marks: tailored.marks, upper, variant: 0 });
+        const used = tailorings.nordicStep(nordic, letters, i, lower, upper, list, MARK);
+        if (used !== undefined) {
+          i = used;
           continue;
         }
       }
@@ -418,8 +297,19 @@
     return list;
   }
 
+  // The checks of a locale and of options, which a comparison with neither has no use for.
+  let checks;
+  function argumentsPart() {
+    return checks || (checks = builtins.collationPart("collatearguments"));
+  }
+  const NO_KEYWORDS = {};
+
+  // The languages whose rules are in collatetailored.js.
+  const TAILORED = " sv fi da nb nn no az tr ru uk es ";
+  let tailorings;
+
   function loadScripts() {
-    scripts = builtins.collationScripts();
+    scripts = builtins.collationPart("collatescripts");
     MARK = scripts.mark;
     const marks = builtins.keys(scripts.ranks);
     for (let i = 0; i < marks.length; i++) MARK_ORDER[marks[i]] = scripts.ranks[marks[i]];
@@ -435,9 +325,15 @@
   // The start of the cache key for each combination of the numeric, ignorePunctuation and search options.
   const FLAG_KEYS = ["--", "n-", "-p", "np", "--s", "n-s", "-ps", "nps"];
   function parsed(text, numeric, ignorePunctuation, language, search) {
-    const nordic = NORDIC[language];
-    // The search collation of Russian and Ukrainian is the root one, and German search writes umlauts as e.
-    const order = search && (language === "ru" || language === "uk") ? "" : ORDER[language] === undefined ? "" : ORDER[language];
+    let nordic;
+    let order = "";
+    if (builtins.indexOf(TAILORED, " " + language + " ") !== -1) {
+      if (tailorings === undefined) tailorings = builtins.collationPart("collatetailored", { weight, expandCompatibility, AFTER_LETTER, STROKE_BASE, LETTERS: LETTER_GROUP * GROUP });
+      nordic = tailorings.NORDIC[language];
+      // The search collation of Russian and Ukrainian is the root one.
+      if (tailorings.ORDER[language] !== undefined && !(search && (language === "ru" || language === "uk"))) order = tailorings.ORDER[language];
+    }
+    // German search writes umlauts as e.
     const umlauts = search && language === "de";
     const source = `${text}`;
     if (source.length > KNOWN_LENGTH) return elementsOf(source, numeric, ignorePunctuation, order, umlauts, nordic, search, language);
@@ -464,50 +360,6 @@
     return lastLanguage;
   }
 
-  // The collation keywords of the first tag: kn (numeric), kf (case first) and co (collation), the first of
-  // each kept, and a value the keyword does not take left out, as Node leaves it out. A collation that orders
-  // differently from the default is refused, as it is not written here.
-  // The emoji and European ordering rules are in every language; the phone book order is German's, and the traditional order Spanish, Swedish and Finnish.
-  const COLLATIONS_REFUSED = { emoji: "", eor: "", phonebk: "de", trad: "es sv fi" };
-  let lastKeywordTag;
-  let lastKeywords;
-
-  function refuseCollation(collation, language) {
-    const name = builtins.toLowerCase(collation);
-    if (builtins.hasOwn(COLLATIONS_REFUSED, name)
-      && (COLLATIONS_REFUSED[name] === "" || builtins.indexOfIn(builtins.split(COLLATIONS_REFUSED[name], " "), language) !== -1)) {
-      throw new builtins.RangeError("Unsupported collation: " + name);
-    }
-  }
-
-  function keywordsOf(locales) {
-    const tag = builtins.isArray(locales) ? locales[0] : locales;
-    if (tag === undefined) return {};
-    if (tag === lastKeywordTag) return lastKeywords;
-    const parts = builtins.split(builtins.toLowerCase(builtins.string(tag)), "-");
-    const found = {};
-    let at = 1;
-    while (at < parts.length && parts[at].length !== 1) at++;
-    // the extension starts at the singleton u, and the next singleton ends it
-    while (at < parts.length && parts[at] !== "u") at = parts[at] === "x" ? parts.length : at + 1;
-    for (at++; at < parts.length && parts[at].length !== 1; at++) {
-      if (parts[at].length !== 2) continue;
-      const key = parts[at];
-      let value = "";
-      while (at + 1 < parts.length && parts[at + 1].length > 2) value += (value === "" ? "" : "-") + parts[++at];
-      if (builtins.hasOwn(found, key)) continue;
-      found[key] = value;
-    }
-    const out = {};
-    if (found.kn === "" || found.kn === "true") out.kn = true;
-    else if (found.kn === "false") out.kn = false;
-    if (found.kf === "upper" || found.kf === "lower" || found.kf === "false") out.kf = found.kf;
-    if (found.co !== undefined) refuseCollation(found.co, parts[0]);
-    lastKeywordTag = tag;
-    lastKeywords = out;
-    return out;
-  }
-
   function sign(difference) {
     return difference < 0 ? -1 : difference > 0 ? 1 : 0;
   }
@@ -530,89 +382,6 @@
     return sign(a.length - b.length);
   }
 
-  // The grammar of a language tag, as the engine reads it, with no singleton given twice.
-  // Node refuses a tag that fails either check with "Invalid language tag".
-  const LANGUAGE_TAG = /^(?:[a-z]{2,3}|[a-z]{5,8})(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?(?:-(?:[a-z\d]{5,8}|\d[a-z\d]{3}))*(?:-[\da-wy-z](?:-[a-z\d]{2,8})+)*(?:-x(?:-[a-z\d]{1,8})+)?$/i;
-
-  // The tags given as a string that passed the checks, so a loop that formats with one tag checks it once. Only so many are kept.
-  const checkedTags = { __proto__: null };
-  let checkedCount = 0;
-  function checkLocales(locales) {
-    if (typeof locales === "string" && checkedTags[locales] === true) return locales;
-    if (locales === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
-    // A string or an Intl.Locale is one tag. Anything else is read as a list, as Node reads it: what
-    // has no length holds no tags, and an item that is neither a string nor an object is refused.
-    const single = typeof locales === "string" || locales === undefined || (typeof locales === "object" && locales.baseName !== undefined);
-    const list = single ? [locales] : builtins.object(locales);
-    const size = +list.length;
-    const length = size > 0 ? size - (size % 1 || 0) : 0;
-    if (length <= 0 && !builtins.isArray(locales)) return undefined;
-    const tags = [];
-    for (let i = 0; i < length; i++) {
-      if (!(i in list)) continue;
-      const item = list[i];
-      if (single && item === undefined) continue;
-      if (!single && (item === null || (typeof item !== "string" && typeof item !== "object" && typeof item !== "function"))) {
-        throw new builtins.TypeError("Language ID should be string or object.");
-      }
-      builtins.push(tags, item);
-    }
-    for (let i = 0; i < tags.length; i++) {
-      const tag = builtins.string(tags[i]);
-      const singletons = builtins.filter(builtins.split(builtins.split(builtins.toLowerCase(tag), "-x-")[0], "-"), (subtag) => subtag.length === 1);
-      if (!builtins.test(LANGUAGE_TAG, tag) || builtins.some(singletons, (subtag, at) => builtins.indexOfIn(singletons, subtag) !== at)) {
-        throw new builtins.RangeError("Invalid language tag: " + tag);
-      }
-    }
-    if (typeof locales === "string" && checkedCount < 200) {
-      checkedTags[locales] = true;
-      checkedCount++;
-    }
-    return single ? locales : tags;
-  }
-
-  // The values the options of a collator take, as Node 26 reads them.
-  const COLLATOR_OPTION_VALUES = {
-    localeMatcher: ["lookup", "best fit"],
-    usage: ["sort", "search"],
-    sensitivity: ["base", "accent", "case", "variant"],
-    caseFirst: ["upper", "lower", "false"],
-  };
-
-  const COLLATION_TYPE = /^[a-z\d]{3,8}$/i;
-
-  function checkCollatorOptions(options) {
-    if (options === null) throw new builtins.TypeError("String.prototype.localeCompare called on null or undefined");
-    if (options === undefined) return;
-    const optionNames = builtins.keys(COLLATOR_OPTION_VALUES);
-    for (let i = 0; i < optionNames.length; i++) {
-      const name = optionNames[i];
-      const value = options[name];
-      if (value !== undefined && builtins.indexOfIn(COLLATOR_OPTION_VALUES[name], builtins.string(value)) === -1) {
-        throw new builtins.RangeError("Value " + builtins.string(value) + " out of range for String.prototype.localeCompare options property " + name);
-      }
-    }
-    // A collation is a type of 3 to 8 letters and digits; any other text is refused, and a type the
-    // sandbox does not sort by is taken as the default.
-    if (options.collation !== undefined && !builtins.test(COLLATION_TYPE, builtins.string(options.collation))) {
-      throw new builtins.RangeError("Invalid collation : " + builtins.string(options.collation));
-    }
-  }
-
-  // The options in the order Node reads them, read once; every later look is at the copy.
-  const READ_ORDER = ["usage", "localeMatcher", "collation", "numeric", "caseFirst", "sensitivity", "ignorePunctuation"];
-
-  function readOnce(options) {
-    if (options === undefined || options === null) return options;
-    const read = Object(options);
-    const copy = { __proto__: null };
-    for (let i = 0; i < READ_ORDER.length; i++) {
-      const value = read[READ_ORDER[i]];
-      if (value !== undefined) copy[READ_ORDER[i]] = value;
-    }
-    return copy;
-  }
-
   function localeCompare(that) {
     // The runtime is strict, so a function called on null or undefined gets that
     // as its receiver, not the global object.
@@ -622,11 +391,16 @@
 
     // an argument that was not passed is not read from the prototype
     let locales = arguments.length > 1 ? arguments[1] : undefined;
-    locales = checkLocales(locales);
-    const options = readOnce(arguments.length > 2 ? arguments[2] : undefined);
-    checkCollatorOptions(options);
-    const keywords = keywordsOf(locales);
-    if (options != null && options.collation !== undefined) refuseCollation(builtins.string(options.collation), languageOf(locales));
+    let options = arguments.length > 2 ? arguments[2] : undefined;
+    let keywords = NO_KEYWORDS;
+    if (locales !== undefined || options !== undefined) {
+      const given = argumentsPart();
+      locales = given.checkLocales(locales);
+      options = given.readOnce(options);
+      given.checkCollatorOptions(options);
+      keywords = given.keywordsOf(locales);
+      if (options != null && options.collation !== undefined) given.refuseCollation(builtins.string(options.collation), languageOf(locales));
+    }
     const numeric = options != null && options.numeric !== undefined ? !!options.numeric : keywords.kn === true;
     const ignorePunctuation = options != null && !!options.ignorePunctuation;
     const sensitivity = options != null && options.sensitivity !== undefined ? builtins.string(options.sensitivity) : "variant";
@@ -681,5 +455,5 @@
     return 0;
   }
 
-  return { localeCompare, keywordsOf };
+  return { localeCompare, keywordsOf: (locales) => argumentsPart().keywordsOf(locales) };
 })
