@@ -12,3 +12,13 @@ test("a value whose Symbol.toStringTag was replaced is printed with its items an
   expect(result.ok).toBe(true);
   expect(result.logs.join("\n")).toBe(expected);
 }, 30_000);
+
+const chained = "const N = () => Object.create(null), on = (p, props) => Object.assign(Object.create(p), props);\nconst tag = (o, t, enumerable = false) => Object.defineProperty(o, Symbol.toStringTag, { value: t, enumerable, configurable: true });\nconsole.log(tag(on(N()), \"T\", true));\nconsole.log(tag(on(N(), { a: 1 }), \"Q\"));\nconsole.log(on(tag(N(), \"P\")));\nconsole.log(on(tag(N(), \"P\", true)));\nconsole.log(on(on(tag(N(), \"R\")), { a: 1 }));\nconsole.log(Object.defineProperty(on(N()), Symbol.toStringTag, { get: () => \"G\" }));\nconsole.log([tag(on(N()), \"Object\"), tag(on(N()), 5)]);\nclass A {}\nconsole.log(tag(on(on(A.prototype)), \"T\"), on(Object.defineProperty(N(), \"h\", { value: 1 })));\nconst root = tag(N(), \"S\"); root.z = 1; console.log(on(on(root)));\n";
+const chainedExpected = "T <[Object: null prototype] {}> { Symbol(Symbol.toStringTag): 'T' }\nQ <[Object: null prototype] {}> [Q] { a: 1 }\nP <[Object: null prototype] [P] {}> [P] {}\nP <[P: null prototype]> [P] {}\nR <R <[Object: null prototype] [R] {}>> [R] { a: 1 }\nObject <[Object: null prototype] {}> [G] {}\n[\n  Object <[Object: null prototype] {}> [Object] {},\n  Object <[Object: null prototype] {}> {}\n]\nA [T] {} Object <[Object: null prototype] {}> {}\nS <S <[Object: null prototype] [S]>> [S] {}";
+
+test("an object whose prototype chain has no constructor is named by its Symbol.toStringTag, as Node names it", async () => {
+  const result = await new QuickJsSandboxService({ timeoutMs: 10_000 }).execute(chained + "\nreturn 1");
+
+  expect(result.ok).toBe(true);
+  expect(result.logs.join("\n")).toBe(chainedExpected);
+}, 30_000);

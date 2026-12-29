@@ -161,7 +161,6 @@ Known gaps, not fixed yet:
 - Properties added to a typed array longer than 100,000 items are not shown: listing its keys would make one for each item. Shorter ones show them after the items, as Node does.
 - A `%s` with an object whose `toString` throws is shown as the object, where Node stops the whole call. A test pins this, so it stays until it is decided.
 - The iterator of `Map.prototype.entries()` and of `Set.prototype.entries()` is named `Map Iterator` and `Set Iterator`, where Node says `Map Entries` and `Set Entries`: the sandbox cannot tell the kind without using the iterator.
-- An object whose prototype chain has no constructor and that has a `Symbol.toStringTag` of `T` is shown as `[T: null prototype]`, where Node writes `T <[Object: null prototype] {}>`.
 - A class instance whose prototype was removed prints as `[Object: null prototype]`; Node names the class it was made by, which the engine does not keep.
 - An async or generator function whose prototype is not the one of its kind is shown as a plain function, where Node names its kind.
 - A number above 2^53 with a `roundingIncrement` can differ from Node in its digits, as Node rounds a decimal form of the number that the sandbox does not reproduce: `12345678901234567890` with a step of 2 is `12,345,678,901,234,568,000` in Node and `12,345,678,901,234,567,000` here, and `1e308` with a step of 5000 is `99,999,...` in Node and `100,000,...` here.

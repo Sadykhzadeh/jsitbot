@@ -478,8 +478,24 @@
   // What Node shows for the first prototype of an object whose chain has no constructor.
   function describeBareChain(proto) {
     const next = getPrototypeOf(proto);
-    if (next !== null) return "Object <" + describeBareChain(next) + ">";
-    return getOwnPropertyNames(proto).length + getOwnPropertySymbols(proto).length === 0 ? "[Object: null prototype] {}" : "[Object: null prototype]";
+    if (next !== null) return chainName(proto) + " <" + describeBareChain(next) + ">";
+    const tag = tagOf(proto);
+    const label = "[" + nullPrototypeName(proto) + ": null prototype]" + (tag !== "" ? " [" + tag + "]" : "");
+    if (getKeys(proto).length > 0) return label;
+    const symbols = getOwnPropertySymbols(proto);
+    for (let i = 0; i < symbols.length; i++) {
+      if (isEnumerable(proto, symbols[i])) return label;
+    }
+    return label + " {}";
+  }
+
+  // What such an object is called: the first Symbol.toStringTag along its chain, when
+  // that is a string held as a value, as Node reads it.
+  function chainName(value) {
+    let holder = value;
+    while (holder !== null && !hasOwn(holder, symbolToStringTag)) holder = getPrototypeOf(holder);
+    const tag = holder === null ? undefined : getOwnPropertyDescriptor(holder, symbolToStringTag).value;
+    return typeof tag === "string" ? tag : "Object";
   }
 
   // The kind of a boxed primitive, with the class that stands in for it when that is another one.
@@ -1750,7 +1766,7 @@
     // A tag the object has as an own property is shown as a property already.
     const tagName = tagOf(value);
     let prefix = (name === null ? label : name) + " ";
-    if (name === null && tagName === "" && tag === "[object Object]" && getPrototypeOf(value) !== null) prefix = "Object <" + describeBareChain(getPrototypeOf(value)) + "> ";
+    if (name === null && getPrototypeOf(value) !== null && slotKind(value) === "[object Object]") prefix = chainName(value) + " <" + describeBareChain(getPrototypeOf(value)) + "> ";
     if (reported === "[object Arguments]" && name === "Object") prefix = "[Arguments] ";
     else if (tagName !== "" && tagName !== name) prefix = namesClass(name, tagName) ? tagName + " " : prefix + "[" + tagName + "] ";
     else if (name === "Object") prefix = "";
