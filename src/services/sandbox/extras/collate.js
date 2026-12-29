@@ -252,20 +252,24 @@
       }
       // A search tells the Arabic tatweel apart as an accent, where a sort passes over it.
       const tatweel = search && prefix === 0x640;
-      if ((prefix < 0x20 || prefix > 0x7e) && !tatweel && builtins.test(IGNORABLE, letter)) continue;
+      if ((prefix < 0x20 || prefix > 0x7e) && !tatweel && builtins.test(IGNORABLE, letter)) {
+        // A mark written after it does not make another letter of the one before it.
+        if (last) last.apart = true;
+        continue;
+      }
       const variantHere = pendingVariant;
       pendingVariant = 0;
 
       if (tatweel || (builtins.codePointAt(letter, 0) >= 0x300 && builtins.test(MARK, letter))) {
         if (shifted) continue;
         // A dotted capital I of Turkish or Azerbaijani is an I with a dot, and is the letter i.
-        if (last && last.capital && builtins.codePointAt(letter, 0) === 0x307) {
+        if (last && last.capital && !last.apart && builtins.codePointAt(letter, 0) === 0x307) {
           last.weight = alphabetWeight(order, "i");
           last.capital = false;
           continue;
         }
         // In search, an umlaut on a, o or u is the letter e after it, marked as an accent.
-        if (umlauts && builtins.codePointAt(letter, 0) === 0x308 && last && last.marks.length === 0 && (last.weight === weightOf("a") || last.weight === weightOf("o") || last.weight === weightOf("u"))) {
+        if (umlauts && builtins.codePointAt(letter, 0) === 0x308 && last && !last.apart && last.marks.length === 0 && (last.weight === weightOf("a") || last.weight === weightOf("o") || last.weight === weightOf("u"))) {
           builtins.push(list, { weight: weightOf("e"), marks: [1], upper: last.upper, variant: 0, capital: false });
           continue;
         }

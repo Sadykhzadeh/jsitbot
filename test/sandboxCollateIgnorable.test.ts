@@ -42,3 +42,10 @@ test("a search tells the Arabic tatweel apart as an accent, and a sort passes ov
 
   expect(result).toEqual(["0,1",0,"0,1",0,"0,1",0,"0,1",-1,"0,1",0,"-1,-1",-1,"0,1",0,"0,1",0,"0,1",0,"0,1",0,"0,1",-1,"0,1",0,"-1,-1",-1,"0,1",0,"0,1",0,"0,1",0,"0,1",0,"0,1",-1,"0,1",0,"-1,-1",-1,"0,1",0]);
 }, 30_000);
+
+// The expected values are what Node 26.13 returns for the same program.
+test("an ignored character between a letter and a mark keeps them apart where the pair counts as another letter", async () => {
+  const result = await run("const out = [];\nfor (const g of [\"\\u00ad\", \"\\u200d\", \"\\u0001\"]) {\n  for (const l of [\"tr\", \"az\"]) out.push([\"i\", \"\\u0130\", \"\\u0131\"].map((w) => (\"I\" + g + \"\\u0307\").localeCompare(w, l)).join());\n  for (const c of [\"a\", \"o\", \"u\"]) out.push((c + g + \"\\u0308\").localeCompare((c + \"\\u0308\").normalize(), \"de\", { usage: \"search\" }));\n}\nreturn JSON.stringify(out);\n");
+
+  expect(result).toEqual(["-1,-1,1","-1,-1,1",-1,-1,-1,"-1,-1,1","-1,-1,1",-1,-1,-1,"-1,-1,1","-1,-1,1",-1,-1,-1]);
+}, 30_000);
