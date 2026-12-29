@@ -102,6 +102,8 @@
 
   // What ignorePunctuation leaves out: white space and punctuation, as Node has it, and not symbols.
   const SHIFTED = /[\t-\r\x85\p{Z}\p{P}]/u;
+  // The marks of other scripts that only tell accents apart, which go with what they follow.
+  const SHIFTED_MARK = /[\u0483-\u0487\u05b0-\u05bc\u05bf\u05c1-\u05c2\u05c7\u064b-\u065f\u0670\u0711\u0730-\u073f\u0741-\u0742\u0745-\u0746\u07eb-\u07f3\u07fd\u0818-\u0819\u081c-\u0823\u0825-\u0827\u0829-\u082d\u0859-\u085b\u0897\u089e-\u089f\u08e3-\u08e9\u08f0-\u08f2\u08f4-\u0903\u093c\u0953-\u0954\u0981-\u0983\u09bc\u09fe\u0a01-\u0a03\u0a3c\u0a70-\u0a71\u0a81-\u0a83\u0abc\u0afa-\u0aff\u0b01-\u0b03\u0b3c\u0b55\u0b82\u0c00-\u0c04\u0c3c\u0c81-\u0c83\u0cbc\u0cf3\u0d00-\u0d03\u0d81-\u0d83\u0e47-\u0e4e\u0ec8-\u0ece\u0f39\u0f7e-\u0f7f\u0f82-\u0f83\u1036-\u1038\u135d-\u135f\u17c6-\u17d1\u17dd\u1939-\u193b\u1a74-\u1a7c\u1b00-\u1b04\u1b34\u1b80-\u1b82\u1be6\u1c37\u1ced\u2cef-\u2cf1\u302a-\u302f\u3099-\u309a\ua66f\ua67c-\ua67d\ua6f0-\ua6f1\ua80b\ua880-\ua881\ua8c5\ua92b-\ua92d\ua980-\ua983\ua9b3\uaabf\uaac1\uabec\ufb1e\u{101fd}\u{10a0d}-\u{10a0f}\u{10a38}-\u{10a3a}\u{10ae5}-\u{10ae6}\u{10d24}-\u{10d27}\u{10d6a}-\u{10d6d}\u{10eab}-\u{10eac}\u{10efa}\u{10efc}\u{10f46}-\u{10f50}\u{10f82}-\u{10f85}\u{11000}-\u{11002}\u{11080}-\u{11082}\u{110ba}\u{11100}-\u{11102}\u{11173}\u{11180}-\u{11182}\u{111c9}-\u{111cc}\u{111cf}\u{11234}\u{11236}-\u{11237}\u{1123e}\u{112df}\u{112e9}\u{11300}-\u{11303}\u{1133b}-\u{1133c}\u{113ca}\u{113cc}-\u{113cd}\u{113d2}\u{11443}-\u{11446}\u{1145e}\u{114bf}-\u{114c1}\u{114c3}\u{115bc}-\u{115be}\u{115c0}\u{1163d}-\u{1163e}\u{11640}\u{116ab}-\u{116ac}\u{116b7}\u{11837}-\u{11838}\u{1183a}\u{1193b}-\u{1193c}\u{11943}\u{119de}-\u{119df}\u{11a33}\u{11a35}-\u{11a39}\u{11a96}-\u{11a98}\u{11c3c}-\u{11c3e}\u{11cb5}-\u{11cb6}\u{11d40}-\u{11d43}\u{11d95}-\u{11d96}\u{11f00}-\u{11f01}\u{11f03}\u{11f5a}\u{1612d}\u{16af0}-\u{16af4}\u{16b30}-\u{16b36}\u{16ff0}-\u{16ff1}\u{1bc9d}-\u{1bc9e}\u{1e130}-\u{1e136}\u{1e2ae}\u{1e2ec}-\u{1e2ef}\u{1e4ec}-\u{1e4ef}\u{1e5ee}-\u{1e5ef}\u{1e944}-\u{1e94a}]/u;
 
   function weight(letter) {
     const code = builtins.codePointAt(letter, 0);
@@ -270,6 +272,7 @@
         continue;
       }
 
+      if (shifted && builtins.test(SHIFTED_MARK, letter)) continue;
       shifted = ignorePunctuation && builtins.test(SHIFTED, letter);
       if (shifted) continue;
 

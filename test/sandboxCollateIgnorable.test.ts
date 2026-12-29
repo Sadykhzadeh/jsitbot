@@ -28,3 +28,10 @@ test("a mark with no letter before it decides only between strings that are othe
 
   expect(result).toEqual([["","́","̈"," "," ́","-","1","́1","a","A","á","́a","́A","b","́b","z"],["","́","̈"," "," ́","-","1","́1","a","A","á","́a","́A","b","́b","z"],["","́","̈"," "," ́","-","1","́1","a","A","á","́a","́A","b","́b","z"],["0,1,0,1","0,1,0,1","-1,-1,-1,-1","0,1,0,1","1,1,1,1"]]);
 }, 30_000);
+
+// The expected values are what Node 26.13 returns for the same program.
+test("ignorePunctuation leaves out the marks of other scripts that follow a space or punctuation", async () => {
+  const result = await run("const out = [];\nfor (const m of [\"\\u05b0\", \"\\u064e\", \"\\u093c\", \"\\u0e47\", \"\\u3099\", \"\\u0903\"]) {\n  for (const [a, b] of [[\"a-\" + m + \"b\", \"ab\"], [\"a \" + m, \"a\"], [m, \"\"]]) out.push(a.localeCompare(b, \"en\", { ignorePunctuation: true }));\n}\nout.push(\"a \\u093e\".localeCompare(\"a\", \"en\", { ignorePunctuation: true }));\nreturn JSON.stringify(out);\n");
+
+  expect(result).toEqual([0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,1]);
+}, 30_000);
