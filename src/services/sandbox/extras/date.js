@@ -238,11 +238,23 @@
   function checkLocales(locales) {
     if (typeof locales === "string" && checkedTags[locales] === true) return locales;
     if (locales === null) throw new builtins.TypeError("Cannot convert undefined or null to object");
-    // Anything but a string, an array or an Intl.Locale is read as an array-like that holds no tags, which Node ignores.
-    const tags = builtins.isArray(locales) ? locales : typeof locales === "string" || locales === undefined || (typeof locales === "object" && locales.baseName !== undefined) ? [locales] : [];
-    if (tags.length === 0 && !builtins.isArray(locales)) return undefined;
+    // A string or an Intl.Locale is one tag. Anything else is read as a list, as Node reads it: what
+    // has no length holds no tags, and an item that is neither a string nor an object is refused.
+    const single = typeof locales === "string" || locales === undefined || (typeof locales === "object" && locales.baseName !== undefined);
+    const list = single ? [locales] : builtins.object(locales);
+    const length = builtins.number(list.length) || 0;
+    if (length <= 0 && !builtins.isArray(locales)) return undefined;
+    const tags = [];
+    for (let i = 0; i < length; i++) {
+      if (!(i in list)) continue;
+      const item = list[i];
+      if (single && item === undefined) continue;
+      if (!single && (item === null || (typeof item !== "string" && typeof item !== "object" && typeof item !== "function"))) {
+        throw new builtins.TypeError("Language ID should be string or object.");
+      }
+      builtins.push(tags, item);
+    }
     for (let i = 0; i < tags.length; i++) {
-      if (tags[i] === undefined) continue;
       const tag = builtins.string(tags[i]);
       const singletons = builtins.filter(builtins.split(builtins.split(builtins.toLowerCase(tag), "-x-")[0], "-"), (subtag) => subtag.length === 1);
       if (!builtins.test(LANGUAGE_TAG, tag) || builtins.some(singletons, (subtag, at) => builtins.indexOfIn(singletons, subtag) !== at)) {
@@ -250,7 +262,7 @@
       }
     }
     if (typeof locales === "string") rememberTag(checkedTags, locales, true);
-    return locales;
+    return single ? locales : tags;
   }
 
   function rememberTag(table, tag, value) {
