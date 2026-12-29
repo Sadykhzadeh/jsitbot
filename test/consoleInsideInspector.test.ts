@@ -45,3 +45,14 @@ test("the value around it is laid out as if nothing had been logged, also after 
     "{\n  a: { b: { c: { d: {} } } }\n}",
   ]);
 });
+
+// Node 26.13 prints these two lines.
+test("a line logged inside an inspector calls the inspectors of its own values", async () => {
+  const result = await sandbox.execute(`
+    const custom = Symbol.for("nodejs.util.inspect.custom");
+    const inner = { [custom]() { return "INNER" } };
+    console.log({ [custom]() { console.log({ inner }); return "OUTER" } });
+  `);
+
+  expect(result.logs).toEqual(["{ inner: INNER }", "OUTER"]);
+}, 30_000);

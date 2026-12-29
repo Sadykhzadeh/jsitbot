@@ -2218,7 +2218,7 @@
   // Runs `run` with the options of console.log, whatever those in use are.
   function apart(run) {
     if (printing === 0) return run();
-    return withOptions(undefined, false, function () {
+    return withOptions(undefined, true, function () {
       quoteStrings = false;
       return run();
     });
