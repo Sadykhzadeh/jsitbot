@@ -26,6 +26,8 @@
   let customInspect = true;
   // Whether %o is being written, which Node tells a custom inspector as showProxy.
   let inPercentO = false;
+  // The options object given to console.dir or to the inspect of a custom inspector.
+  let userOptions;
   // Whether console.dir groups the digits of numbers with underscores.
   let separateDigits = false;
   // Whether console.dir runs getters: true for all, "get" or "set" for those without or with a setter.
@@ -1772,6 +1774,7 @@
       maxArrayLength: maxEntries, maxStringLength: maxStringLength < 0 ? 10000 : maxStringLength, breakLength: lineWidth, compact: compactLevel,
       sorted: sortComparator !== undefined ? sortComparator : sortOutput, getters: runGetters, numericSeparator: separateDigits,
     };
+    addUserOptions(options);
     // Formats on its own, from the margin, with the options asked for.
     const inspectValue = function inspect(item, asked) {
       return withOptions(asked, true, function () {
@@ -1799,6 +1802,19 @@
     if (result === value) return undefined;
     if (typeof result === "string") return result.split("\n").join("\n" + spaces(depth));
     return format(result, depth, state);
+  }
+
+  // Node hands on what console.dir or inspect was given as soon as one key of it is not an option of
+  // inspect's own: all of it then, as it was written.
+  function addUserOptions(options) {
+    if (userOptions === undefined) return;
+    try {
+      const keys = getKeys(userOptions);
+      let unknown = false;
+      for (let i = 0; i < keys.length; i++) unknown = unknown || !hasOwn(options, keys[i]);
+      if (!unknown) return;
+      for (let i = 0; i < keys.length; i++) options[keys[i]] = userOptions[keys[i]];
+    } catch (ignored) {}
   }
 
   // The one entry point for turning any value into text. state.left is the
@@ -2431,6 +2447,8 @@
     const comparatorBefore = sortComparator;
     const percentBefore = inPercentO;
     inPercentO = false;
+    const userBefore = userOptions;
+    userOptions = typeof options === "object" && options !== null ? options : undefined;
     maxEntries = entries;
     lineWidth = width;
     compactLevel = compact;
@@ -2460,6 +2478,7 @@
       sortOutput = sortedBefore;
       sortComparator = comparatorBefore;
       inPercentO = percentBefore;
+      userOptions = userBefore;
       sortRefusal = undefined;
     }
   }
