@@ -132,6 +132,21 @@
     return undefined;
   }
 
+  function composedLetter(nordic, lower, mark) {
+    const composed = builtins.normalize(lower + mark, "NFC");
+    return composed.length === 1 ? nordicLetter(nordic, composed) : undefined;
+  }
+
+  // Whether the mark at `at` is of a higher class than every mark between it and its letter at `from`,
+  // which is when decomposition would put it behind each of them.
+  function passes(letters, from, at) {
+    for (let i = from + 1; i < at; i++) {
+      const swapped = "a" + letters[at] + letters[i];
+      if (builtins.normalize(swapped, "NFD") === swapped) return false;
+    }
+    return true;
+  }
+
   function nordicWeight(nordic, base) {
     const at = builtins.indexOf(nordic.last, base);
     return at === -1 ? weight(base) : LETTER_GROUP * GROUP + AFTER_Z + at;
@@ -272,8 +287,19 @@
         // The text is decomposed, so a letter with its mark is put together to be looked up.
         let tailored;
         if (next !== undefined && builtins.test(MARK, next)) {
-          const composed = builtins.normalize(lower + next, "NFC");
-          tailored = composed.length === 1 ? nordicLetter(nordic, composed) : undefined;
+          // The mark of the letter can sit behind marks of other classes, which decomposition puts first,
+          // as the circumflex of o does behind a dot below. It is moved next to its letter.
+          for (let j = i + 2; j < letters.length && builtins.test(MARK, letters[j]); j++) {
+            if (composedLetter(nordic, lower, letters[j]) === undefined) continue;
+            if (passes(letters, i, j)) {
+              const found = letters[j];
+              for (let k = j; k > i + 1; k--) letters[k] = letters[k - 1];
+              letters[i + 1] = found;
+            }
+            // Only the first such mark is looked at, so a long run of marks is gone through once.
+            break;
+          }
+          tailored = composedLetter(nordic, lower, letters[i + 1]);
           if (tailored !== undefined) i++;
         }
         if (tailored === undefined) tailored = nordicLetter(nordic, lower);

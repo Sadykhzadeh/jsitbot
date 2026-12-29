@@ -75,3 +75,9 @@ test("a fullwidth or mathematical letter is not part of a Nordic letter", async 
 
   expect(result).toEqual(["-1,-1,-1,-1,-1,-1,-1", "-1,-1,-1,-1,-1,-1,-1", "-1,-1,-1,-1,-1,-1,-1", "-1,-1,-1,-1,-1,-1,-1"]);
 }, 30_000);
+
+test("a Nordic letter is found when another mark sits between its letter and its mark", async () => {
+  const result = await run(`return JSON.stringify(["sv", "fi", "da", "nb"].map((l) => ["ộ", "ǫ\\u0308", "ơ\\u0308", "ọ\\u0308", "a\\u0323\\u030a", "ậ", "ặ", "a\\u0323\\u0301\\u030a"].map((w) => w.localeCompare("z", l)).join()));`);
+
+  expect(result).toEqual(["1,1,1,1,1,-1,-1,-1", "-1,1,1,1,1,-1,-1,-1", "-1,1,1,1,1,-1,-1,-1", "-1,1,1,1,1,-1,-1,-1"]);
+}, 30_000);
