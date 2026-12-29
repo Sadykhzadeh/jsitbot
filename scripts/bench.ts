@@ -100,7 +100,7 @@ function residentMb(pid: number): number | undefined {
 /**
  * Highest resident size a process has reached, in MB. On Linux it is read from
  * /proc, so the process must still be alive; elsewhere from the usage report
- * of an exited process, which counts kilobytes on Windows and bytes on the rest.
+ * of an exited process, which Bun gives in bytes.
  */
 function peakMb(process_: Bun.Subprocess): number {
   const fromProc = process.platform === "linux" ? procStatusMb(process_.pid, "VmHWM") : undefined;
@@ -109,7 +109,7 @@ function peakMb(process_: Bun.Subprocess): number {
   }
   const maxRss = process_.resourceUsage()?.maxRSS ?? 0;
 
-  return process.platform === "win32" ? maxRss / 1024 : maxRss / 1024 / 1024;
+  return maxRss / 1024 / 1024;
 }
 
 const cpuMs = (process: Bun.Subprocess) => Number(process.resourceUsage()?.cpuTime.total ?? 0n) / 1000;
