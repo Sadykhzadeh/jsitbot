@@ -627,3 +627,20 @@ describe("performance marks", () => {
     );
   });
 });
+
+describe("a timer as a disposable", () => {
+  test("Symbol.dispose clears it, as in Node", async () => {
+    const result = await sandbox.execute(`
+      {
+        using timeout = setTimeout(() => console.log("timeout"), 1);
+        using interval = setInterval(() => console.log("interval"), 1);
+        using immediate = setImmediate(() => console.log("immediate"));
+      }
+      setTimeout(() => console.log("kept"), 1)[Symbol.dispose].call({});
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      console.log("done");
+    `);
+
+    expect(result.logs).toEqual(["kept", "done"]);
+  });
+});

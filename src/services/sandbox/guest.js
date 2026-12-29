@@ -4060,6 +4060,12 @@
   }
   captured.symbolDispose = Symbol.dispose;
   captured.symbolAsyncDispose = Symbol.asyncDispose;
+  // A timer is disposable in Node: leaving a `using` block clears it.
+  for (const [handles, clear] of [[Timeout, clearTimeout], [Immediate, clearImmediate]]) {
+    const dispose = { [Symbol.dispose]() { clear(this); } }[Symbol.dispose];
+    Object.defineProperty(handles.prototype, Symbol.dispose, { value: dispose, writable: true, configurable: true, enumerable: false });
+    markBuiltIn(dispose, false);
+  }
 
   for (const [name, value] of [
     ["setTimeout", setTimeout],
