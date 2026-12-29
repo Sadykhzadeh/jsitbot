@@ -35,3 +35,10 @@ test("ignorePunctuation leaves out the marks of other scripts that follow a spac
 
   expect(result).toEqual([0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,1]);
 }, 30_000);
+
+// The expected values are what Node 26.13 returns for the same program.
+test("a search tells the Arabic tatweel apart as an accent, and a sort passes over it", async () => {
+  const result = await run("const out = [];\nfor (const l of [\"en\", \"de\", \"ru\"]) for (const [a, b] of [[\"\\u0640\", \"\"], [\"a\\u0640\", \"a\"], [\"a\\u0640b\", \"ab\"], [\"a\\u0640\", \"a\\u0301\"], [\"\\u0640a\", \"a\"], [\"a\\u0640\", \"b\"], [\"\\u0628\\u0640\\u0628\", \"\\u0628\\u0628\"]]) out.push([\"base\", \"accent\"].map((sensitivity) => a.localeCompare(b, l, { usage: \"search\", sensitivity })).join(), a.localeCompare(b, l));\nreturn JSON.stringify(out);\n");
+
+  expect(result).toEqual(["0,1",0,"0,1",0,"0,1",0,"0,1",-1,"0,1",0,"-1,-1",-1,"0,1",0,"0,1",0,"0,1",0,"0,1",0,"0,1",-1,"0,1",0,"-1,-1",-1,"0,1",0,"0,1",0,"0,1",0,"0,1",0,"0,1",-1,"0,1",0,"-1,-1",-1,"0,1",0]);
+}, 30_000);

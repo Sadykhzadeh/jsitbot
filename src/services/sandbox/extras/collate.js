@@ -233,7 +233,7 @@
     return pieces;
   }
 
-  function elements(text, numeric, ignorePunctuation, order, umlauts, nordic) {
+  function elements(text, numeric, ignorePunctuation, order, umlauts, nordic, search) {
     const weightOf = (letter) => (order === "" ? weight(letter) : alphabetWeight(order, letter));
     const afterTable = order === ORDER.az ? AFTER_LETTER_AZ : AFTER_LETTER;
     const list = [];
@@ -250,11 +250,13 @@
         pendingVariant = prefix - 0xfdd0 + 1;
         continue;
       }
-      if ((prefix < 0x20 || prefix > 0x7e) && builtins.test(IGNORABLE, letter)) continue;
+      // A search tells the Arabic tatweel apart as an accent, where a sort passes over it.
+      const tatweel = search && prefix === 0x640;
+      if ((prefix < 0x20 || prefix > 0x7e) && !tatweel && builtins.test(IGNORABLE, letter)) continue;
       const variantHere = pendingVariant;
       pendingVariant = 0;
 
-      if (builtins.codePointAt(letter, 0) >= 0x300 && builtins.test(MARK, letter)) {
+      if (tatweel || (builtins.codePointAt(letter, 0) >= 0x300 && builtins.test(MARK, letter))) {
         if (shifted) continue;
         // A dotted capital I of Turkish or Azerbaijani is an I with a dot, and is the letter i.
         if (last && last.capital && builtins.codePointAt(letter, 0) === 0x307) {
@@ -369,13 +371,13 @@
     const order = search && (language === "ru" || language === "uk") ? "" : ORDER[language] === undefined ? "" : ORDER[language];
     const umlauts = search && language === "de";
     const source = `${text}`;
-    if (source.length > KNOWN_LENGTH) return elements(source, numeric, ignorePunctuation, order, umlauts, nordic);
+    if (source.length > KNOWN_LENGTH) return elements(source, numeric, ignorePunctuation, order, umlauts, nordic, search);
 
     const key = FLAG_KEYS[(numeric ? 1 : 0) + (ignorePunctuation ? 2 : 0) + (search ? 4 : 0)] + language + "|" + source;
     let list = known.get(key);
     if (list === undefined) {
       if (known.size >= KNOWN_COUNT) known.clear();
-      list = elements(source, numeric, ignorePunctuation, order, umlauts, nordic);
+      list = elements(source, numeric, ignorePunctuation, order, umlauts, nordic, search);
       known.set(key, list);
     }
     return list;
