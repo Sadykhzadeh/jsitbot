@@ -264,8 +264,9 @@
   function alloc(size, fill, encoding) {
     checkSize(size);
     const out = asBuffer(new builtins.Uint8Array(size));
-    if (fill === undefined || size === 0) return out;
-    return out.fill(fill, 0, size, encoding);
+    // The buffer of a fractional size is shorter than the size, so the fill goes to its end.
+    if (fill === undefined || out.length === 0) return out;
+    return out.fill(fill, 0, out.length, encoding);
   }
 
   function concat(list, totalLength) {
@@ -547,12 +548,9 @@
 
   function checkByteLength(byteLength) {
     if (typeof byteLength !== "number") throw argumentError("byteLength", "must be of type number", byteLength);
-    if (!builtins.numberIsInteger(byteLength)) {
-      throw nodeError(builtins.RangeError, "ERR_OUT_OF_RANGE", 'The value of "byteLength" is out of range. It must be an integer. Received ' + byteLength);
-    }
-    if (byteLength < 1 || byteLength > 6) {
-      throw nodeError(builtins.RangeError, "ERR_OUT_OF_RANGE", 'The value of "byteLength" is out of range. It must be >= 1 and <= 6. Received ' + byteLength);
-    }
+    // Infinity counts as whole here, so it is refused by the limits, as in Node.
+    if (builtins.floor(byteLength) !== byteLength) throw outOfRange("byteLength", "an integer", byteLength);
+    if (byteLength < 1 || byteLength > 6) throw outOfRange("byteLength", ">= 1 and <= 6", byteLength);
   }
 
   // Floats and doubles, read and written through a DataView over the buffer.
@@ -1069,9 +1067,7 @@
   // The offset or length of write(), which must be a number in 0 to the length of the buffer.
   function checkWriteOffset(value, max, name) {
     if (typeof value !== "number") throw argumentError(name, "must be of type number", value);
-    if (builtins.floor(value) !== value) {
-      throw nodeError(builtins.RangeError, "ERR_OUT_OF_RANGE", 'The value of "' + name + '" is out of range. It must be an integer. Received ' + received(value));
-    }
+    if (!builtins.numberIsInteger(value)) throw outOfRange(name, "an integer", value);
     if (!(value >= 0 && value <= max)) {
       throw nodeError(
         builtins.RangeError,
