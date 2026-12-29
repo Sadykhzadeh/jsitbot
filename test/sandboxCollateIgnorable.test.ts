@@ -49,3 +49,10 @@ test("an ignored character between a letter and a mark keeps them apart where th
 
   expect(result).toEqual(["-1,-1,1","-1,-1,1",-1,-1,-1,"-1,-1,1","-1,-1,1",-1,-1,-1,"-1,-1,1","-1,-1,1",-1,-1,-1]);
 }, 30_000);
+
+// The expected values are what Node 26.13 returns for the same program.
+test("a Cyrillic short i written as two characters is the same letter as the one written as one", async () => {
+  const result = await run("const out = [];\nfor (const l of [\"en\", \"sv\", \"fi\", \"da\"]) for (const [a, b] of [[\"\\u0438\\u0306\", \"\\u0439\"], [\"\\u0418\\u0306\", \"\\u0419\"], [\"\\u0438\\u0306\", \"\\u0438\\u044f\"], [\"\\u043c\\u043e\\u0438\\u0306\", \"\\u043c\\u043e\\u0439\"]]) out.push(a.localeCompare(b, l));\nreturn JSON.stringify(out);\n");
+
+  expect(result).toEqual([0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0]);
+}, 30_000);

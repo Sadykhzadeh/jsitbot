@@ -201,7 +201,9 @@
 
   // The pieces of text in the root order: decomposed, except that й is a letter of its own in Cyrillic.
   function rootPieces(text) {
-    const source = expandCompatibility(text);
+    let source = expandCompatibility(text);
+    // The short i written as two characters is the same letter.
+    if (builtins.indexOf(source, "\u0306") !== -1) source = builtins.replace(builtins.replace(source, /\u0438\u0306/g, "\u0439"), /\u0418\u0306/g, "\u0419");
     if (builtins.indexOf(source, "\u0439") === -1 && builtins.indexOf(source, "\u0419") === -1) return builtins.characters(builtins.normalize(source, "NFD"));
     const pieces = [];
     const chars = builtins.characters(source);
