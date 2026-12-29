@@ -25,11 +25,11 @@ Run your own instance (see the README) and attack that. Do not run exploits, flo
 
 - CPU: loops, unbounded recursion, catastrophic regular expressions, huge joins and repeats, BigInt towers, comparators that loop or throw, deep stringify, generators, proxies and getters that call themselves, and loops inside printing.
 - Memory: doubling arrays, strings and typed arrays, huge maps and buffers, closures that keep data alive, and WebAssembly, which the guest does not have.
-- Output: a million lines, a 10 MB string, escape sequences, markup, lone surrogates, NUL bytes, errors whose parts throw, and the MarkdownV2 of every message the bot sends for them.
+- Output: a million lines, a 10 MB string, escape sequences, markup, lone surrogates, NUL bytes, errors whose parts throw, and the MarkdownV2 of the messages the bot sends for hostile output, with a seeded fuzz of the formatter over 20,000 made-up executions.
 - Escapes: the constructor and Function routes to the global object, eval, dynamic import and require, `Atomics.wait`, `Error.prepareStackTrace`, and changes to built-ins that must not reach the next run.
 - Protocol: code at and one character over the length limit, whitespace and comment-only messages, bursts of edits, fifty users at once, a flood from one user, inline queries with hostile text, and commands in odd places.
 
-It does not cover: input that is generated rather than written down (there is no fuzzing), the real Telegram API (the suite uses fakes), the behaviour of Bun, QuickJS or the Emscripten build beyond the cases listed, memory exhaustion of the machine beyond the 64 MB cap, timing side channels, or load beyond fifty users. The cases that end at the time limit run with the production one; the others get a longer clock, so that they come out the same on a machine that is busy with other work. No one outside this project has reviewed the suite or the cases.
+It does not cover: programs that are generated rather than written down (the fuzz covers the formatter and runs no code), the real Telegram API (the suite uses fakes), the behaviour of Bun, QuickJS or the Emscripten build beyond the cases listed, memory exhaustion of the machine beyond the 64 MB cap, timing side channels, or load beyond fifty users. The cases that end at the time limit run with the production one; the others get a longer clock, so that they come out the same on a machine that is busy with other work. No one outside this project has reviewed the suite or the cases.
 
 ## In scope
 
