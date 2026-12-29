@@ -72,7 +72,7 @@
   let MARK = /[\u0300-\u036f\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f]/;
   // What may need collatescripts.js: the scripts and marks from Cyrillic's combining ones on, without
   // the punctuation, the symbols and the emoji that Latin text has too.
-  const OTHER_SCRIPTS = /[\u0483-\u1cff\u2cef-\u2dff\u302a-\u30ff\ua66f-\uabff\ufb1e-\ufdff\ufe70-\ufeff\uff9e\uff9f\ud800-\ud83a]/;
+  const OTHER_SCRIPTS = /[\u0483-\u1cff\u2cef-\u2dff\u302a-\u30ff\ua66f-\uabff\ufb1d-\ufdff\ufe70-\ufeff\uff9e\uff9f\ud800-\ud83a]/;
   let scripts;
   const LETTER = later("^\\p{L}$");
   const NUMBER = later("^\\p{N}$");

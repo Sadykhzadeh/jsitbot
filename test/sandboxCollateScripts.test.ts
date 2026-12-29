@@ -46,3 +46,13 @@ test("a case put first decides between a small and a full kana, and marks of one
 
   expect(result).toEqual([-1, 1, -1, -1]);
 }, 30_000);
+
+// U+FB1D is a yod with a hiriq written as one character, just below the rest of its block.
+test("a text whose only Hebrew is the one-character yod with hiriq has its point as an accent", async () => {
+  const result = await run(`return JSON.stringify([
+    "\\uFB1Db".localeCompare("\\uFB1Da\\u05D0"),
+    "\\uFB1D".localeCompare("\\u05D9", undefined, { sensitivity: "base" }),
+  ]);`);
+
+  expect(result).toEqual([1, 0]);
+}, 30_000);
