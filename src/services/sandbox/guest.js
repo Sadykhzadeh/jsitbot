@@ -1929,6 +1929,20 @@
     return errorText(error, state);
   }
 
+  // Node shows what nothing caught five levels deep, and calls no custom inspector for it.
+  function asUncaught(run) {
+    const depthBefore = depthLimit;
+    const customBefore = customInspect;
+    depthLimit = 5;
+    customInspect = false;
+    try {
+      return run();
+    } finally {
+      depthLimit = depthBefore;
+      customInspect = customBefore;
+    }
+  }
+
   function packError(error) {
     let text;
     let where = "0";
@@ -1936,11 +1950,11 @@
 
     if (isErrorLike(error)) {
       const state = { left: maxResultLength, room: maxResultLength / 10, cut: false, stack: [] };
-      text = bound(uncaughtText(error, state), maxResultLength, state);
+      text = bound(asUncaught(() => uncaughtText(error, state)), maxResultLength, state);
       cutShort = state.cut;
       where = whereOf(error);
     } else {
-      const rendered = render(error, maxResultLength, false);
+      const rendered = asUncaught(() => render(error, maxResultLength, false));
       text = "Uncaught " + rendered.text;
       cutShort = rendered.cut;
     }
@@ -2719,7 +2733,7 @@
   // An error in a callback that runs as a job is not the run's result, since by
   // then the code has moved on; it is logged the way a browser logs it.
   function uncaught(error) {
-    write("Uncaught " + (isErrorLike(error) ? uncaughtText(error, { left: maxLogLength, room: maxLogLength / 10, cut: false, stack: [] }) : render(error, maxLogLength, false).text));
+    write("Uncaught " + asUncaught(() => (isErrorLike(error) ? uncaughtText(error, { left: maxLogLength, room: maxLogLength / 10, cut: false, stack: [] }) : render(error, maxLogLength, false).text)));
   }
 
   function queueMicrotask(callback) {
