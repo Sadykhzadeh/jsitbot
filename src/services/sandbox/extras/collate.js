@@ -44,9 +44,9 @@
   const STROKE_BASE = 0x110000;
   // Marks and compatibility characters are kept apart in the text by noncharacters.
   // The kind of a compatibility form, which sorts fullwidth, then circled, then the rest: the prefixes
-  // are \ufdf0 for fullwidth, \ufdf1 for circled and \ufdf2 for the rest.
-  const VARIANT_PREFIX = "\ufdf0";
-  const VARIANT_PREFIXES = "\ufdf0\ufdf1\ufdf2";
+  // are \ufdd0 for fullwidth, \ufdd1 for circled and \ufdd2 for the rest.
+  const VARIANT_PREFIX = "\ufdd0";
+  const VARIANT_PREFIXES = "\ufdd0\ufdd1\ufdd2";
   // The variant of a compatibility form, lower and upper: fullwidth, then circled, then the rest, as node
   // orders them, with the upper case of each kind after the lower case of the kinds before it.
   const VARIANT_RANK = [[2, 4], [3, 5], [6, 7]];
@@ -178,7 +178,7 @@
       const expansion = builtins.normalize(chars[i], "NFKD");
       if (expansion !== chars[i] && builtins.test(COMPATIBLE, expansion)) {
         const code = builtins.codePointAt(chars[i], 0);
-        const kind = code >= 0xff01 && code <= 0xff5e ? VARIANT_PREFIX : code >= 0x2460 && code <= 0x24ff ? "\ufdf1" : "\ufdf2";
+        const kind = code >= 0xff01 && code <= 0xff5e ? VARIANT_PREFIX : code >= 0x2460 && code <= 0x24ff ? "\ufdd1" : "\ufdd2";
         const parts = builtins.characters(expansion);
         for (let j = 0; j < parts.length; j++) out += kind + parts[j];
       } else {
@@ -233,8 +233,8 @@
       const letter = letters[i];
       const last = list[list.length - 1];
       const prefix = builtins.codePointAt(letter, 0);
-      if (prefix >= 0xfdf0 && prefix <= 0xfdf2) {
-        pendingVariant = prefix - 0xfdf0 + 1;
+      if (prefix >= 0xfdd0 && prefix <= 0xfdd2) {
+        pendingVariant = prefix - 0xfdd0 + 1;
         continue;
       }
       const variantHere = pendingVariant;

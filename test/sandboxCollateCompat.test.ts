@@ -19,3 +19,10 @@ describe("English collation of compatibility characters, checked against node 24
     expect(result.ok ? JSON.parse(result.result) : result.error).toEqual([["ａ","a",0,0,1],["Ｂ","b",0,0,1],["①","1",0,0,1],["²","2",0,0,1],["½","12",-1,-1,-1],["¼","1",1,1,1],["ⓐ","a",0,0,1],["ª","a",0,0,1],["¾","3",1,1,1]]);
   });
 });
+
+// Node 26.13 gives these: the Arabic ligatures U+FDF0 to U+FDF2 are letters.
+test("sorts the Arabic ligatures U+FDF0 to U+FDF2 as letters instead of dropping them", async () => {
+  const result = await sandbox.execute(`return JSON.stringify([["\\ufdf2", ""], ["\\ufdf2", "a"], ["\\ufdf0a", "a"], ["\\ufdf1\\u0627", "\\u0627"], ["a\\ufdf2b", "ab"]].map(([a, b]) => a.localeCompare(b)));`);
+
+  expect(result.ok ? JSON.parse(result.result) : result.error).toEqual([1, 1, 1, 1, 1]);
+});
