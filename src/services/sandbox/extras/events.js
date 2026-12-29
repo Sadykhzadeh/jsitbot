@@ -457,7 +457,9 @@
       }
       checkListener(callback);
       if (callback === null || callback === undefined) return;
-      removeListener(this, toText(type), callback, normalize(options).capture);
+      // Unlike adding, removing takes a capture listener only for true itself.
+      const capture = typeof options === "boolean" ? options : isObject(options) && options.capture === true;
+      removeListener(this, toText(type), callback, capture);
     }
 
     dispatchEvent(event) {

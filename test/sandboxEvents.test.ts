@@ -521,4 +521,17 @@ describe("listener options that are not a plain object", () => {
 
     expect(result.logs).toEqual(["1", "1"]);
   }, 30_000);
+
+  test("removing takes a capture listener only for true or a capture that is true", async () => {
+    const result = await sandbox.execute(`
+      const left = (options) => {
+        const t = new EventTarget(); let n = 0; const h = () => n++;
+        t.addEventListener('a', h); t.removeEventListener('a', h, options); t.dispatchEvent(new Event('a'));
+        return n;
+      };
+      console.log(left(1), left('x'), left(Symbol()), left({ capture: 'x' }), left(true), left({ capture: true }));
+    `);
+
+    expect(result.logs).toEqual(["0 0 0 0 1 1"]);
+  }, 30_000);
 });
