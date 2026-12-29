@@ -14,16 +14,7 @@
   }
 
   function argumentError(name, expected, value) {
-    let received;
-    if (value === undefined || value === null) {
-      received = "Received " + value;
-    } else if (typeof value === "object" || typeof value === "function") {
-      received = "Received an instance of " + (value.constructor && value.constructor.name ? value.constructor.name : "Object");
-    } else if (typeof value === "string") {
-      received = "Received type string ('" + (value.length > 25 ? builtins.slice(value, 0, 25) + "..." : value) + "')";
-    } else {
-      received = "Received type " + typeof value + " (" + (value === 0 && 1 / value < 0 ? "-0" : builtins.string(value)) + ")";
-    }
+    const received = "Received " + host.receivedText(value);
     return nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", 'The "' + name + '" argument must be ' + expected + ". " + received);
   }
 

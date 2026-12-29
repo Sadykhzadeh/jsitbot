@@ -30,21 +30,7 @@
   }
 
   // What Node says about a value it refused, as in "Received type number (1)".
-  function describe(value) {
-    if (value === null) return "null";
-    if (value === undefined) return "undefined";
-    if (typeof value === "function") return "function " + value.name;
-    if (typeof value === "bigint") return "type bigint (" + builtins.string(value) + "n)";
-    if (typeof value === "object") {
-      const name = value.constructor && value.constructor.name;
-      return "an instance of " + (name ? name : "Object");
-    }
-    if (typeof value === "string") {
-      const shown = value.length > 25 ? builtins.slice(value, 0, 25) + "..." : value;
-      return "type string ('" + shown + "')";
-    }
-    return "type " + typeof value + " (" + (value === 0 && 1 / value < 0 ? "-0" : builtins.string(value)) + ")";
-  }
+  const describe = host.receivedText;
 
   function argumentError(name, expected, value) {
     return nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", 'The "' + name + '" argument ' + expected + ". Received " + describe(value));

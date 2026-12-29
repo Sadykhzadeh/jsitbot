@@ -2623,13 +2623,25 @@
 
   // The error Node throws for a callback that is not a function, with its message and code.
   function receivedText(value) {
-    let received;
-    if (value === undefined || value === null) received = toText(value);
-    else if (typeof value === "function") received = "function " + (value.name || "");
-    else if (typeof value === "object") received = constructorName(value) === null ? "[Object: null prototype] {}" : "an instance of " + constructorName(value);
-    else if (typeof value === "string") received = "type string ('" + (value.length > 25 ? stringSlice(value, 0, 25) + "..." : value) + "')";
-    else received = "type " + typeof value + " (" + (value === 0 && 1 / value < 0 ? "-0" : toText(value)) + (typeof value === "bigint" ? "n" : "") + ")";
-    return received;
+    if (value === undefined || value === null) return toText(value);
+    if (typeof value === "function") return "function " + (value.name || "");
+    if (typeof value === "string") {
+      const shown = value.length > 28 ? stringSlice(value, 0, 25) + "..." : value;
+      return "type string (" + (stringIndexOf(shown, "'") === -1 ? "'" + shown + "'" : toJson(shown)) + ")";
+    }
+    if (typeof value === "object") {
+      const name = value.constructor?.name;
+      if (name) return "an instance of " + toText(name);
+      // What is left is shown as inspect shows it with no depth at all.
+      const limit = depthLimit;
+      depthLimit = -1;
+      try {
+        return render(value, 1000, false).text;
+      } finally {
+        depthLimit = limit;
+      }
+    }
+    return "type " + typeof value + " (" + (value === 0 && 1 / value < 0 ? "-0" : toText(value)) + (typeof value === "bigint" ? "n" : "") + ")";
   }
   function callbackError(value) {
     const error = new NativeTypeError('The "callback" argument must be of type function. Received ' + receivedText(value));
@@ -3389,6 +3401,7 @@
       weakMapSet(clonedNames, error, name === undefined ? "Error" : stringSlice(toText(name), 0, 100));
     },
     nameInCopy: (error) => weakMapGet(clonedNames, error),
+    receivedText,
     extra: (module) => loaders[module](),
   };
 

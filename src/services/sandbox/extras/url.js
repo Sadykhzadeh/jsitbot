@@ -41,15 +41,7 @@
   }
 
   // What Node says about the value it refused, as in "Received type string ('x')".
-  function describe(value) {
-    if (value === undefined || value === null) return builtins.string(value);
-    if (typeof value === "object") {
-      const name = value.constructor && value.constructor.name;
-      return "an instance of " + (name ? name : "Object");
-    }
-    if (typeof value === "string") return "type string ('" + (value.length > 25 ? builtins.slice(value, 0, 25) + "..." : value) + "')";
-    return "type " + typeof value + " (" + (value === 0 && 1 / value < 0 ? "-0" : builtins.string(value)) + (typeof value === "bigint" ? "n" : "") + ")";
-  }
+  const describe = host.receivedText;
 
   function hex(code) {
     return "%" + (code < 16 ? "0" : "") + builtins.toUpperCase(builtins.numberToString(code, 16));

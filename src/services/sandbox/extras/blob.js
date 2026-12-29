@@ -14,17 +14,7 @@
     return error;
   }
 
-  function describe(value) {
-    if (value === null) return "null";
-    if (value === undefined) return "undefined";
-    if (typeof value === "function") return "function " + value.name;
-    if (typeof value === "object") {
-      const name = value.constructor && value.constructor.name;
-      return "an instance of " + (name ? name : "Object");
-    }
-    if (typeof value === "string") return "type string ('" + (value.length > 25 ? builtins.slice(value, 0, 25) + "..." : value) + "')";
-    return "type " + typeof value + " (" + (value === 0 && 1 / value < 0 ? "-0" : builtins.string(value)) + (typeof value === "bigint" ? "n" : "") + ")";
-  }
+  const describe = host.receivedText;
 
   // The text of a value, refusing a symbol as the language does.
   function textOf(value) {
