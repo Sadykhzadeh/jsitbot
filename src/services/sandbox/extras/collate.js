@@ -98,6 +98,9 @@
   // joiner and the variation selectors, as Node 26 has them. They still keep two letters apart.
   const IGNORABLE = /[\u0000-\u0008\u000e-\u001f\u007f-\u0084\u0086-\u009f\u00ad\u034f\u0488-\u0489\u0591-\u05af\u05bd\u05c4-\u05c5\u0600-\u0605\u0610-\u061a\u061c\u0640\u06d6-\u06dd\u06df-\u06e4\u06e7-\u06e8\u06ea-\u06ed\u070f\u0740\u0743-\u0744\u0747-\u074a\u07fa\u0890-\u0891\u0898-\u089d\u08ca-\u08e2\u08ea-\u08ef\u08f3\u0951-\u0952\u0f18-\u0f19\u0f35\u0f37\u0f3e-\u0f3f\u0f86-\u0f87\u0fc6\u17b4-\u17b5\u17d3\u180a-\u180f\u1a7f\u1b6b-\u1b73\u1cd0-\u1ce8\u1cf4\u1cf7-\u1cf9\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u206f\u2d7f\ua670-\ua672\ua8e0-\ua8f1\ufe00-\ufe0f\ufe21\ufe23-\ufe26\ufe28\ufe2a-\ufe2d\ufe2f\ufe73\ufeff\ufff9-\ufffb\u{102e0}\u{10efb}\u{10efd}-\u{10eff}\u{110bd}\u{110cd}\u{11366}-\u{1136c}\u{11370}-\u{11374}\u{113e1}-\u{113e2}\u{13430}-\u{13440}\u{13447}-\u{13455}\u{16fe4}\u{1bca0}-\u{1bca3}\u{1cf00}-\u{1cf2d}\u{1cf30}-\u{1cf46}\u{1d165}-\u{1d169}\u{1d16d}-\u{1d182}\u{1d185}-\u{1d18b}\u{1d1aa}-\u{1d1ad}\u{1d242}-\u{1d244}\u{1da00}-\u{1da36}\u{1da3b}-\u{1da6c}\u{1da75}\u{1da84}\u{1da9b}-\u{1da9f}\u{1daa1}-\u{1daaf}\u{1e8d0}-\u{1e8d6}\u{e0001}\u{e0020}-\u{e007f}\u{e0100}-\u{e01ef}]/u;
 
+  // What ignorePunctuation leaves out: white space and punctuation, as Node has it, and not symbols.
+  const SHIFTED = /[\t-\r\x85\p{Z}\p{P}]/u;
+
   function weight(letter) {
     const code = builtins.codePointAt(letter, 0);
     if ((code >= 97 && code <= 122) || (code >= 65 && code <= 90)) return LETTER_GROUP * GROUP + code;
@@ -232,6 +235,8 @@
     const list = [];
     const letters = order === "" ? rootPieces(`${text}`) : alphabetPieces(`${text}`, order);
     let pendingVariant = 0;
+    // A mark on a character that was left out is left out with it.
+    let shifted = false;
 
     for (let i = 0; i < letters.length; i++) {
       const letter = letters[i];
@@ -246,6 +251,7 @@
       pendingVariant = 0;
 
       if (builtins.codePointAt(letter, 0) >= 0x300 && builtins.test(MARK, letter)) {
+        if (shifted) continue;
         // A dotted capital I of Turkish or Azerbaijani is an I with a dot, and is the letter i.
         if (last && last.capital && builtins.codePointAt(letter, 0) === 0x307) {
           last.weight = alphabetWeight(order, "i");
@@ -261,6 +267,9 @@
         else builtins.push(list, { weight: 0, marks: [builtins.codePointAt(letter, 0)], upper: false });
         continue;
       }
+
+      shifted = ignorePunctuation && builtins.test(SHIFTED, letter);
+      if (shifted) continue;
 
       if (numeric && isDigit(letter)) {
         let end = i;
@@ -334,7 +343,6 @@
       }
 
       const element = { weight: primary, marks, upper, variant, capital: letter === "I" && builtins.indexOf(order, "ı") !== -1 };
-      if (ignorePunctuation && element.weight < DIGIT_GROUP * GROUP) continue;
       builtins.push(list, element);
     }
 

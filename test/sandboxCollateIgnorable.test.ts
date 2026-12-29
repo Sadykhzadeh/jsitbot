@@ -14,3 +14,10 @@ test("a comparison passes over the characters Node ignores, in every language", 
 
   expect(result).toEqual(["0000000000000000000","0000000000000000000","0000000000000000000","0000000000000000000","0000000000000000000","0000000000000000000","0000000000000000000","0000000000000000000","0000000000000000000","0000000000000000000","0000000000000000000","0000000000000000000","0000000000000000000","0000000000000000000","0000000000000000000","-1-1-1-1-1-1-1-1-1-1-1-1-1-1-1-1-1-1-1","-1-1-1-1-1-1-1-1-1-1-1-1-1-1-1-1-1-1-1","-1-1-1-1-1-1-1-1-1-1-1-1-1-1-1-1-1-1-1","0,0,0,0,0","-1,-1"]);
 }, 30_000);
+
+// The expected values are what Node 26.13 returns for the same program.
+test("ignorePunctuation leaves out spaces, punctuation and the marks on them, not symbols and emoji", async () => {
+  const result = await run("const out = [];\nfor (const c of [\"$\", \"+\", \"<\", \"=\", \"|\", \"~\", \"^\", \"`\", \"\u00a9\", \"\u2192\", \"\ud83d\ude00\", \"\u20ac\", \"-\", \"_\", \" \", \"!\", \"@\", \"#\", \"%\", \"&\", \"*\", \"\\\\\", \"\\t\", \"\\u00a0\", \"\u00ab\", \"\u00bf\", \"\u2014\", \"\u3002\"]) out.push((\"a\" + c + \"b\").localeCompare(\"ab\", \"en\", { ignorePunctuation: true }));\nfor (const [a, b] of [[\" \\u0301\", \"\"], [\"a-\\u0301b\", \"ab\"], [\"a \\u0301\", \"a\"], [\"a\\u0301-\", \"\u00e1\"], [\"\ud83d\ude00\", \"\"], [\"a+\", \"a-\"]]) out.push(a.localeCompare(b, \"en\", { ignorePunctuation: true }));\nreturn JSON.stringify(out);\n");
+
+  expect(result).toEqual([-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1]);
+}, 30_000);
