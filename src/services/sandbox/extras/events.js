@@ -427,13 +427,12 @@
       if (arguments.length < 2) {
         throw nodeError(builtins.TypeError, "ERR_MISSING_ARGS", 'The "type" and "listener" arguments must be specified');
       }
-      checkListener(callback);
-      if (callback === null || callback === undefined) return;
-
-      // A boolean is the capture flag and any object holds the options; Node refuses the rest.
+      // Node checks the options before the listener. A boolean is the capture flag and any object holds the options; Node refuses the rest.
       if (options !== undefined && typeof options !== "boolean" && options !== null && !isObject(options)) {
         throw nodeError(builtins.TypeError, "ERR_INVALID_ARG_TYPE", 'The "options" argument must be of type object. Received ' + describe(options));
       }
+      checkListener(callback);
+      if (callback === null || callback === undefined) return;
       const { capture, once, passive, signal } = normalize(options);
       if (signal !== undefined) {
         let aborted;

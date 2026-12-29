@@ -27,6 +27,7 @@ describe("event arguments, as Node words them", () => {
     ["new EventTarget().addEventListener('a', () => 1, { signal: null })", 'TypeError ERR_INVALID_ARG_TYPE The "options.signal" property must be an instance of AbortSignal. Received null'],
     ["new EventTarget().addEventListener('a', () => 1, { signal: 5 })", 'TypeError ERR_INVALID_ARG_TYPE The "options.signal" property must be an instance of AbortSignal. Received type number (5)'],
     ["new AbortSignal()", "TypeError ERR_ILLEGAL_CONSTRUCTOR Illegal constructor"],
+    ["new EventTarget().addEventListener('a', null, 1)", 'TypeError ERR_INVALID_ARG_TYPE The "options" argument must be of type object. Received type number (1)'],
     ["new Event('a', [])", 'TypeError ERR_INVALID_ARG_TYPE The "options" argument must be of type object. Received an instance of Array'],
     ["new CustomEvent('a', [])", 'TypeError ERR_INVALID_ARG_TYPE The "options" argument must be of type object. Received an instance of Array'],
     ["new EventTarget().addEventListener('a', () => 1, 'once')", `TypeError ERR_INVALID_ARG_TYPE The "options" argument must be of type object. Received type string ('once')`],
