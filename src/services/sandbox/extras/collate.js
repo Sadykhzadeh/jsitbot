@@ -426,6 +426,35 @@
     return list;
   }
 
+  // In a text of Latin and Cyrillic characters with no combining mark, each character has its elements
+  // whatever stands around it, so they are worked out once and put together. The rules that look at
+  // the neighbours of a letter, which are numeric, German search and the Danish and Norwegian aa, go
+  // the long way.
+  const ofCharacter = new builtins.SafeMap();
+  function elementsOf(source, numeric, ignorePunctuation, order, umlauts, nordic, search, language) {
+    if (numeric || umlauts) return elements(source, numeric, ignorePunctuation, order, umlauts, nordic, search);
+    const key = (ignorePunctuation ? "p" : "-") + (nordic === undefined ? order : language);
+    let table = ofCharacter.get(key);
+    if (table === undefined) {
+      table = { __proto__: null };
+      ofCharacter.set(key, table);
+    }
+    const list = [];
+    // A mark with no letter before it is not one of these characters.
+    list.before = NO_MARKS;
+    for (let i = 0; i < source.length; i++) {
+      const code = builtins.codePointAt(source, i);
+      // a or A with an a after it, under an accent or not, may be the letter aa.
+      const doubled = nordic !== undefined && nordic.aa !== undefined && (code === 0x61 || code === 0x41) && i + 1 < source.length
+        && builtins.indexOf("aA", builtins.normalize(builtins.fromCharCode(builtins.codePointAt(source, i + 1)), "NFD")[0]) !== -1;
+      if (doubled || (code >= 0x300 && (code < 0x400 || code > 0x47f))) return elements(source, numeric, ignorePunctuation, order, umlauts, nordic, search);
+      let own = table[code];
+      if (own === undefined) own = table[code] = elements(builtins.fromCharCode(code), numeric, ignorePunctuation, order, umlauts, nordic, search);
+      for (let j = 0; j < own.length; j++) builtins.push(list, own[j]);
+    }
+    return list;
+  }
+
   // A sort compares the same strings again and again, so the short ones are
   // taken apart once. The count and the length are capped to keep the guest's
   // memory small.
@@ -441,13 +470,13 @@
     const order = search && (language === "ru" || language === "uk") ? "" : ORDER[language] === undefined ? "" : ORDER[language];
     const umlauts = search && language === "de";
     const source = `${text}`;
-    if (source.length > KNOWN_LENGTH) return elements(source, numeric, ignorePunctuation, order, umlauts, nordic, search);
+    if (source.length > KNOWN_LENGTH) return elementsOf(source, numeric, ignorePunctuation, order, umlauts, nordic, search, language);
 
     const key = FLAG_KEYS[(numeric ? 1 : 0) + (ignorePunctuation ? 2 : 0) + (search ? 4 : 0)] + language + "|" + source;
     let list = known.get(key);
     if (list === undefined) {
       if (known.size >= KNOWN_COUNT) known.clear();
-      list = elements(source, numeric, ignorePunctuation, order, umlauts, nordic, search);
+      list = elementsOf(source, numeric, ignorePunctuation, order, umlauts, nordic, search, language);
       known.set(key, list);
     }
     return list;
