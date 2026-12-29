@@ -81,6 +81,8 @@
   // The weight after z, where the Nordic letters start.
   const AFTER_Z = 0x360;
 
+  // The weight of the marks a text starts with, which have no letter. No letter or space has it.
+  const NO_LETTER = -1;
   const GROUP = 0x200000;
   const WHITE_SPACE = 0;
   const PUNCTUATION_GROUP = 1;
@@ -264,7 +266,7 @@
           continue;
         }
         if (last) builtins.push(last.marks, builtins.codePointAt(letter, 0));
-        else builtins.push(list, { weight: 0, marks: [builtins.codePointAt(letter, 0)], upper: false });
+        else builtins.push(list, { weight: NO_LETTER, marks: [builtins.codePointAt(letter, 0)], upper: false });
         continue;
       }
 
@@ -547,19 +549,28 @@
     const a = parsed(`${this}`, numeric, ignorePunctuation, language, search);
     const b = parsed(`${that}`, numeric, ignorePunctuation, language, search);
 
-    for (let i = 0; i < a.length && i < b.length; i++) {
-      if (a[i].weight !== b[i].weight) return sign(a[i].weight - b[i].weight);
-      if (a[i].digits !== undefined && b[i].digits !== undefined) {
-        const order = compareDigits(a[i].digits, b[i].digits);
+    // Marks with no letter are not compared with the letters, only with the accents.
+    const fromA = a.length > 0 && a[0].weight === NO_LETTER ? 1 : 0;
+    const fromB = b.length > 0 && b[0].weight === NO_LETTER ? 1 : 0;
+    const length = a.length - fromA;
+    for (let i = 0; i < length && i < b.length - fromB; i++) {
+      const x = a[i + fromA];
+      const y = b[i + fromB];
+      if (x.weight !== y.weight) return sign(x.weight - y.weight);
+      if (x.digits !== undefined && y.digits !== undefined) {
+        const order = compareDigits(x.digits, y.digits);
         if (order !== 0) return order;
       }
     }
-    if (a.length !== b.length) return sign(a.length - b.length);
+    if (length !== b.length - fromB) return sign(length - (b.length - fromB));
     if (sensitivity === "base") return 0;
 
     if (sensitivity !== "case") {
-      for (let i = 0; i < a.length; i++) {
-        const order = compareMarks(a[i].marks, b[i].marks);
+      // The marks before the first letter come first among the accents.
+      const before = compareMarks(fromA === 1 ? a[0].marks : [], fromB === 1 ? b[0].marks : []);
+      if (before !== 0) return before;
+      for (let i = 0; i < length; i++) {
+        const order = compareMarks(a[i + fromA].marks, b[i + fromB].marks);
         if (order !== 0) return order;
       }
     }
@@ -569,13 +580,15 @@
     // forms, which are told apart among themselves only when both are of one case; the other compatibility
     // forms come after every case, and so does the Danish aa when neither case is put first.
     const caseOrdered = upperFirst || caseFirst === "lower";
-    for (let i = 0; i < a.length; i++) {
-      const variantA = sensitivity === "variant" ? a[i].variant || 0 : 0;
-      const variantB = sensitivity === "variant" ? b[i].variant || 0 : 0;
-      if (variantA >= VARIANT_RANK[2][0] || variantB >= VARIANT_RANK[2][0] || (!caseOrdered && (a[i].doubled || b[i].doubled))) {
+    for (let i = 0; i < length; i++) {
+      const x = a[i + fromA];
+      const y = b[i + fromB];
+      const variantA = sensitivity === "variant" ? x.variant || 0 : 0;
+      const variantB = sensitivity === "variant" ? y.variant || 0 : 0;
+      if (variantA >= VARIANT_RANK[2][0] || variantB >= VARIANT_RANK[2][0] || (!caseOrdered && (x.doubled || y.doubled))) {
         if (variantA !== variantB) return sign(variantA - variantB);
       }
-      if (a[i].upper !== b[i].upper) return a[i].upper < b[i].upper !== upperFirst ? -1 : 1;
+      if (x.upper !== y.upper) return x.upper < y.upper !== upperFirst ? -1 : 1;
       if (variantA !== variantB) return sign(variantA - variantB);
     }
     return 0;

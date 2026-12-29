@@ -21,3 +21,10 @@ test("ignorePunctuation leaves out spaces, punctuation and the marks on them, no
 
   expect(result).toEqual([-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1]);
 }, 30_000);
+
+// The expected values are what Node 26.13 returns for the same program.
+test("a mark with no letter before it decides only between strings that are otherwise the same", async () => {
+  const result = await run("const out = [];\nconst w = [\"z\", \"\\u0301b\", \"b\", \"\\u0301a\", \"a\\u0301\", \"a\", \"\\u0308\", \"\\u0301\", \" \\u0301\", \" \", \"\", \"1\", \"\\u03011\", \"-\", \"A\", \"\\u0301A\"];\nfor (const l of [\"en\", \"sv\", \"tr\"]) out.push(w.slice().sort(new Intl.Collator(l).compare).map((x) => x.normalize(\"NFD\")));\nout.push([[\"\\u0301a\", \"a\"], [\"\\u0301\", \"\"], [\"\\u0301\", \" \"], [\"\\u0301a\", \"a\\u0301\"], [\"\\u0301b\", \"a\"]].map(([a, b]) => [\"base\", \"accent\", \"case\", \"variant\"].map((sensitivity) => a.localeCompare(b, \"en\", { sensitivity })).join()));\nreturn JSON.stringify(out);\n");
+
+  expect(result).toEqual([["","́","̈"," "," ́","-","1","́1","a","A","á","́a","́A","b","́b","z"],["","́","̈"," "," ́","-","1","́1","a","A","á","́a","́A","b","́b","z"],["","́","̈"," "," ́","-","1","́1","a","A","á","́a","́A","b","́b","z"],["0,1,0,1","0,1,0,1","-1,-1,-1,-1","0,1,0,1","1,1,1,1"]]);
+}, 30_000);
