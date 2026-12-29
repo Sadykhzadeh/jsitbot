@@ -830,11 +830,13 @@
   // many as make the block roughly square, the numbers lined up on the right
   // and anything else on the left. Returns the rows, or the entries unchanged
   // when they are too uneven in length to be worth it.
-  function columnize(parts, indentation, numeric) {
+  // cutAt is how many items there are when the array was cut for want of room.
+  function columnize(parts, indentation, numeric, cutAt) {
     let count = parts.length;
-    // The "... n more items" entry is not part of the table, whether the array was cut by its length or for want of room.
-    const last = parts[count - 1];
-    if (count > maxEntries || (startsWith(last, "... ") && (endsWith(last, " more item") || endsWith(last, " more items")))) count--;
+    // The "... n more items" entry of an array cut by its length is not part of the table. After a cut
+    // for want of room, neither is that entry nor any property that follows it.
+    if (cutAt !== undefined) count = cutAt;
+    else if (count > maxEntries) count--;
 
     const lengths = [];
     let total = 0;
@@ -880,7 +882,7 @@
       row += numeric ? padStartTo(parts[to - 1], widths[to - 1 - from] - 2 + parts[to - 1].length - lengths[to - 1]) : parts[to - 1];
       rows[rows.length] = row;
     }
-    if (count < parts.length) rows[rows.length] = parts[count];
+    for (let i = count; i < parts.length; i++) rows[rows.length] = parts[i];
     return rows;
   }
 
@@ -919,14 +921,14 @@
     return out + " " + close;
   }
 
-  function layout(prefix, open, parts, close, depth, kind, numeric) {
+  function layout(prefix, open, parts, close, depth, kind, numeric, cutAt) {
     if (parts.length === 0) return prefix + open + close;
     if (sortOutput && kind !== ARRAY) sortEntries(parts);
     if (compactLevel === true) return layoutCompact(prefix, open, parts, close, depth, kind);
 
     const indentation = depth * 2;
     let rows = parts;
-    if (kind === ARRAY && parts.length > 6 && compactLevel >= 1) rows = columnize(parts, indentation, numeric);
+    if (kind === ARRAY && parts.length > 6 && compactLevel >= 1) rows = columnize(parts, indentation, numeric, cutAt);
 
     // Only an object that does not hold more than three levels of its own fits on one line.
     if (rows === parts && currentDepth - depth < compactLevel) {
@@ -1054,8 +1056,10 @@
       index = end;
     }
 
+    let cutAt;
     if (index < length) {
       state.cut = true;
+      if (parts.length < maxEntries) cutAt = parts.length;
       parts[parts.length] = more(length - index, "item", "items");
     }
     const items = parts.length;
@@ -1071,7 +1075,7 @@
       const value = descriptor !== undefined && hasOwn(descriptor, "value") ? descriptor.value : undefined;
       numeric = typeof value === "number" || typeof value === "bigint";
     }
-    return layout(reference(array, state) + subclassPrefix(array, "Array", length), "[", parts, "]", depth, ARRAY, numeric);
+    return layout(reference(array, state) + subclassPrefix(array, "Array", length), "[", parts, "]", depth, ARRAY, numeric, cutAt);
   }
 
   function formatTypedArray(array, name, depth, state) {
@@ -1083,8 +1087,10 @@
       parts[parts.length] = part;
       state.left -= part.length;
     }
+    let cutAt;
     if (length > parts.length) {
       state.cut = true;
+      if (parts.length < maxEntries) cutAt = parts.length;
       parts[parts.length] = more(length - parts.length, "item", "items");
     }
     // With %o the hidden fields come after the items, as Node lists them.
@@ -1114,7 +1120,7 @@
       numeric = typeof array[i] === "number" || typeof array[i] === "bigint";
     }
     const prefix = prefixFor(constructorName(array), tagOf(array) || name, name, "(" + length + ")");
-    return layout(reference(array, state) + prefix, "[", parts, "]", depth, ARRAY, numeric);
+    return layout(reference(array, state) + prefix, "[", parts, "]", depth, ARRAY, numeric, cutAt);
   }
 
   // Whether a buffer is a SharedArrayBuffer, which is told by its length getter
