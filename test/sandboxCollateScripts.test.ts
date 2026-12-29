@@ -56,3 +56,20 @@ test("a text whose only Hebrew is the one-character yod with hiriq has its point
 
   expect(result).toEqual([1, 0]);
 }, 30_000);
+
+test("a part first needed with the stack nearly full says the stack is full, and loads once there is room", async () => {
+  const result = await run(`"a".localeCompare("b");
+    const names = new Set();
+    let order;
+    const down = () => {
+      try { down(); } catch {}
+      if (order === undefined) {
+        try { order = ["\\u30ab", "\\u304c"].sort((a, b) => a.localeCompare(b, "sv", { usage: "sort" })); }
+        catch (error) { names.add(error.name + ": " + error.message); }
+      }
+    };
+    down();
+    return JSON.stringify([[...names], order]);`);
+
+  expect(result).toEqual([["RangeError: stack overflow"], ["カ", "が"]]);
+}, 30_000);

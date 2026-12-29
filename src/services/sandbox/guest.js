@@ -2982,8 +2982,16 @@
   const SHADOWED = ["Array", "Object", "Math", "Number", "BigInt", "String", "Symbol", "Boolean", "Map", "Set", "WeakMap", "WeakSet", "Promise", "Proxy", "Reflect", "JSON", "RegExp", "Date", "Error", "TypeError", "RangeError", "SyntaxError", "ReferenceError", "ArrayBuffer", "DataView", "Uint8Array", "Int8Array", "Uint16Array", "Int16Array", "Uint32Array", "Int32Array", "Float32Array", "Float64Array", "BigInt64Array", "BigUint64Array", "parseInt", "parseFloat", "isNaN", "isFinite"];
   const SHADOWED_NAMES = SHADOWED.join(",");
   const SHADOWED_VALUES = SHADOWED.map((name) => globalThis[name]);
+  const EngineInternalError = InternalError;
+  const syntaxErrorPrototype = SyntaxError.prototype;
   function evalExtra(name) {
-    return reflectApply(indirectEval("(function (" + SHADOWED_NAMES + ") { return (" + loadExtra(name) + "\n); })"), undefined, SHADOWED_VALUES);
+    try {
+      return reflectApply(indirectEval("(function (" + SHADOWED_NAMES + ") { return (" + loadExtra(name) + "\n); })"), undefined, SHADOWED_VALUES);
+    } catch (error) {
+      // With the stack nearly full the parser reports that as a fault of the source it was reading, which has none.
+      if (getPrototypeOf(error) === syntaxErrorPrototype) throw new EngineInternalError(STACK_OVERFLOW);
+      throw error;
+    }
   }
   const nativeDefineProperty = Object.defineProperty;
   const objectCreate = Object.create;
