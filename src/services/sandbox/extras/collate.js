@@ -79,7 +79,7 @@
   const ROOT_CYRILLIC = "абвгдђеєжзѕиіїйјклљмнњопрстћуфхцчџшщъыьэюя";
   const ORDER = { __proto__: null, az: "abcçdeəfgğhxıijkqlmnoöprsştuüvyz", tr: "abcçdeəfgğhıijklmnoöpqrsştuüvwxyz", ru: RUSSIAN, uk: UKRAINIAN, es: "abcdefghijklmnñopqrstuvwxyz" };
   // The weight after z, where the Nordic letters start.
-  const AFTER_Z = 0x7b;
+  const AFTER_Z = 0x360;
 
   const GROUP = 0x200000;
   const WHITE_SPACE = 0;

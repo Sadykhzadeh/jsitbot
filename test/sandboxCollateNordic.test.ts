@@ -57,3 +57,15 @@ test("Swedish, Finnish, Danish and Norwegian sort as Node sorts them", async () 
 
   expect(result.ok ? JSON.parse(result.result) : result.error).toEqual(expected);
 }, 60_000);
+
+async function run(code: string) {
+  const result = await new QuickJsSandboxService({ timeoutMs: 10_000 }).execute(code);
+
+  return result.ok ? JSON.parse(result.result) : result.error;
+}
+
+test("the letters of a Nordic language follow every letter of the Latin alphabet, and come before Greek", async () => {
+  const result = await run(`return JSON.stringify(["sv", "nb", "da"].map((l) => ["α", "ö", "å", "ʼ", "z", "æ", "ʒ", "ø"].sort(new Intl.Collator(l).compare).join(" ")));`);
+
+  expect(result).toEqual(["z ʒ ʼ å æ ö ø α", "z ʒ ʼ æ ø ö å α", "z ʒ ʼ æ ø ö å α"]);
+}, 30_000);
