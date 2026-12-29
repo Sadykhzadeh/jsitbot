@@ -7,8 +7,8 @@
 // type in a chat: white space, punctuation and symbols, then digits, then
 // letters, with the letters compared apart from their accents and case first.
 // Accents decide next and case last, small letters before capitals. The
-// locale is looked at for the letters that Swedish, Finnish, Danish and
-// Norwegian set after z, for the alphabet of Azerbaijani and of Turkish, where
+// locale is looked at for the rules of Swedish, Finnish, Danish and
+// Norwegian, for the alphabet of Azerbaijani and of Turkish, where
 // their own letters sit inside the order, and the rules of other languages are
 // not applied. The options numeric, sensitivity, caseFirst and ignorePunctuation
 // are honoured.
@@ -51,10 +51,22 @@
   // orders them, with the upper case of each kind after the lower case of the kinds before it.
   const VARIANT_RANK = [[2, 4], [3, 5], [6, 7]];
   const COMPATIBLE = /^[0-9A-Za-z\u2044]+$/;
-  // The letters a Nordic language sorts after z, in its order. The text has them
-  // replaced by noncharacters first, so that they are not taken apart into a
-  // letter and an accent; the upper case one of each pair is the odd code point.
-  const AFTER_Z = { __proto__: null, sv: "\u00e5\u00e4\u00f6", fi: "\u00e5\u00e4\u00f6", da: "\u00e6\u00f8\u00e5", nb: "\u00e6\u00f8\u00e5", no: "\u00e6\u00f8\u00e5" };
+  // What Swedish, Finnish, Danish and Norwegian change in the root order. The letters of
+  // `last` follow z, and each of `like` sorts as its letter with a secondary difference, in the
+  // order given. Thorn is a form of th where `thorn` is set, and aa a form of å: a secondary
+  // one in Norwegian, and below the accents and the case in Danish.
+  const NORWEGIAN = { last: "\u00e6\u00f8\u00e5", like: { "\u00e6": "\u00e4\u0119", "\u00f8": "\u00f6\u0151\u0153", y: "\u00fc\u0171" }, thorn: true, aa: "accent" };
+  const NORDIC = {
+    __proto__: null,
+    sv: { last: "\u00e5\u00e4\u00f6", like: { "\u00e4": "\u00e6\u0119", "\u00f6": "\u00f8\u0151\u0153\u00f4", y: "\u00fc\u0171" }, thorn: true },
+    fi: { last: "\u00e5\u00e4\u00f6", like: { "\u00e4": "\u00e6", "\u00f6": "\u00f8", y: "\u00fc", n: "\u014b", g: "\u01e5", t: "\u0167", z: "\u0292\u01ef" } },
+    da: { last: "\u00e6\u00f8\u00e5", like: { "\u00e6": "\u00e4", "\u00f8": "\u00f6\u0151", y: "\u00fc\u0171" }, thorn: true, aa: "variant" },
+    nb: NORWEGIAN,
+    nn: NORWEGIAN,
+    no: NORWEGIAN,
+  };
+  // The place of such a letter among the accents of the one it sorts as, after all the marks.
+  const AFTER_ACCENTS = 0x100000;
   // The alphabet of a language whose letters do not sit where the root order puts them. The letters
   // of Azerbaijani are in its own order, with x and ı between h and i, and the letters it has of its
   // own inside; Turkish has ı between h and i and the same letters inside as Azerbaijani. A letter
@@ -66,8 +78,8 @@
   // Ukrainian alphabets sit where node puts them, and the letters with a mark sort with their base letter.
   const ROOT_CYRILLIC = "абвгдђеєжзѕиіїйјклљмнњопрстћуфхцчџшщъыьэюя";
   const ORDER = { __proto__: null, az: "abcçdeəfgğhxıijkqlmnoöprsştuüvyz", tr: "abcçdeəfgğhıijklmnoöpqrsştuüvwxyz", ru: RUSSIAN, uk: UKRAINIAN, es: "abcdefghijklmnñopqrstuvwxyz" };
-  const MARK_BASE = 0xfdd0;
-  const MARK_LETTER = 0x7b;
+  // The weight after z, where the Nordic letters start.
+  const AFTER_Z = 0x7b;
 
   const GROUP = 0x200000;
   const WHITE_SPACE = 0;
@@ -106,6 +118,23 @@
     if (place !== -1) return LETTER_GROUP * GROUP + place;
     const standard = weight(letter);
     return standard >= LETTER_GROUP * GROUP ? standard + 0x100 : standard;
+  }
+
+  // What a letter counts as in a Nordic language: the letter whose primary weight it has, and its
+  // marks. Undefined when the language leaves it where the root order has it.
+  function nordicLetter(nordic, lower) {
+    if (builtins.indexOf(nordic.last, lower) !== -1) return { base: lower, marks: [] };
+    const bases = builtins.keys(nordic.like);
+    for (let i = 0; i < bases.length; i++) {
+      const at = builtins.indexOf(nordic.like[bases[i]], lower);
+      if (at !== -1) return { base: bases[i], marks: [STROKE_BASE + AFTER_ACCENTS + at] };
+    }
+    return undefined;
+  }
+
+  function nordicWeight(nordic, base) {
+    const at = builtins.indexOf(nordic.last, base);
+    return at === -1 ? weight(base) : LETTER_GROUP * GROUP + AFTER_Z + at;
   }
 
   function isDigit(letter) {
@@ -178,7 +207,7 @@
     return pieces;
   }
 
-  function elements(text, numeric, ignorePunctuation, order, umlauts) {
+  function elements(text, numeric, ignorePunctuation, order, umlauts, nordic) {
     const weightOf = (letter) => (order === "" ? weight(letter) : alphabetWeight(order, letter));
     const afterTable = order === ORDER.az ? AFTER_LETTER_AZ : AFTER_LETTER;
     const list = [];
@@ -195,12 +224,6 @@
       }
       const variantHere = pendingVariant;
       pendingVariant = 0;
-
-      const code = builtins.codePointAt(letter, 0);
-      if (code >= MARK_BASE && code < MARK_BASE + 6) {
-        builtins.push(list, { weight: LETTER_GROUP * GROUP + MARK_LETTER + ((code - MARK_BASE) >> 1), marks: [], upper: (code - MARK_BASE) % 2 === 1 });
-        continue;
-      }
 
       if (builtins.codePointAt(letter, 0) >= 0x300 && builtins.test(MARK, letter)) {
         // A dotted capital I of Turkish or Azerbaijani is an I with a dot, and is the letter i.
@@ -228,8 +251,36 @@
         continue;
       }
 
-      const lower = letter === "I" && builtins.indexOf(order, "ı") !== -1 ? "ı" : builtins.toLowerCase(letter);
-      const upper = lower !== letter;
+      let lower = letter === "I" && builtins.indexOf(order, "ı") !== -1 ? "ı" : builtins.toLowerCase(letter);
+      let upper = lower !== letter;
+      if (nordic !== undefined) {
+        // aa, Aa and AA are å, and the mixed one sorts between the cases of the others; aA is two letters.
+        const next = letters[i + 1];
+        if (nordic.aa !== undefined && lower === "a" && (next === "a" || (upper && next === "A"))) {
+          const cased = upper && next === "a" ? 0.5 : upper;
+          const marks = nordic.aa === "accent" ? [STROKE_BASE + AFTER_ACCENTS] : [];
+          builtins.push(list, { weight: nordicWeight(nordic, "\u00e5"), marks, upper: cased, variant: nordic.aa === "variant" ? 1 : 0, doubled: true });
+          i++;
+          continue;
+        }
+        if (nordic.thorn && lower === "\u00fe") {
+          builtins.push(list, { weight: weight("t"), marks: [], upper, variant: 1 });
+          builtins.push(list, { weight: weight("h"), marks: [], upper, variant: 1 });
+          continue;
+        }
+        // The text is decomposed, so a letter with its mark is put together to be looked up.
+        let tailored;
+        if (next !== undefined && builtins.test(MARK, next)) {
+          const composed = builtins.normalize(lower + next, "NFC");
+          tailored = composed.length === 1 ? nordicLetter(nordic, composed) : undefined;
+          if (tailored !== undefined) i++;
+        }
+        if (tailored === undefined) tailored = nordicLetter(nordic, lower);
+        if (tailored !== undefined) {
+          builtins.push(list, { weight: nordicWeight(nordic, tailored.base), marks: tailored.marks, upper, variant: variantHere === 0 ? 0 : VARIANT_RANK[variantHere - 1][upper ? 1 : 0] });
+          continue;
+        }
+      }
       const expansion = EXPANSIONS[lower];
       const marks = [];
       let base = lower;
@@ -258,18 +309,6 @@
     return list;
   }
 
-  // The text with the letters of its language replaced by their marks, as elements reads them.
-  function marked(text, letters) {
-    if (letters === "") return text;
-    let out = "";
-    for (let i = 0; i < text.length; i++) {
-      const lower = builtins.toLowerCase(text[i]);
-      const at = lower.length === 1 ? builtins.indexOf(letters, lower) : -1;
-      out += at === -1 ? text[i] : builtins.fromCharCode(MARK_BASE + at * 2 + (lower === text[i] ? 0 : 1));
-    }
-    return out;
-  }
-
   // A sort compares the same strings again and again, so the short ones are
   // taken apart once. The count and the length are capped to keep the guest's
   // memory small.
@@ -280,24 +319,24 @@
   // The start of the cache key for each combination of the numeric, ignorePunctuation and search options.
   const FLAG_KEYS = ["--", "n-", "-p", "np", "--s", "n-s", "-ps", "nps"];
   function parsed(text, numeric, ignorePunctuation, language, search) {
-    const letters = AFTER_Z[language] === undefined ? "" : AFTER_Z[language];
+    const nordic = NORDIC[language];
     // The search collation of Russian and Ukrainian is the root one, and German search writes umlauts as e.
     const order = search && (language === "ru" || language === "uk") ? "" : ORDER[language] === undefined ? "" : ORDER[language];
     const umlauts = search && language === "de";
-    const source = marked(text, letters);
-    if (source.length > KNOWN_LENGTH) return elements(source, numeric, ignorePunctuation, order, umlauts);
+    const source = `${text}`;
+    if (source.length > KNOWN_LENGTH) return elements(source, numeric, ignorePunctuation, order, umlauts, nordic);
 
     const key = FLAG_KEYS[(numeric ? 1 : 0) + (ignorePunctuation ? 2 : 0) + (search ? 4 : 0)] + language + "|" + source;
     let list = known.get(key);
     if (list === undefined) {
       if (known.size >= KNOWN_COUNT) known.clear();
-      list = elements(source, numeric, ignorePunctuation, order, umlauts);
+      list = elements(source, numeric, ignorePunctuation, order, umlauts, nordic);
       known.set(key, list);
     }
     return list;
   }
 
-  // The language of the first locale given, which decides the letters after z and the alphabet.
+  // The language of the first locale given, which decides the Nordic rules and the alphabet.
   let lastTag;
   let lastLanguage = "";
   function languageOf(locales) {
@@ -460,11 +499,11 @@
     const numeric = options != null && options.numeric !== undefined ? !!options.numeric : keywords.kn === true;
     const ignorePunctuation = options != null && !!options.ignorePunctuation;
     const sensitivity = options != null && options.sensitivity !== undefined ? builtins.string(options.sensitivity) : "variant";
-    const caseFirst = options != null && options.caseFirst !== undefined ? builtins.string(options.caseFirst) : keywords.kf;
-    const upperFirst = caseFirst === "upper";
-
     const search = options != null && options.usage === "search";
     const language = languageOf(locales);
+    const caseFirst = options != null && options.caseFirst !== undefined ? builtins.string(options.caseFirst) : keywords.kf;
+    // Danish sorts capitals first unless told otherwise, except in a search.
+    const upperFirst = caseFirst === "upper" || (caseFirst === undefined && language === "da" && !search);
     const a = parsed(`${this}`, numeric, ignorePunctuation, language, search);
     const b = parsed(`${that}`, numeric, ignorePunctuation, language, search);
 
@@ -488,14 +527,15 @@
 
     // Position by position, a capital comes after a small letter and its fullwidth, circled and ligature
     // forms, which are told apart among themselves only when both are of one case; the other compatibility
-    // forms come after every case.
+    // forms come after every case, and so does the Danish aa when neither case is put first.
+    const caseOrdered = upperFirst || caseFirst === "lower";
     for (let i = 0; i < a.length; i++) {
       const variantA = sensitivity === "variant" ? a[i].variant || 0 : 0;
       const variantB = sensitivity === "variant" ? b[i].variant || 0 : 0;
-      if (variantA >= VARIANT_RANK[2][0] || variantB >= VARIANT_RANK[2][0]) {
+      if (variantA >= VARIANT_RANK[2][0] || variantB >= VARIANT_RANK[2][0] || (!caseOrdered && (a[i].doubled || b[i].doubled))) {
         if (variantA !== variantB) return sign(variantA - variantB);
       }
-      if (a[i].upper !== b[i].upper) return a[i].upper === upperFirst ? -1 : 1;
+      if (a[i].upper !== b[i].upper) return a[i].upper < b[i].upper !== upperFirst ? -1 : 1;
       if (variantA !== variantB) return sign(variantA - variantB);
     }
     return 0;

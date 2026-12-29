@@ -474,7 +474,8 @@
           ignorePunctuation: asked.ignorePunctuation === undefined ? false : Boolean(asked.ignorePunctuation),
           collation: "default",
           numeric: asked.numeric === undefined ? keywords.kn === true : Boolean(asked.numeric),
-          caseFirst: asked.caseFirst === undefined ? (keywords.kf === undefined ? "false" : keywords.kf) : builtins.string(asked.caseFirst),
+          // Danish puts capitals first of itself, except in a search.
+          caseFirst: asked.caseFirst === undefined ? (keywords.kf === undefined ? (reported === "da" && asked.usage !== "search" ? "upper" : "false") : keywords.kf) : builtins.string(asked.caseFirst),
         };
       });
     }
@@ -807,7 +808,7 @@
     };
   }
 
-  const COLLATED_LANGUAGES = ["az", "tr", "sv", "fi", "da", "no", "nb", "ru", "uk", "de", "fr", "es"];
+  const COLLATED_LANGUAGES = ["az", "tr", "sv", "fi", "da", "no", "nb", "nn", "ru", "uk", "de", "fr", "es"];
 
   // The locale a Collator reports for the languages whose sorting the sandbox follows
   // (the alphabets of collate.js): the language alone, as Node reports it, with the region of de-AT and fr-CA.
