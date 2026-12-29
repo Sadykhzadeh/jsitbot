@@ -738,7 +738,8 @@
     // has no length holds no tags, and an item that is neither a string nor an object is refused.
     const single = typeof locales === "string" || locales === undefined || (typeof locales === "object" && locales.baseName !== undefined);
     const list = single ? [locales] : builtins.object(locales);
-    const length = builtins.number(list.length) || 0;
+    const size = +list.length;
+    const length = size > 0 ? size - (size % 1 || 0) : 0;
     if (length <= 0 && !builtins.isArray(locales)) return undefined;
     const tags = [];
     for (let i = 0; i < length; i++) {
@@ -3147,7 +3148,8 @@
     const list = typeof locales === "string" || locales instanceof Locale ? [locales] : Object(locales);
 
     const found = new builtins.SafeSet();
-    const length = builtins.number(list.length) || 0;
+    const size = +list.length;
+    const length = size > 0 ? size - (size % 1 || 0) : 0;
     for (let i = 0; i < length; i++) {
       if (!(i in list)) continue;
       const item = list[i];
