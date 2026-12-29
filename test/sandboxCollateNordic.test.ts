@@ -81,3 +81,9 @@ test("a Nordic letter is found when another mark sits between its letter and its
 
   expect(result).toEqual(["1,1,1,1,1,-1,-1,-1", "-1,1,1,1,1,-1,-1,-1", "-1,1,1,1,1,-1,-1,-1", "-1,1,1,1,1,-1,-1,-1"]);
 }, 30_000);
+
+test("a collator of Norwegian Bokmål of Norway keeps its region, as Node reports it", async () => {
+  const result = await run(`return JSON.stringify(["nb-NO", "nb-NO-u-kf-upper", "nb", "nn-NO", "no-NO", "nb-SJ", "da-DK", "sv-FI"].map((l) => new Intl.Collator(l).resolvedOptions().locale));`);
+
+  expect(result).toEqual(["nb-NO", "nb-NO-u-kf-upper", "nb", "nn", "no", "nb", "da", "sv"]);
+}, 30_000);
