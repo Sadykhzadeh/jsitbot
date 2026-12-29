@@ -2170,7 +2170,45 @@
     return { text: out + stringSlice(template, from), used };
   }
 
+  // How many console calls are being written out. One made while another is, by a custom inspector
+  // or a getter, takes its own options, not those of the value around it.
+  let printing = 0;
+
+  // Runs `run` with the options of console.log, whatever those in use are.
+  function apart(run) {
+    if (printing === 0) return run();
+    return withOptions(undefined, false, function () {
+      quoteStrings = false;
+      return run();
+    });
+  }
+
   function write() {
+    const args = arguments;
+    apart(function () {
+      reflectApply(emit, undefined, args);
+    });
+  }
+
+  // Writes one line with the options in use, and leaves the layout of a value around it as it was.
+  function emit() {
+    const depthBefore = currentDepth;
+    const levelBefore = indentLevel;
+    const indentBefore = stringIndent;
+    indentLevel = 0;
+    stringIndent = 0;
+    printing++;
+    try {
+      reflectApply(writeLine, undefined, arguments);
+    } finally {
+      printing--;
+      currentDepth = depthBefore;
+      indentLevel = levelBefore;
+      stringIndent = indentBefore;
+    }
+  }
+
+  function writeLine() {
     if (logCount >= maxLogs) {
       logsCutShort = true;
       return;
@@ -2262,7 +2300,9 @@
         columns, cut: () => { logsCutShort = true; },
       });
     }
-    return tableOf(data, only);
+    return apart(function () {
+      return tableOf(data, only);
+    });
   }
 
   let measure;
@@ -2389,6 +2429,8 @@
     const stringLengthBefore = maxStringLength;
     const sortedBefore = sortOutput;
     const comparatorBefore = sortComparator;
+    const percentBefore = inPercentO;
+    inPercentO = false;
     maxEntries = entries;
     lineWidth = width;
     compactLevel = compact;
@@ -2417,13 +2459,14 @@
       maxStringLength = stringLengthBefore;
       sortOutput = sortedBefore;
       sortComparator = comparatorBefore;
+      inPercentO = percentBefore;
       sortRefusal = undefined;
     }
   }
 
   function dir(value, options) {
     withOptions(options, false, function () {
-      write(value);
+      emit(value);
     });
   }
 
