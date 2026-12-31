@@ -76,3 +76,18 @@ describe("Buffer write checks the offset in Node's order", () => {
     }, 30_000);
   }
 });
+
+// Node turns a value that is no string or bytes into a number once, and refuses a BigInt.
+describe("Buffer fill with a value that is read as a number", () => {
+  const cases: Array<[string, string]> = [
+    ["Buffer.alloc(4, 10n).toString('hex')", "TypeError undefined"],
+    ["Buffer.alloc(4).fill(10n).toString('hex')", "TypeError undefined"],
+    ["let n = 0; const b = Buffer.alloc(4).fill({ valueOf: () => ++n }); b.toString('hex') + ' ' + n", "01010101 1"],
+  ];
+
+  for (const [code, expected] of cases) {
+    test(code, async () => {
+      expect(await value(code)).toBe(expected);
+    }, 30_000);
+  }
+});

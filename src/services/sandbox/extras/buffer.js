@@ -767,7 +767,9 @@
         for (let i = offset; i < end && pattern.length > 0; i++) this[i] = pattern[(i - offset) % pattern.length];
         return this;
       }
-      for (let i = offset; i < end; i++) this[i] = builtins.number(value) & 255;
+      // Read once, and with an operator that refuses a BigInt where Number() would take it.
+      const byte = value & 255;
+      for (let i = offset; i < end; i++) this[i] = byte;
       return this;
     }
 
