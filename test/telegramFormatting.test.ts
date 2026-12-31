@@ -302,6 +302,47 @@ describe("cutting text that holds characters outside the BMP", () => {
     expect(truncateText("ab\u{1F600}cdef", 6)).toEqual({ value: "ab...", truncated: true });
   });
 
+  test("a cut leaves a letter with its marks, a flag and a joined emoji whole or out", () => {
+    const family = "\u{1F468}\u200D\u{1F469}\u200D\u{1F467}";
+    for (const character of ["e\u0301", "\u{1F1E6}\u{1F1FF}", "\u{1F44D}\u{1F3FD}", family]) {
+      for (let kept = 1; kept < character.length; kept++) {
+        expect(truncateText(`ab${character}cdefghijklmnop`, 2 + kept + 3).value).toBe("ab...");
+      }
+      expect(truncateText(`ab${character}cdefghijklmnop`, 2 + character.length + 3).value).toBe(`ab${character}...`);
+    }
+  });
+
+  test("a letter with more marks than a reader could tell apart is cut among them", () => {
+    expect(truncateText(`a${"\u0301".repeat(500)}`, 103).value).toBe(`a${"\u0301".repeat(99)}...`);
+  });
+
+  test("a cut far into a long text is where reading the whole text would put it", () => {
+    const graphemes = new Intl.Segmenter();
+    const wholeCut = (text: string, end: number) => {
+      const start = graphemes.segment(text).containing(end)!.index;
+      if (end - start <= 32) {
+        return start;
+      }
+      return /[\ud800-\udbff]/.test(text[end - 1]) ? end - 1 : end;
+    };
+    const family = "\u{1F468}\u200D\u{1F469}\u200D\u{1F467}\u200D\u{1F466}";
+    const texts = [
+      "\u{1F1E6}\u{1F1FF}".repeat(300),
+      `a${"\u{1F1E6}\u{1F1FF}".repeat(300)}`,
+      `\u{1F469}${"\u200D\u{1F469}".repeat(300)}`,
+      `${"x".repeat(300)}${family.repeat(40)}`,
+      `\u{1F469}${"\u0301".repeat(400)}\u200D\u{1F469}${"y".repeat(20)}`,
+      `\u0915${"\u094D".repeat(400)}\u0937${"y".repeat(20)}`,
+      "\r\n\u00e9".repeat(200),
+    ];
+
+    for (const text of texts) {
+      for (let end = 1; end < text.length - 3; end++) {
+        expect(truncateText(text, end + 3).value).toBe(`${text.slice(0, wholeCut(text, end))}...`);
+      }
+    }
+  });
+
   const loneSurrogate = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
 
   test("never leaves half of a pair in the message or the inline preview", () => {
