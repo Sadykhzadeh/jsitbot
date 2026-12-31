@@ -55,7 +55,7 @@ function createBotUnderTest(
     bot.use(concurrency);
   }
   const replies = new ReplyTracker();
-  registerStartHelpHandlers(bot, "jsitbot", HELP_LIMITS);
+  registerStartHelpHandlers(bot, "jsitbot", HELP_LIMITS, shared);
   registerRunCommandHandler(bot, { ...shared, botUsername: "jsitbot", replies });
   registerPrivateMessageHandler(bot, { ...shared, botUserId: BOT_ID, replies });
 
@@ -535,6 +535,21 @@ describe("running code in a group", () => {
     await chat.say("/help@jsitbot", command("/help@jsitbot"));
     expect(chat.sent()).toHaveLength(1);
     expect(chat.sent()[0].text).toContain("JS Sandbox Bot");
+  });
+
+  test("stops answering /help from a user who repeats it past the limit, and still runs their code", async () => {
+    const chat = createBotUnderTest({ maxRequests: 2 });
+    const help = { entities: [{ type: "bot_command" as const, offset: 0, length: 5 }] };
+
+    for (let sent = 0; sent < 5; sent++) {
+      await chat.say("/help", help);
+    }
+    expect(chat.sent()).toHaveLength(2);
+
+    await chat.say("/help", { ...help, userId: 43 });
+    await chat.say("/run 6 * 7");
+    expect(chat.sent()).toHaveLength(4);
+    expect(chat.sent()[3].text).toContain("42");
   });
 });
 

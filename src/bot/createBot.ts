@@ -61,7 +61,10 @@ export async function createBot(
     memoryLimitBytes: config.sandbox.memoryLimitBytes,
     maxCodeLength: config.limits.maxCodeLength,
   };
-  registerStartHelpHandlers(bot, botUsername, helpLimits);
+  registerStartHelpHandlers(bot, botUsername, helpLimits, {
+    rateLimiter,
+    rateLimitPolicy: config.limits.privateRateLimit,
+  });
   // Both answer through the same reply tracker, so an edit of a /run finds its answer.
   const replies = new ReplyTracker();
   // Before the private handler, so that "/run" and "@bot" are taken out of the

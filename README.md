@@ -203,6 +203,7 @@ To add snippets, append them to a corpus file, separated by a line that holds on
 | Result | 4000 characters |
 | Private chat | 5 runs per 10 s |
 | Inline | 12 runs per 10 s |
+| `/start` and `/help` | 5 answers per 10 s, counted apart from runs |
 | Sandbox time per user | 1 s per 10 s, private and inline together |
 
 To report a vulnerability, see [SECURITY.md](SECURITY.md).
