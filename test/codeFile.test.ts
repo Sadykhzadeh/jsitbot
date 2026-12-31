@@ -23,6 +23,20 @@ describe("code files sent in a private chat", () => {
     expect(replies[0].payload.reply_parameters.message_id).toBe(5);
   });
 
+  test("runs a script that starts with a hashbang line and awaits, keeping its line numbers", async () => {
+    let contents = "#!/usr/bin/env node\nconst n = await 6;\nif (n) return n * 7;";
+    const harness = createHarness({ readFile: async () => encode(contents) });
+
+    await harness.sendFile("answer.mjs", 40, 5);
+    contents = "#!/usr/bin/env node\r\nawait null;\r\nmissing();";
+    await harness.sendFile("broken.js", 40, 6);
+
+    const [answer, failure] = harness.callsTo("sendMessage").map((call) => call.payload.text);
+    expect(answer).toContain("42");
+    expect(failure).toContain("ReferenceError");
+    expect(failure).toContain("at line 3: missing();");
+  });
+
   test("runs a TypeScript file with its types removed", async () => {
     const harness = createHarness({ readFile: async () => encode("const n: number = 5;\nn * 2") });
 

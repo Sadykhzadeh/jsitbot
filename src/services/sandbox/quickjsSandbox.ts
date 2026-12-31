@@ -340,7 +340,10 @@ export class QuickJsSandboxService implements SandboxService {
 
   /** `onStart` is called when the guest's clock starts, just before its code does. */
   async execute(code: string, onStart?: () => void): Promise<SandboxExecution> {
-    return this.run(code, onStart, () => this.takePrepared());
+    // A script saved to a file may begin with "#!". The engine takes that line only at the
+    // very start, and the code is read inside a function, so it is left empty instead.
+    const script = code.startsWith("#!") ? code.replace(/^#![^\n\r\u2028\u2029]*/, "") : code;
+    return this.run(script, onStart, () => this.takePrepared());
   }
 
   private async run(code: string, onStart: (() => void) | undefined, take: () => Promise<Prepared>): Promise<SandboxExecution> {
