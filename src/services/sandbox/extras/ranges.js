@@ -4,6 +4,8 @@
 // Node says "Invalid count value: -1" and "toString() radix argument must be between 2
 // and 36". Each method converts its argument once, checks it with Node's message and
 // passes the converted number on, so the error a program catches has Node's text too.
+// The URI functions are here for the same reason: the engine says "expecting hex digit"
+// where Node says "URI malformed".
 // Evaluated the first time one of them is called; see lazyMethod in guest.js.
 (function (original, owner, zoneInfo, builtins) {
   "use strict";
@@ -125,7 +127,23 @@
     return builtins.apply(original, this, [r]);
   }
 
+  // The argument is turned into text before the call, so an error of its own toString
+  // is not taken for one of the function's.
+  function uri(text) {
+    const string = `${text}`;
+    try {
+      return builtins.apply(original, undefined, [string]);
+    } catch (error) {
+      if (error.name !== "URIError") throw error;
+      throw new URIError("URI malformed");
+    }
+  }
+
   const methods = {
+    decodeURI: uri,
+    decodeURIComponent: uri,
+    encodeURI: uri,
+    encodeURIComponent: uri,
     repeat,
     toFixed: ranged("toFixed", 0, 100, "toFixed() digits argument must be between 0 and 100", false),
     toPrecision: ranged("toPrecision", 1, 100, "toPrecision() argument must be between 1 and 100", true, true),

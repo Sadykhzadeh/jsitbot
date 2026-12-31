@@ -23,3 +23,31 @@ describe("the URI functions, as Node words their errors", () => {
     }
   });
 });
+
+describe("a caught URI error", () => {
+  test("has Node's message for each of the four functions", async () => {
+    const result = await sandbox.execute(`
+      for (const [run, text] of [[decodeURI, "%"], [decodeURIComponent, "%E0%A4%A"], [encodeURI, "\\udc00"], [encodeURIComponent, "\\ud800"]]) {
+        try { run(text) } catch ({ name, message }) { console.log(name, message) }
+      }
+    `);
+    expect(result.ok ? result.logs : result.error).toEqual(Array(4).fill("URIError URI malformed"));
+  });
+
+  test("leaves the functions working as before", async () => {
+    const result = await sandbox.execute(`
+      console.log(encodeURIComponent("a b&é"), encodeURI("a b?q=é"), decodeURIComponent("%C3%A9"), decodeURI("%20"), encodeURIComponent());
+      console.log(decodeURIComponent.name, decodeURIComponent.length, ["a b"].map(encodeURIComponent));
+      console.log(decodeURIComponent);
+      try { encodeURIComponent(Symbol()) } catch (e) { console.log(e.name) }
+      try { encodeURIComponent({ toString() { throw new URIError("own") } }) } catch (e) { console.log(e.message) }
+    `);
+    expect(result.ok ? result.logs : result.error).toEqual([
+      "a%20b%26%C3%A9 a%20b?q=%C3%A9 é   undefined",
+      "decodeURIComponent 1 [ 'a%20b' ]",
+      "[Function: decodeURIComponent]",
+      "TypeError",
+      "own",
+    ]);
+  });
+});

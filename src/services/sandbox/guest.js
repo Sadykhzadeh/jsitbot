@@ -3822,6 +3822,10 @@
   lazyMethod("ranges", Number.prototype, "toPrecision");
   lazyMethod("ranges", Number.prototype, "toExponential");
   lazyMethod("ranges", Number.prototype, "toString");
+  lazyMethod("ranges", globalThis, "decodeURI");
+  lazyMethod("ranges", globalThis, "decodeURIComponent");
+  lazyMethod("ranges", globalThis, "encodeURI");
+  lazyMethod("ranges", globalThis, "encodeURIComponent");
   lazyMethod("jsonparse", JSON, "parse");
   lazyMethods("rawjson", [
     [JSON, "rawJSON", 1],
