@@ -24,6 +24,13 @@
   "use strict";
 
   const ENGLISH = /^en(-(US|GB|AU|CA|NZ|IE|IN))?$/i;
+  // Node writes the numbers of English in every other region as in the United States, save the ones named
+  // here: the first write them with separators, digits or symbols of their own, which are not here, and the
+  // second write plain, percent, compact and scientific numbers as the United States does but units or
+  // currencies their own way.
+  const OTHER_REGION = /^en-([A-Z]{2}|\d{3})$/i;
+  const OWN_NUMBERS = " AT BE CH CZ DD DE DK EE ES FI FR FX GE HU ID IT LT LV NL NO PL PT RO SE SI SK UA UK ZA ";
+  const OWN_UNITS = " 001 150 AG AI BB BI BM BS BW BZ CC CK CM CT CX CY DG DM ER FJ FK FM GD GG GH GI GM GS GY HK IL IM IO JE JM KE KI KN KY LC LR LS MG MO MS MT MU MV MW MY NA NF NG NH NR NU PC PG PK PN PW RH RW SB SC SD SG SH SL SS SX SZ TC TK TO TT TV TZ UG VC VG VU WS ZM ZW ";
 
   // The symbols these languages write for a currency; a currency that is not listed is written with its code.
   // In an accounting amount a language writes the minus sign as it does in a plain one (plainAccounting), for
@@ -863,8 +870,16 @@
   function handled(locales, options) {
     const tag = builtins.isArray(locales) ? locales[0] : locales;
     // A Unicode extension (-u-) only names keywords, so the language and region decide the digits.
-    if (tag !== undefined && !englishTag(tag)) return false;
+    let ownUnits = false;
+    if (tag !== undefined && !englishTag(tag)) {
+      const match = builtins.exec(OTHER_REGION, builtins.replace(builtins.string(tag), /-u-.*$/i, ""));
+      if (match === null) return false;
+      const region = " " + builtins.toUpperCase(match[1]) + " ";
+      if (builtins.indexOf(OWN_NUMBERS, region) !== -1) return false;
+      ownUnits = builtins.indexOf(OWN_UNITS, region) !== -1;
+    }
     if (options === undefined || options === null) return true;
+    if (ownUnits && (options.style === "unit" || options.style === "currency")) return false;
     const notation = options.notation;
     if (notation !== undefined && notation !== "standard" && notation !== "compact" && notation !== "scientific" && notation !== "engineering") return false;
     if (options.compactDisplay !== undefined && options.compactDisplay !== "short" && options.compactDisplay !== "long") return false;

@@ -409,7 +409,12 @@
           return layout.style === "currency" ? currencyParts(text, local) : local;
         }
         if (numberTag(locales) !== undefined && numberWritten(layout)) return numberTextParts(text, numberTag(locales));
-        if (layout.style === "unit") return unitStyleParts(text, formatWith(value, bareOptions));
+        if (layout.style === "unit") {
+          // A region of English with units of its own has its number left to the engine, unit and all, while
+          // the bare number would be written here, so the parts are then read from the text alone.
+          const bare = formatWith(value, bareOptions);
+          return builtins.startsWith(text, bare) ? unitStyleParts(text, bare) : numberParts(text);
+        }
         if (layout.style === "currency" && layout.currencyDisplay === "name") {
           // The number has no space in it, so the name is everything after the first one, as one part.
           const space = builtins.indexOf(text, " ");
