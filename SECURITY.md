@@ -21,7 +21,7 @@ Run your own instance (see the README) and attack that. Do not run exploits, flo
 
 ## Abuse suite
 
-`test/abuse` runs hostile input through the process sandbox and the bot's handlers on every `bun test`, which CI runs on every pull request and on every push to master. Each case is a snippet and the outcome it must end with: a result, the time limit, the memory limit, or a named error. After every case the same pool must answer a benign run correctly within two seconds, and the output must stay within its bounds. The suite covers:
+`test/abuse` runs hostile input through the process sandbox and the bot's handlers on every `bun test`, which CI runs on every pull request and on every push to master. Each case is a snippet and the outcome it must end with: a result, the time limit, the memory limit, or a named error. After every case the same pool must answer a benign run correctly, with less than a second of run time and within five seconds counting the start of a replacement process, and the output must stay within its bounds. The suite covers:
 
 - CPU: loops, unbounded recursion, catastrophic regular expressions, huge joins and repeats, BigInt towers, comparators that loop or throw, deep stringify, generators, proxies and getters that call themselves, and loops inside printing.
 - Memory: doubling arrays, strings and typed arrays, huge maps and buffers, closures that keep data alive, and WebAssembly, which the guest does not have.
