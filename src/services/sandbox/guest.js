@@ -4136,6 +4136,24 @@
   }
   captured.symbolDispose = Symbol.dispose;
   captured.symbolAsyncDispose = Symbol.asyncDispose;
+  // Node gives iterators these, so that leaving a `using` block closes a generator.
+  {
+    const asyncIteratorPrototype = Object.getPrototypeOf(Object.getPrototypeOf(async function* () {}).prototype);
+    const methods = {
+      [Symbol.dispose]() {
+        const close = this.return;
+        if (close !== undefined && close !== null) reflectApply(close, this, []);
+      },
+      async [Symbol.asyncDispose]() {
+        const close = this.return;
+        if (close !== undefined && close !== null) await reflectApply(close, this, [undefined]);
+      },
+    };
+    for (const [prototype, symbol] of [[Iterator.prototype, Symbol.dispose], [asyncIteratorPrototype, Symbol.asyncDispose]]) {
+      Object.defineProperty(prototype, symbol, { value: methods[symbol], writable: true, configurable: true, enumerable: false });
+      markBuiltIn(methods[symbol], false);
+    }
+  }
   // A timer is disposable in Node: leaving a `using` block clears it.
   for (const [handles, clear] of [[Timeout, clearTimeout], [Immediate, clearImmediate]]) {
     const dispose = { [Symbol.dispose]() { clear(this); } }[Symbol.dispose];
