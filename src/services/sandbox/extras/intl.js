@@ -301,6 +301,48 @@
     return builtins.concat(sideParts(start, "startRange"), dash, sideParts(end, "endRange"));
   }
 
+  // The parts of the number itself; a sign, a symbol or a suffix stands before or after them.
+  const RANGE_NUMBER_TYPES = ["integer", "group", "decimal", "fraction", "nan", "infinity", "exponentSeparator", "exponentMinusSign", "exponentInteger"];
+
+  function sameParts(left, right) {
+    if (left.length !== right.length) return false;
+    for (let i = 0; i < left.length; i++) if (left[i].type !== right[i].type || left[i].value !== right[i].value) return false;
+    return true;
+  }
+
+  // Where the number of an end starts and stops, leaving out what stands around it. The percent sign of
+  // a compact number is a unit around the rest.
+  function rangeAffixes(parts) {
+    let from = 0;
+    let to = parts.length;
+    const unit = to > 0 && parts[to - 1].type === "unit" ? to - 1 : to;
+    to = unit;
+    while (from < to && builtins.indexOfIn(RANGE_NUMBER_TYPES, parts[from].type) === -1) from++;
+    while (to > from && builtins.indexOfIn(RANGE_NUMBER_TYPES, parts[to - 1].type) === -1) to--;
+    // The space after a code such as CHF belongs to the number: it is not written before an infinity,
+    // and the code is one with or without it.
+    while (from > 0 && parts[from - 1].type === "literal") from--;
+    const between = (first, end) => builtins.filter(parts, (part, i) => i >= first && i < end);
+    return { before: between(0, from), number: between(from, to), after: between(to, unit), unit: between(unit, parts.length) };
+  }
+
+  // Node writes once what both ends have around their numbers, when it is more than one character, as in
+  // -$2.00–1.00, US$1.00–2.00 and +100–200%, and leaves a single sign or symbol on both ends.
+  function collapsedRange(start, end) {
+    const from = rangeAffixes(start);
+    const to = rangeAffixes(end);
+    const around = sameParts(from.before, to.before) && sameParts(from.after, to.after)
+      && joinedValues(builtins.concat(from.before, from.after)).length > 1;
+    const unit = from.unit.length > 0 && sameParts(from.unit, to.unit);
+    const side = (split) => builtins.concat(around ? [] : split.before, split.number, around ? [] : split.after, unit ? [] : split.unit);
+    return {
+      before: around ? from.before : [],
+      start: side(from),
+      end: around ? builtins.filter(side(to), (part) => part.type !== "literal") : side(to),
+      after: builtins.concat(around ? from.after : [], unit ? from.unit : []),
+    };
+  }
+
   function numberRangeParts(start, end, partsOf, format, layout, reported) {
     rangeEndCheck(start, "start");
     rangeEndCheck(end, "end");
@@ -313,8 +355,10 @@
     const from = partsOf(start);
     const to = partsOf(end);
     // Node spaces the dash by the start alone: 0–-0 but -0 – 0.
-    const spaced = builtins.some(from, (part) => builtins.indexOfIn(RANGE_SPACED_TYPES, part.type) !== -1);
-    return rangeParts(from, to, spaced, format(start) === format(end));
+    const alike = format(start) === format(end);
+    const collapsed = alike ? { before: [], start: from, end: to, after: [] } : collapsedRange(from, to);
+    const spaced = builtins.some(collapsed.start, (part) => builtins.indexOfIn(RANGE_SPACED_TYPES, part.type) !== -1);
+    return builtins.concat(sideParts(collapsed.before, "shared"), rangeParts(collapsed.start, collapsed.end, spaced, alike), sideParts(collapsed.after, "shared"));
   }
 
   function joinedValues(parts) {
