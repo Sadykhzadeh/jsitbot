@@ -87,3 +87,57 @@ describe("Array.fromAsync", () => {
     expect(result.ok ? result.logs.join("\n") : result.error).toBe("[Function: fromAsync] [ [Function: fromAsync] ]");
   });
 });
+
+// The expected lines are what Node 26.13 prints.
+describe("Array.fromAsync as Node has it", () => {
+  test("builds with the constructor it is called on", async () => {
+    expect(
+      await value(`
+        class List extends Array {}
+        class Bag { constructor(...args) { this.args = args.length } }
+        const list = await Array.fromAsync.call(List, [1, 2]);
+        const bag = await Array.fromAsync.call(Bag, [3]);
+        const like = await Array.fromAsync.call(Bag, { length: 1, 0: Promise.resolve(4) });
+        const plain = await Array.fromAsync.call({}, [5]);
+        return JSON.stringify([list instanceof List, list.length, bag, bag instanceof Bag, like, Array.isArray(plain)]);
+      `),
+    ).toBe('[true,2,{"0":3,"args":0,"length":1},true,{"0":4,"args":1,"length":1},true]');
+  });
+
+  test("closes a source cut short and does not call return on one that ran out", async () => {
+    expect(
+      await value(`
+        const log = [];
+        const source = (key) => {
+          let i = 0;
+          return { [key]() { return this }, next() { log.push("next"); return i < 1 ? { value: ++i } : { done: true } }, return() { log.push("return"); return {} } };
+        };
+        await Array.fromAsync(source(Symbol.asyncIterator));
+        await Array.fromAsync(source(Symbol.iterator));
+        await Array.fromAsync(source(Symbol.iterator), () => { throw new Error("mapper") }).catch((error) => log.push(error.message));
+        await Array.fromAsync(source(Symbol.asyncIterator), async () => { throw new Error("later") }).catch((error) => log.push(error.message));
+        return log.join();
+      `),
+    ).toBe("next,next,next,next,next,return,mapper,next,return,later");
+  });
+
+  test("refuses in Node's words", async () => {
+    expect(
+      await value(`
+        const said = [];
+        for (const args of [[[1], 5], [[1], {}], [null], [{ [Symbol.iterator]: 1 }], [{ length: 2 ** 53 }]]) {
+          await Array.fromAsync(...args).catch((error) => said.push(error.name + ": " + error.message));
+        }
+        return said.join("\\n");
+      `),
+    ).toBe(
+      [
+        "TypeError: 5 is not a function",
+        "TypeError: #<Object> is not a function",
+        "TypeError: Cannot read properties of null (reading 'Symbol(Symbol.asyncIterator)')",
+        "TypeError: Array.fromAsync requires that the property of the first argument, items[Symbol.iterator], when exists, be a function",
+        "RangeError: Invalid array length",
+      ].join("\n"),
+    );
+  });
+});
