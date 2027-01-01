@@ -499,6 +499,12 @@
   }
 
   // The kind of a boxed primitive, with the class that stands in for it when that is another one.
+  // The tag of a boxed primitive follows its brackets, as in [Number: 1] [Tag].
+  function boxedTag(value) {
+    const named = tagOf(value);
+    return named !== "" && named !== constructorName(value) ? " [" + named + "]" : "";
+  }
+
   function boxedName(kind, value) {
     const name = constructorName(value);
     return name === kind ? kind : name === null ? kind + " (null prototype)" : kind + " (" + name + ")";
@@ -557,7 +563,9 @@
           extended = " extends " + stringSlice(parentName.value, 0, 100);
         }
       }
-      return "[class " + (name || "(anonymous)") + extended + "]";
+      const named = tagOf(fn);
+      const tagged = named !== "" && named !== constructor ? " [" + named + "]" : "";
+      return "[class " + (name || "(anonymous)") + tagged + extended + "]";
     }
 
     let tag;
@@ -1737,13 +1745,13 @@
     if (slot === "Date") return formatDate(value, depth, state);
     if (slot === "RegExp") return formatRegExp(value, depth, state);
     if (tag === "[object Error]" || tag === "[object DOMException]") return formatError(value, depth, state);
-    if (tag === "[object Number]") return withProperties("[" + boxedName("Number", value) + ": " + formatNumber(numberValueOf(value)) + "]", value, depth, state);
+    if (tag === "[object Number]") return withProperties("[" + boxedName("Number", value) + ": " + formatNumber(numberValueOf(value)) + "]" + boxedTag(value), value, depth, state);
     if (tag === "[object String]") {
       const text = stringValueOf(value);
-      return withProperties("[" + boxedName("String", value) + ": " + quote(text, state) + "]", value, depth, state, text.length);
+      return withProperties("[" + boxedName("String", value) + ": " + quote(text, state) + "]" + boxedTag(value), value, depth, state, text.length);
     }
-    if (tag === "[object Boolean]") return withProperties("[" + boxedName("Boolean", value) + ": " + booleanValueOf(value) + "]", value, depth, state);
-    if (tag === "[object BigInt]") return withProperties("[BigInt: " + bigintToString(bigintValueOf(value)) + "n]", value, depth, state);
+    if (tag === "[object Boolean]") return withProperties("[" + boxedName("Boolean", value) + ": " + booleanValueOf(value) + "]" + boxedTag(value), value, depth, state);
+    if (tag === "[object BigInt]") return withProperties("[BigInt: " + bigintToString(bigintValueOf(value)) + "n]" + boxedTag(value), value, depth, state);
     if (tag === "[object Symbol]") return withProperties("[Symbol: " + symbolToString(symbolValueOf(value)) + "]", value, depth, state);
     if (tag === "[object Promise]") return formatPromise(value, depth, state);
     if (tag === "[object WeakMap]" || tag === "[object WeakSet]") {
