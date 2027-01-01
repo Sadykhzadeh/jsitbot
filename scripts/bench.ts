@@ -205,12 +205,15 @@ console.log("\nwhere a run goes, inside the child (median of 100, a fresh instan
 {
   const { createCappedModule } = await import("../src/services/sandbox/wasmHeap");
   const { guestRuntimeSource } = await import("../src/services/sandbox/executionWrapper");
+  const { restoreImage, takeImage } = await import("../src/services/sandbox/runtimeImage");
   await createCappedModule(64 * 1024 * 1024);
   const instance: number[] = [];
   const runtimeAndContext: number[] = [];
   const guest: number[] = [];
+  const copy: number[] = [];
   const evaluate: number[] = [];
   const teardown: number[] = [];
+  let imageMb = 0;
 
   for (let run = 0; run < 100; run++) {
     let mark = performance.now();
@@ -226,6 +229,13 @@ console.log("\nwhere a run goes, inside the child (median of 100, a fresh instan
     context.unwrapResult(context.evalCode(guestRuntimeSource(), "guest.js")).dispose();
     guest.push(performance.now() - mark);
 
+    const image = takeImage(quickjs, 0, []);
+    imageMb = image.parts.reduce((sum, part) => sum + part.bytes.length, 0) / 1024 / 1024;
+    const fresh = await createCappedModule(64 * 1024 * 1024);
+    mark = performance.now();
+    restoreImage(fresh, image);
+    copy.push(performance.now() - mark);
+
     mark = performance.now();
     context.unwrapResult(context.evalCode("1 + 1", "input.js")).dispose();
     evaluate.push(performance.now() - mark);
@@ -237,7 +247,7 @@ console.log("\nwhere a run goes, inside the child (median of 100, a fresh instan
   }
 
   const median = (samples: number[]) => [...samples].sort((a, b) => a - b)[samples.length >> 1].toFixed(2);
-  console.log(`  instantiate wasm ${median(instance)} ms, runtime + context ${median(runtimeAndContext)} ms, guest runtime ${median(guest)} ms, evaluate ${median(evaluate)} ms, teardown ${median(teardown)} ms`);
+  console.log(`  instantiate wasm ${median(instance)} ms, runtime + context ${median(runtimeAndContext)} ms, guest runtime ${median(guest)} ms evaluated or ${median(copy)} ms copied (${imageMb.toFixed(1)} MB), evaluate ${median(evaluate)} ms, teardown ${median(teardown)} ms`);
 }
 
 console.log("\nrunaway code:");

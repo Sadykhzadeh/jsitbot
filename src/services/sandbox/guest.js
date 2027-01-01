@@ -7,11 +7,12 @@
 // replaces Array.prototype.push, Object.keys, JSON and the like cannot change
 // how its own output is produced or make the formatter throw.
 //
-// Returns { finish, fail }. Both produce a packed string:
+// Puts its entry points on the object it is given. Among them, finish and fail
+// produce a packed string:
 //   <status: o|e> \n <line> \n <flags> \n <text>
 // where line is the line of the user's code an error came from (0 if unknown)
 // and flags is a bit set: 1 = result was cut short, 2 = console output was.
-(function setup(hostLog, loadExtra, maxLogs, maxLogLength, maxResultLength, seed0, seed1, seed2, seed3, promiseState, zoneInfo) {
+(function setup(api, hostLog, loadExtra, maxLogs, maxLogLength, maxResultLength, promiseState, zoneInfo) {
   "use strict";
 
   const FILE = "input.js";
@@ -826,7 +827,7 @@
       return stringIndexOf(firstFrame(error), "(native)") === -1 ? "Cannot mix BigInt and other types, use explicit conversions" : "Cannot convert a BigInt value to a number";
     }
     if (CODE_WORDED[message] === name || (name === "TypeError" && isCodeWorded(message))) {
-      if (codeWording === undefined) codeWording = evalExtra("wording")(registerInspector, [seed0, seed1, seed2, seed3], {
+      if (codeWording === undefined) codeWording = evalExtra("wording")(registerInspector, seeds, {
         file: FILE,
         frames: framesOf,
         where: whereOf,
@@ -3103,6 +3104,16 @@
     },
   };
 
+  // Called once, just before the program: the runtime may be a copy of one, and the
+  // random numbers are the program's.
+  const seeds = [0, 0, 0, 0];
+  function begin(seed0, seed1, seed2, seed3) {
+    seeds[0] = seed0;
+    seeds[1] = seed1;
+    seeds[2] = seed2;
+    seeds[3] = seed3;
+  }
+
   // The marks and measures of the run, for performance.
   const entries = [];
 
@@ -3749,7 +3760,7 @@
 
     function load() {
       if (exported === undefined) {
-        exported = evalExtra(module)(registerInspector, [seed0, seed1, seed2, seed3], hostFunctions, captured);
+        exported = evalExtra(module)(registerInspector, seeds, hostFunctions, captured);
         if (builtIns) markBuiltIns(exported);
       }
       return exported;
@@ -3785,7 +3796,7 @@
 
     function load() {
       if (exported === undefined) {
-        exported = evalExtra(module)(registerInspector, [seed0, seed1, seed2, seed3], hostFunctions, captured);
+        exported = evalExtra(module)(registerInspector, seeds, hostFunctions, captured);
         for (let i = 0; i < entries.length; i++) {
           const owner = entries[i][0];
           const name = entries[i][1];
@@ -4373,5 +4384,11 @@
   for (let i = 0; i < errorClasses.length; i++) markBuiltIn(errorClasses[i], false);
   collectBuiltInNames();
 
-  return { finish, fail, advance, fire, uncaught, source: setSource };
+  api.begin = begin;
+  api.finish = finish;
+  api.fail = fail;
+  api.advance = advance;
+  api.fire = fire;
+  api.uncaught = uncaught;
+  api.source = setSource;
 })

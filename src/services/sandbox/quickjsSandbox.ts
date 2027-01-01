@@ -22,6 +22,7 @@ import {
   type SandboxService,
 } from "./types";
 import { truncateText } from "../../utils/markdownV2";
+import { type RuntimeImage, findRandomState, pagesInUse, reseed, restoreImage, takeImage } from "./runtimeImage";
 import { misplacedStatement, unexpectedToken } from "./syntaxToken";
 import { zoneInfo } from "./timeZone";
 import { blankEmptyExports, sourceLine, stripTypes } from "./typescript";
@@ -120,6 +121,7 @@ type Attempt =
   | { settled: false; parseError: Packed };
 
 interface Guest {
+  begin: QuickJSHandle;
   finish: QuickJSHandle;
   advance: QuickJSHandle;
   fire: QuickJSHandle;
@@ -147,6 +149,18 @@ interface Prepared {
   guest: Guest;
   /** Where the guest's console output goes; set once per run. */
   logs: string[];
+}
+
+/** An instance that is ready for the guest runtime but does not have it yet. */
+interface Blank extends Omit<Prepared, "guest"> {
+  /** The functions of the host that the guest runtime is given. */
+  host: { log: QuickJSHandle; loadExtra: QuickJSHandle; promiseState: QuickJSHandle; zoneInfo: QuickJSHandle };
+  /**
+   * An object that keeps the entry points of the guest runtime. No code in the
+   * guest has a way to it. It is made before the runtime goes in, so that it is
+   * in the same place in a copy, where its handle finds them.
+   */
+  api: QuickJSHandle;
 }
 
 /** Whether a syntax error is later in the code than another, by line and then by column. */
@@ -308,6 +322,8 @@ function drainPendingJobs(context: QuickJSContext, runtime: QuickJSRuntime, gues
 export class QuickJsSandboxService implements SandboxService {
   private readonly options: SandboxOptions;
   private spare: Promise<Prepared> | undefined;
+  /** The guest runtime as the first instance built it, for the ones after it. */
+  private image: (RuntimeImage & { apiAt: number }) | undefined;
 
   constructor(options?: Partial<SandboxOptions>) {
     this.options = resolveSandboxOptions(options);
@@ -353,18 +369,93 @@ export class QuickJsSandboxService implements SandboxService {
     });
   }
 
+  /**
+   * The first instance evaluates the guest runtime; the others get a copy of its
+   * memory. A copy is only right for an instance whose allocations so far ended
+   * up in the same places, which the address of the last one tells.
+   */
   private async prepare(): Promise<Prepared> {
-    const module = await createCappedModule(this.options.memoryLimitBytes);
-    const runtime = module.newRuntime({
-      memoryLimitBytes: this.options.memoryLimitBytes,
-      maxStackSizeBytes: this.options.maxStackSizeBytes,
-    });
+    const from = Date.now();
+    const blank = await this.blank();
+    const { module, runtime, context, logs, api } = blank;
+
+    if (this.image && this.image.apiAt === api.value) {
+      restoreImage(module, this.image);
+      reseed(module, this.image.randomStateAt);
+    } else {
+      const randomStateAt = findRandomState(module, from, Date.now());
+      const pagesBefore = pagesInUse(module);
+      this.installGuest(blank);
+      if (randomStateAt !== undefined && !isHeapGrown(module)) {
+        this.image = { ...takeImage(module, randomStateAt, pagesBefore), apiAt: api.value };
+        reseed(module, randomStateAt);
+      }
+    }
+
+    const entry = (name: keyof Guest) => context.getProp(api, name);
+    const guest: Guest = {
+      begin: entry("begin"),
+      finish: entry("finish"),
+      advance: entry("advance"),
+      fire: entry("fire"),
+      fail: entry("fail"),
+      uncaught: entry("uncaught"),
+      source: entry("source"),
+    };
+
+    return { module, runtime, context, logs, guest };
+  }
+
+  /**
+   * A new instance with everything the host puts in it. Each one has to make the
+   * same calls to the engine, in the same order and with the same arguments, or
+   * the image of another does not fit it.
+   */
+  private async blank(): Promise<Blank> {
+    const { memoryLimitBytes, maxStackSizeBytes, maxLogs, maxLogLength } = this.options;
+
+    const module = await createCappedModule(memoryLimitBytes);
+    const runtime = module.newRuntime({ memoryLimitBytes, maxStackSizeBytes });
     const context = runtime.newContext();
     const logs: string[] = [];
-    const prepared = { module, runtime, context, logs } as Prepared;
-    prepared.guest = this.installGuest(context, prepared);
 
-    return prepared;
+    const log = context.newFunction("hostLog", (line) => {
+      const text = readString(context, line);
+      if (text !== undefined && logs.length < maxLogs) {
+        logs.push(truncateText(text, maxLogLength).value);
+      }
+    });
+    // Hands the guest the source of a part it asked for by name. Nothing else
+    // crosses: the names are fixed in the guest runtime and the sources are ours.
+    const loadExtra = context.newFunction("loadExtra", (name) => {
+      const source = guestExtra(readString(context, name) ?? "");
+      return context.newString(source ?? "");
+    });
+    // Says whether a promise is settled and with what: [state, value]. The guest
+    // keeps it to itself and calls it only with promises it is about to print.
+    const promiseState = context.newFunction("promiseState", (promise) => {
+      const settled = context.getPromiseState(promise);
+      const out = context.newArray();
+      const type = context.newString(settled.type);
+      context.setProp(out, 0, type);
+      type.dispose();
+      if (settled.type === "fulfilled") {
+        context.setProp(out, 1, settled.value);
+        settled.value.dispose();
+      } else if (settled.type === "rejected") {
+        context.setProp(out, 1, settled.error);
+        settled.error.dispose();
+      }
+      return out;
+    });
+    // How far a time zone is from UTC at a moment, and what it is called there:
+    // [zone, milliseconds, name style] in, a short string out.
+    const zoneInfoFunction = context.newFunction("zoneInfo", (zone, moment, style) =>
+      context.newString(zoneInfo(readString(context, zone) ?? "", context.getNumber(moment), readString(context, style) ?? "")),
+    );
+    const api = context.newObject();
+
+    return { module, runtime, context, logs, api, host: { log, loadExtra, promiseState, zoneInfo: zoneInfoFunction } };
   }
 
   /** `onStart` is called when the guest's clock starts, just before its code does. */
@@ -433,6 +524,9 @@ export class QuickJsSandboxService implements SandboxService {
 
       // The clock starts when the guest does: time spent waiting for an
       // instance or behind another run is not the guest's to pay for.
+      // Its random numbers start from here too. They go in; nothing comes out.
+      const seed = Array.from(crypto.getRandomValues(new Uint32Array(4)), (word) => context.newNumber(word));
+      context.callFunction(guest.begin, context.undefined, ...seed).dispose();
       startedAt = performance.now();
       runtime.setInterruptHandler(() => {
         if (performance.now() - startedAt <= this.options.timeoutMs) {
@@ -693,70 +787,28 @@ export class QuickJsSandboxService implements SandboxService {
       : { settled: true, packed };
   }
 
-  /** Evaluates the guest runtime in the context and returns the entry points it hands back. */
-  private installGuest(context: QuickJSContext, prepared: Prepared): Guest {
+  /** Evaluates the guest runtime in the instance and leaves its entry points on `api`. */
+  private installGuest({ context, host, api }: Blank): void {
     const { maxLogs, maxLogLength, maxResultLength } = this.options;
 
     const setup = context.unwrapResult(context.evalCode(guestRuntimeSource(), "guest.js"));
-    const hostLog = context.newFunction("hostLog", (line) => {
-      const text = readString(context, line);
-      if (text !== undefined && prepared.logs.length < maxLogs) {
-        prepared.logs.push(truncateText(text, maxLogLength).value);
-      }
-    });
-    // Hands the guest the source of a part it asked for by name. Nothing else
-    // crosses: the names are fixed in the guest runtime and the sources are ours.
-    // Where the guest's random numbers start from. It goes in; nothing comes out.
-    const seed = Array.from(crypto.getRandomValues(new Uint32Array(4)));
-    const loadExtra = context.newFunction("loadExtra", (name) => {
-      const source = guestExtra(readString(context, name) ?? "");
-      return context.newString(source ?? "");
-    });
-    // Says whether a promise is settled and with what: [state, value]. The guest
-    // keeps it to itself and calls it only with promises it is about to print.
-    const promiseState = context.newFunction("promiseState", (promise) => {
-      const settled = context.getPromiseState(promise);
-      const out = context.newArray();
-      const type = context.newString(settled.type);
-      context.setProp(out, 0, type);
-      type.dispose();
-      if (settled.type === "fulfilled") {
-        context.setProp(out, 1, settled.value);
-        settled.value.dispose();
-      } else if (settled.type === "rejected") {
-        context.setProp(out, 1, settled.error);
-        settled.error.dispose();
-      }
-      return out;
-    });
-    // How far a time zone is from UTC at a moment, and what it is called there:
-    // [zone, milliseconds, name style] in, a short string out.
-    const zoneInfoFunction = context.newFunction("zoneInfo", (zone, moment, style) =>
-      context.newString(zoneInfo(readString(context, zone) ?? "", context.getNumber(moment), readString(context, style) ?? "")),
-    );
-    const api = context.unwrapResult(
-      context.callFunction(
-        setup,
-        context.undefined,
-        hostLog,
-        loadExtra,
-        context.newNumber(maxLogs),
-        context.newNumber(maxLogLength),
-        context.newNumber(maxResultLength),
-        ...seed.map((word) => context.newNumber(word)),
-        promiseState,
-        zoneInfoFunction,
-      ),
-    );
-
-    return {
-      finish: context.getProp(api, "finish"),
-      advance: context.getProp(api, "advance"),
-      fire: context.getProp(api, "fire"),
-      fail: context.getProp(api, "fail"),
-      uncaught: context.getProp(api, "uncaught"),
-      source: context.getProp(api, "source"),
-    };
+    context
+      .unwrapResult(
+        context.callFunction(
+          setup,
+          context.undefined,
+          api,
+          host.log,
+          host.loadExtra,
+          context.newNumber(maxLogs),
+          context.newNumber(maxLogLength),
+          context.newNumber(maxResultLength),
+          host.promiseState,
+          host.zoneInfo,
+        ),
+      )
+      .dispose();
+    setup.dispose();
   }
 
   /**
