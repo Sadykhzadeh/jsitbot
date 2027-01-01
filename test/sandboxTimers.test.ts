@@ -674,3 +674,8 @@ describe("performance entries and arguments", () => {
     });
   }
 });
+
+// Node takes a startTime of null as one that was not given.
+test("a mark with a startTime of null is made at the present time", async () => {
+  expect(await value(`typeof performance.mark("q", { startTime: null }).startTime`)).toBe("number");
+});

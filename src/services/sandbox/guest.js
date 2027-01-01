@@ -2966,7 +2966,7 @@
       if (options !== undefined && options !== null && (typeof options !== "object" && typeof options !== "function")) {
         throw invalidPerformanceArgument("options", "object", options);
       }
-      const asked = options === undefined || options === null ? undefined : options.startTime;
+      const asked = options === undefined || options === null ? undefined : (options.startTime ?? undefined);
       if (asked !== undefined && typeof asked !== "number") throw invalidPerformanceArgument("startTime", "number", asked);
       if (asked < 0) {
         const error = new NativeTypeError(asked + " is not a valid timestamp");
