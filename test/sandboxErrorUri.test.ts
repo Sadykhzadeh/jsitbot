@@ -51,3 +51,14 @@ describe("a caught URI error", () => {
     ]);
   });
 });
+
+describe("a URI error in a program that replaced the global URIError", () => {
+  test("is still the URIError the function throws", async () => {
+    const result = await sandbox.execute(`
+      const Original = URIError;
+      globalThis.URIError = null;
+      try { decodeURI("%") } catch (e) { console.log(e instanceof Original, e.message) }
+    `);
+    expect(result.ok ? result.logs : result.error).toEqual(["true URI malformed"]);
+  });
+});

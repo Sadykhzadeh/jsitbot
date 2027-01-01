@@ -3830,10 +3830,26 @@
   lazyMethod("ranges", Number.prototype, "toPrecision");
   lazyMethod("ranges", Number.prototype, "toExponential");
   lazyMethod("ranges", Number.prototype, "toString");
-  lazyMethod("ranges", globalThis, "decodeURI");
-  lazyMethod("ranges", globalThis, "decodeURIComponent");
-  lazyMethod("ranges", globalThis, "encodeURI");
-  lazyMethod("ranges", globalThis, "encodeURIComponent");
+  // The engine says "expecting hex digit" where Node says "URI malformed", so the message of
+  // its own error is changed. Programs call these in loops, so they are wrapped here rather
+  // than in an extra. The argument is turned into text first, so that an error of its own
+  // toString keeps its message.
+  for (const native of [decodeURI, decodeURIComponent, encodeURI, encodeURIComponent]) {
+    const name = native.name;
+    const wrapper = {
+      [name](text) {
+        const string = `${text}`;
+        try {
+          return native(string);
+        } catch (error) {
+          if (error.name === "URIError") error.message = "URI malformed";
+          throw error;
+        }
+      },
+    }[name];
+    markBuiltIn(wrapper, false);
+    defineProperty(globalThis, name, { value: wrapper, writable: true, configurable: true, enumerable: false });
+  }
   lazyMethod("jsonparse", JSON, "parse");
   lazyMethods("rawjson", [
     [JSON, "rawJSON", 1],
