@@ -995,3 +995,26 @@ describe("inline preview and share cut-offs", () => {
     expect(message.text).toContain(`...${"x".repeat(80)}\n${" ".repeat(82)}^`);
   });
 });
+
+describe("a type argument in a program that reads as JavaScript", () => {
+  const sandbox = new QuickJsSandboxService({ timeoutMs: 10_000 });
+  const answerTo = async (code: string) => formatExecutionMessage(await sandbox.execute(code), code).text;
+  const hint = "Hint: this line also reads as JavaScript";
+
+  test("is told why the type is not defined", async () => {
+    for (const code of [
+      "console.log(new Set<number>([1]))",
+      "const s = new Set<string>(['a']);",
+      "const a = 1;\nnew Array<string>(3)",
+      "Array.from<number, string>([1])",
+    ]) {
+      expect(await answerTo(code)).toContain(hint);
+    }
+  });
+
+  test("a type name that is simply used as a value is not", async () => {
+    for (const code of ["console.log(number)", "const a = 1 < 2;\nstring", "f(x > (1), number)"]) {
+      expect(await answerTo(code)).not.toContain(hint);
+    }
+  });
+});

@@ -43,7 +43,7 @@ Telegram bot for running JavaScript in an isolated sandbox.
 
 ## TypeScript
 
-A snippet that does not run as JavaScript is read as TypeScript, and its types are removed before it runs. Code that runs as JavaScript is never changed. Types are not checked: `const n: number = "a"` runs and gives `a`.
+A snippet that does not run as JavaScript is read as TypeScript, and its types are removed before it runs. Code that runs as JavaScript is never changed. That includes a program whose only types are type arguments that also parse as comparisons, as in `new Set<number>([1])`, which fails with `ReferenceError: number is not defined`, and the reply says what to do. Types are not checked: `const n: number = "a"` runs and gives `a`.
 
 An empty `export {};`, which TypeScript uses to make a file a module, is left out of a snippet, so the snippet runs. An export with a name is still refused. A snippet that has an empty export and a top-level `return` runs as a script, like any snippet without exports, so it is not in strict mode the way a module is.
 

@@ -41,6 +41,12 @@ const HINT_OF_NAME = new Map(
   ).flatMap(([hint, names]) => names.split(" ").map((name) => [name, hint] as const)),
 );
 
+// `new Set<number>([1])` is also two comparisons, so a program with no other type
+// runs as JavaScript, which looks for a value called number.
+const TYPE_NAME = /^(?:number|string|boolean|bigint|symbol|object|unknown|never|any)$/;
+const TYPE_ARGUMENT_HINT =
+  "Hint: this line also reads as JavaScript, where < and > compare, so the types between them are not removed. Leave them out, or add a type to a variable to have the program read as TypeScript.";
+
 // Written as on a calculator. log is left out, since it is more likely the one of console.
 const MATH_NAME = /^(?:sqrt|cbrt|pow|abs|floor|ceil|round|trunc|sign|min|max|random|a?sinh?|a?cosh?|a?tanh?|atan2|exp|log2|log10|hypot|PI)$/;
 
@@ -146,6 +152,9 @@ export function errorHint(execution: SandboxExecutionFailure, code: string): str
   }
   if ((isSyntaxError || name) && !CODE_SIGN.test(code) && (hasSentence(code) || LONE_WORD.test(code))) {
     return TALK_HINT;
+  }
+  if (name && TYPE_NAME.test(name) && new RegExp(`[\\w$]<[^<>()]*\\b${name}\\b[^()]*>\\s*\\(`).test(source)) {
+    return TYPE_ARGUMENT_HINT;
   }
   // One that is not called may as well be a variable that was forgotten.
   if (name && MATH_NAME.test(name) && (name === "PI" || new RegExp(`(?<![\\w$.])${name}\\s*\\(`).test(source))) {
