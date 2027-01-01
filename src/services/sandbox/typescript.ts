@@ -103,6 +103,12 @@ const JSX_LIKE = /<\/[A-Za-z]|<>|<[A-Za-z][\w.-]*(?:\s+[\w:-]+=|\s*\/>)/;
 const JSX_START = /<(?:>|([A-Za-z][\w.-]*)(?=[^\w.-][\s\S]*<\/\1\s*>)|[A-Za-z][\w.-]*(?:\s+[\w:-]+=|\s*\/>))/;
 const JSX_REFUSAL = "SyntaxError: JSX is not supported";
 
+// A decorator where a parameter begins, and its name. Elsewhere a bracket or a
+// comma is followed by one only for a class expression.
+const PARAMETER_DECORATOR =
+  /[(,]\s*@([\w$]+(?:\.[\w$]+)*)(?![\w$.])(?:\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))?(?=\s*(?!class\b)(?:\.\.\.)?[\w$[{])/g;
+const PARAMETER_DECORATOR_REFUSAL = "SyntaxError: decorators on parameters are not supported";
+
 // A comment, without taking the slashes of a URL in a template for one, or a string.
 const COMMENT_OR_STRING = /(?<!:)\/\/.*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/.source;
 // Text that may hold a tag without being JSX.
@@ -153,6 +159,14 @@ export function stripTypes(source: string): Stripped | undefined {
       output = transform(wrapped);
     } catch (wrappedError) {
       return refusedJsx(code, failure(wrappedError, wrapped, FUNCTION_HEAD));
+    }
+  }
+
+  // The transpiler leaves such a decorator out. One that is still there was
+  // text of the program, such as a regular expression.
+  for (const match of bareCode(code).matchAll(PARAMETER_DECORATOR)) {
+    if (!output.includes(`@${match[1]}`)) {
+      return { refusal: { message: PARAMETER_DECORATOR_REFUSAL, ...position(code, match.index + match[0].indexOf("@")) } };
     }
   }
 
