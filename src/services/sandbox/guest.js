@@ -2207,7 +2207,13 @@
       case "f":
         if (typeof argument === "bigint" && code !== "f") return bigintToString(argument) + "n";
         if (typeof argument === "symbol") return "NaN";
-        return formatNumber(code === "d" ? toNumber(argument) : code === "i" ? parseInteger(argument) : parseDecimal(argument));
+        try {
+          return formatNumber(code === "d" ? toNumber(argument) : code === "i" ? parseInteger(argument) : parseDecimal(argument));
+        } catch (error) {
+          // The conversion failed, which console.log lets out as Node does.
+          state.failure = { error };
+          throw error;
+        }
       case "j":
         try {
           const json = toJson(argument);
