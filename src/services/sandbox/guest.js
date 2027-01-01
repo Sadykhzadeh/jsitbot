@@ -3923,7 +3923,8 @@
     markBuiltIn(wrapper, false);
     defineProperty(globalThis, name, { value: wrapper, writable: true, configurable: true, enumerable: false });
   }
-  lazyMethod("jsonparse", JSON, "parse");
+  // A reviver is given the source text of each value, which the extra finds.
+  lazyMethod("jsonparse", JSON, "parse", (self, text, reviver) => typeof text === "string" && typeof reviver !== "function");
   lazyMethods("rawjson", [
     [JSON, "rawJSON", 1],
     [JSON, "isRawJSON", 1],

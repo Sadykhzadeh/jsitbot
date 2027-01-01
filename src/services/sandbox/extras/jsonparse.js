@@ -2,8 +2,8 @@
 // bad input. The engine's parser runs first, and only when it throws is the text
 // checked again by a parser of the same grammar that reports the position the way Node
 // does: where the text is expected to go on, what it found instead, and a snippet of
-// the text around it for long inputs. Evaluated the first time JSON.parse is called; see
-// lazyMethod in guest.js.
+// the text around it for long inputs. Evaluated by the first call that has a reviver or
+// fails; see lazyMethod in guest.js.
 (function (original, owner, zoneInfo, builtins) {
   "use strict";
 
