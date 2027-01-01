@@ -141,3 +141,19 @@ describe("Array.fromAsync as Node has it", () => {
     );
   });
 });
+
+// The counts are Node 26.13's: a value of a source that is not async takes two turns of the queue.
+test("settles after as many turns of the promise queue as in Node for an array", async () => {
+  const result = await new QuickJsSandboxService({ timeoutMs: 10_000 }).execute(`
+    for (const start of [() => Array.fromAsync([1, 2]), () => Array.fromAsync([]), () => Array.fromAsync([1, 2], async (x) => x)]) {
+      let turns = 0;
+      let done = false;
+      const count = () => { if (!done) { turns++; Promise.resolve().then(count) } };
+      Promise.resolve().then(count);
+      await start().then(() => { done = true });
+      console.log(turns);
+    }
+  `);
+
+  expect(result.ok ? result.logs : result.error).toEqual(["7", "3", "9"]);
+});

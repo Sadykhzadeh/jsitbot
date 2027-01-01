@@ -104,8 +104,12 @@
       }
       try {
         // A value from a source that is not async is waited for; one from an async source is taken as it is.
+        // Node takes two turns of the promise queue for it, which decides what else runs in between.
         let value = step.value;
-        if (!waits) value = await value;
+        if (!waits) {
+          value = await value;
+          await undefined;
+        }
         if (done) {
           result.length = k;
           return result;
