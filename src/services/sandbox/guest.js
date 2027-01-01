@@ -801,9 +801,13 @@
   function errorText(error, state) {
     let name = "Error";
     let message = "";
+    // A name that is neither a string nor nullish, as text.
+    let spelled;
     try {
       const n = error.name;
       if (typeof n === "string") name = stringSlice(n, 0, 100);
+      else if (n === null) name = "null";
+      else if (n !== undefined && typeof n !== "symbol") spelled = stringSlice(`${n}`, 0, 100);
       const original = weakMapGet(clonedNames, error);
       if (original !== undefined) name = original;
       const m = error.message;
@@ -818,12 +822,17 @@
       }
       if (name === "RangeError" && message === STACK_OVERFLOW && getPrototypeOf(error) === internalErrorPrototype) {
         message = "Maximum call stack size exceeded";
+      } else if (spelled !== undefined) {
+        // Node puts the class after such a name, as in "5 [TypeError]: x".
+        const own = constructorName(error);
+        name = own === null ? spelled : spelled + " [" + own + "]";
+        if (spelled === "") return name + message;
       } else if (original === undefined && endsWith(name, "Error") && inherits(error, errorPrototype)) {
         // A subclass that did not name itself is shown by its class, as Node does:
         // ValidationError, or Foo [Error] when the class name does not hold the name.
         // A DOMException always names itself, and is shown as DOMException [AbortError].
         const own = constructorName(error);
-        if (own !== null && own !== name && (own === "DOMException" || !hasOwn(error, "name"))) {
+        if (own !== null && own !== name && (own === "DOMException" || !hasOwn(error, "name") || n === undefined)) {
           name = stringIndexOf(own, name) !== -1 ? own : own + " [" + name + "]";
         }
       }
