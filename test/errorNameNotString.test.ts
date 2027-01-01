@@ -60,3 +60,15 @@ test("an uncaught error whose name is a number is shown with it", async () => {
 
   expect(result.ok ? "" : result.error).toBe("5 [Error]: x");
 });
+
+test("a name that cannot be turned into text keeps the message", async () => {
+  const result = await sandbox.execute(`
+    for (const name of [{ toString() { throw new RangeError("no") } }, Object.create(null)]) {
+      const e = new Error("msg");
+      e.name = name;
+      console.log([e]);
+    }
+  `);
+
+  expect(result.ok ? result.logs : result.error).toEqual(["[ [Error: msg] ]", "[ [Error: msg] ]"]);
+});

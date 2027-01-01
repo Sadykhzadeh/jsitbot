@@ -815,7 +815,12 @@
       const n = error.name;
       if (typeof n === "string") name = stringSlice(n, 0, 100);
       else if (n === null) name = "null";
-      else if (n !== undefined && typeof n !== "symbol") spelled = stringSlice(`${n}`, 0, 100);
+      else if (n !== undefined && typeof n !== "symbol") {
+        // One that cannot be turned into text is left as Error, and the message is still read.
+        try {
+          spelled = stringSlice(`${n}`, 0, 100);
+        } catch (ignored) {}
+      }
       const original = weakMapGet(clonedNames, error);
       if (original !== undefined) name = original;
       const m = error.message;
