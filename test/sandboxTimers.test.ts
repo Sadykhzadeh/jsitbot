@@ -644,3 +644,33 @@ describe("a timer as a disposable", () => {
     expect(result.logs).toEqual(["kept", "done"]);
   });
 });
+
+// What Node 26.13 does with these arguments, and what it calls the entries.
+describe("performance entries and arguments", () => {
+  test("entries are named for their class", async () => {
+    expect(
+      await value(`
+        const m = performance.mark("a", { startTime: 1 });
+        const x = performance.measure("m", { start: 1, end: 3 });
+        console.log(m);
+        console.log(x);
+        return [String(m), Object.prototype.toString.call(x), m.constructor.name, JSON.stringify(x)].join(" ");
+      `),
+    ).toBe('[object PerformanceMark] [object PerformanceMeasure] PerformanceMark {"name":"m","entryType":"measure","startTime":1,"duration":2,"detail":null}');
+    const printed = await sandbox.execute(`console.log(performance.mark("a", { startTime: 1 }))`);
+    expect(printed.logs.join("\n")).toBe("PerformanceMark {\n  name: 'a',\n  entryType: 'mark',\n  startTime: 1,\n  duration: 0,\n  detail: null\n}");
+  });
+
+  const refused: Array<[string, string]> = [
+    [`performance.measure()`, `ERR_INVALID_ARG_TYPE The "name" argument must be of type string. Received undefined`],
+    [`performance.measure(5)`, `ERR_INVALID_ARG_TYPE The "name" argument must be of type string. Received type number (5)`],
+    [`performance.mark("q", 1)`, `ERR_INVALID_ARG_TYPE The "options" argument must be of type object. Received type number (1)`],
+    [`performance.mark("q", { startTime: "1" })`, `ERR_INVALID_ARG_TYPE The "startTime" argument must be of type number. Received type string ('1')`],
+    [`performance.mark("q", { startTime: -1 })`, `ERR_PERFORMANCE_INVALID_TIMESTAMP -1 is not a valid timestamp`],
+  ];
+  for (const [code, expected] of refused) {
+    test(code, async () => {
+      expect(await value(`try { ${code}; return "no error" } catch (e) { return e.code + " " + e.message }`)).toBe(expected);
+    });
+  }
+});

@@ -804,7 +804,7 @@
   // The codes of the errors that the sandbox makes the way Node makes them. A program's own
   // error with a code of its own is not one of them. ERR_INVALID_URL and
   // ERR_ENCODING_INVALID_ENCODED_DATA are not here: Node leaves their code out of the first line.
-  const NODE_CODES = " ERR_BUFFER_OUT_OF_BOUNDS ERR_ENCODING_NOT_SUPPORTED ERR_EVENT_RECURSION ERR_ILLEGAL_CONSTRUCTOR ERR_INVALID_ARG_TYPE ERR_INVALID_ARG_VALUE ERR_INVALID_BUFFER_SIZE ERR_INVALID_THIS ERR_INVALID_TUPLE ERR_MISSING_ARGS ERR_OUT_OF_RANGE ERR_UNKNOWN_ENCODING ";
+  const NODE_CODES = " ERR_BUFFER_OUT_OF_BOUNDS ERR_ENCODING_NOT_SUPPORTED ERR_EVENT_RECURSION ERR_ILLEGAL_CONSTRUCTOR ERR_INVALID_ARG_TYPE ERR_INVALID_ARG_VALUE ERR_INVALID_BUFFER_SIZE ERR_INVALID_THIS ERR_INVALID_TUPLE ERR_MISSING_ARGS ERR_OUT_OF_RANGE ERR_PERFORMANCE_INVALID_TIMESTAMP ERR_UNKNOWN_ENCODING ";
 
   function errorText(error, state) {
     let name = "Error";
@@ -2940,13 +2940,24 @@
     },
     timeOrigin: clockStart,
     mark(name, options) {
-      const at = options !== undefined && options !== null && options.startTime !== undefined ? +options.startTime : performance.now();
+      if (options !== undefined && options !== null && (typeof options !== "object" && typeof options !== "function")) {
+        throw invalidPerformanceArgument("options", "object", options);
+      }
+      const asked = options === undefined || options === null ? undefined : options.startTime;
+      if (asked !== undefined && typeof asked !== "number") throw invalidPerformanceArgument("startTime", "number", asked);
+      if (asked < 0) {
+        const error = new NativeTypeError(asked + " is not a valid timestamp");
+        error.code = "ERR_PERFORMANCE_INVALID_TIMESTAMP";
+        throw error;
+      }
+      const at = asked === undefined ? performance.now() : asked;
       const detail = options !== undefined && options !== null && options.detail !== undefined ? options.detail : null;
-      const entry = { name: toText(name), entryType: "mark", startTime: at, duration: 0, detail };
+      const entry = setPrototypeOf({ name: toText(name), entryType: "mark", startTime: at, duration: 0, detail }, markPrototype);
       entries[entries.length] = entry;
       return entry;
     },
     measure(name, startOrOptions, endMark) {
+      if (typeof name !== "string") throw invalidPerformanceArgument("name", "string", name);
       let start = startOrOptions;
       let end = endMark;
       let detail = null;
@@ -2957,7 +2968,7 @@
       }
       const from = start === undefined ? 0 : markTime(start);
       const to = end === undefined ? performance.now() : markTime(end);
-      const entry = { name: toText(name), entryType: "measure", startTime: from, duration: to - from, detail };
+      const entry = setPrototypeOf({ name, entryType: "measure", startTime: from, duration: to - from, detail }, measurePrototype);
       entries[entries.length] = entry;
       return entry;
     },
@@ -2980,6 +2991,18 @@
 
   // The marks and measures of the run, for performance.
   const entries = [];
+
+  // What the entries are called, as in Node.
+  const markPrototype = (class PerformanceMark {}).prototype;
+  const measurePrototype = (class PerformanceMeasure {}).prototype;
+  nativeDefineOwn(markPrototype, symbolToStringTag, { value: "PerformanceMark", configurable: true });
+  nativeDefineOwn(measurePrototype, symbolToStringTag, { value: "PerformanceMeasure", configurable: true });
+
+  function invalidPerformanceArgument(name, type, value) {
+    const error = new NativeTypeError('The "' + name + '" argument must be of type ' + type + ". Received " + receivedText(value));
+    error.code = "ERR_INVALID_ARG_TYPE";
+    return error;
+  }
 
   function markTime(value) {
     if (typeof value === "number") return value;
