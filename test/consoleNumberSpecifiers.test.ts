@@ -18,3 +18,14 @@ test("%d, %i and %f throw for an argument that cannot be turned into a number", 
 
   expect(result.ok ? result.logs : result.error).toEqual([...Array(3).fill(["TypeError", "TypeError", "TypeError", "RangeError"]).flat(), "NaN NaN NaN"]);
 });
+
+// Node 26 formats the arguments of console.trace as console.log does, then writes "Trace: " before them.
+test("console.trace fills the specifiers of its first argument", async () => {
+  const result = await sandbox.execute(`
+    console.trace("%s has %d", "list", "3");
+    console.trace("50%", 1);
+    try { console.trace("%d", Object.create(null)) } catch (e) { console.log(e.name) }
+  `);
+
+  expect(result.ok ? result.logs : result.error).toEqual(["Trace: list has 3", "Trace: 50% 1", "TypeError"]);
+});

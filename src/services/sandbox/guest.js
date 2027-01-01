@@ -2443,8 +2443,10 @@
       return;
     }
 
-    const details = ["Trace:"];
-    for (let i = 0; i < arguments.length; i++) details[i + 1] = arguments[i];
+    // A first argument that is a string is a format, as for console.log, so the label joins it.
+    const format = typeof arguments[0] === "string";
+    const details = [format ? "Trace: " + arguments[0] : "Trace:"];
+    for (let i = format ? 1 : 0; i < arguments.length; i++) details[details.length] = arguments[i];
     reflectApply(write, undefined, details);
   }
 
