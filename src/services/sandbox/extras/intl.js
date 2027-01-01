@@ -573,7 +573,22 @@
     if (refused) throw new builtins.RangeError("Intl.DateTimeFormat.prototype.formatRange is not written for these options");
   }
 
-  // Two dates with the same text are one date; otherwise the two ends are joined with a spaced dash.
+  // Node writes two dates as one when they differ in nothing it shows, and otherwise as two, even with
+  // the same text, as in "Mon – Mon". A date with a day that does not show where two ends differ gets the
+  // month, and across years the year too.
+  function dateRangeFields(given, from, to) {
+    const number = (date) => builtins.split(joinedValues(host.extra("date").partsOf(date, "toLocaleDateString", "en-US", { year: "numeric", month: "numeric", day: "numeric", timeZone: given.timeZone })), "/");
+    const a = number(from);
+    const b = number(to);
+    const day = given.day !== undefined || given.weekday !== undefined;
+    const year = a[2] !== b[2];
+    const month = a[0] !== b[0];
+    const alike = !(year || (month && (day || given.month !== undefined)) || (day && a[1] !== b[1]));
+    const added = !alike && given.day !== undefined && given.year === undefined && (year || (month && given.month === undefined));
+    return { alike, options: added ? builtins.assign({ __proto__: null }, given, { month: "numeric", year: year ? "numeric" : undefined }) : given };
+  }
+
+  // One date, or the two ends joined with a spaced dash.
   function dateRangeParts(start, end, alike) {
     if (alike) return sideParts(start, "shared");
     const dash = { type: "literal", value: "\u2009–\u2009", source: "shared" };
@@ -641,9 +656,9 @@
         const to = rangeDate(end);
         dateRangeCheck(reported, given);
         // A range of a day-first formatter is written as en-US, as it was before those dates were day first.
-        const rangeParts = (date) => host.extra("date").partsOf(date, method, dayFirstRegion ? "en-US" : locales, given);
-        const same = builtins.join(builtins.map(rangeParts(from), (part) => part.value), "") === builtins.join(builtins.map(rangeParts(to), (part) => part.value), "");
-        return dateRangeParts(rangeParts(from), rangeParts(to), same);
+        const fields = dateRangeFields(given, from, to);
+        const rangeParts = (date) => host.extra("date").partsOf(date, method, dayFirstRegion ? "en-US" : locales, fields.options);
+        return dateRangeParts(rangeParts(from), rangeParts(to), fields.alike);
       };
       define(this, "formatRangeToParts", rangeOf);
       define(this, "formatRange", (start, end) => joinedValues(rangeOf(start, end)));
