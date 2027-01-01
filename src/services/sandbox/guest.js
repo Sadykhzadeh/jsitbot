@@ -3714,8 +3714,10 @@
   }
 
   // A built-in method that is replaced by one from an extra, evaluated the
-  // first time the method is called.
-  function lazyMethod(module, owner, name) {
+  // first time the method is called. A call that `plain` accepts is one the engine
+  // answers as the extra would, so it goes to the engine and the extra is not
+  // evaluated for it; should the engine throw, the extra gets the call to word the error.
+  function lazyMethod(module, owner, name, plain) {
     const original = owner[name];
     let everything;
     // The extra is evaluated once, and what it exports besides the method is handed to the other extras.
@@ -3726,6 +3728,11 @@
     if (loaders[module] === undefined) loaders[module] = load;
     const stub = {
       [name]() {
+        if (plain !== undefined && plain(this, arguments[0], arguments[1])) {
+          try {
+            return reflectApply(original, this, arguments);
+          } catch (ignored) {}
+        }
         return reflectApply(load()[name], this, arguments);
       },
     }[name];
@@ -3883,11 +3890,17 @@
   lazyMethod("datestring", Date.prototype, "toTimeString");
   lazyMethod("number", Number.prototype, "toLocaleString");
   lazyMethod("number", BigInt.prototype, "toLocaleString");
-  lazyMethod("ranges", String.prototype, "repeat");
-  lazyMethod("ranges", Number.prototype, "toFixed");
-  lazyMethod("ranges", Number.prototype, "toPrecision");
-  lazyMethod("ranges", Number.prototype, "toExponential");
-  lazyMethod("ranges", Number.prototype, "toString");
+  // The calls that cannot end in a message the engine words differently.
+  const whole = (value, min, max) => typeof value === "number" && value >= min && value <= max && value % 1 === 0;
+  const digitsFrom = (min) => (self, digits) => typeof self === "number" && (digits === undefined || whole(digits, min, 100));
+  lazyMethod("ranges", String.prototype, "repeat", (self, count) =>
+    typeof self === "string" && self.length > 0 && whole(count, 0, 536870888 / self.length));
+  lazyMethod("ranges", Number.prototype, "toFixed", digitsFrom(0));
+  lazyMethod("ranges", Number.prototype, "toPrecision", digitsFrom(1));
+  lazyMethod("ranges", Number.prototype, "toExponential", digitsFrom(0));
+  // In a radix other than 10 the engine's digits are right only for whole numbers a double holds exactly.
+  lazyMethod("ranges", Number.prototype, "toString", (self, radix) =>
+    typeof self === "number" && (radix === undefined || radix === 10 || (whole(radix, 2, 36) && whole(self, -MAX_SAFE_INTEGER, MAX_SAFE_INTEGER))));
   // The engine says "expecting hex digit" where Node says "URI malformed", so the message of
   // its own error is changed. Programs call these in loops, so they are wrapped here rather
   // than in an extra. The argument is turned into text first, so that an error of its own

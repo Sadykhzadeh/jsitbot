@@ -4,7 +4,7 @@
 // Node says "Invalid count value: -1" and "toString() radix argument must be between 2
 // and 36". Each method converts its argument once, checks it with Node's message and
 // passes the converted number on, so the error a program catches has Node's text too.
-// Evaluated the first time one of them is called; see lazyMethod in guest.js.
+// Evaluated by the first call that may need that wording; see lazyMethod in guest.js.
 (function (original, owner, zoneInfo, builtins) {
   "use strict";
 
