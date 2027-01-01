@@ -3896,7 +3896,9 @@
     const name = native.name;
     const wrapper = {
       [name](text) {
-        const string = `${text}`;
+        // Not a template literal, which the engine reads through String.prototype.concat. A
+        // symbol goes to the function as it is, which refuses it.
+        const string = typeof text === "symbol" ? text : toText(text);
         try {
           return native(string);
         } catch (error) {

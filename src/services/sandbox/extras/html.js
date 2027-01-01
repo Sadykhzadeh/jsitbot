@@ -21,13 +21,19 @@
     sup: ["sup"],
   };
 
+  // Not a template literal, which the engine reads through String.prototype.concat.
+  function asText(value) {
+    if (typeof value === "symbol") throw new builtins.TypeError("Cannot convert a Symbol value to a string");
+    return builtins.string(value);
+  }
+
   function wrap(text, method, value) {
     if (text === null || text === undefined) {
       throw new builtins.TypeError("String.prototype." + method + " called on null or undefined");
     }
     const [tag, attribute] = tags[method];
-    const inside = `${text}`;
-    const quoted = attribute === undefined ? "" : " " + attribute + '="' + builtins.join(builtins.split(`${value}`, '"'), "&quot;") + '"';
+    const inside = asText(text);
+    const quoted = attribute === undefined ? "" : " " + attribute + '="' + builtins.join(builtins.split(asText(value), '"'), "&quot;") + '"';
     return "<" + tag + quoted + ">" + inside + "</" + tag + ">";
   }
 
