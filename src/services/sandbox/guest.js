@@ -3721,6 +3721,10 @@
   delete Function.prototype.fileName;
   delete Function.prototype.lineNumber;
   delete Function.prototype.columnNumber;
+  // In Node what Iterator.concat returns is an iterator helper like any other.
+  if (typeof Iterator.concat === "function") {
+    Object.defineProperty(getPrototypeOf(Iterator.concat()), Symbol.toStringTag, { value: "Iterator Helper", configurable: true });
+  }
 
   // A program that turns an error into text, with String(error), a template or +,
   // reaches the engine's words through this method. It gives the ones Node gives, as
