@@ -18,18 +18,12 @@ jobs:
   check:
     # The only label this forge's runner answers to.
     runs-on: docker
-    # The oldest Bun the README supports, the one the bot runs on, and the one
-    # between them, so a change that needs a newer Bun is caught instead of
-    # silently dropping the oldest, and what runs in production is tested.
-    strategy:
-      matrix:
-        bun-version: ["1.3.10", "1.4.4", "1.5.0"]
-
-    # The oldest Bun took four to five minutes when this was set to 8. By the
-    # week to 2026-12-20 its green runs had a median of 6.3 and a maximum of
-    # 7.2 minutes with the runner busy, and 21 runs were cut off at the limit
-    # rather than failing a test. Fifteen still stops a hang well short of the
-    # runner's own three hours.
+    # Only the Bun the bot runs on. The older ones the README supports are
+    # tested once a night by compat.yml: on every push they took half of all
+    # the time this runner spent on CI.
+    #
+    # Fifteen minutes is about three times a green run, and stops a hang well
+    # short of the runner's own three hours.
     timeout-minutes: 15
 
     steps:
@@ -37,7 +31,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: ${{ matrix.bun-version }}
+          bun-version: "1.5.0"
 
       - name: Install
         run: bun install --frozen-lockfile
@@ -51,3 +45,8 @@ jobs:
       # faster and only give the tests that watch the clock a busier machine.
       - name: Test
         run: bun test --parallel=3
+
+      # What production runs. A build that breaks is found here rather than by
+      # the deploy.
+      - name: Compile
+        run: bun run build:aot

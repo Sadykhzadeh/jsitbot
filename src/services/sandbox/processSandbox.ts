@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type { ChildRequest, ChildResponse } from "./childProtocol";
@@ -40,9 +41,19 @@ const CHILD_ENV_KEYS = [
   "TZ",
 ];
 
+// Where `bun run build:aot` puts the child, relative to the directory the bot
+// runs in. A compiled bot has no sandboxChild.ts to start, so the child is a
+// program of its own.
+const COMPILED_CHILD = "build/sandboxChild.aot";
+
 // Bun reads a .env file from the working directory on its own, which would hand
-// the bot token to the child through its environment after all.
+// the bot token to the child through its environment after all. A compiled
+// program does not read one.
 export function childCommand(entry = CHILD_ENTRY): string[] {
+  if (entry.includes("$bunfs")) {
+    return [process.execPath, "--aot-program-file", resolve(COMPILED_CHILD)];
+  }
+
   return [process.execPath, "run", "--no-env-file", entry];
 }
 

@@ -15,6 +15,7 @@
   "scripts": {
     "dev": "bun run src/index.ts",
     "start": "bun run src/index.ts",
+    "build:aot": "mkdir -p build && bun compile --no-script --no-compile-runtime ./src/index.ts --asset src/services/sandbox/extras --asset src/services/sandbox/guest.js --asset src/services/sandbox/lowered.js --asset node_modules/@jitl/quickjs-wasmfile-release-sync/dist/emscripten-module.wasm --outfile build/bot.aot && bun compile --no-script --no-compile-runtime ./src/services/sandbox/sandboxChild.ts --asset src/services/sandbox/extras --asset src/services/sandbox/guest.js --asset src/services/sandbox/lowered.js --asset node_modules/@jitl/quickjs-wasmfile-release-sync/dist/emscripten-module.wasm --outfile build/sandboxChild.aot",
     "test": "bun test",
     "bench": "bun run scripts/bench.ts",
     "soak": "bun run scripts/soak.ts",
