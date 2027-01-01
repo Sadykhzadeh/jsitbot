@@ -1016,12 +1016,12 @@ describe("Intl.DateTimeFormat for en-GB and en-DE, day first, checked against No
     ).toBe("05/01/2024, 13:07:09 | 05/01/2024 | 13:07:09");
   });
 
-  test("writes an option set it does not check as en-US and reports en-US, as before", async () => {
+  test("writes the twelve-hour clock and the styles of en-GB, and a range as en-US", async () => {
     const cases: Array<[string, string]> = [
-      [`new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", hour: "numeric", hour12: true }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`, "1 PM"],
-      [`new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", hour: "numeric", minute: "numeric", hour12: true }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`, "Friday 1:07 PM"],
-      [`new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", dateStyle: "full", timeStyle: "full" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`, "Friday, January 5, 2024 at 1:07:09 PM Coordinated Universal Time"],
-      [`new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", hour: "numeric", hour12: true }).resolvedOptions().locale`, "en-US"],
+      [`new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", hour: "numeric", hour12: true }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`, "1 pm"],
+      [`new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", hour: "numeric", minute: "numeric", hour12: true }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`, "Friday 1:07 pm"],
+      [`new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", dateStyle: "full", timeStyle: "full" }).format(Date.UTC(2024, 0, 5, 13, 7, 9))`, "Friday, 5 January 2024 at 13:07:09 Coordinated Universal Time"],
+      [`new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", hour: "numeric", hour12: true }).resolvedOptions().locale`, "en-GB"],
       [`new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", hour: "numeric" }).resolvedOptions().hourCycle`, "h23"],
       [`new Intl.DateTimeFormat("en-GB", { timeZone: "UTC" }).formatRange(Date.UTC(1970, 0, 1), Date.UTC(1970, 0, 4))`, "1/1/1970\u2009–\u20091/4/1970"],
       [`new Intl.DateTimeFormat("en-GB", { timeZone: "UTC" }).resolvedOptions().locale`, "en-GB"],

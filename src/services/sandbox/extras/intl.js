@@ -541,10 +541,6 @@
 
   // The zones that mean UTC, as in date.js
   const UTC_ZONES = ["utc", "gmt", "etc/utc", "etc/gmt"];
-  const RESOLVED_FIELDS = [
-    "weekday", "era", "year", "month", "day", "dayPeriod", "hour", "minute", "second", "fractionalSecondDigits",
-    "timeZoneName", "dateStyle", "timeStyle",
-  ];
 
   const DATE_FORMAT_FIELDS = ["weekday", "year", "month", "day", "dateStyle"];
   const TIME_FORMAT_FIELDS = ["hour", "minute", "second", "fractionalSecondDigits", "timeStyle"];
@@ -603,7 +599,7 @@
   class DateTimeFormat {
     constructor(locales, options) {
       locales = checkLocales(locales);
-      const asked = localLocale(locales);
+      const reported = host.extra("date").localeName(locales) ?? reportedLocale(locales, false);
       if (options === null) throw new builtins.TypeError("Intl.DateTimeFormat called on null or undefined");
       checkMatcher(options, "DateTimeFormat");
       let given = snapshot(options, DATE_OPTION_NAMES);
@@ -623,11 +619,6 @@
       const method = hasDate && !hasTime ? "toLocaleDateString"
         : hasTime && !hasDate ? "toLocaleTimeString"
         : "toLocaleString";
-      // en-GB and en-DE are written day first only for the option sets checked against Node; any other
-      // set is written as en-US and reported as en-US.
-      const dayFirstRegion = builtins.test(/^en-(?:GB|DE)$/, asked);
-      const dayFirst = dayFirstRegion && host.extra("date").dayFirstWrites(locales, method, given);
-      const reported = dayFirstRegion && !dayFirst ? "en-US" : asked;
       const write = method === "toLocaleDateString" ? builtins.dateToLocaleDateString
         : method === "toLocaleTimeString" ? builtins.dateToLocaleTimeString
         : builtins.dateToLocaleString;
@@ -662,7 +653,7 @@
         dateRangeCheck(reported, given);
         // A range of a day-first formatter is written as en-US, as it was before those dates were day first.
         const fields = dateRangeFields(given, from, to);
-        const rangeParts = (date) => host.extra("date").partsOf(date, method, dayFirstRegion ? "en-US" : locales, fields.options);
+        const rangeParts = (date) => host.extra("date").partsOf(date, method, builtins.test(/^en-(?:GB|DE)$/, reported) ? "en-US" : locales, fields.options);
         return dateRangeParts(rangeParts(from), rangeParts(to), fields.alike);
       };
       define(this, "formatRangeToParts", rangeOf);
@@ -670,106 +661,32 @@
       define(this, "resolvedOptions", () => {
         const zone = given.timeZone === undefined ? hostTimeZone : builtins.string(given.timeZone);
         const out = { locale: reported, calendar: "gregory", numberingSystem: "latn", timeZone: builtins.indexOfIn(UTC_ZONES, builtins.toLowerCase(zone)) === -1 ? host.extra("date").timeZoneId(zone) : "UTC" };
-        const local = builtins.indexOfIn(LOCAL_LANGUAGES, builtins.toLowerCase(builtins.split(asked, "-")[0])) !== -1;
-        // Spanish alone among them writes an hour of one digit as it is.
-        const spanish = builtins.toLowerCase(builtins.split(asked, "-")[0]) === "es";
+        // Node finds the fields by looking for their letters in the pattern, and looks through the text of the
+        // pattern too: the "de" of a Spanish date reads as a day, and its "a las" as a second.
+        const { pattern, hour } = host.extra("date").written(method, locales, given);
         if (given.hour !== undefined || given.timeStyle !== undefined || hourDropped) {
-          const cycle = given.hour12 !== undefined ? (given.hour12 ? "h12" : "h23") : given.hourCycle !== undefined ? given.hourCycle : dayFirst || local ? "h23" : "h12";
+          const cycle = given.hour12 === undefined && given.hourCycle !== undefined ? given.hourCycle
+            : hour === "H" ? "h23" : hour === "K" ? "h11" : hour === "k" || hourDropped ? "h24" : "h12";
           out.hourCycle = cycle;
           out.hour12 = cycle === "h12" || cycle === "h11";
         }
-        // Spanish has no pattern for a long month with an hour, and Node reports the nearest one, which also has
-        // the seconds, and the day when a year is asked for without it.
-        // An hour with seconds and no minute is written with the seconds in a parenthetical, and Node reports the
-        // day, which its pattern for it has, and not the fraction.
-        // The pattern with the hour after the seconds, or with a fraction of one digit alone for them, has no day.
-        const hourSecond = !local && given.hour !== undefined && given.second !== undefined && given.minute === undefined && given.dateStyle === undefined && given.timeStyle === undefined;
-        const fractionOnly = hourSecond && given.second === "2-digit" && given.fractionalSecondDigits !== undefined && builtins.floor(builtins.number(given.fractionalSecondDigits)) === 1;
-        // With h24 asked for, the hour comes last whatever its width and the width of the seconds are, and it keeps the width it was given.
-        const hour24 = hourSecond && given.hourCycle === "h24" && given.hour12 === undefined && !(fractionOnly && !dayFirst);
-        const hourLast = hour24 || (hourSecond && given.hour === "2-digit" && given.second === "numeric" && (out.hourCycle === "h23" || out.hourCycle === "h24"));
-        const secondAfter = hourSecond && !fractionOnly && !hourLast;
-        // a fraction of one digit with two-digit seconds and no hour is written with the seconds after it, and Node reports the day
-        const secondFraction = given.hour === undefined && given.minute === undefined && given.second === "2-digit" && given.fractionalSecondDigits !== undefined && builtins.floor(builtins.number(given.fractionalSecondDigits)) === 1 && given.dateStyle === undefined && given.timeStyle === undefined;
-        const nearest = spanishNearest(given, builtins.toLowerCase(builtins.split(asked, "-")[0]));
-        for (let r = 0; r < RESOLVED_FIELDS.length; r++) {
-          const name = RESOLVED_FIELDS[r];
-          if (name === "second" && nearest.second) out.second = "numeric";
-          if (name === "day" && (nearest.day || secondAfter || secondFraction)) out.day = "numeric";
-          if (name === "fractionalSecondDigits" && secondAfter) continue;
-          // a minute that has a fraction brings the seconds
-          if (name === "second" && given.second === undefined && given.minute !== undefined && given.fractionalSecondDigits !== undefined) out.second = "numeric";
-          if (given[name] !== undefined) out[name] = name === "fractionalSecondDigits" ? builtins.floor(builtins.number(given[name])) : given[name];
+        if (given.dateStyle !== undefined || given.timeStyle !== undefined) {
+          if (given.dateStyle !== undefined) out.dateStyle = given.dateStyle;
+          if (given.timeStyle !== undefined) out.timeStyle = given.timeStyle;
+          return out;
         }
-        // The month and the day of a numeric date are reported with the width they are written in.
-        if ((local || dayFirst) && (out.month === "numeric" || out.month === "2-digit" || out.day === "numeric" || out.day === "2-digit")) {
-          const sample = joinLiterals(host.extra("date").partsOf(new Date(1709640000000), method, locales, given));
-          for (let p = 0; p < sample.length; p++) {
-            const part = sample[p];
-            if ((part.type === "month" || part.type === "day") && out[part.type] !== undefined && builtins.test(/^\d+$/, part.value)) {
-              out[part.type] = part.value.length === 2 ? "2-digit" : "numeric";
-            }
+        for (let f = 0; f < WRITTEN_AS.length; f++) {
+          const name = WRITTEN_AS[f][0];
+          const widths = WRITTEN_AS[f][1];
+          for (let w = 0; w < widths.length; w += 2) {
+            if (builtins.indexOf(pattern, widths[w]) === -1) continue;
+            out[name] = widths[w + 1];
+            break;
           }
-        }
-        if (fractionOnly) delete out.second;
-        if (hour24 && out.hour !== undefined) out.hour = "numeric";
-        // The minute and the second are two digits when they follow an hour or a minute, and one otherwise, whichever width was asked for.
-        if (out.minute !== undefined) out.minute = out.hour !== undefined || out.second !== undefined ? "2-digit" : "numeric";
-        if (out.second !== undefined && !nearest.second) out.second = out.minute !== undefined ? "2-digit" : "numeric";
-        // A month in parentheses after a weekday is written by a pattern with an hour and a minute, which Node resolves
-        // whether they were asked for or not, and the second as it was asked for.
-        if (!dayFirst && !local && monthInParentheses(given)) {
-          if (out.hour === undefined) out.hour = "numeric";
-          if (given.minute === undefined) out.minute = "numeric";
-          if (given.minute === undefined && given.second !== undefined) out.second = "numeric";
-          // the fields follow each other in the order of the clock
-          const clockNames = ["minute", "second", "fractionalSecondDigits"];
-          for (let c = 0; c < clockNames.length; c++) {
-            const name = clockNames[c];
-            if (out[name] !== undefined) {
-              const value = out[name];
-              delete out[name];
-              out[name] = value;
-            }
-          }
-        }
-        // A 24-hour hour is written with two digits, as Node reports it.
-        // These languages write an hour of one digit before a minute that was asked for with two.
-        if (out.hour === "numeric" && (out.hourCycle === "h23" || out.hourCycle === "h24") && !(local && (spanish || (given.minute === "2-digit" && given.second !== "numeric")))
-          && !(dayFirst && ((given.second === undefined && given.fractionalSecondDigits === undefined) || given.second === "2-digit") && given.minute === "2-digit")
-          && !(dayFirst && given.hourCycle === "h24" && given.hour12 === undefined && given.minute !== undefined
-            && !(given.weekday !== undefined && given.day === undefined && given.month === undefined && given.year === undefined && given.minute === "numeric" && given.second === undefined)
-            && (given.minute === "2-digit" || given.second === "2-digit" || (given.second === undefined && given.fractionalSecondDigits === undefined)))
-          && !(given.hourCycle === "h24" && given.hour12 === undefined && given.hour !== undefined && given.second !== undefined && given.minute === undefined)
-          && !(dayFirst && out.hourCycle === "h24" && given.fractionalSecondDigits !== undefined && given.minute === undefined && given.second === undefined)) out.hour = "2-digit";
-        // Node's nearest pattern for a short weekday with a two-digit or long month has an hour and a minute
-        if (given.weekday === "short" && (given.month === "2-digit" || given.month === "long") && given.day === undefined && given.year === undefined
-          && given.dateStyle === undefined && given.timeStyle === undefined) {
-          if (given.hour === undefined && given.minute === undefined && given.second === undefined) {
-            out.hour = "numeric";
-            out.minute = "numeric";
-          } else if (given.hour !== undefined && given.minute === undefined && given.second === undefined) {
-            out.minute = "numeric";
-          } else if (given.minute === undefined && given.second !== undefined) {
-            const second = out.second;
-            delete out.second;
-            if (out.hour === undefined) out.hour = "numeric";
-            out.minute = "numeric";
-            out.second = second;
-          } else if (given.hour === undefined && given.minute !== undefined) {
-            const minute = out.minute;
-            const second = out.second;
-            delete out.minute;
-            delete out.second;
-            out.hour = "numeric";
-            out.minute = minute;
-            if (second !== undefined) out.second = second;
-          }
-          // the fraction is reported last
-          if (out.fractionalSecondDigits !== undefined) {
-            const digits = out.fractionalSecondDigits;
-            delete out.fractionalSecondDigits;
-            out.fractionalSecondDigits = digits;
+          if (name === "second") {
+            let fraction = 0;
+            for (let i = 0; i < pattern.length; i++) if (pattern[i] === "S") fraction++;
+            if (fraction > 0) out.fractionalSecondDigits = fraction;
           }
         }
         return out;
@@ -782,6 +699,20 @@
   const LANGUAGE_TAG = /^(?:[a-z]{2,3}|[a-z]{5,8})(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?(?:-(?:[a-z\d]{5,8}|\d[a-z\d]{3}))*(?:-[\da-wy-z](?:-[a-z\d]{2,8})+)*(?:-x(?:-[a-z\d]{1,8})+)?$/i;
   // A language id with no extension or private-use part, which DisplayNames accepts; Node refuses the rest.
   const LANGUAGE_ID = /^(?:[a-z]{2,3}|[a-z]{5,8})(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?(?:-(?:[a-z\d]{5,8}|\d[a-z\d]{3}))*$/i;
+
+  // The fields of a date in the order Node reports them, each with the letters it is looked for by.
+  const WRITTEN_AS = [
+    ["weekday", ["EEEEE", "narrow", "EEEE", "long", "EEE", "short", "ccccc", "narrow", "cccc", "long", "ccc", "short"]],
+    ["era", ["GGGGG", "narrow", "GGGG", "long", "GGG", "short"]],
+    ["year", ["yy", "2-digit", "y", "numeric"]],
+    ["month", ["MMMMM", "narrow", "MMMM", "long", "MMM", "short", "MM", "2-digit", "M", "numeric", "LLLLL", "narrow", "LLLL", "long", "LLL", "short", "LL", "2-digit", "L", "numeric"]],
+    ["day", ["dd", "2-digit", "d", "numeric"]],
+    ["dayPeriod", ["BBBBB", "narrow", "bbbbb", "narrow", "BBBB", "long", "bbbb", "long", "B", "short", "b", "short"]],
+    ["hour", ["HH", "2-digit", "H", "numeric", "hh", "2-digit", "h", "numeric", "kk", "2-digit", "k", "numeric", "KK", "2-digit", "K", "numeric"]],
+    ["minute", ["mm", "2-digit", "m", "numeric"]],
+    ["second", ["ss", "2-digit", "s", "numeric"]],
+    ["timeZoneName", ["zzzz", "long", "z", "short", "OOOO", "longOffset", "O", "shortOffset", "vvvv", "longGeneric", "v", "shortGeneric"]],
+  ];
 
   // Adjacent literal parts are one part, as the formatter writes them.
   function joinLiterals(parts) {
@@ -865,29 +796,6 @@
     const tag = builtins.isArray(locales) ? locales[0] : locales;
     const language = tag === undefined ? "" : builtins.toLowerCase(builtins.split(builtins.string(tag), "-")[0]);
     return builtins.indexOfIn(["ru", "uk", "az", "tr", "fr"], language) !== -1 ? "2-digit" : "numeric";
-  }
-
-  // A short weekday with a two-digit, narrow or long month, or a long weekday with a narrow month, and no day or year,
-  // is written with the month in parentheses after the weekday.
-  function monthInParentheses(given) {
-    if (given.day !== undefined || given.year !== undefined || given.timeZoneName !== undefined || given.dateStyle !== undefined || given.timeStyle !== undefined) return false;
-    if (given.weekday === "short") return given.month === "2-digit" || given.month === "narrow" || given.month === "long";
-    return given.weekday === "long" && given.month === "narrow";
-  }
-
-  // The fields Node adds to the resolved options of a Spanish date with a long month, with an hour or with a year.
-  function spanishNearest(given, language) {
-    const none = { second: false, day: false };
-    if (language !== "es" || given.month !== "long" || given.timeStyle !== undefined) return none;
-    const weekday = given.weekday;
-    const year = given.year !== undefined;
-    const day = given.day !== undefined;
-    // with no hour, only a month and a year (no weekday) bring the day
-    if (given.hour === undefined) return { second: false, day: weekday === undefined && year && !day };
-    return {
-      second: given.second === undefined && (weekday === undefined || (weekday === "short" && !year && !day)),
-      day: year && !day,
-    };
   }
 
   const COLLATED_LANGUAGES = ["az", "tr", "sv", "fi", "da", "no", "nb", "nn", "ru", "uk", "de", "fr", "es"];
