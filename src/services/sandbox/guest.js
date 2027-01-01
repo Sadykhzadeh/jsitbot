@@ -1563,6 +1563,22 @@
     return parts.length === 0 ? text : layout(reference(object, state) + text + " ", "{", parts, "}", depth, BASE);
   }
 
+  // What an error holds under a key it does not list, shown as any property is: an
+  // accessor as what it is, without running it.
+  function heldText(error, key, depth, state) {
+    return propertyText(getOwnPropertyDescriptor(error, key), depth + 1, state, error);
+  }
+
+  // Whether the errors of an error are a list. Node leaves them out otherwise, and
+  // when reading them throws.
+  function isList(error, key) {
+    try {
+      return isArray(error[key]);
+    } catch (ignored) {
+      return false;
+    }
+  }
+
   // An error shows as its name and message, and the properties added to it,
   // such as a code, the error that caused it or the errors an AggregateError
   // holds, follow.
@@ -1574,17 +1590,17 @@
     addProperties(error, parts, depth, state, false, true);
     // With showHidden the loop above has already listed the fields that follow.
     if (!showHidden && hasOwn(error, "cause") && !isEnumerable(error, "cause")) {
-      parts[parts.length] = "[cause]: " + format(error.cause, depth + 1, state);
+      parts[parts.length] = "[cause]: " + heldText(error, "cause", depth, state);
     }
-    if (!showHidden && hasOwn(error, "errors") && !isEnumerable(error, "errors") && isArray(error.errors)) {
-      parts[parts.length] = "[errors]: " + format(error.errors, depth + 1, state);
+    if (!showHidden && hasOwn(error, "errors") && !isEnumerable(error, "errors") && isList(error, "errors")) {
+      parts[parts.length] = "[errors]: " + heldText(error, "errors", depth, state);
     }
     // What a SuppressedError holds.
     if (!showHidden && hasOwn(error, "error") && !isEnumerable(error, "error")) {
-      parts[parts.length] = "[error]: " + format(error.error, depth + 1, state);
+      parts[parts.length] = "[error]: " + heldText(error, "error", depth, state);
     }
     if (!showHidden && hasOwn(error, "suppressed") && !isEnumerable(error, "suppressed")) {
-      parts[parts.length] = "[suppressed]: " + format(error.suppressed, depth + 1, state);
+      parts[parts.length] = "[suppressed]: " + heldText(error, "suppressed", depth, state);
     }
 
     if (parts.length === 0) currentDepth = before;
