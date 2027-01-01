@@ -2316,6 +2316,10 @@
   }
 
   function write() {
+    if (logCount >= maxLogs) {
+      logsCutShort = true;
+      return;
+    }
     const args = arguments;
     apart(function () {
       reflectApply(emit, undefined, args);
