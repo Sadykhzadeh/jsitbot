@@ -682,3 +682,18 @@ describe("performance entries and arguments", () => {
 test("a mark with a startTime of null is made at the present time", async () => {
   expect(await value(`typeof performance.mark("q", { startTime: null }).startTime`)).toBe("number");
 });
+
+// Node's entries have no properties of their own.
+test("a performance entry has its fields on its prototype", async () => {
+  expect(
+    await value(`
+      const m = performance.mark("a", { startTime: 1, detail: { deep: { er: [1] } } });
+      return [Object.keys(m).length, JSON.stringify(structuredClone(m)), JSON.stringify({ ...m }), m.name, m.detail.deep.er[0]].join(" ");
+    `),
+  ).toBe("0 {} {} a 1");
+});
+
+test("an entry past the depth shown is named in brackets", async () => {
+  const result = await sandbox.execute(`console.log({ a: { b: { c: { d: performance.mark("a") } } } })`);
+  expect(result.logs.join("\n")).toBe("{\n  a: { b: { c: { d: [PerformanceMark] } } }\n}");
+});

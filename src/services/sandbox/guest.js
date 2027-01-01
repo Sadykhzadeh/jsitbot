@@ -3005,7 +3005,7 @@
       }
       const at = asked === undefined ? performance.now() : asked;
       const detail = options !== undefined && options !== null && options.detail !== undefined ? options.detail : null;
-      const entry = setPrototypeOf({ name: toText(name), entryType: "mark", startTime: at, duration: 0, detail }, markPrototype);
+      const entry = new PerformanceMark(toText(name), "mark", at, 0, detail);
       entries[entries.length] = entry;
       return entry;
     },
@@ -3021,7 +3021,7 @@
       }
       const from = start === undefined ? 0 : markTime(start);
       const to = end === undefined ? performance.now() : markTime(end);
-      const entry = setPrototypeOf({ name, entryType: "measure", startTime: from, duration: to - from, detail }, measurePrototype);
+      const entry = new PerformanceMeasure(name, "measure", from, to - from, detail);
       entries[entries.length] = entry;
       return entry;
     },
@@ -3045,11 +3045,43 @@
   // The marks and measures of the run, for performance.
   const entries = [];
 
-  // What the entries are called, as in Node.
-  const markPrototype = (class PerformanceMark {}).prototype;
-  const measurePrototype = (class PerformanceMeasure {}).prototype;
-  nativeDefineOwn(markPrototype, symbolToStringTag, { value: "PerformanceMark", configurable: true });
-  nativeDefineOwn(measurePrototype, symbolToStringTag, { value: "PerformanceMeasure", configurable: true });
+  // As in Node, an entry has no properties of its own: its fields are read from its prototype, so a
+  // copy of one has none of them, and JSON and console.log are told what they are.
+  class PerformanceEntry {
+    #fields;
+    constructor(name, entryType, startTime, duration, detail) {
+      this.#fields = [name, entryType, startTime, duration, detail];
+    }
+    get name() {
+      return this.#fields[0];
+    }
+    get entryType() {
+      return this.#fields[1];
+    }
+    get startTime() {
+      return this.#fields[2];
+    }
+    get duration() {
+      return this.#fields[3];
+    }
+    get detail() {
+      return this.#fields[4];
+    }
+    toJSON() {
+      const fields = this.#fields;
+      return { name: fields[0], entryType: fields[1], startTime: fields[2], duration: fields[3], detail: fields[4] };
+    }
+  }
+  class PerformanceMark extends PerformanceEntry {}
+  class PerformanceMeasure extends PerformanceEntry {}
+  const entryJson = uncurry(PerformanceEntry.prototype.toJSON);
+  for (const Class of [PerformanceMark, PerformanceMeasure]) {
+    nativeDefineOwn(Class.prototype, symbolToStringTag, { value: Class.name, configurable: true });
+    registerInspector(Class, (entry) => {
+      const fields = entryJson(entry);
+      return { entries: [["name", fields.name], ["entryType", fields.entryType], ["startTime", fields.startTime], ["duration", fields.duration], ["detail", fields.detail]], map: false };
+    }, false, false, "tag");
+  }
 
   function invalidPerformanceArgument(name, type, value) {
     const error = new NativeTypeError('The "' + name + '" argument must be of type ' + type + ". Received " + receivedText(value));
