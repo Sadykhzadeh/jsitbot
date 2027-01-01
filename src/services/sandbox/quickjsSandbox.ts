@@ -167,6 +167,22 @@ function atSourceLine(packed: Packed, code: string): Packed {
   return { ...packed, line, throwColumn: undefined };
 }
 
+/** Where compiling the code as a script fails, and what the engine says there. */
+function compileError(context: QuickJSContext, code: string): { line: number; column: number; message: string } | undefined {
+  const compiled = context.evalCode(code, GUEST_FILE, { compileOnly: true });
+  if (!compiled.error) {
+    return undefined;
+  }
+
+  const error = compiled.error;
+  const described = context.dump(error) as { message?: unknown; stack?: unknown } | null;
+  error.dispose();
+
+  const stack = typeof described?.stack === "string" ? described.stack : "";
+  const at = /input\.js:(\d+):(\d+)/.exec(stack);
+  return at ? { line: Number(at[1]), column: Number(at[2]), message: typeof described?.message === "string" ? described.message : "" } : undefined;
+}
+
 /**
  * A syntax error of the transpiled text, put in the user's code. The column is
  * kept where the two lines are the same up to it.
@@ -509,14 +525,15 @@ export class QuickJsSandboxService implements SandboxService {
 
     // Both failed. The JavaScript parser stops at the first type annotation, so
     // when the TypeScript parser got further, its error is the one that matters.
-    const javaScript = this.locateSyntaxError(context, code, direct.parseError);
+    // A mistake the transpiler found is worded and placed by what it says below.
+    const javaScript = this.locateSyntaxError(context, code, direct.parseError, !(stripped && "error" in stripped));
     // Input that stops early is worded the same whichever parser saw it, and
     // the JavaScript reading has already decided that.
     const decided = NODE_WORDED.has(javaScript.text);
     // What is left without the types can still be refused by the engine. The
     // JavaScript reading then stops at a type and says something else.
     if (refused && stripped && "code" in stripped && !decided) {
-      const left = this.locateSyntaxError(context, stripped.code, refused);
+      const left = this.locateSyntaxError(context, stripped.code, refused, true);
       if (left.text !== javaScript.text) {
         return atRefusedLine(left, blankEmptyExports(code), stripped.code);
       }
@@ -541,25 +558,25 @@ export class QuickJsSandboxService implements SandboxService {
    * readings that were tried wrap the code, which moves its first line along, so
    * the code is compiled again as it is and the position is read off that.
    */
-  private locateSyntaxError(context: QuickJSContext, code: string, packed: Packed): Packed {
-    const compiled = context.evalCode(code, GUEST_FILE, { compileOnly: true });
-    if (!compiled.error) {
-      return packed;
-    }
-
-    const error = compiled.error;
-    const described = context.dump(error) as { message?: unknown; stack?: unknown } | null;
-    error.dispose();
-
-    const stack = typeof described?.stack === "string" ? described.stack : "";
-    const at = /input\.js:(\d+):(\d+)/.exec(stack);
+  private locateSyntaxError(context: QuickJSContext, code: string, packed: Packed, readAsBody: boolean): Packed {
+    let at = compileError(context, code);
     if (!at) {
       return packed;
     }
 
-    const line = Number(at[1]);
-    const column = Number(at[2]);
-    const message = typeof described?.message === "string" ? described.message : "";
+    // A script stops at a top-level await or return, although the code may go
+    // on to its real error as the body of a function.
+    if (readAsBody && /\b(?:await|return)\b/.test(code)) {
+      const inBody = compileError(context, wrapAsStatements(code));
+      if (inBody) {
+        const column = inBody.line === 1 ? inBody.column - wrapAsStatements("").indexOf("\n") : inBody.column;
+        if (inBody.line > at.line || (inBody.line === at.line && column > at.column)) {
+          at = { ...inBody, column };
+        }
+      }
+    }
+
+    const { line, column, message } = at;
     return unfinished(code, line, column, message) ?? { ...packed, line, column };
   }
 

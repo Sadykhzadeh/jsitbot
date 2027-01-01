@@ -58,3 +58,22 @@ describe("syntax errors that do not depend on where they are", () => {
     }
   });
 });
+
+// A script compile stops at a top-level await or return, so the error after it
+// has to be found in the body of a function. The lines are Node 26.13's.
+describe("a syntax error after a top-level await or return", () => {
+  const cases: Array<[string, string, string, number]> = [
+    ["a bad regular expression", "await 1;\n\nconst r = /(/;", "SyntaxError: Invalid regular expression: /(/: Unterminated group", 3],
+    ["a label used twice", "const a = await 1;\nlabel: label: a;", "SyntaxError: Label 'label' has already been declared", 2],
+    ["a variable declared twice after a return", "if (!Math) return;\nlet x;\nlabel: label: x;", "SyntaxError: Label 'label' has already been declared", 3],
+    ["an export", "const a = await 1;\nexport default a;", "SyntaxError: Unexpected token 'export'", 2],
+  ];
+
+  for (const [name, code, error, line] of cases) {
+    test(name, async () => {
+      const execution = await sandbox.execute(code);
+
+      expect(execution.ok ? [] : [execution.error, execution.line]).toEqual([error, line]);
+    });
+  }
+});
