@@ -4175,6 +4175,10 @@
     [Uint8Array.prototype, "setFromBase64", 1],
     [Uint8Array.prototype, "setFromHex", 1],
   ]);
+  lazyMethods("html", [
+    ...["anchor", "fontcolor", "fontsize", "link"].map((name) => [String.prototype, name, 1]),
+    ...["big", "blink", "bold", "fixed", "italics", "small", "strike", "sub", "sup"].map((name) => [String.prototype, name, 0]),
+  ]);
 
   // The symbols for explicit resource management, which the engine has not got.
   for (const name of ["dispose", "asyncDispose"]) {
