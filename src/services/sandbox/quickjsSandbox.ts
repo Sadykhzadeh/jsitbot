@@ -167,6 +167,19 @@ function atSourceLine(packed: Packed, code: string): Packed {
   return { ...packed, line, throwColumn: undefined };
 }
 
+/**
+ * A syntax error of the transpiled text, put in the user's code. The column is
+ * kept where the two lines are the same up to it.
+ */
+function atRefusedLine(packed: Packed, code: string, output: string): Packed {
+  const { line: outputLine, column } = packed;
+  const line = outputLine === undefined ? undefined : sourceLine(code, outputLine, column);
+  const upTo = (text: string, at: number) => Array.from(text.split("\n")[at - 1] ?? "").slice(0, column).join("");
+  const same = line !== undefined && column !== undefined && upTo(code, line) === upTo(output, outputLine!);
+
+  return { ...packed, line, column: same ? column : undefined };
+}
+
 /** Code points before a line and column, both counted from 1, in the code as the user wrote it. */
 function offsetOf(code: string, line: number, column: number): number {
   const lines = code.split("\n");
@@ -476,6 +489,7 @@ export class QuickJsSandboxService implements SandboxService {
     }
 
     const stripped = stripTypes(code);
+    let refused: Packed | undefined;
     if (stripped && "refusal" in stripped) {
       return {
         ok: false,
@@ -490,6 +504,7 @@ export class QuickJsSandboxService implements SandboxService {
       if (typed.settled) {
         return typed.packed && atSourceLine(typed.packed, blankEmptyExports(code));
       }
+      refused = typed.parseError;
     }
 
     // Both failed. The JavaScript parser stops at the first type annotation, so
@@ -498,6 +513,15 @@ export class QuickJsSandboxService implements SandboxService {
     // Input that stops early is worded the same whichever parser saw it, and
     // the JavaScript reading has already decided that.
     const decided = NODE_WORDED.has(javaScript.text);
+    // What is left without the types can still be refused by the engine. The
+    // JavaScript reading then stops at a type and says something else.
+    if (refused && stripped && "code" in stripped && !decided) {
+      const left = this.locateSyntaxError(context, stripped.code, refused);
+      if (left.text !== javaScript.text) {
+        return atRefusedLine(left, blankEmptyExports(code), stripped.code);
+      }
+    }
+
     if (stripped && "error" in stripped && !decided && isFurtherOn(stripped.error, javaScript)) {
       const { message, line, column } = stripped.error;
       return unfinished(code, line ?? 1, column ?? 1, message) ?? {
