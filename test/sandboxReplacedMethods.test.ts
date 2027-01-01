@@ -42,3 +42,11 @@ describe("the web and Intl globals after a program replaced built-in methods", (
     }, 30_000);
   }
 });
+
+// Node's relative times do not read the options of a number format from Object.prototype.
+test("an inherited signDisplay or minimumIntegerDigits is not put into a relative time", async () => {
+  expect(
+    await value(`Object.prototype.signDisplay = "always"; Object.prototype.minimumIntegerDigits = 3;
+      return ["ru", "es", "de"].map((tag) => new Intl.RelativeTimeFormat(tag).format(5, "hour")).join(" | ")`),
+  ).toBe("через 5 часов | dentro de 5 horas | in 5 Stunden");
+}, 30_000);

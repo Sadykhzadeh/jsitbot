@@ -1534,12 +1534,13 @@
     const past = number < 0 || builtins.is(number, -0);
     const magnitude = builtins.abs(number);
     const form = LOCAL_SEPARATORS[language];
-    const plain = builtins.numberToLocaleString(magnitude, "en-US", { useGrouping: false });
+    const plain = builtins.numberToLocaleString(magnitude, "en-US", { __proto__: null, useGrouping: false });
     const point = builtins.indexOf(plain, ".");
     const category = PLURAL_RULES[language].cardinal.rule(point === -1 ? plain : builtins.slice(plain, 0, point), point === -1 ? "" : builtins.slice(plain, point + 1));
     const template = past ? table.past[category] : table.future[category];
     const at = builtins.indexOf(template, "{0}");
-    const grouping = form.minimumGrouping ? { useGrouping: "min2" } : {};
+    // Without a prototype, so that options a program put on Object.prototype are not read with it.
+    const grouping = form.minimumGrouping ? { __proto__: null, useGrouping: "min2" } : { __proto__: null };
     const english = builtins.numberToLocaleString(magnitude, "en-US", grouping);
     const amount = builtins.map(localParts(english, form), (part) => (part.type === "literal" ? part : { type: part.type, value: part.value, unit: name }));
     const out = [];
