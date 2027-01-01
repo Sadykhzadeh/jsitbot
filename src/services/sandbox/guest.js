@@ -2982,7 +2982,13 @@
     },
     timeOrigin: clockStart,
     mark(name, options) {
-      if (options !== undefined && options !== null && (typeof options !== "object" && typeof options !== "function")) {
+      if (arguments.length === 0) {
+        const error = new NativeTypeError('The "name" argument must be specified');
+        error.code = "ERR_MISSING_ARGS";
+        throw error;
+      }
+      if (typeof name === "symbol") throw new NativeTypeError("Cannot convert a Symbol value to a string");
+      if (options !== undefined && options !== null && typeof options !== "object") {
         throw invalidPerformanceArgument("options", "object", options);
       }
       const asked = options === undefined || options === null ? undefined : (options.startTime ?? undefined);

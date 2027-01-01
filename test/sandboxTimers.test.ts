@@ -664,6 +664,9 @@ describe("performance entries and arguments", () => {
   const refused: Array<[string, string]> = [
     [`performance.measure()`, `ERR_INVALID_ARG_TYPE The "name" argument must be of type string. Received undefined`],
     [`performance.measure(5)`, `ERR_INVALID_ARG_TYPE The "name" argument must be of type string. Received type number (5)`],
+    [`performance.mark()`, `ERR_MISSING_ARGS The "name" argument must be specified`],
+    [`performance.mark(Symbol())`, `undefined Cannot convert a Symbol value to a string`],
+    [`performance.mark("q", function foo() {})`, `ERR_INVALID_ARG_TYPE The "options" argument must be of type object. Received function foo`],
     [`performance.mark("q", 1)`, `ERR_INVALID_ARG_TYPE The "options" argument must be of type object. Received type number (1)`],
     [`performance.mark("q", { startTime: "1" })`, `ERR_INVALID_ARG_TYPE The "startTime" argument must be of type number. Received type string ('1')`],
     [`performance.mark("q", { startTime: -1 })`, `ERR_PERFORMANCE_INVALID_TIMESTAMP -1 is not a valid timestamp`],
