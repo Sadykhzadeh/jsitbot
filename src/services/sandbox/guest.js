@@ -3073,7 +3073,8 @@
         found[found.length] = entries[i];
       }
     }
-    return found.sort((a, b) => a.startTime - b.startTime);
+    arraySort(found, (a, b) => a.startTime - b.startTime);
+    return found;
   }
 
   function clearEntries(type, name) {
@@ -3946,7 +3947,7 @@
         return reflectApply(engineStringify, this, arguments);
       } catch (error) {
         if (isPrototypeOfObject(TypeError.prototype, error) && error.message === "circular reference") {
-          if (circular === undefined) circular = evalExtra("circular")();
+          if (circular === undefined) circular = evalExtra("circular")(captured);
           let text = null;
           try {
             text = circular.describe(value);

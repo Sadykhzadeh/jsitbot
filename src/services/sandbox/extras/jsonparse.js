@@ -75,7 +75,7 @@
               if (!isHex(text[at + i])) fail("place", at + i, "Bad Unicode escape");
             }
             at += 5;
-          } else if ('"\\/bfnrt'.indexOf(escape) === -1) {
+          } else if (builtins.indexOf('"\\/bfnrt', escape) === -1) {
             fail("place", at, "Bad escaped character");
           } else {
             at++;
@@ -189,7 +189,7 @@
       }
     }
     // The end-of-text message reads "after JSON"; the others name JSON before the position.
-    const named = prefix.indexOf("after JSON") !== -1 ? prefix : prefix + " in JSON";
+    const named = builtins.indexOf(prefix, "after JSON") !== -1 ? prefix : prefix + " in JSON";
     return named + " at position " + position + " (line " + line + " column " + (position - lineStart + 1) + ")";
   }
 
@@ -197,14 +197,14 @@
   function messageFor(text, failure) {
     if (failure.kind === "end") return "Unexpected end of JSON input";
     if (failure.kind === "place") return located(failure.message, text, failure.position);
-    if (SPECIAL.indexOf(text) !== -1) return '"' + text + '" is not valid JSON';
+    if (builtins.indexOfIn(SPECIAL, text) !== -1) return '"' + text + '" is not valid JSON';
     const token = text[failure.position];
     if (text.length < LONG) return "Unexpected token '" + token + "', \"" + text + '" is not valid JSON';
     const start = builtins.max(0, failure.position - CONTEXT);
     const end = builtins.min(text.length, failure.position + CONTEXT);
     const before = start > 0 ? "..." : "";
     const after = end < text.length ? "..." : "";
-    return "Unexpected token '" + token + "', " + before + '"' + text.slice(start, end) + '"' + after + " is not valid JSON";
+    return "Unexpected token '" + token + "', " + before + '"' + builtins.slice(text, start, end) + '"' + after + " is not valid JSON";
   }
 
   // The source text of every primitive in valid JSON, laid out like the value it makes, so
@@ -264,7 +264,7 @@
       }
       const from = at;
       if (char === '"') stringEnd();
-      else while (at < len && ",]} \t\n\r".indexOf(text[at]) === -1) at++;
+      else while (at < len && builtins.indexOf(",]} \t\n\r", text[at]) === -1) at++;
       const source = builtins.slice(text, from, at);
       return { value: builtins.apply(original, undefined, [source]), source };
     }

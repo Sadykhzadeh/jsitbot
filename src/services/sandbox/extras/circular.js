@@ -3,7 +3,7 @@
 // that closes it. The engine only says "circular reference", so when it does, the
 // value is walked once more in the order JSON.stringify walks it, to find the circle
 // it ran into. Evaluated the first time that happens; see stringifyGuard in guest.js.
-(function () {
+(function (builtins) {
   "use strict";
 
   const PREFIX = 2;
@@ -21,16 +21,16 @@
   }
 
   function keyText(holder, key) {
-    return Array.isArray(holder) ? "index " + key : "property '" + key + "'";
+    return builtins.isArray(holder) ? "index " + key : "property '" + key + "'";
   }
 
   function keysOf(object) {
-    if (Array.isArray(object)) {
+    if (builtins.isArray(object)) {
       const indexes = [];
-      for (let i = 0; i < object.length; i++) indexes[i] = String(i);
+      for (let i = 0; i < object.length; i++) indexes[i] = builtins.string(i);
       return indexes;
     }
-    return Object.keys(object);
+    return builtins.keys(object);
   }
 
   function isWalked(value) {
@@ -50,9 +50,9 @@
       for (let i = 0; i < names.length; i++) {
         const child = object[names[i]];
         if (!isWalked(child)) continue;
-        const at = objects.indexOf(child);
+        const at = builtins.indexOfIn(objects, child);
         if (at !== -1) return message(at, object, names[i]);
-        if (done.indexOf(child) !== -1) continue;
+        if (builtins.indexOfIn(done, child) !== -1) continue;
         keys[objects.length - 1] = names[i];
         const found = visit(child);
         if (found !== null) return found;

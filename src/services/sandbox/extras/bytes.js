@@ -21,7 +21,7 @@
   }
 
   function isSpace(char) {
-    return SPACE.indexOf(char) !== -1;
+    return builtins.indexOf(SPACE, char) !== -1;
   }
 
   function isDetached(array) {
@@ -107,7 +107,7 @@
       const whole = bits * 64 ** (4 - size);
       if (handling === "strict" && size < 4 && whole % 256 ** (3 - count) !== 0) return "padding";
       if (bytes.length + count > limit) return "full";
-      for (let b = 0; b < count; b++) bytes.push(builtins.floor(whole / 256 ** (2 - b)) % 256);
+      for (let b = 0; b < count; b++) bytes[bytes.length] = builtins.floor(whole / 256 ** (2 - b)) % 256;
       return undefined;
     };
 
@@ -144,7 +144,7 @@
         return { bytes, read: stopped === "full" ? read : text.length };
       }
 
-      const value = table.indexOf(char);
+      const value = builtins.indexOf(table, char);
       if (value === -1) return failed(INVALID);
       bits = bits * 64 + value;
       size++;
@@ -166,10 +166,10 @@
     const bytes = [];
     let read = 0;
     for (let i = 0; i < text.length && bytes.length < limit; i += 2) {
-      const high = HEX.indexOf(text[i].toLowerCase());
-      const low = HEX.indexOf(text[i + 1].toLowerCase());
+      const high = builtins.indexOf(HEX, builtins.toLowerCase(text[i]));
+      const low = builtins.indexOf(HEX, builtins.toLowerCase(text[i + 1]));
       if (high === -1 || low === -1) return { bytes, read, error: syntaxError(message) };
-      bytes.push(high * 16 + low);
+      bytes[bytes.length] = high * 16 + low;
       read = i + 2;
     }
     return { bytes, read };

@@ -69,7 +69,7 @@
         error.code = "ERR_INVALID_ARG_TYPE";
         throw error;
       }
-      if (INTEGER_ARRAYS.indexOf("[object " + builtins.typedArrayName(array) + "]") === -1) {
+      if (builtins.indexOfIn(INTEGER_ARRAYS, "[object " + builtins.typedArrayName(array) + "]") === -1) {
         throw new (host.extra("events").DOMException)("The data argument must be an integer-type TypedArray", "TypeMismatchError");
       }
       if (array.byteLength > 65536) {

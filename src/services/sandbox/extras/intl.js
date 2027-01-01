@@ -2090,7 +2090,7 @@
       const start = i;
       let end = i;
       while (end + 1 < digits.length && (digits.length - end - 1) % 3 !== 0) end++;
-      parts[parts.length] = { type: "integer", value: digits.slice(start, end + 1), unit };
+      parts[parts.length] = { type: "integer", value: builtins.slice(digits, start, end + 1), unit };
       i = end;
     }
   }
@@ -2124,13 +2124,13 @@
       if (first && negative) parts[parts.length] = { type: "minusSign", value: "-", unit: DURATION_UNITS[i][1] };
       if (i === 6) {
         const whole = builtins.floor(nanoseconds / 1e9);
-        let decimals = ("000000000" + (nanoseconds % 1e9)).slice(-9);
+        let decimals = builtins.slice("000000000" + (nanoseconds % 1e9), -9);
         if (fractionalDigits === undefined) {
           let end = 9;
           while (end > 0 && decimals[end - 1] === "0") end--;
-          decimals = decimals.slice(0, end);
+          decimals = builtins.slice(decimals, 0, end);
         } else {
-          decimals = (decimals + "000000000").slice(0, fractionalDigits);
+          decimals = builtins.slice(decimals + "000000000", 0, fractionalDigits);
         }
         if (numeric(6)) parts[parts.length] = { type: "integer", value: units[6].style === "2-digit" ? twoDigits(whole) : "" + whole, unit: "second" };
         else pushDigits(parts, whole + "", "second", russian || ukrainian ? "\u00a0" : turkish || azerbaijani ? "." : ",");
