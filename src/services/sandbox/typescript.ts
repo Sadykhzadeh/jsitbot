@@ -523,6 +523,10 @@ function nodeWorded(message: string): string {
   if (declared) {
     return `Identifier '${declared[1]}' has already been declared`;
   }
+  const label = /^Duplicate label "(.+)"$/.exec(message);
+  if (label) {
+    return `Label '${label[1]}' has already been declared`;
+  }
   return message;
 }
 
