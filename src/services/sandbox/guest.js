@@ -2102,6 +2102,9 @@
     return !(settled[0] === "fulfilled" && settled[1] === value);
   }
 
+  // The class as it was before the program ran, which may give the global another value.
+  const EnginePromise = Promise;
+
   // Settles with a packed string whether the code returned or threw.
   async function finish(pending) {
     let value;
@@ -2109,7 +2112,7 @@
     // Awaiting a promise whose constructor is not the engine's own looks that constructor up, so one the
     // program changed on Promise.prototype would end the run; the promise gets the engine's own.
     if (typeof pending === "object" && pending !== null && isGenuinePromise(pending)) {
-      nativeDefineOwn(pending, "constructor", { __proto__: null, value: Promise, writable: true, configurable: true });
+      nativeDefineOwn(pending, "constructor", { __proto__: null, value: EnginePromise, writable: true, configurable: true });
     }
     try {
       value = await pending;
