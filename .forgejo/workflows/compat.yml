@@ -1,0 +1,32 @@
+# Tests master on the older Bun versions the README supports: the oldest, and
+# the one between it and the version in production, which check.yml covers. A
+# change that needs a newer Bun shows up here the next morning.
+name: compat
+
+on:
+  schedule:
+    # Before the host's nightly backup, restart window and dependency updates.
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+
+jobs:
+  compat:
+    runs-on: docker
+    strategy:
+      fail-fast: false
+      matrix:
+        bun-version: ["1.3.10", "1.4.4"]
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ matrix.bun-version }}
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      - name: Test
+        run: bun test --parallel=3

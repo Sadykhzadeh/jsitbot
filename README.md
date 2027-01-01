@@ -212,7 +212,7 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 You need:
 
-- [Bun](https://bun.sh) 1.3.10 or newer (CI runs 1.3.10, 1.4.4 and 1.5.0). Node is not needed.
+- [Bun](https://bun.sh) 1.3.10 or newer (CI runs 1.5.0 on every push, and 1.3.10 and 1.4.4 every night). Node is not needed.
 - A Telegram bot token, see below.
 - Network access to the Telegram API. The bot uses long polling, so no public URL or webhook is required.
 

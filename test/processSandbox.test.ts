@@ -291,6 +291,13 @@ describe("the child process", () => {
     }
   });
 
+  test("a compiled bot starts the compiled child, not a source file it does not have", () => {
+    const command = childCommand("/$bunfs/root/src/services/sandbox/sandboxChild.ts");
+
+    expect(command.slice(0, 2)).toEqual([process.execPath, "--aot-program-file"]);
+    expect(command[2]).toEndWith("sandboxChild.aot");
+  });
+
   test("a .env file in the working directory does not reach the child", async () => {
     const directory = mkdtempSync(join(tmpdir(), "jsitbot-env-"));
 
