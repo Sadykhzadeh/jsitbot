@@ -1749,8 +1749,10 @@
     if (tag === "[object WeakMap]" || tag === "[object WeakSet]") {
       const kind = tag === "[object WeakMap]" ? "WeakMap" : "WeakSet";
       if (depth > depthLimit) return cutName(value, kind);
-      currentDepth = depth;
-      return kind + " { <items unknown> }";
+      enter(depth);
+      const parts = ["<items unknown>"];
+      addProperties(value, parts, depth, state, false);
+      return layout(reference(value, state) + prefixFor(constructorName(value), tagOf(value), kind, ""), "{", parts, "}", depth);
     }
     if (tag === "[object ArrayBuffer]") return depth > depthLimit ? cutName(value, "ArrayBuffer") : formatArrayBuffer(value, depth, state);
     if (tag === "[object SharedArrayBuffer]" && isSharedBuffer(value)) return depth > depthLimit ? cutName(value, "SharedArrayBuffer") : formatArrayBuffer(value, depth, state);
