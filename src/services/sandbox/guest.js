@@ -2140,9 +2140,10 @@
     return packError(error);
   }
 
+  // Stops once the line is longer than a log line may be, since the rest is cut off.
   function indent(text) {
     let out = groupIndent;
-    for (let i = 0; i < text.length; i++) {
+    for (let i = 0; i < text.length && out.length <= maxLogLength; i++) {
       out += text[i];
       if (text[i] === "\n") out += groupIndent;
     }
