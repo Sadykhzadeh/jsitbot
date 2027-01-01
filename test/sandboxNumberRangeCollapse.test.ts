@@ -35,3 +35,11 @@ describe("number ranges whose ends share a sign or a symbol", () => {
     ).toBe("minusSign:-:shared integer:200:startRange literal:–:shared integer:100:endRange percentSign:%:shared");
   }, 30_000);
 });
+
+// Node 26.13 writes "~" only when both ends are on the same side of zero.
+test("a range across zero with the sign left out", async () => {
+  expect(
+    await value(`const f = new Intl.NumberFormat("en-US", { signDisplay: "never", style: "percent" });
+      [[-1, 1], [1, -1], [-0.0001, 0], [-1, -1], [0, -0], [-0, -0.0001]].map(([a, b]) => f.formatRange(a, b)).join(" | ")`),
+  ).toBe("100% – 100% | 100% – 100% | 0% – 0% | ~100% | ~0% | ~0%");
+}, 30_000);

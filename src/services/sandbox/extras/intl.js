@@ -355,7 +355,12 @@
     const from = partsOf(start);
     const to = partsOf(end);
     // Node spaces the dash by the start alone: 0–-0 but -0 – 0.
-    const alike = format(start) === format(end);
+    // Two different numbers on two sides of zero, -0 included in the negative one, stay two, even when
+    // their sign is not shown.
+    const first = builtins.number(start);
+    const second = builtins.number(end);
+    const negative = (number) => number < 0 || 1 / number < 0;
+    const alike = format(start) === format(end) && (first === second || negative(first) === negative(second));
     const collapsed = alike ? { before: [], start: from, end: to, after: [] } : collapsedRange(from, to);
     const spaced = builtins.some(collapsed.start, (part) => builtins.indexOfIn(RANGE_SPACED_TYPES, part.type) !== -1);
     return builtins.concat(sideParts(collapsed.before, "shared"), rangeParts(collapsed.start, collapsed.end, spaced, alike), sideParts(collapsed.after, "shared"));
