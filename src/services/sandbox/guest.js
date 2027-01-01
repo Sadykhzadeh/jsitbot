@@ -807,7 +807,15 @@
       const original = weakMapGet(clonedNames, error);
       if (original !== undefined) name = original;
       const m = error.message;
-      if (typeof m === "string") message = cut(wordingOf(error, name, m), maxResultLength, state);
+      if (typeof m === "string") {
+        message = cut(wordingOf(error, name, m), maxResultLength, state);
+      } else if (m !== undefined) {
+        // Node writes a message of another type as text, as in "Error: 404". One
+        // that cannot be turned into text is left out.
+        try {
+          message = cut(`${m}`, maxResultLength, state);
+        } catch (ignored) {}
+      }
       if (name === "RangeError" && message === STACK_OVERFLOW && getPrototypeOf(error) === internalErrorPrototype) {
         message = "Maximum call stack size exceeded";
       } else if (original === undefined && endsWith(name, "Error") && inherits(error, errorPrototype)) {
