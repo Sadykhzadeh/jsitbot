@@ -4242,6 +4242,7 @@
   const functionSource = {
     toString() {
       if (weakMapHas(builtInText, this)) return weakMapGet(builtInText, this);
+      if (typeof this !== "function") throw new TypeError("Function.prototype.toString requires that 'this' be a Function");
       const text = reflectApply(engineFunctionSource, this, []);
       return regExpTest(nativeBody, text) ? ownReplace(ownReplace(text, boundHead, "function ()"), nativeBody, "{ [native code] }") : text;
     },
