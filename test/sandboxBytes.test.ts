@@ -58,4 +58,46 @@ describe("Uint8Array base64 and hex, checked against Node 26.13", () => {
       ].join("\n"),
     );
   });
+
+  test("a failing setFromHex or setFromBase64 keeps the bytes ahead of the error, and the methods have Node's lengths", async () => {
+    const result = await sandbox.execute(`
+      const into = (method, size, ...args) => {
+        const target = new Uint8Array(size);
+        try {
+          const done = target[method](...args);
+          console.log(done.read, done.written, target.join());
+        } catch (error) {
+          console.log(error.name, target.join());
+        }
+      };
+      into("setFromHex", 4, "0a0bzz00");
+      into("setFromHex", 1, "0a0");
+      into("setFromBase64", 8, "QUJDRA=!");
+      into("setFromBase64", 8, "QUJD!");
+      into("setFromBase64", 0, "!!!!");
+      into("setFromBase64", 8, "QUJD  ", { lastChunkHandling: "stop-before-partial" });
+      into("setFromBase64", 8, "QUJD  RA", { lastChunkHandling: "stop-before-partial" });
+      into("setFromBase64", 8, "  ");
+      for (const text of ["Z=", "Zg=", "="]) {
+        try { Uint8Array.fromBase64(text) } catch (error) { console.log(error.message) }
+      }
+      const proto = Uint8Array.prototype;
+      console.log([Uint8Array.fromBase64, Uint8Array.fromHex, proto.toBase64, proto.toHex, proto.setFromBase64, proto.setFromHex].map((f) => f.length).join());
+    `);
+
+    expect(result.ok ? result.logs : result.error).toEqual([
+      "SyntaxError 10,11,0,0",
+      "SyntaxError 0",
+      "SyntaxError 65,66,67,0,0,0,0,0",
+      "SyntaxError 65,66,67,0,0,0,0,0",
+      "0 0 ",
+      "6 3 65,66,67,0,0,0,0,0",
+      "4 3 65,66,67,0,0,0,0,0",
+      "2 0 0,0,0,0,0,0,0,0",
+      "The base64 input terminates with a single character, excluding padding (=).",
+      "Found a character that cannot be part of a valid base64 string.",
+      "Found a character that cannot be part of a valid base64 string.",
+      "1,1,0,0,1,1",
+    ]);
+  });
 });
