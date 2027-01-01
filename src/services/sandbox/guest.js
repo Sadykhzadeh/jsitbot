@@ -1665,7 +1665,8 @@
   function tagOf(value) {
     try {
       const tag = value[symbolToStringTag];
-      if (typeof tag !== "string" || isEnumerable(value, symbolToStringTag)) return "";
+      // With hidden properties shown, Node counts any property of the object as shown, not only an enumerable one.
+      if (typeof tag !== "string" || (showHidden ? hasOwn(value, symbolToStringTag) : isEnumerable(value, symbolToStringTag))) return "";
       return tag;
     } catch (ignored) {
       return "";
