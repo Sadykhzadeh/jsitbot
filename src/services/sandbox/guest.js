@@ -24,8 +24,8 @@
   let showHidden = false;
   // Whether the inspect.custom method of a value is called. console.dir does not call it unless customInspect is asked for.
   let customInspect = true;
-  // Whether %o is being written, which Node tells a custom inspector as showProxy.
-  let inPercentO = false;
+  // Node's showProxy, which %o turns on: a proxy is shown with its target and its handler.
+  let showProxy = false;
   // The options object given to console.dir or to the inspect of a custom inspector.
   let userOptions;
   // Whether console.dir groups the digits of numbers with underscores.
@@ -1863,7 +1863,7 @@
     const remaining = depthLimit - depth;
     // Every option Node passes, in Node's order. 10000 is its own limit for a string.
     const options = {
-      stylize: identityStylize, showHidden, depth: depthLimit, colors: false, customInspect: true, showProxy: inPercentO,
+      stylize: identityStylize, showHidden, depth: depthLimit, colors: false, customInspect: true, showProxy,
       maxArrayLength: maxEntries, maxStringLength: maxStringLength < 0 ? 10000 : maxStringLength, breakLength: lineWidth, compact: compactLevel,
       sorted: sortComparator !== undefined ? sortComparator : sortOutput, getters: runGetters, numericSeparator: separateDigits,
     };
@@ -1910,6 +1910,18 @@
     } catch (ignored) {}
   }
 
+  // A proxy as showProxy has it: what it stands for and what traps it, neither of which runs one.
+  function formatProxy(proxy, target, depth, state) {
+    if (depth > depthLimit) return "Proxy [Array]";
+    const parts = [format(target, depth + 1, state), format(weakMapGet(proxyHandlers, proxy), depth + 1, state)];
+    // Node decides what fits on one line as for a value one level further down.
+    const deepest = currentDepth;
+    currentDepth = deepest - 1;
+    const text = layout("Proxy ", "[", parts, "]", depth);
+    currentDepth = deepest;
+    return text;
+  }
+
   // The one entry point for turning any value into text. state.left is the
   // remaining character budget; state.cut records that something was dropped.
   function format(value, depth, state) {
@@ -1931,7 +1943,7 @@
       // A proxy is shown as its target inside Proxy(...), as Node shows it, and none of its traps run.
       const target = weakMapGet(proxyTargets, value);
       if (target === null) return "<Revoked Proxy>";
-      if (target !== undefined) return "Proxy(" + format(target, depth, state) + ")";
+      if (target !== undefined) return showProxy ? formatProxy(value, target, depth, state) : "Proxy(" + format(target, depth, state) + ")";
     }
 
     for (let i = 0; i < state.stack.length; i++) {
@@ -2222,16 +2234,16 @@
         // Node's %o shows hidden properties and goes four levels down.
         const limit = depthLimit;
         const hiddenBefore = showHidden;
-        const percentBefore = inPercentO;
+        const proxyBefore = showProxy;
         depthLimit = 4;
         showHidden = true;
-        inPercentO = true;
+        showProxy = true;
         try {
           return format(argument, 0, state);
         } finally {
           depthLimit = limit;
           showHidden = hiddenBefore;
-          inPercentO = percentBefore;
+          showProxy = proxyBefore;
         }
       }
       case "d":
@@ -2511,11 +2523,13 @@
     let custom = inspecting;
     let getters = false;
     let digits = false;
+    let proxies = false;
     try {
       if (typeof options === "object" && options !== null) {
         custom = options.customInspect === undefined ? inspecting : !!options.customInspect;
         getters = options.getters === "get" || options.getters === "set" ? options.getters : !!options.getters;
         digits = !!options.numericSeparator;
+        proxies = !!options.showProxy;
         if (options.sorted) {
           sorted = true;
           comparator = options.sorted === true ? undefined : options.sorted;
@@ -2549,8 +2563,8 @@
     const stringLengthBefore = maxStringLength;
     const sortedBefore = sortOutput;
     const comparatorBefore = sortComparator;
-    const percentBefore = inPercentO;
-    inPercentO = false;
+    const proxyBefore = showProxy;
+    showProxy = false;
     const userBefore = userOptions;
     userOptions = typeof options === "object" && options !== null ? options : undefined;
     maxEntries = entries;
@@ -2565,6 +2579,7 @@
     customInspect = custom;
     runGetters = getters;
     separateDigits = digits;
+    showProxy = proxies;
     quoteStrings = true;
     try {
       return run();
@@ -2581,7 +2596,7 @@
       maxStringLength = stringLengthBefore;
       sortOutput = sortedBefore;
       sortComparator = comparatorBefore;
-      inPercentO = percentBefore;
+      showProxy = proxyBefore;
       userOptions = userBefore;
       sortRefusal = undefined;
     }
@@ -3097,6 +3112,7 @@
   // formatter only looks proxies up after the first one was made.
   const proxyTargets = new WeakMap();
   let proxiesMade = false;
+  const proxyHandlers = new WeakMap();
   // A map, set or weak map the runtime keeps for itself. Its methods are its own, the engine's, so a program that
   // replaces Map.prototype.set or the like does not change what the runtime stores in it.
   function ownMethods(Base) {
@@ -3587,9 +3603,10 @@
     defineProperty,
     Proxy,
     WeakRef,
-    rememberProxy(proxy, target) {
+    rememberProxy(proxy, target, handler) {
       proxiesMade = true;
       weakMapSet(proxyTargets, proxy, target);
+      weakMapSet(proxyHandlers, proxy, handler);
     },
     now: performance.now,
     isProxy: (value) => weakMapHas(proxyTargets, value),
