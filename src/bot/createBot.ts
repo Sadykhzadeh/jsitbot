@@ -4,6 +4,7 @@ import type { AppEnv } from "../config/env";
 import { describeAnyError, logBotError } from "../runtime/logError";
 import { publishCommandMenus } from "./commandMenu";
 import { type ConcurrentMiddleware, handleConcurrently } from "./concurrency";
+import { registerDeleteCommandHandler } from "./handlers/deleteCommand";
 import { registerInlineQueryHandler } from "./handlers/inlineQuery";
 import { registerPrivateMessageHandler } from "./handlers/privateMessage";
 import { registerRunCommandHandler } from "./handlers/runCommand";
@@ -67,6 +68,13 @@ export async function createBot(
   });
   // Both answer through the same reply tracker, so an edit of a /run finds its answer.
   const replies = new ReplyTracker();
+  registerDeleteCommandHandler(bot, {
+    botUsername,
+    botUserId: me.id,
+    replies,
+    rateLimiter,
+    rateLimitPolicy: config.limits.privateRateLimit,
+  });
   // Before the private handler, so that "/run" and "@bot" are taken out of the
   // messages it would otherwise run as code.
   registerRunCommandHandler(bot, {

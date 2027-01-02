@@ -197,10 +197,11 @@ export function registerRunCommandHandler(bot: Bot, options: RunCommandOptions):
     if (code.trim() === "") {
       // Nothing to run, but a reply costs the chat a message all the same.
       if (options.rateLimiter.consume(rateKey(userId), options.rateLimitPolicy).allowed) {
-        await ctx.reply(USAGE, {
+        const sent = await ctx.reply(USAGE, {
           parse_mode: "MarkdownV2",
           reply_parameters: { message_id: ctx.message.message_id, allow_sending_without_reply: true },
         });
+        options.replies.remember(ctx.chat.id, ctx.message.message_id, { replyId: sent.message_id, userId });
       }
       return;
     }
@@ -211,10 +212,12 @@ export function registerRunCommandHandler(bot: Bot, options: RunCommandOptions):
       return;
     }
 
-    await ctx.reply(outcome.message.text, {
+    const sent = await ctx.reply(outcome.message.text, {
       parse_mode: "MarkdownV2",
       reply_parameters: { message_id: ctx.message.message_id, allow_sending_without_reply: true },
     });
+    // So that /del can tell whose answer it is.
+    options.replies.remember(ctx.chat.id, ctx.message.message_id, { replyId: sent.message_id, userId });
   });
 
   bot.on("edited_message:text", async (ctx, next) => {

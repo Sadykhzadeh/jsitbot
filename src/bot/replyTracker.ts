@@ -5,6 +5,8 @@ export interface TrackedReply {
   code?: string;
   /** Id of the file with the whole output that was sent after the answer, when there is one. */
   documentId?: number;
+  /** Who asked for the answer, the only one who may delete it. */
+  userId?: number;
 }
 
 /**
@@ -35,6 +37,17 @@ export class ReplyTracker {
 
   find(chatId: number, messageId: number): TrackedReply | undefined {
     return this.entries.get(`${chatId}:${messageId}`);
+  }
+
+  /** The entry whose answer, or file of the whole output, is the given message of the bot. */
+  findAnswer(chatId: number, botMessageId: number): { messageId: number; reply: TrackedReply } | undefined {
+    const prefix = `${chatId}:`;
+    for (const [key, reply] of this.entries) {
+      if (key.startsWith(prefix) && (reply.replyId === botMessageId || reply.documentId === botMessageId)) {
+        return { messageId: Number(key.slice(prefix.length)), reply };
+      }
+    }
+    return undefined;
   }
 
   forget(chatId: number, messageId: number): void {

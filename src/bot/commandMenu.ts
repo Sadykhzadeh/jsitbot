@@ -10,6 +10,7 @@ export const PRIVATE_COMMANDS: BotCommand[] = [
 
 export const GROUP_COMMANDS: BotCommand[] = [
   { command: "run", description: "Run JavaScript: /run 6 * 7, or reply to code with /run" },
+  { command: "del", description: "Delete the answer to your code that you reply to" },
   { command: "help", description: "Examples and limits" },
 ];
 

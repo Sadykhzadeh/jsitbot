@@ -345,7 +345,12 @@ export function createPrivateAnswerer(options: RunnerOptions & { replies: ReplyT
     const replyId = await deliver(api, request, answer, earlier);
     const documentId = await syncDocument(api, request.chatId, replyId, answer.document, earlier?.documentId);
 
-    replies.remember(request.chatId, request.messageId, { replyId, ...(code === undefined ? {} : { code }), documentId });
+    replies.remember(request.chatId, request.messageId, {
+      replyId,
+      ...(code === undefined ? {} : { code }),
+      documentId,
+      userId: request.userId,
+    });
   }
 
   async function run(api: Api, request: PrivateRequest, earlier: TrackedReply | undefined): Promise<void> {

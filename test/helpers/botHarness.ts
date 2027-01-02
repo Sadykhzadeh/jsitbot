@@ -3,6 +3,7 @@ import type { Update, UserFromGetMe } from "grammy/types";
 
 import { handleConcurrently, type ConcurrencyPolicy } from "../../src/bot/concurrency";
 import { SandboxTimeBudget, SlidingWindowRateLimiter } from "../../src/security/rateLimiter";
+import { registerDeleteCommandHandler } from "../../src/bot/handlers/deleteCommand";
 import { registerInlineQueryHandler } from "../../src/bot/handlers/inlineQuery";
 import { registerPrivateMessageHandler } from "../../src/bot/handlers/privateMessage";
 import { registerRunCommandHandler } from "../../src/bot/handlers/runCommand";
@@ -141,6 +142,7 @@ export function createHarness(options: HarnessOptions = {}) {
 
   const replies = new ReplyTracker();
   if (options.runCommand) {
+    registerDeleteCommandHandler(bot, { botUsername: "jsitbot", botUserId: BOT_ID, replies, rateLimiter, rateLimitPolicy });
     registerRunCommandHandler(bot, {
       botUsername: "jsitbot",
       replies,
